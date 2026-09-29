@@ -32,6 +32,7 @@ describe('PhotoAtlas', () => {
   it('shows a real image and both existing albums as links', async () => {
     const el = await render();
     expect(el.querySelector('img')?.getAttribute('src')).toBe('/hero.webp');
+    expect(el.querySelector('img')?.getAttribute('alt')).toBe('Fotografia in evidenza dal portfolio di Davide Tarsi');
     expect([...el.querySelectorAll('a')].map(a => a.getAttribute('href'))).toEqual(['/sport', '/around-the-world']);
     expect(el.querySelector('svg[aria-hidden="true"][focusable="false"]')).not.toBeNull();
   });

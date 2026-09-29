@@ -1,3 +1,5 @@
+import './photo-atlas.css';
+
 export function PhotoAtlas({ site, cards, albumsError }) {
   const visibleCards = cards?.slice(0, 3) ?? [];
   const remainingCards = cards?.slice(3) ?? [];
@@ -18,7 +20,7 @@ export function PhotoAtlas({ site, cards, albumsError }) {
         <p>{site.bio}</p>
       </section>
       <figure className="photo-atlas__photo">
-        {heroUrl ? <img src={heroUrl} alt="" fetchPriority="high" /> : <p>Una fotografia sarà visibile quando è configurata un'immagine del portfolio.</p>}
+        {heroUrl ? <img src={heroUrl} alt="Fotografia in evidenza dal portfolio di Davide Tarsi" fetchPriority="high" /> : <p>Una fotografia sarà visibile quando è configurata un'immagine del portfolio.</p>}
       </figure>
       <section className="photo-atlas__chart" aria-label="Mappa delle serie">
         <svg viewBox="0 0 1000 700" aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMid slice">
