@@ -1,5 +1,30 @@
 # Contenuti dei progetti Software
 
+## Pubblicazione delle pagine
+
+La pagina indice è disponibile su `/software`; ogni file valido genera anche una pagina
+statica condivisibile su `/software/<slug>`. Il registro F3 legge l'indice prodotto da
+M5 durante la build e crea HTML soltanto per gli slug dichiarati. Un percorso inesistente
+non viene pubblicato; il fallback di sviluppo mostra la pagina non trovata con `noindex`.
+
+Prima di avviare la build, esegui:
+
+```bash
+npm run content:build
+npm run build
+```
+
+Gli artefatti sono scritti in `public/generated/software/` e copiati in
+`dist/generated/software/`; sono output ignorati da Git. L'indice resta valido anche
+quando `content/projects/` è vuota: in quel caso contiene `[]`, `/software` mostra uno
+stato vuoto e non viene creata alcuna pagina dettaglio.
+
+La CTA primaria usa il primo URL disponibile in questo ordine: `productUrl`, `storeUrl`,
+`caseStudyUrl`. `repositoryUrl`, se presente, compare come link secondario; se manca,
+non viene mostrato alcun placeholder e il progetto resta completo. Nessuna pagina o
+rotta software viene aggiunta al Worker: F3 genera HTML statico e il browser legge i JSON
+prodotti da M5.
+
 I file `content/projects/<slug>.md` sono l'unica fonte dei progetti pubblicati. Un file assente significa che il progetto non compare; non vengono importati README, dati GitHub o contenuti remoti. La directory può restare vuota: la build produce un indice `[]` senza schede segnaposto.
 
 ## Schema del front matter

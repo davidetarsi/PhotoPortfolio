@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import './software-pages.css';
 
 function ProjectCard({ project }) {
   const [coverFailed, setCoverFailed] = useState(false);

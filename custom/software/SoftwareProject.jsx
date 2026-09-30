@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { primaryProjectAction } from './project-pages.js';
-import './software-pages.css';
 
 function Cover({ project }) {
   const [failed, setFailed] = useState(false);

@@ -2,6 +2,9 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import pageConfig from '../pages.config.js';
+import { expandCollection, validateCustomPages } from '/src/utils/customPages.js';
+import { injectPageMeta } from '/src/utils/injectPageMeta.js';
 import { fetchProjectDetail, fetchProjectIndex, primaryProjectAction } from './project-pages.js';
 import { readProjectPageEntries } from './project-pages-node.js';
 
@@ -46,6 +49,64 @@ describe('readProjectPageEntries', () => {
       description: 'Lista bagagli condivise',
       image: '/projects/packlog/cover.webp',
     }]);
+  });
+
+  it('maps projects with and without repositories to the exact F3 contract', async () => {
+    const indexFile = await writeIndex([
+      {
+        slug: 'packlog',
+        title: 'PackLog',
+        summary: 'Liste bagagli condivise',
+        cover: '/projects/packlog/cover.webp',
+        repositoryUrl: 'https://github.com/davide/packlog',
+        bodyHtml: '<p>Case study</p>',
+      },
+      {
+        slug: 'playgirone',
+        title: 'L’app "Città" — Pokémon',
+        summary: 'Una lega tra amici',
+        cover: '/projects/playgirone/cover.webp',
+        productUrl: 'https://playgirone.example',
+      },
+    ]);
+    const entries = await readProjectPageEntries(indexFile);
+    expect(entries).toEqual([
+      { slug: 'packlog', title: 'PackLog', description: 'Liste bagagli condivise', image: '/projects/packlog/cover.webp' },
+      { slug: 'playgirone', title: 'L’app "Città" — Pokémon', description: 'Una lega tra amici', image: '/projects/playgirone/cover.webp' },
+    ]);
+    expect(entries.map((entry) => Object.keys(entry))).toEqual([
+      ['slug', 'title', 'description', 'image'],
+      ['slug', 'title', 'description', 'image'],
+    ]);
+    expect(entries[0]).not.toHaveProperty('bodyHtml');
+    expect(entries[0]).not.toHaveProperty('repositoryUrl');
+  });
+
+  it('expands known project slugs to static detail files and safely injects metadata', async () => {
+    const pages = validateCustomPages(pageConfig, { fileExists: () => true });
+    expect(pages.map((page) => page.path)).toEqual(['/fotografia', '/software', '/software/:slug']);
+    const collection = pages.find((page) => page.path === '/software/:slug');
+    expect(collection.entries).toBe(readProjectPageEntries);
+    const indexFile = await writeIndex([
+      { slug: 'packlog', title: 'PackLog', summary: 'Liste condivise', cover: '/projects/packlog/cover.webp' },
+      { slug: 'playgirone', title: 'L’app "Città" — Pokémon', summary: 'Torneo tra amici', cover: '/projects/playgirone/cover.webp' },
+    ]);
+    const entries = await collection.entries(indexFile);
+    const expanded = expandCollection(collection, entries);
+    expect(expanded.map(({ outFile }) => outFile)).toEqual([
+      'software/packlog.html',
+      'software/playgirone.html',
+    ]);
+    expect(expanded.some(({ outFile }) => outFile.includes('not-declared'))).toBe(false);
+
+    const detail = expanded[1];
+    const html = injectPageMeta(
+      '<title>{{PAGE_TITLE}} — {{SITE_NAME}}</title><meta name="description" content="{{PAGE_DESCRIPTION}}"><meta property="og:image" content="{{PAGE_IMAGE}}"><link rel="canonical" href="{{PAGE_URL}}"><main data-slug="{{PAGE_SLUG}}"></main>',
+      detail.meta,
+    );
+    expect(html).toContain('L’app &quot;Città&quot; — Pokémon');
+    expect(html).toContain('href="/software/playgirone"');
+    expect(html).not.toMatch(/{{PAGE_[A-Z]+}}/);
   });
 
   it('rejects a non-array index and entries missing required F3 metadata', async () => {

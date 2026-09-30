@@ -4,7 +4,7 @@ Questo repository alimenta il sito personale di Davide Tarsi.
 
 Il progetto ha due aree distinte:
 
-- **Software** — l'area professionale pianificata per progetti, competenze e codice.
+- **Software** — indice e pagine statiche dei progetti dichiarati in `content/projects/`.
 - **Photography** — un portfolio autonomo per fotografia sportiva, di viaggio e altri
   lavori fotografici.
 
@@ -36,7 +36,7 @@ fuori da questo README e vanno gestiti secondo la procedura di sincronizzazione.
 
 ## Documentazione del sito personale
 
-- [Schema e redazione dei contenuti Software](docs/software-content.md)
+- [Pagine e contenuti Software](docs/software-content.md)
 - [Procedura e registro di sincronizzazione upstream](docs/upstream-sync.md)
 - [Architettura Software + Photography](docs/superpowers/specs/2026-09-21-software-photography-portfolio-architecture-design.md)
 - [Punti di estensione del template](docs/superpowers/plans/2026-09-21-template-extension-points.md)

@@ -1,4 +1,5 @@
 import '/src/api/base.css';
+import './software-pages.css';
 import { createRoot } from 'react-dom/client';
 import { mountSoftwareChrome } from './chrome.js';
 import { fetchProjectIndex } from './project-pages.js';
