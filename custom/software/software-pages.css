@@ -154,11 +154,96 @@
 .software-page__message h2 { margin: 0 0 8px; font: 500 clamp(1.4rem, 3vw, 2rem)/1.2 Fraunces, serif; }
 .software-page__message p { margin: 0; color: var(--software-muted); }
 
+.software-project__back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 0 clamp(24px, 4vw, 44px);
+  color: var(--software-ink);
+  text-underline-offset: 4px;
+}
+
+.software-project__header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(24px, 5vw, 64px);
+  align-items: center;
+  padding-bottom: clamp(32px, 6vw, 72px);
+  border-bottom: 1px solid var(--software-line);
+}
+
+.software-project__copy { min-width: 0; }
+.software-project__copy .software-page__eyebrow { margin-bottom: 10px; }
+.software-project__summary { max-width: 58ch; margin: 0; color: var(--software-muted); font-size: clamp(1.1rem, 2vw, 1.35rem); }
+
+.software-project__cover {
+  display: grid;
+  min-width: 0;
+  min-height: 220px;
+  aspect-ratio: 1.45;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--software-line);
+  background: linear-gradient(145deg, #dfe8e3, #c9d7d2);
+}
+
+.software-project__cover img { display: block; width: 100%; height: 100%; min-height: 220px; object-fit: cover; }
+.software-project__cover-fallback { display: grid; width: 88px; aspect-ratio: 1; place-items: center; border: 1px solid rgb(24 46 59 / 30%); border-radius: 50%; font: 500 2.5rem/1 Fraunces, serif; }
+
+.software-project__metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 40px;
+  margin: 24px 0 0;
+}
+
+.software-project__metadata > div { min-width: 0; }
+.software-project__metadata dt { color: var(--software-muted); font: 500 .72rem/1.4 "IBM Plex Mono", monospace; text-transform: uppercase; }
+.software-project__metadata dd { margin: 3px 0 0; }
+
+.software-project__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: 28px; }
+.software-project__primary,
+.software-project__repository {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 18px;
+  text-underline-offset: 4px;
+}
+.software-project__primary { border: 1px solid var(--software-ink); background: var(--software-ink); color: #fffdf7; font-weight: 600; text-decoration: none; }
+.software-project__repository { color: var(--software-ink); }
+
+.software-project__technology-section { padding: clamp(28px, 5vw, 56px) 0; border-bottom: 1px solid var(--software-line); }
+.software-project__technology-section h2,
+.software-project__case-study h2 { margin: 0 0 16px; font: 500 clamp(1.6rem, 3.5vw, 2.4rem)/1.15 Fraunces, serif; }
+.software-project__technologies { display: flex; flex-wrap: wrap; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.software-project__technologies li { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 12px; border: 1px solid var(--software-line); border-radius: 999px; color: var(--software-muted); font-size: .84rem; }
+
+.software-project__case-study {
+  max-width: 76ch;
+  margin: clamp(32px, 6vw, 72px) auto 0;
+  font-size: 1.04rem;
+  line-height: 1.75;
+}
+
+.software-project__case-study h2 { margin-top: 2.2em; }
+.software-project__case-study h2:first-child { margin-top: 0; }
+.software-project__case-study h3 { margin: 1.8em 0 .6em; font: 500 clamp(1.3rem, 2.8vw, 1.8rem)/1.2 Fraunces, serif; }
+.software-project__case-study p { margin: 0 0 1.25em; }
+.software-project__case-study ul,
+.software-project__case-study ol { padding-inline-start: 1.4em; }
+.software-project__case-study blockquote { margin: 1.5em 0; padding: .5em 1em; border-left: 3px solid var(--software-accent); color: var(--software-muted); }
+.software-project__case-study a { color: var(--software-ink); text-decoration-thickness: .08em; text-underline-offset: .18em; }
+.software-project__case-study a:focus-visible { outline: 3px solid #075991; outline-offset: 4px; }
+.software-project__case-study img { display: block; max-width: 100%; height: auto; margin: 1.5em auto; }
+
 @media (min-width: 48rem) {
   .software-index__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .software-card__link { grid-template-columns: minmax(0, 1fr); }
   .software-card__cover,
   .software-card__cover img { min-height: 220px; max-height: 280px; }
+  .software-project__header { grid-template-columns: minmax(0, 1fr) minmax(260px, .82fr); }
 }
 
 @media (max-width: 30rem) {
