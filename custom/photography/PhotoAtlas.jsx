@@ -4,13 +4,12 @@ import { useState } from 'react';
 export function PhotoAtlas({ site, cards, albumsError }) {
   const visibleCards = cards?.slice(0, 3) ?? [];
   const remainingCards = cards?.slice(3) ?? [];
-  const heroUrl = site.heroUrl || cards?.find(card => card.coverUrl)?.coverUrl || null;
   const [selectedSlug, setSelectedSlug] = useState(cards?.[0]?.slug ?? null);
   const selectedCard = cards?.find(card => card.slug === selectedSlug) ?? cards?.[0] ?? null;
   const selectedIndex = selectedCard ? cards.findIndex(card => card.slug === selectedCard.slug) : -1;
 
-  const albumMarker = card => (
-    <div className="photo-atlas__marker" key={card.slug}>
+  const albumCard = card => (
+    <article className="photo-atlas__marker photo-atlas__card" key={card.slug}>
       <button
         className="photo-atlas__select"
         type="button"
@@ -18,53 +17,88 @@ export function PhotoAtlas({ site, cards, albumsError }) {
         aria-pressed={selectedCard?.slug === card.slug}
         onClick={() => setSelectedSlug(card.slug)}
       >
+        {card.coverUrl ? (
+          <img
+            className="photo-atlas__cover"
+            src={card.coverUrl}
+            alt={`Copertina della serie ${card.title}${card.description ? `: ${card.description}` : ''}`}
+            loading="lazy"
+          />
+        ) : (
+          <span className="photo-atlas__cover-fallback">Copertina non disponibile</span>
+        )}
         <span className="photo-atlas__album-title">{card.title}</span>
         {card.description && <span className="photo-atlas__album-description">{card.description}</span>}
       </button>
-      <a className="photo-atlas__album" href={`/${card.slug}`}>
-        Apri album {card.title}
+      <a className="photo-atlas__album" href={`/${card.slug}`} aria-label={`Apri album ${card.title}`}>
+        Apri album →
       </a>
-    </div>
+    </article>
   );
 
   return (
     <div className="photo-atlas">
-      <section className="photo-atlas__intro" aria-labelledby="photo-atlas-title">
-        <p className="photo-atlas__eyebrow">Carta n. 01 · Fotografia</p>
-        <h1 id="photo-atlas-title">{site.name}</h1>
-        <p>{site.bio}</p>
-      </section>
-      <figure className="photo-atlas__photo">
-        {heroUrl ? <img src={heroUrl} alt="Fotografia in evidenza dal portfolio di Davide Tarsi" fetchPriority="high" /> : <p>Una fotografia sarà visibile quando è configurata un'immagine del portfolio.</p>}
-      </figure>
-      <section className="photo-atlas__chart" aria-label="Mappa delle serie">
-        <svg viewBox="0 0 1000 700" aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMid slice">
-          <path d="M0 590 C150 520 250 570 350 470 S590 360 690 420 S900 300 1000 260" />
-          <path d="M0 660 C160 600 270 640 400 530 S650 450 760 520 S900 440 1000 400" />
-          <path d="M90 90 L300 210 L480 210 L650 350 L910 350" />
+      <section className="photo-atlas__chart" aria-labelledby="photo-atlas-title">
+        <svg className="photo-atlas__cartography" viewBox="0 0 1200 760" aria-hidden="true" focusable="false" preserveAspectRatio="none">
+          <path className="photo-atlas__coast" d="M0 515 C116 486 155 427 242 447 C329 467 338 554 429 543 C518 533 554 435 648 445 C744 456 766 534 850 509 C944 481 993 356 1200 377 L1200 760 L0 760 Z" />
+          <path className="photo-atlas__contour" d="M0 570 C120 532 177 494 258 515 S390 601 485 578 S611 484 700 488 S816 574 914 544 S1055 414 1200 437" />
+          <path className="photo-atlas__contour" d="M0 625 C139 582 202 550 279 570 S411 652 509 630 S638 537 721 542 S849 627 950 592 S1094 468 1200 491" />
+          <path className="photo-atlas__route" d="M95 355 C240 270 309 390 449 314 S665 245 758 330 S947 250 1092 191" />
+          <circle className="photo-atlas__pin" cx="290" cy="323" r="9" />
+          <circle className="photo-atlas__pin" cx="645" cy="278" r="9" />
+          <circle className="photo-atlas__pin" cx="944" cy="265" r="9" />
         </svg>
-        <nav aria-label="Serie fotografiche" className="photo-atlas__routes">
-          {visibleCards.map(albumMarker)}
+
+        <div className={`photo-atlas__chart-heading${site.heroUrl ? ' photo-atlas__chart-heading--with-photo' : ''}`}>
+          <p className="photo-atlas__eyebrow">Atlante fotografico · Carta n. 01</p>
+          <h1 id="photo-atlas-title">{site.name}</h1>
+          <p className="photo-atlas__bio">{site.bio}</p>
+        </div>
+
+        {site.heroUrl && (
+          <figure className="photo-atlas__opening-photo">
+            <img src={site.heroUrl} alt={`Fotografia in evidenza dal portfolio di ${site.name}`} fetchPriority="high" />
+          </figure>
+        )}
+
+        <div className="photo-atlas__compass" aria-hidden="true">
+          <span>N</span><span>E</span><span>S</span><span>O</span><i />
+        </div>
+
+        <nav aria-label="Serie fotografiche sulla carta" className="photo-atlas__routes">
+          {visibleCards.map(albumCard)}
         </nav>
       </section>
+
       {selectedCard && (
-        <section className="photo-atlas__panel" id="photo-atlas-series-panel" aria-labelledby="photo-atlas-series-title">
-          <p className="photo-atlas__panel-eyebrow">Giornale di bordo · Serie {String(selectedIndex + 1).padStart(2, '0')}</p>
-          <h2 id="photo-atlas-series-title">{selectedCard.title}</h2>
-          <p className="photo-atlas__panel-description">
-            {selectedCard.description || "Apri l'album per vedere le fotografie della serie."}
-          </p>
-          <div className="photo-atlas__panel-actions">
-            <a className="photo-atlas__panel-cta" href={`/${selectedCard.slug}`}>Apri l'album</a>
-            {cards.length > 1 && (
-              <button className="photo-atlas__next" type="button"
-                onClick={() => setSelectedSlug(cards[(selectedIndex + 1) % cards.length].slug)}>
-                Prossima serie →
-              </button>
-            )}
+        <section
+          className={`photo-atlas__panel${selectedCard.coverUrl ? '' : ' photo-atlas__panel--without-image'}`}
+          id="photo-atlas-series-panel"
+          aria-labelledby="photo-atlas-series-title"
+        >
+          {selectedCard.coverUrl && (
+            <img className="photo-atlas__panel-image" src={selectedCard.coverUrl} alt={`Anteprima della serie ${selectedCard.title}`} />
+          )}
+          <div className="photo-atlas__panel-copy">
+            <p className="photo-atlas__panel-eyebrow">Giornale di bordo · Serie {String(selectedIndex + 1).padStart(2, '0')}</p>
+            <h2 id="photo-atlas-series-title">{selectedCard.title}</h2>
+            <p className="photo-atlas__panel-description">
+              {selectedCard.description || "Apri l'album per vedere le fotografie della serie."}
+            </p>
+            <div className="photo-atlas__panel-actions">
+              <a className="photo-atlas__panel-cta" href={`/${selectedCard.slug}`}>Apri l'album</a>
+              {cards.length > 1 && (
+                <button className="photo-atlas__next" type="button"
+                  onClick={() => setSelectedSlug(cards[(selectedIndex + 1) % cards.length].slug)}>
+                  Prossima serie →
+                </button>
+              )}
+            </div>
           </div>
+          <span className="photo-atlas__logbook-stamp" aria-hidden="true">{String(selectedIndex + 1).padStart(2, '0')}</span>
         </section>
       )}
+
       {cards === null ? (
         <section className="photo-atlas__message" role="status">
           <h2>Serie temporaneamente non disponibili</h2>
@@ -80,7 +114,7 @@ export function PhotoAtlas({ site, cards, albumsError }) {
       ) : remainingCards.length > 0 ? (
         <section className="photo-atlas__more" aria-label="Altre serie fotografiche">
           <h2>Altre serie</h2>
-          <ul>{remainingCards.map(card => <li key={card.slug}>{albumMarker(card)}</li>)}</ul>
+          <ul>{remainingCards.map(card => <li key={card.slug}>{albumCard(card)}</li>)}</ul>
         </section>
       ) : null}
     </div>

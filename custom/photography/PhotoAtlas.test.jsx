@@ -32,17 +32,33 @@ afterEach(async () => {
 });
 
 describe('PhotoAtlas', () => {
-  it('shows a real image and both existing albums as links', async () => {
+  it('shows the configured opening image and real album covers on the chart and in the logbook', async () => {
     const el = await render();
-    expect(el.querySelector('img')?.getAttribute('src')).toBe('/hero.webp');
-    expect(el.querySelector('img')?.getAttribute('alt')).toBe('Fotografia in evidenza dal portfolio di Davide Tarsi');
+    expect(el.querySelector('.photo-atlas__opening-photo img')?.getAttribute('src')).toBe('/hero.webp');
+    expect(el.querySelectorAll('.photo-atlas__card img')).toHaveLength(2);
+    expect([...el.querySelectorAll('.photo-atlas__card img')].map(img => img.getAttribute('src')))
+      .toEqual(['/sport.webp', '/travel.webp']);
+    expect(el.querySelector('.photo-atlas__card img')?.getAttribute('alt')).toBe('Copertina della serie Sport: Foto sportive');
+    expect(el.querySelector('.photo-atlas__panel img')?.getAttribute('src')).toBe('/sport.webp');
     expect([...el.querySelectorAll('.photo-atlas__album')].map(a => a.getAttribute('href'))).toEqual(['/sport', '/around-the-world']);
     expect(el.querySelector('svg[aria-hidden="true"][focusable="false"]')).not.toBeNull();
   });
 
-  it('uses a cover only when the configured hero is missing', async () => {
+  it('does not attribute an album cover to the opening image when the configured hero is missing', async () => {
     const el = await render({ site: { ...site, heroUrl: null } });
-    expect(el.querySelector('img')?.getAttribute('src')).toBe('/sport.webp');
+    expect(el.querySelector('.photo-atlas__opening-photo')).toBeNull();
+    expect(el.querySelector('.photo-atlas__card img')?.getAttribute('src')).toBe('/sport.webp');
+    expect(el.querySelector('.photo-atlas__panel img')?.getAttribute('src')).toBe('/sport.webp');
+  });
+
+  it('uses an intentional text card and no preview image when a cover is missing', async () => {
+    const missingCover = [{ ...cards[0], coverUrl: null }];
+    const el = await render({ cards: missingCover });
+    expect(el.querySelector('.photo-atlas__card img')).toBeNull();
+    expect(el.querySelector('.photo-atlas__card')).not.toBeNull();
+    expect(el.querySelector('.photo-atlas__card')?.textContent).toContain('Sport');
+    expect(el.querySelector('.photo-atlas__panel img')).toBeNull();
+    expect(el.querySelector('.photo-atlas__panel')?.classList.contains('photo-atlas__panel--without-image')).toBe(true);
   });
 
   it('never renders a broken image or invented album', async () => {
@@ -61,6 +77,7 @@ describe('PhotoAtlas', () => {
     const four = [...cards, { ...cards[0], slug: 'third', title: 'Third' }, { ...cards[1], slug: 'fourth', title: 'Fourth' }];
     const el = await render({ cards: four });
     expect([...el.querySelectorAll('.photo-atlas__album')].map(a => a.getAttribute('href'))).toEqual(['/sport', '/around-the-world', '/third', '/fourth']);
+    expect(el.querySelectorAll('.photo-atlas__more .photo-atlas__card')).toHaveLength(1);
   });
 
   it('previews another album without hijacking its direct link', async () => {
@@ -74,6 +91,7 @@ describe('PhotoAtlas', () => {
     expect(window.location.href).toBe(urlBeforeSelection);
     expect(el.querySelector('#photo-atlas-series-title')?.textContent).toBe('Around the world');
     expect(el.querySelector('.photo-atlas__panel-cta')?.getAttribute('href')).toBe('/around-the-world');
+    expect(el.querySelector('.photo-atlas__panel img')?.getAttribute('src')).toBe('/travel.webp');
     expect(buttons.map(button => button.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
     expect([...el.querySelectorAll('.photo-atlas__album')].map(a => a.getAttribute('href')))
       .toEqual(['/sport', '/around-the-world']);
