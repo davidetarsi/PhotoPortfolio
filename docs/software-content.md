@@ -63,4 +63,4 @@ Il corpo è Markdown e viene convertito in HTML durante la build, poi filtrato c
 
 `featured` seleziona solo i progetti destinati alla futura home; l'indice Software include tutti i progetti pubblicati. La build ordina prima per `order`, poi per `slug`. Un link GitHub resta un normale link editoriale: il sito non interroga GitHub né verifica la visibilità del repository e non richiede token.
 
-M5 prepara l'indice e un JSON dettagliato per progetto. In M6 il registro F3 userà i metadati dell'indice per le voci `{ slug, title, description, image }`, senza aggiungere rotte al Worker. Questa pipeline non introduce ancora UI né routing.
+M5 prepara l'indice e un JSON dettagliato per progetto. M6 registra con F3 `/software` e le pagine statiche `/software/<slug>`, usando i metadati dell'indice per le voci `{ slug, title, description, image }`. Il Worker non riceve nuove rotte: le pagine sono generate come HTML statico e i dati runtime sono letti dagli artefatti M5.

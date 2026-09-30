@@ -1,13 +1,29 @@
 const SAFE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function unavailableError(message, cause) {
-  return new Error(message, cause === undefined ? undefined : { cause });
+  const error = new SoftwarePageDataError(message, null, cause);
+  return error;
+}
+
+export class SoftwarePageDataError extends Error {
+  constructor(message, status = null, cause = undefined) {
+    super(message, cause === undefined ? undefined : { cause });
+    this.name = 'SoftwarePageDataError';
+    this.status = status;
+  }
 }
 
 async function readJson(fetchImpl, url, message) {
+  let response;
   try {
-    const response = await fetchImpl(url);
-    if (!response?.ok) throw new Error(`HTTP ${response?.status ?? 'error'}`);
+    response = await fetchImpl(url);
+  } catch (error) {
+    throw unavailableError(message, error);
+  }
+  if (!response?.ok) {
+    throw new SoftwarePageDataError(message, Number.isInteger(response?.status) ? response.status : null);
+  }
+  try {
     return await response.json();
   } catch (error) {
     throw unavailableError(message, error);
@@ -22,7 +38,9 @@ export async function fetchProjectIndex(fetchImpl = globalThis.fetch) {
 
 export async function fetchProjectDetail(slug, fetchImpl = globalThis.fetch) {
   if (typeof slug !== 'string' || !SAFE_SLUG.test(slug)) {
-    throw unavailableError('Software project unavailable');
+    const error = unavailableError('Software project unavailable');
+    error.code = 'INVALID_SLUG';
+    throw error;
   }
 
   const project = await readJson(

@@ -75,4 +75,11 @@ describe('SoftwareProject', () => {
     expect(el.textContent).not.toContain('undefined');
     expect(el.querySelector('.software-project__case-study')).toBeNull();
   });
+
+  it('shows the unavailable error when the project is null', async () => {
+    const el = await render({ project: null, status: 'error' });
+    expect(el.querySelector('[role="alert"]')?.textContent).toMatch(/temporaneamente non disponibile/i);
+    expect(el.querySelector('[role="status"]')).toBeNull();
+    expect(el.querySelector('.software-project__case-study')).toBeNull();
+  });
 });

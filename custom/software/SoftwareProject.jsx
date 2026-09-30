@@ -33,21 +33,21 @@ function ProjectMetadata({ project }) {
 }
 
 export function SoftwareProject({ project, status = 'ready' }) {
-  if (status === 'not-found' || !project) {
-    return (
-      <section className="software-page software-project" aria-labelledby="software-project-not-found" role="status">
-        <h1 id="software-project-not-found">Progetto non trovato</h1>
-        <p>Questo progetto non è disponibile o non esiste.</p>
-        <a className="software-project__back" href="/software">Tutti i progetti</a>
-      </section>
-    );
-  }
-
   if (status === 'error') {
     return (
       <section className="software-page software-project" aria-labelledby="software-project-error" role="alert">
         <h1 id="software-project-error">Progetto temporaneamente non disponibile</h1>
         <p>Non è stato possibile caricare il progetto. Riprova tra qualche minuto.</p>
+        <a className="software-project__back" href="/software">Tutti i progetti</a>
+      </section>
+    );
+  }
+
+  if (status === 'not-found' || !project) {
+    return (
+      <section className="software-page software-project" aria-labelledby="software-project-not-found" role="status">
+        <h1 id="software-project-not-found">Progetto non trovato</h1>
+        <p>Questo progetto non è disponibile o non esiste.</p>
         <a className="software-project__back" href="/software">Tutti i progetti</a>
       </section>
     );

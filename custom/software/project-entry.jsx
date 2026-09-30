@@ -55,11 +55,12 @@ async function boot() {
     if (disposed) return;
     setNoindex(false);
     root.render(<SoftwareProject project={project} status="ready" />);
-  } catch {
+  } catch (error) {
     await pendingChrome;
     if (disposed) return;
-    setNoindex(true);
-    root.render(<SoftwareProject project={null} status="not-found" />);
+    const notFound = error?.status === 404 || error?.code === 'INVALID_SLUG';
+    setNoindex(notFound);
+    root.render(<SoftwareProject project={null} status={notFound ? 'not-found' : 'error'} />);
   }
 }
 

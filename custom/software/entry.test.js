@@ -120,11 +120,28 @@ describe('Software page entrypoints', () => {
     expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex');
   });
 
-  it('marks a missing generated detail noindex', async () => {
+  it('marks an HTTP 404 detail noindex', async () => {
     window.history.replaceState({}, '', '/software/packlog');
-    mocks.fetchProjectDetail.mockRejectedValue(new Error('Software project unavailable'));
+    mocks.fetchProjectDetail.mockRejectedValue(Object.assign(new Error('Software project unavailable'), { status: 404 }));
     await load('./project-entry.jsx');
     expect(document.querySelector('#software-root [role="status"]')?.textContent).toMatch(/progetto non trovato/i);
     expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex');
+  });
+
+  it('shows an error for a server failure without marking the page noindex', async () => {
+    window.history.replaceState({}, '', '/software/packlog');
+    mocks.fetchProjectDetail.mockRejectedValue(Object.assign(new Error('Software project unavailable'), { status: 503 }));
+    await load('./project-entry.jsx');
+    expect(document.querySelector('#software-root [role="alert"]')?.textContent).toMatch(/temporaneamente non disponibile/i);
+    expect(document.querySelector('#software-root [role="status"]')).toBeNull();
+    expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
+  });
+
+  it('shows an error for an offline detail without marking the page noindex', async () => {
+    window.history.replaceState({}, '', '/software/packlog');
+    mocks.fetchProjectDetail.mockRejectedValue(new Error('Software project unavailable'));
+    await load('./project-entry.jsx');
+    expect(document.querySelector('#software-root [role="alert"]')).not.toBeNull();
+    expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
   });
 });

@@ -125,9 +125,16 @@ describe('software project fetchers', () => {
 
   it('rejects non-ok or non-object detail responses', async () => {
     await expect(fetchProjectDetail('packlog', async () => response(null, { ok: false, status: 404 })))
-      .rejects.toThrow('Software project unavailable');
+      .rejects.toMatchObject({ message: 'Software project unavailable', status: 404 });
     await expect(fetchProjectDetail('packlog', async () => response(['not', 'an object'])))
       .rejects.toThrow('Software project unavailable');
+  });
+
+  it('preserves HTTP status and distinguishes server failures from network failures', async () => {
+    await expect(fetchProjectDetail('packlog', async () => response(null, { ok: false, status: 503 })))
+      .rejects.toMatchObject({ message: 'Software project unavailable', status: 503 });
+    await expect(fetchProjectDetail('packlog', async () => { throw new Error('offline'); }))
+      .rejects.toMatchObject({ message: 'Software project unavailable', status: null });
   });
 
   it('loads only a safe slug from the generated detail path', async () => {
