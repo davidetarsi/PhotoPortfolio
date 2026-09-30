@@ -1,0 +1,108 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fetchProjectDetail, fetchProjectIndex, primaryProjectAction } from './project-pages.js';
+import { readProjectPageEntries } from './project-pages-node.js';
+
+const temporaryDirectories = [];
+
+afterEach(async () => {
+  await Promise.all(temporaryDirectories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })));
+});
+
+async function writeIndex(value) {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'software-pages-'));
+  temporaryDirectories.push(directory);
+  const file = path.join(directory, 'projects-index.json');
+  await writeFile(file, JSON.stringify(value));
+  return file;
+}
+
+function response(value, { ok = true, status = 200 } = {}) {
+  return { ok, status, json: async () => value };
+}
+
+describe('readProjectPageEntries', () => {
+  it('maps an empty index to an empty F3 collection', async () => {
+    expect(await readProjectPageEntries(await writeIndex([]))).toEqual([]);
+  });
+
+  it('returns only F3 fields and omits bodyHtml and optional metadata', async () => {
+    const entries = await readProjectPageEntries(await writeIndex([
+      {
+        slug: 'packlog',
+        title: 'PackLog',
+        summary: 'Lista bagagli condivise',
+        cover: '/projects/packlog/cover.webp',
+        bodyHtml: '<p>case study</p>',
+        repositoryUrl: 'https://github.com/a/b',
+      },
+    ]));
+
+    expect(entries).toEqual([{
+      slug: 'packlog',
+      title: 'PackLog',
+      description: 'Lista bagagli condivise',
+      image: '/projects/packlog/cover.webp',
+    }]);
+  });
+
+  it('rejects a non-array index and entries missing required F3 metadata', async () => {
+    await expect(readProjectPageEntries(await writeIndex({ projects: [] }))).rejects.toThrow(/array/i);
+    await expect(readProjectPageEntries(await writeIndex([{ slug: 'packlog', title: 'PackLog' }]))).rejects.toThrow(/description|summary/i);
+  });
+});
+
+describe('software project fetchers', () => {
+  it('rejects non-ok index responses and non-array JSON', async () => {
+    await expect(fetchProjectIndex(async () => response(null, { ok: false, status: 503 })))
+      .rejects.toThrow('Software index unavailable');
+    await expect(fetchProjectIndex(async () => response({ projects: [] })))
+      .rejects.toThrow('Software index unavailable');
+  });
+
+  it('rejects non-ok or non-object detail responses', async () => {
+    await expect(fetchProjectDetail('packlog', async () => response(null, { ok: false, status: 404 })))
+      .rejects.toThrow('Software project unavailable');
+    await expect(fetchProjectDetail('packlog', async () => response(['not', 'an object'])))
+      .rejects.toThrow('Software project unavailable');
+  });
+
+  it('loads only a safe slug from the generated detail path', async () => {
+    const fetchImpl = vi.fn(async () => response({ slug: 'packlog', bodyHtml: '' }));
+    await fetchProjectDetail('packlog', fetchImpl);
+    expect(fetchImpl).toHaveBeenCalledWith('/generated/software/projects/packlog.json');
+
+    const unsafeFetch = vi.fn();
+    await expect(fetchProjectDetail('../packlog', unsafeFetch)).rejects.toThrow('Software project unavailable');
+    expect(unsafeFetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('primaryProjectAction', () => {
+  it('chooses product, store, then case study, and never promotes a repository', () => {
+    expect(primaryProjectAction({ productUrl: 'https://demo.example' }))
+      .toEqual({ href: 'https://demo.example', label: 'Apri il progetto' });
+    expect(primaryProjectAction({ storeUrl: 'https://store.example', repositoryUrl: 'https://github.com/a/b' }))
+      .toEqual({ href: 'https://store.example', label: 'Vai allo store' });
+    expect(primaryProjectAction({ caseStudyUrl: 'https://case.example', repositoryUrl: 'https://github.com/a/b' }))
+      .toEqual({ href: 'https://case.example', label: 'Leggi il case study' });
+    expect(primaryProjectAction({ repositoryUrl: 'https://github.com/a/b' })).toBeNull();
+    expect(primaryProjectAction({})).toBeNull();
+  });
+
+  it('does not mutate or discard input fields', () => {
+    const project = Object.freeze({
+      title: 'Progetto "Città" — naïve',
+      productUrl: 'https://demo.example',
+      repositoryUrl: 'https://github.com/a/b',
+    });
+    expect(primaryProjectAction(project)).toEqual({ href: 'https://demo.example', label: 'Apri il progetto' });
+    expect(project).toEqual({
+      title: 'Progetto "Città" — naïve',
+      productUrl: 'https://demo.example',
+      repositoryUrl: 'https://github.com/a/b',
+    });
+  });
+});
