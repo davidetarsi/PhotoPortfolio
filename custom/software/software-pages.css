@@ -1,0 +1,172 @@
+.software-page {
+  --software-paper: #f4f1e8;
+  --software-surface: #fffdf7;
+  --software-ink: #182e3b;
+  --software-muted: #4e6268;
+  --software-line: #b9c3bd;
+  --software-accent: #a34a61;
+  width: min(100%, 1280px);
+  margin-inline: auto;
+  padding: clamp(24px, 5vw, 72px) clamp(16px, 5vw, 64px) clamp(48px, 8vw, 96px);
+  color: var(--software-ink);
+  background: var(--software-paper);
+  font: 400 1rem/1.55 Sora, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.software-page__intro {
+  max-width: 68ch;
+  margin: 0 0 clamp(28px, 5vw, 56px);
+}
+
+.software-page__eyebrow,
+.software-card__eyebrow {
+  margin: 0 0 10px;
+  color: var(--software-muted);
+  font: 500 .76rem/1.4 "IBM Plex Mono", monospace;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.software-page h1 {
+  margin: 0 0 14px;
+  font: 500 clamp(2.2rem, 6vw, 4.8rem)/1.04 Fraunces, serif;
+}
+
+.software-page__intro > p:last-child {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--software-muted);
+  font-size: clamp(1rem, 1.8vw, 1.15rem);
+}
+
+.software-index__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(16px, 2.4vw, 30px);
+}
+
+.software-card {
+  min-width: 0;
+  border: 1px solid var(--software-line);
+  background: var(--software-surface);
+  box-shadow: 5px 6px 0 rgb(24 46 59 / 8%);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.software-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 7px 9px 0 rgb(24 46 59 / 11%);
+}
+
+.software-card__link {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  min-height: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+
+.software-card__link:focus-visible,
+.software-page__message a:focus-visible,
+.software-project a:focus-visible {
+  outline: 3px solid #075991;
+  outline-offset: 4px;
+}
+
+.software-card__cover {
+  display: grid;
+  min-width: 0;
+  min-height: 180px;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(145deg, #dfe8e3, #c9d7d2);
+}
+
+.software-card__cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 180px;
+  object-fit: cover;
+}
+
+.software-card__cover-fallback {
+  display: grid;
+  width: 72px;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid rgb(24 46 59 / 30%);
+  border-radius: 50%;
+  color: var(--software-ink);
+  font: 500 2rem/1 Fraunces, serif;
+}
+
+.software-card__content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: clamp(16px, 2.4vw, 28px);
+}
+
+.software-card__eyebrow { margin-bottom: 8px; font-size: .68rem; }
+.software-card__title { margin: 0 0 8px; font: 500 clamp(1.35rem, 2.2vw, 1.8rem)/1.15 Fraunces, serif; }
+.software-card__summary { margin: 0; color: var(--software-muted); }
+
+.software-card__technologies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 16px;
+}
+
+.software-card__technologies > span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 9px;
+  border: 1px solid var(--software-line);
+  border-radius: 999px;
+  color: var(--software-muted);
+  font-size: .75rem;
+}
+
+.software-card__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: auto;
+  padding-top: 16px;
+  color: var(--software-accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.software-page__message {
+  padding: clamp(20px, 4vw, 36px);
+  border: 1px solid var(--software-line);
+  background: var(--software-surface);
+}
+
+.software-page__message h2 { margin: 0 0 8px; font: 500 clamp(1.4rem, 3vw, 2rem)/1.2 Fraunces, serif; }
+.software-page__message p { margin: 0; color: var(--software-muted); }
+
+@media (min-width: 48rem) {
+  .software-index__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .software-card__link { grid-template-columns: minmax(0, 1fr); }
+  .software-card__cover,
+  .software-card__cover img { min-height: 220px; max-height: 280px; }
+}
+
+@media (max-width: 30rem) {
+  .software-card__link { grid-template-columns: minmax(0, 1fr); }
+  .software-card__cover,
+  .software-card__cover img { min-height: 150px; max-height: 200px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .software-card { transition: none; }
+}
