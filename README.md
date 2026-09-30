@@ -22,7 +22,7 @@ Qui non vengono ripetuti valori specifici di deploy né segreti.
 
 ## Sviluppo locale
 
-Richiede Node.js 20 o superiore. I comandi principali sono:
+Richiede Node.js 22.12.0 o superiore. I comandi principali sono:
 
 ```bash
 npm ci
@@ -36,6 +36,7 @@ fuori da questo README e vanno gestiti secondo la procedura di sincronizzazione.
 
 ## Documentazione del sito personale
 
+- [Schema e redazione dei contenuti Software](docs/software-content.md)
 - [Procedura e registro di sincronizzazione upstream](docs/upstream-sync.md)
 - [Architettura Software + Photography](docs/superpowers/specs/2026-09-21-software-photography-portfolio-architecture-design.md)
 - [Punti di estensione del template](docs/superpowers/plans/2026-09-21-template-extension-points.md)

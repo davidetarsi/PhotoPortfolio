@@ -13,6 +13,7 @@ dist-ssr
 *.local
 .env
 mockups/*
+/public/generated/software/
 
 # Editor directories and files
 .vscode/*

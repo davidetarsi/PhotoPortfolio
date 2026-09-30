@@ -3,8 +3,13 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
+    "predev": "npm run content:build",
     "dev": "vite",
+    "prebuild": "npm run content:build",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run --passWithNoTests",
@@ -12,12 +17,16 @@
     "compress": "node scripts/compress.js",
     "upload": "node --env-file=.env scripts/upload.js",
     "migrate": "node --env-file=.env scripts/migrate.js",
-    "infra:sync": "node scripts/gen-wrangler.js"
+    "infra:sync": "node scripts/gen-wrangler.js",
+    "content:build": "node scripts/build-projects.js"
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "^3.1083.0",
     "@vitejs/plugin-react": "^6.1.1",
+    "gray-matter": "^4.0.3",
     "jsdom": "^29.1.1",
+    "marked": "^18.0.14",
+    "sanitize-html": "^2.17.7",
     "sharp": "^0.35.3",
     "vite": "^8.1.1",
     "vitest": "^4.1.10",
