@@ -30,7 +30,10 @@ beforeEach(() => {
   vi.clearAllMocks();
   document.body.innerHTML = '<header id="site-nav"></header><main id="photography-root"></main><footer id="site-footer"></footer>';
   api.fetchSite.mockResolvedValue({ ok: false, error: 'NOT_FOUND' });
-  api.fetchAlbums.mockResolvedValue({ ok: true, data: [{ slug: 'sport', title: 'Sport', description: '' }] });
+  api.fetchAlbums.mockResolvedValue({ ok: true, data: [
+    { slug: 'sport', title: 'Sport', description: '' },
+    { slug: 'around-the-world', title: 'Around the world', description: 'Viaggio' },
+  ] });
   api.fetchConfig.mockResolvedValue({ ok: false, error: 'NOT_FOUND' });
   api.slot.mockResolvedValue({ mount: () => ({ destroy: api.destroy }) });
 });
@@ -44,7 +47,10 @@ afterEach(async () => {
 describe('photography entry', () => {
   it('mounts album and template chrome, then cleans up on a real leave', async () => {
     await act(async () => { await import('./entry.jsx'); });
-    expect(document.querySelector('a[href="/sport"]')).not.toBeNull();
+    expect(document.querySelector('#photo-atlas-series-title')?.textContent).toBe('Sport');
+    await act(async () => document.querySelectorAll('.photo-atlas__select')[1].click());
+    expect(document.querySelector('.photo-atlas__panel-cta')?.getAttribute('href')).toBe('/around-the-world');
+    expect(document.querySelector('a.photo-atlas__album[href="/sport"]')).not.toBeNull();
     expect(api.slot.mock.calls.map(call => call[0])).toEqual(['nav', 'footer']);
     pagehide(true);
     expect(api.destroy).not.toHaveBeenCalled();
