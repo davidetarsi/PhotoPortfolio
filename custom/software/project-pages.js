@@ -13,7 +13,7 @@ export class SoftwarePageDataError extends Error {
   }
 }
 
-async function readJson(fetchImpl, url, message) {
+async function readJson(fetchImpl, url, message, { htmlFallbackAsNotFound = false } = {}) {
   let response;
   try {
     response = await fetchImpl(url);
@@ -22,6 +22,10 @@ async function readJson(fetchImpl, url, message) {
   }
   if (!response?.ok) {
     throw new SoftwarePageDataError(message, Number.isInteger(response?.status) ? response.status : null);
+  }
+  const contentType = response.headers?.get?.('content-type')?.split(';', 1)[0].trim().toLowerCase();
+  if (htmlFallbackAsNotFound && contentType === 'text/html') {
+    throw new SoftwarePageDataError(message, 404);
   }
   try {
     return await response.json();
@@ -47,6 +51,7 @@ export async function fetchProjectDetail(slug, fetchImpl = globalThis.fetch) {
     fetchImpl,
     `/generated/software/projects/${encodeURIComponent(slug)}.json`,
     'Software project unavailable',
+    { htmlFallbackAsNotFound: true },
   );
   if (!project || typeof project !== 'object' || Array.isArray(project) || project.slug !== slug) {
     throw unavailableError('Software project unavailable');

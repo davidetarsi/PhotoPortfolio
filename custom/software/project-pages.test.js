@@ -22,8 +22,16 @@ async function writeIndex(value) {
   return file;
 }
 
-function response(value, { ok = true, status = 200 } = {}) {
-  return { ok, status, json: async () => value };
+function response(value, { ok = true, status = 200, contentType = 'application/json', jsonError = null } = {}) {
+  return {
+    ok,
+    status,
+    headers: { get: name => name.toLowerCase() === 'content-type' ? contentType : null },
+    json: async () => {
+      if (jsonError) throw jsonError;
+      return value;
+    },
+  };
 }
 
 describe('readProjectPageEntries', () => {
@@ -135,6 +143,26 @@ describe('software project fetchers', () => {
       .rejects.toMatchObject({ message: 'Software project unavailable', status: 503 });
     await expect(fetchProjectDetail('packlog', async () => { throw new Error('offline'); }))
       .rejects.toMatchObject({ message: 'Software project unavailable', status: null });
+  });
+
+  it('treats the development server HTML fallback as not found, not malformed JSON or offline', async () => {
+    await expect(fetchProjectDetail('not-there', async () => response('<!doctype html><html></html>', {
+      ok: true,
+      status: 200,
+      contentType: 'text/html',
+      jsonError: new SyntaxError('Unexpected token <'),
+    }))).rejects.toMatchObject({
+      message: 'Software project unavailable',
+      status: 404,
+    });
+
+    await expect(fetchProjectDetail('broken-json', async () => response(null, {
+      contentType: 'application/json',
+      jsonError: new SyntaxError('Unexpected end of JSON input'),
+    }))).rejects.toMatchObject({
+      message: 'Software project unavailable',
+      status: null,
+    });
   });
 
   it('loads only a safe slug from the generated detail path', async () => {
