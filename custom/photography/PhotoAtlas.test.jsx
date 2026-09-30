@@ -131,4 +131,30 @@ describe('PhotoAtlas', () => {
     expect(failed.querySelector('.photo-atlas__panel')).toBeNull();
     expect(failed.textContent).toContain('Impossibile caricare le serie fotografiche.');
   });
+
+  it('has one album link and no next action for one real card', async () => {
+    const el = await render({ cards: [cards[0]] });
+    expect([...el.querySelectorAll('.photo-atlas__album')].map(a => a.getAttribute('href')))
+      .toEqual(['/sport']);
+    expect(el.querySelector('.photo-atlas__next')).toBeNull();
+    expect(el.querySelector('.photo-atlas__select')?.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('connects each selection button to the one editorial panel', async () => {
+    const el = await render();
+    expect(el.querySelectorAll('#photo-atlas-series-panel')).toHaveLength(1);
+    for (const button of el.querySelectorAll('.photo-atlas__select')) {
+      expect(button.getAttribute('aria-controls')).toBe('photo-atlas-series-panel');
+      expect(button.textContent.trim()).not.toBe('');
+    }
+    expect(el.querySelector('#photo-atlas-series-panel')?.getAttribute('aria-labelledby'))
+      .toBe('photo-atlas-series-title');
+  });
+
+  it('keeps the empty state operable without an invented series', async () => {
+    const el = await render({ cards: [] });
+    expect(el.querySelector('.photo-atlas__select')).toBeNull();
+    expect(el.querySelector('.photo-atlas__panel')).toBeNull();
+    expect(el.querySelector('.photo-atlas__message a')?.getAttribute('href')).toBe('/');
+  });
 });
