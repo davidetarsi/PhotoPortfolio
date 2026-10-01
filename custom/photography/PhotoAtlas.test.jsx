@@ -154,6 +154,78 @@ describe('PhotoAtlas', () => {
     expect(one.querySelector('.photo-atlas__next')).toBeNull();
   });
 
+  it('puts the logbook before additional series and cycles through all eight albums', async () => {
+    const eight = Array.from({ length: 8 }, (_, index) => ({
+      ...cards[0], slug: `series-${index}`, title: `Serie ${index}`,
+    }));
+    const el = await render({ cards: eight });
+    const panel = el.querySelector('#photo-atlas-series-panel');
+    const more = el.querySelector('.photo-atlas__more');
+    expect(Boolean(panel.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    await act(async () => el.querySelectorAll('.photo-atlas__select')[7].click());
+    expect(el.querySelector('.photo-atlas__panel-cta').getAttribute('href')).toBe('/series-7');
+    await act(async () => el.querySelector('.photo-atlas__next').click());
+    expect(el.querySelector('.photo-atlas__panel-cta').getAttribute('href')).toBe('/series-0');
+  });
+
+  it('replaces a failed cover then retries a changed URL', async () => {
+    const { el, root } = await renderWithRoot({ cards: [cards[0]] });
+    await act(async () => el.querySelector('.photo-atlas__card img').dispatchEvent(new Event('error')));
+    expect(el.querySelector('.photo-atlas__card img')).toBeNull();
+    expect(el.querySelector('.photo-atlas__card').textContent).toContain('Copertina non disponibile');
+    await act(async () => root.render(<PhotoAtlas site={site} cards={[{ ...cards[0], coverUrl: '/new.webp' }]} albumsError={null} />));
+    expect(el.querySelector('.photo-atlas__card img')?.getAttribute('src')).toBe('/new.webp');
+    await act(async () => root.render(<PhotoAtlas site={site} cards={[cards[0]]} albumsError={null} />));
+    expect(el.querySelector('.photo-atlas__card img')?.getAttribute('src')).toBe('/sport.webp');
+  });
+
+  it('replaces a failed hero and retries when its URL changes', async () => {
+    const { el, root } = await renderWithRoot();
+    await act(async () => el.querySelector('.photo-atlas__opening-photo img').dispatchEvent(new Event('error')));
+    expect(el.querySelector('.photo-atlas__opening-photo img')).toBeNull();
+    expect(el.querySelector('.photo-atlas__opening-photo').textContent).toContain('Fotografia in evidenza non disponibile');
+    await act(async () => root.render(<PhotoAtlas site={{ ...site, heroUrl: '/new-hero.webp' }} cards={cards} albumsError={null} />));
+    expect(el.querySelector('.photo-atlas__opening-photo img')?.getAttribute('src')).toBe('/new-hero.webp');
+    await act(async () => root.render(<PhotoAtlas site={site} cards={cards} albumsError={null} />));
+    expect(el.querySelector('.photo-atlas__opening-photo img')?.getAttribute('src')).toBe('/hero.webp');
+  });
+
+  it('replaces a failed selected preview and retries when the selected URL changes', async () => {
+    const { el, root } = await renderWithRoot({ cards: [cards[0]] });
+    await act(async () => el.querySelector('.photo-atlas__panel-image').dispatchEvent(new Event('error')));
+    expect(el.querySelector('.photo-atlas__panel-image')).toBeNull();
+    expect(el.querySelector('.photo-atlas__panel').textContent).toContain('Copertina non disponibile');
+    await act(async () => root.render(<PhotoAtlas site={site} cards={[{ ...cards[0], coverUrl: '/new-preview.webp' }]} albumsError={null} />));
+    expect(el.querySelector('.photo-atlas__panel-image')?.getAttribute('src')).toBe('/new-preview.webp');
+  });
+
+  it('retries the selected preview after changing albums and returning to the failed album', async () => {
+    const { el } = await renderWithRoot();
+    await act(async () => el.querySelector('.photo-atlas__panel-image').dispatchEvent(new Event('error')));
+    await act(async () => el.querySelectorAll('.photo-atlas__select')[1].click());
+    expect(el.querySelector('.photo-atlas__panel-image')?.getAttribute('src')).toBe('/travel.webp');
+    await act(async () => el.querySelectorAll('.photo-atlas__select')[0].click());
+    expect(el.querySelector('.photo-atlas__panel-image')?.getAttribute('src')).toBe('/sport.webp');
+  });
+
+  it('keeps coast, contours, route and compass inside a non-interactive decorative SVG', async () => {
+    const el = await render();
+    const artwork = el.querySelector('.photo-atlas__cartography');
+    expect(artwork?.getAttribute('aria-hidden')).toBe('true');
+    expect(artwork?.getAttribute('focusable')).toBe('false');
+    expect(artwork?.getAttribute('preserveAspectRatio')).toBe('xMinYMax meet');
+    expect(artwork?.querySelector('.photo-atlas__coast')).not.toBeNull();
+    expect(artwork?.querySelectorAll('.photo-atlas__contour').length).toBeGreaterThanOrEqual(2);
+    expect(artwork?.querySelector('.photo-atlas__route')).not.toBeNull();
+    expect(artwork?.querySelector('a, button, input, select, textarea, [tabindex]')).toBeNull();
+    const compass = el.querySelector('.photo-atlas__compass-artwork');
+    expect(compass?.getAttribute('aria-hidden')).toBe('true');
+    expect(compass?.getAttribute('focusable')).toBe('false');
+    expect(compass?.querySelector('.photo-atlas__compass-rose')).not.toBeNull();
+    expect(artwork?.contains(compass)).toBe(false);
+    expect(compass?.querySelector('a, button, input, select, textarea, [tabindex]')).toBeNull();
+  });
+
   it('has one album link and no next action for one real card', async () => {
     const el = await render({ cards: [cards[0]] });
     expect([...el.querySelectorAll('.photo-atlas__album')].map(a => a.getAttribute('href')))
