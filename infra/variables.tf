@@ -74,5 +74,5 @@ variable "keep_managed_domain" {
 variable "enable_turnstile" {
   type        = bool
   default     = true
-  description = "Crea il widget Turnstile che protegge il form di contatto. A false il form resta protetto solo dall'honeypot."
+  description = "Crea il widget Turnstile richiesto dal form personale. A false il form personale fallisce chiuso; usare solo per smoke test infrastrutturali senza traffico di contatto."
 }

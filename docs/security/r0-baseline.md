@@ -32,9 +32,10 @@ bucket remoto sia privato né che un secret Cloudflare remoto esista.
   `Sec-Fetch-Site: cross-site` ricevono 403 prima dello storage. Richieste same-origin e
   CLI con JWT e senza Origin continuano a essere ammesse.
 - `npm run security:check -- [config-path] [production|staging]` controlla i binding
-  nominati, i bucket distinti, la configurazione Access, la Site Key, i limiter e
-  l'isolamento messaggi/namespace staging. È di sola lettura e non verifica secret remoti
-  o privacy reale del bucket.
+  nominati, strutture e valori compilati, i bucket foto/messaggi distinti anche tra
+  ambienti, la configurazione Access, la Site Key, i limiter e l'isolamento
+  messaggi/namespace staging. Gli errori riportano solo i campi, non i valori. È di sola
+  lettura e non verifica secret remoti o privacy reale del bucket.
 
 ## Limite del rate limiter
 
@@ -58,6 +59,8 @@ admin, body bounded, controlli Siteverify, limiter e header comuni.
 
 - Baseline iniziale: 89 file di test, 718 passati e 1 saltato.
 - `npm test`: **93 file, 755 passati, 1 saltato** con il lockfile aggiornato.
+- Dopo i finding della review, i test mirati su contact, preflight e CLI: **3 file, 35
+  passati**, inclusi cross-env bucket, input malformati, placeholder e risposte 429.
 - `npm run build`: completata. La policy statica è stata generata senza alterare
   `wrangler.json`.
 - `npm run security:check`: esito non superato atteso sulla configurazione esistente,
@@ -67,8 +70,9 @@ admin, body bounded, controlli Siteverify, limiter e header comuni.
   Aggiornamenti compatibili di `vitest`, `wrangler`, `sharp`, `postcss` e `nanoid` hanno
   portato npm a riportare zero vulnerabilità senza `--force` o override: `sharp` 0.35.5,
   `vitest` 4.1.11, `wrangler` 4.146.0, `postcss` 8.5.28, `nanoid` 3.3.19 e `miniflare`
-  5.20261001.0-alpha. Un nuovo refresh dell'audit non ha raggiunto npm per errore DNS;
-  l'ultimo esito completato dopo gli aggiornamenti resta zero.
+  5.20261001.0-alpha. Il controller ha aggiornato l'audit completo il 2026-10-01:
+  zero vulnerabilità. Un precedente refresh era fallito per DNS, ma questo dato è superato
+  dall'audit riuscito.
 - Test compress/migrate per `sharp`: 22 passati.
 - `terraform -chdir=infra test`: 5 passati, 0 falliti con `mock_provider`; non sono stati
   usati tfvars, stato o credenziali. `terraform -chdir=infra fmt -check`: superato.

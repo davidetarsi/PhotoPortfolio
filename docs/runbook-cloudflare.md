@@ -76,7 +76,7 @@ cp terraform.tfvars.example terraform.tfvars
 | `custom_photo_domain` | Optional production hostname for R2 images | Choose a subdomain such as `img.example.com`; leave empty during initial setup |
 | `photo_domain_zone_id` | Zone ID for `custom_photo_domain` | Domain Overview → API section → Zone ID. [Official guide](https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/#copy-your-zone-id) |
 | `keep_managed_domain` | Keep `true` until the custom image domain is verified | Set `false` only after completing [section 8](#8-custom-domain-for-photos) |
-| `enable_turnstile` | Create spam protection for the contact form | Keep `true` unless accepting honeypot-only protection |
+| `enable_turnstile` | Create the required contact-form widget | Keep `true`; `false` is only for infrastructure-only smoke tests and does not make the personal form usable |
 
 For a real deployment, hostnames and existing bucket names must describe the real environment. For a smoke test, use a unique `project_name` and two unused subdomains so no live hostname or bucket can overlap.
 
@@ -114,21 +114,26 @@ If buckets, Access applications or public domains already exist, `terraform.tfva
 
 This path validates the Terraform code against the real Cloudflare API without touching a live portfolio.
 
-> **Live validation status:** the full lifecycle below was verified on 22 September 2026 with Terraform 1.16.3 and Cloudflare provider 5.13.0. It created all eight expected resources, converged to `No changes`, generated `wrangler.json`, passed the production build, destroyed the six directly removable resources, and left no smoke resources in the Cloudflare dashboard. The two `r2.dev` managed-domain wrappers required the documented manual disable and state-removal steps.
+> **Historical validation (22 September 2026):** that run covered the previous baseline,
+> which had two photo buckets and eight resources. It converged to `No changes`, generated
+> `wrangler.json`, passed the build, destroyed six directly removable resources and left
+> no smoke resources; the two `r2.dev` wrappers needed manual disable and state removal.
+> It does **not** verify the current R0 lifecycle. R0 adds two private message buckets;
+> this updated ten-resource lifecycle has not been run against Cloudflare live.
 
 1. Use a unique name such as `photo-portfolio-template-smoke-YYYYMMDD`.
 2. Set `enable_staging = true` and use two unused subdomains from a zone you control for `prod_hostname` and `staging_hostname`. Do not create DNS records and do not use the live hostname.
 3. Leave `custom_photo_domain` and `photo_domain_zone_id` empty; keep `keep_managed_domain` and `enable_turnstile` true.
 4. Run `terraform fmt -check`, `terraform validate`, then inspect `terraform plan`.
 
-The expected first plan contains exactly:
+With staging enabled, the current R0 first plan is expected to contain exactly:
 
-- two R2 buckets;
+- four R2 buckets: production/staging photo buckets and separate private message buckets;
 - two R2 managed `r2.dev` domains;
 - one reusable Access policy;
 - two Access applications;
 - one Turnstile widget;
-- `8 to add, 0 to change, 0 to destroy`.
+- `10 to add, 0 to change, 0 to destroy`.
 
 After `terraform apply`, immediately run a second `terraform plan`; it must report `No changes`. Then generate `outputs.json`, run `npm run infra:sync`, inspect `wrangler.json`, and verify the build.
 
@@ -136,14 +141,14 @@ After `terraform apply`, immediately run a second `terraform plan`; it must repo
 
 Provider v5 warns that `cloudflare_r2_managed_domain` cannot be destroyed through Terraform. Before `terraform destroy`:
 
-1. Cloudflare dashboard → R2 → each smoke bucket → Settings → Public access: disable its `r2.dev` development URL.
+1. Cloudflare dashboard → R2 → each of the two smoke **photo** buckets → Settings → Public access: disable its `r2.dev` development URL. Do not configure or disable public access for either private messages bucket.
 2. Remove only the two non-destroyable wrappers from local state:
 
    ```bash
    terraform state rm cloudflare_r2_managed_domain.prod 'cloudflare_r2_managed_domain.staging[0]'
    ```
 
-3. Run `terraform destroy` and verify that its plan contains only resources whose names use the smoke prefix.
+3. Run `terraform destroy`; after removing the two wrappers from state, verify its plan contains only the eight directly removable resources whose names use the smoke prefix, including both empty private message buckets.
 4. Confirm in R2, Zero Trust → Access → Applications, Access policies, and Turnstile that no resource with the smoke prefix remains.
 5. Restore the public template's placeholder `wrangler.json`; never commit smoke account values.
 6. Delete the generated `infra/outputs.json`. Remove or replace the smoke-test values in `infra/terraform.tfvars`; leaving them there makes the next `terraform plan` propose recreating the disposable infrastructure.
@@ -201,7 +206,11 @@ Find it at: Cloudflare dashboard → **Zero Trust → Settings → Custom domain
 
 ### Turnstile widget
 
-On the Terraform path this widget is created for you. Here you create it by hand — or you skip it, and the form still works: section 9 explains what you give up.
+This widget is required by the personal contact form. Terraform creates it when
+`enable_turnstile = true`; on the manual path create it here. Skipping it or setting
+`enable_turnstile = false` is only suitable for an infrastructure-only smoke test: the
+personal form fails closed with `503 PROTECTION_UNAVAILABLE` until its Site Key and remote
+secret are configured.
 
 1. Cloudflare dashboard → **Turnstile → Add widget**
 2. Name: e.g. `mario-portfolio contact form`
@@ -227,15 +236,12 @@ preparing Turnstile so the secret cannot become active before the public sitekey
 served. The ordinary `secret put` command deploys immediately and is only appropriate
 when an immediate production rollout is intentional.
 
-`versions secret put` attaches the value to a new Worker version without promoting it, so
-it is not active in production until that version is promoted. Before serving traffic,
-verify that every version intended for staging or production contains the
-`TURNSTILE_SECRET` binding. A missing binding fails **open**, not closed:
-`verifyTurnstile` reads an absent secret as "Turnstile isn't in use here" and accepts
-every submission. With the sitekey present but no secret on the target version, the
-widget is drawn on the page but nothing validates behind it. Nothing in the UI tells
-you. The [staging guide](staging.md) explains the same Worker's version-preview secret
-model.
+`versions secret put` attaches the value to a new Worker version without promoting it.
+Before serving traffic, verify that every version intended for staging or production
+contains the `TURNSTILE_SECRET` binding. The personal handler fails closed with
+`503 PROTECTION_UNAVAILABLE` when its Turnstile or limiter configuration is missing; it
+never treats an absent secret as disabled protection. The [staging guide](staging.md)
+explains the same Worker's version-preview secret model.
 
 ## 6. Git integration — Connect repository
 
@@ -371,8 +377,10 @@ The contact form writes through the Worker to the private `MESSAGES_BUCKET`; pho
 site data remain in `BUCKET`. Messages are read in `/admin`. Missing private storage
 returns `503 STORAGE_ERROR` and never falls back to the photo bucket.
 
-Notifications are optional. Turnstile and a `CONTACT_RATE_LIMITER` binding are required
-for contact writes; a missing protection setting returns `503 PROTECTION_UNAVAILABLE`.
+Notifications are optional. Turnstile Site Key + remote secret and a
+`CONTACT_RATE_LIMITER` binding are required for contact writes; a missing protection
+setting returns `503 PROTECTION_UNAVAILABLE`. A missing `MESSAGES_BUCKET` or failed R2
+write returns `503 STORAGE_ERROR` and never falls back to the photo bucket.
 Only `TURNSTILE_SECRET` and `CONTACT_NOTIFY_URL` are secrets; `TURNSTILE_SITEKEY` and
 rate-limit declarations are non-secret configuration.
 

@@ -162,9 +162,11 @@ git checkout --ours wrangler.json && git add wrangler.json    # solo se esiste u
 Non rilanciare `npm run migrate` dopo il merge, o sovrascriveresti i contenuti reali col
 seed vuoto.
 
-**Due cambi di comportamento che questo merge porta con sé**, e che prima non c'erano:
+**Nota storica del merge template del 26 settembre 2026**, non descrizione dello stato
+corrente: allora questi cambiamenti erano introdotti dal merge. La baseline personale R0
+ha poi aggiornato il form e i gate live; per lo stato attuale seguire la sezione 9 qui sotto.
 
-- **Il form di contatto passa da Web3Forms al Worker.** Oggi il sito usa Web3Forms
+- **Il form di contatto passa da Web3Forms al Worker.** Al momento di quel merge il sito usava Web3Forms
   (`src/components/ContactForm.js`, `config/site.config.js`); i messaggi sono scritti nel
   binding privato `MESSAGES_BUCKET` e letti in `/admin`. Un deploy richiede i gate R0;
   `CONTACT_NOTIFY_URL` resta opzionale.
@@ -290,10 +292,11 @@ non si vede navigando il sito, ed è proprio quello che il punto 2 serviva a sis
 
 ### 9. Gate live del form di contatto
 
-**Stato:** rollout pendente. Il codice locale ora rifiuta ogni invio legittimo con
-`503 PROTECTION_UNAVAILABLE` se manca il binding privato, la Site Key, il secret remoto
-o `CONTACT_RATE_LIMITER`. Non usare il vecchio comportamento opzionale descritto nei
-documenti storici.
+**Stato:** rollout pendente. Il codice locale rifiuta ogni invio legittimo con
+`503 PROTECTION_UNAVAILABLE` se manca la Site Key, il secret remoto o
+`CONTACT_RATE_LIMITER`; un binding `MESSAGES_BUCKET` assente o un errore di scrittura
+restituisce `503 STORAGE_ERROR`. Non usare il vecchio comportamento opzionale descritto
+nei documenti storici.
 
 Prima di un nuovo deploy, segui la checklist completa in
 [`docs/security/r0-baseline.md`](security/r0-baseline.md) e il percorso Turnstile nel
@@ -303,12 +306,15 @@ La rate limit d'esempio è 20 chiamate ogni 60 secondi per IP/route/location; gl
 tuo account. La protezione è approssimata per location e utenti dietro IP condivisi
 possono avere un blocco collettivo. L'IP non viene salvato né registrato.
 
-`TURNSTILE_SECRET` si configura come secret del Worker; `TURNSTILE_SITEKEY` è una var
-pubblica configurata separatamente per produzione e staging. `CONTACT_NOTIFY_URL` resta
-facoltativo e viene configurato solo se il canale scelto è stato verificato.
+`TURNSTILE_SECRET` si prepara come secret della nuova versione del Worker top-level con
+`npx wrangler versions secret put TURNSTILE_SECRET` (senza `--env staging`); non viene
+promossa automaticamente. `TURNSTILE_SITEKEY` è una var pubblica configurata separatamente
+per produzione e staging. Dopo la verifica staging, il workflow version-preview dello
+stesso Worker è descritto nel [runbook, sezione Turnstile](runbook-cloudflare.md#turnstile-widget).
+`CONTACT_NOTIFY_URL` resta facoltativo e va configurato solo dopo aver verificato il canale.
 
-Produzione e l'URL della versione staging appartengono allo stesso Worker. Configura i
-secret su quel Worker con i comandi sopra e carica la versione con:
+Produzione e l'URL della versione staging appartengono allo stesso Worker. Dopo aver
+preparato la nuova versione e i secret come descritto sopra, carica la versione preview con:
 
 ```bash
 npx wrangler versions upload --env staging --name {worker-name} --preview-alias staging
