@@ -367,9 +367,14 @@ Once DNS propagates (a few minutes), follow these steps **in exact order**: the 
 
 ## 9. Contact form: notifications and spam protection
 
-The contact form writes straight to your R2 bucket through the Worker — no third-party service, no extra account. Messages are read in the `/admin` dashboard, next to the albums.
+The contact form writes through the Worker to the private `MESSAGES_BUCKET`; photos and
+site data remain in `BUCKET`. Messages are read in `/admin`. Missing private storage
+returns `503 STORAGE_ERROR` and never falls back to the photo bucket.
 
-Two things are optional, and both are configured with **secrets, not `vars`**.
+Notifications are optional. Turnstile and a `CONTACT_RATE_LIMITER` binding are required
+for contact writes; a missing protection setting returns `503 PROTECTION_UNAVAILABLE`.
+Only `TURNSTILE_SECRET` and `CONTACT_NOTIFY_URL` are secrets; `TURNSTILE_SITEKEY` and
+rate-limit declarations are non-secret configuration.
 
 > ⚠️ **`wrangler.json` is committed to the repository.** A notification URL can contain a token — a Telegram bot URL certainly does. Putting one in `wrangler.json` publishes it on GitHub. Use `npx wrangler versions secret put` while preparing, which stores the value with Cloudflare and never writes it to a file; the ordinary `npx wrangler secret put` deploys immediately.
 
@@ -400,9 +405,11 @@ The current plain-text POST is not a ready-to-use integration with these service
 
 After setting the secret and uploading a staging version, submit a neutral canary through the **staging form**. Confirm separately that it appears in `/admin` and that the notification arrives in the subscribed app. If it does not, inspect the staging Worker's logs for `notification failed:`. HTTP 429 means the provider rejected the request as rate-limited; `request error` means the request failed before a usable HTTP response. Neither result is repaired by another successful local `curl`. Repeat the canary on production only after staging passes. Keep checking `/admin` while notifications are unverified.
 
-### Turnstile, the spam protection
+### Turnstile and rate limiting, required for contact writes
 
-`/api/contact` is the only route on the site that writes without authentication. The honeypot catches naive bots; Turnstile catches the rest.
+`/api/contact` is the only route on the site that writes without authentication. The
+honeypot reduces noise; Turnstile validates a token tied to the request hostname and the
+`contact` action. Rate limiting runs before the request body is read or sent to Siteverify.
 
 Terraform creates it (`enable_turnstile = true`, the default); on the manual path you create it yourself, following the Turnstile subsection of section 5. Either way it produces two values that go to **two different places**:
 
@@ -428,30 +435,31 @@ the reviewed version preview.
 A deliberately separate Wrangler Worker must manage its own secrets; that setup is
 outside the verified workflow.
 
-> ⚠️ **Set both, or neither.** A half-configuration breaks in one of two opposite ways.
-> With the sitekey but no secret, Turnstile fails **open**: the widget is drawn and
-> nothing validates behind it. With the secret but no sitekey, it fails **closed**: the
-> client never draws the widget, so it never sends a token, and the Worker rejects every
-> submission with `CHALLENGE_FAILED` — the form dies for everyone. Leaving out both is a
-> legitimate configuration; the form works and the honeypot still catches naive bots.
+**Set both values and the limiter before deploying.** A half-configuration or a missing
+binding fails closed: requests receive a sanitized 503 and are neither stored nor notified.
+The local preflight command checks Wrangler declarations but cannot prove that the R2
+bucket is private or that a remote secret exists.
 
 Visitors see nothing: the widget is configured `interaction-only`, so it only appears when Cloudflare suspects something. There is no way to restyle it — it lives in an iframe — which is why it is configured to stay out of sight instead.
 
-**If you turn Turnstile off**, the form keeps working and the honeypot keeps catching the simplest bots. But there is no rate limiting: someone determined could fill your bucket with junk messages. Know that you are accepting it.
+The example config declares 20 calls per 60 seconds per IP/route and Cloudflare location.
+The rate counter is approximate and per-location, not a global quota. Shared public IPs
+can cause collateral blocking; only `CF-Connecting-IP` is used, with a shared conservative
+key when that header is absent. IPs are not written to R2 or logs. The example namespace
+IDs `1001` (production) and `1002` (staging) come from Cloudflare documentation examples;
+choose/verify actual IDs as a rollout decision.
 
 ---
 
 ## Manual path flow summary
 
-1. Create the production R2 bucket and its r2.dev managed domain from the dashboard.
+1. Create the public photo bucket and its photo domain, plus a separate private messages bucket.
 2. Create the production Access application (`/admin` + `/api/admin/*`) with Allow policy for your email.
-3. Copy team domain + AUD from the dashboard.
-4. (Optional) Create the Turnstile widget and set `TURNSTILE_SECRET` for production.
-5. Populate `wrangler.json` manually (copy `wrangler.example.json`, fill bucket name, public R2 URL, team domain, AUD, Turnstile sitekey).
-6. Connect the repository to Cloudflare and set `main` as the production branch.
-7. Push to trigger the first production deploy.
-8. If using Terraform later, import existing production resources with `terraform import`.
-9. (Optional) Enable a custom domain for photos before going live.
+3. Create/configure the Turnstile widget for the production hostname; set both Site Key and secret.
+4. Choose a rate-limit namespace and declare `CONTACT_RATE_LIMITER` as in `wrangler.example.json`.
+5. Populate `wrangler.json` manually with both bucket bindings, photo URL, Access values, Site Key and limiter.
+6. Run `npm run security:check -- wrangler.json production`; resolve every error and complete the migration/release gates in `docs/security/r0-baseline.md`.
+7. Connect the repository to Cloudflare and promote only after staging and production gates are approved.
 
 The optional second environment is documented in the [staging guide](staging.md).
 

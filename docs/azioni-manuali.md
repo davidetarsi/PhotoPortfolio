@@ -21,7 +21,7 @@ Ordine dei lavori di riferimento: [analisi §7](superpowers/specs/2026-09-20-tem
 | 7B | Decidere se il sito vero passa sotto Terraform (con `import`) | niente, rimandabile |
 | 7C | Verificare e progettare il bootstrap iniziale di staging | non blocca il sito esistente; blocca il claim che staging sia turnkey per un nuovo adopter |
 | 8 | Dominio custom per le foto | niente d'altro, ma `r2.dev` è rate-limited |
-| **9** | **I due secret del form, più il widget Turnstile da creare a mano** | la protezione antispam e le notifiche |
+| **9** | **Gate live R0: bucket messaggi privato, Turnstile e rate limiter; notifiche opzionali** | qualsiasi nuovo deploy del form |
 
 ### 📢 Pubblicazione — la strada per darlo agli amici
 
@@ -64,9 +64,9 @@ anche quando Git non segnala un conflitto. Le configurazioni `config/*.config.js
 fallback che diventano comportamento pubblico live quando R2 non è disponibile, quindi
 vanno migrate insieme alla configurazione reale. Se `main` e `staging` divergono,
 fermarsi invece di risolvere alla cieca. La voce 7, che era la più urgente, è chiusa:
-la configurazione Cloudflare è stata provata contro l'API vera. Resta la 9, che è
-l'unica con una conseguenza silenziosa — senza `TURNSTILE_SECRET` il form non si rompe,
-accetta tutto.
+la configurazione Cloudflare è stata provata contro l'API vera. Resta il gate live R0:
+il form ora fallisce chiuso se bucket privato, Turnstile o rate limiter non sono
+disponibili. La checklist è in [`docs/security/r0-baseline.md`](security/r0-baseline.md).
 
 ---
 
@@ -165,10 +165,9 @@ seed vuoto.
 **Due cambi di comportamento che questo merge porta con sé**, e che prima non c'erano:
 
 - **Il form di contatto passa da Web3Forms al Worker.** Oggi il sito usa Web3Forms
-  (`src/components/ContactForm.js`, `config/site.config.js`); dopo il merge i messaggi
-  vengono scritti sul tuo bucket R2 e letti in `/admin`. Perché funzioni davvero serve la
-  [voce 9](#9-i-due-secret-del-form-di-contatto): senza `TURNSTILE_SECRET` il form accetta
-  comunque tutto, senza `CONTACT_NOTIFY_URL` i messaggi arrivano ma non te lo dice nessuno.
+  (`src/components/ContactForm.js`, `config/site.config.js`); i messaggi sono scritti nel
+  binding privato `MESSAGES_BUCKET` e letti in `/admin`. Un deploy richiede i gate R0;
+  `CONTACT_NOTIFY_URL` resta opzionale.
 - **`/contatti` diventa `/about`.** I link già condivisi non si rompono: il Worker
   risponde `301` su `/contatti` (`src/worker.js:32`).
 
@@ -289,55 +288,24 @@ non si vede navigando il sito, ed è proprio quello che il punto 2 serviva a sis
 
 ---
 
-### 9. I due secret del form di contatto
+### 9. Gate live del form di contatto
 
-**Dove:** sul tuo computer, dopo la voce 7.
+**Stato:** rollout pendente. Il codice locale ora rifiuta ogni invio legittimo con
+`503 PROTECTION_UNAVAILABLE` se manca il binding privato, la Site Key, il secret remoto
+o `CONTACT_RATE_LIMITER`. Non usare il vecchio comportamento opzionale descritto nei
+documenti storici.
 
-Il form scrive i messaggi su R2 da solo. Protezione Turnstile e notifiche sono
-configurazioni opzionali; se le attivi, i loro valori privati vanno **nei secret e non
-nelle `vars`**:
+Prima di un nuovo deploy, segui la checklist completa in
+[`docs/security/r0-baseline.md`](security/r0-baseline.md) e il percorso Turnstile nel
+[runbook](runbook-cloudflare.md#9-contact-form-notifications-and-spam-protection).
+La rate limit d'esempio è 20 chiamate ogni 60 secondi per IP/route/location; gli ID
+`1001` e `1002` sono esempi Cloudflare e non identificano namespace già disponibili nel
+tuo account. La protezione è approssimata per location e utenti dietro IP condivisi
+possono avere un blocco collettivo. L'IP non viene salvato né registrato.
 
-```bash
-npx wrangler versions secret put TURNSTILE_SECRET      # dal pannello Turnstile
-npx wrangler versions secret put CONTACT_NOTIFY_URL    # opzionale: endpoint compatibile con POST di testo
-```
-
-Questi comandi devono restare senza `--env staging`: i secret sono configurati sul Worker
-top-level e non su un Worker separato nominato dall'ambiente Wrangler.
-
-> **Il widget Turnstile del tuo sito non esiste ancora.** Lo smoke test della voce 7 ha
-> creato le otto risorse e poi le ha distrutte, widget compreso. Finché non decidi la
-> 7B — se mettere l'infrastruttura vera sotto Terraform — la strada è quella manuale:
-> [sezione 5 del runbook, "Turnstile widget"](runbook-cloudflare.md#turnstile-widget).
-
-> ⚠️ **`TURNSTILE_SECRET` e `TURNSTILE_SITEKEY` vanno messi insieme, o non messi affatto.**
-> Sono due valori dello stesso widget in due posti diversi, e ogni combinazione a metà
-> rompe qualcosa in una direzione opposta.
-
-| sitekey in `wrangler.json` | secret | Cosa succede davvero |
-|---|---|---|
-| assente o vuota | assente | **sano.** Niente widget, `verifyTurnstile` lascia passare tutto, resta l'honeypot |
-| non vuota | presente | **sano.** Protezione attiva |
-| non vuota | assente | fallisce **aperto**: il widget appare, ma dietro non valida nessuno |
-| assente o vuota | **presente** | fallisce **chiuso**: **403 a ogni invio, per tutti** |
-
-Arrivando dalla voce 5, `TURNSTILE_SITEKEY` deve essere presente ma vuota in entrambi
-gli ambienti: finché il widget non esiste, non impostare `TURNSTILE_SECRET`. Senza
-sitekey il client non disegna il widget e non manda il token (`src/components/ContactForm.js:32`);
-con il secret già configurato il Worker rifiuterebbe ogni invio
-(`src/worker/turnstile.js:18`).
-
-Quando avrai creato il widget, sostituisci la `var` vuota in entrambi gli ambienti con la
-sitekey reale prima del `secret put`:
-
-```jsonc
-// wrangler.json, sia in "vars" sia in "env.staging.vars"
-"TURNSTILE_SITEKEY": "0x4AAA..."   // la Site Key del widget
-```
-
-oppure rimandi Turnstile del tutto e fai **solo** `CONTACT_NOTIFY_URL`: è la prima riga
-della tabella, una configurazione legittima in cui il form funziona e l'honeypot continua
-a fermare i bot più ingenui.
+`TURNSTILE_SECRET` si configura come secret del Worker; `TURNSTILE_SITEKEY` è una var
+pubblica configurata separatamente per produzione e staging. `CONTACT_NOTIFY_URL` resta
+facoltativo e viene configurato solo se il canale scelto è stato verificato.
 
 Produzione e l'URL della versione staging appartengono allo stesso Worker. Configura i
 secret su quel Worker con i comandi sopra e carica la versione con:

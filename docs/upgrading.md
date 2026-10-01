@@ -109,6 +109,16 @@ right for values, wrong for keys the new code expects to exist.
 
 ## When an update changes behaviour
 
+### Security baseline R0: deploy gate
+
+The personal Worker now requires `MESSAGES_BUCKET`, both Turnstile values and the
+`CONTACT_RATE_LIMITER` binding before accepting a legitimate contact submission. A missing
+setting returns a sanitized 503. Do not deploy this behavior to an existing environment
+until the private-bucket copy has been backed up, verified, and switched over using the
+ordered checklist in [`docs/security/r0-baseline.md`](security/r0-baseline.md). Keep the
+existing photo binding and its public origin unchanged. `npm run security:check -- wrangler.json production`
+checks local declarations only; it cannot verify remote secrets or actual bucket privacy.
+
 ### Existing staging users: preserve it before planning
 
 Staging is now opt-in. If your current Terraform state already contains a staging

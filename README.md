@@ -40,6 +40,8 @@ fuori da questo README e vanno gestiti secondo la procedura di sincronizzazione.
 ## Documentazione del sito personale
 
 - [Roadmap attuale: design system, responsive, sicurezza e release](docs/roadmaps/2026-10-01-sito-personale-design-system-qualita-release.md)
+- [Baseline di sicurezza R0 e gate di rollout](docs/security/r0-baseline.md)
+- [Piano di implementazione R0](docs/superpowers/plans/2026-10-01-personal-r0-security-baseline.md)
 - [Pagine e contenuti Software](docs/software-content.md)
 - [Procedura e registro di sincronizzazione upstream](docs/upstream-sync.md)
 - [Architettura Software + Photography](docs/superpowers/specs/2026-09-21-software-photography-portfolio-architecture-design.md)

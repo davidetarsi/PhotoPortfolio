@@ -95,7 +95,7 @@ Ore effettive di sviluppo, review e QA, non durata degli agenti. La base già im
 
 | Fase | Lavoro e risultato | Ore | Gate di uscita |
 | --- | --- | ---: | --- |
-| R0 — Baseline sicura | Verificare upstream/remoto; recuperare separazione bucket; pianificare eventuale migrazione; aggiornare dipendenze; hardening form/header/autenticazione con test mirati. | 6–10 | Messaggi scritti/letti solo dal binding privato; nessun deploy con storage ambiguo; audit e controlli negativi registrati. |
+| R0 — Baseline sicura | **Locale completata; rollout live pendente.** Separazione bucket, form fail-closed, limiter, Turnstile, header, guardia admin, preflight e audit locale documentati. | locale completata | Prima di un nuovo deploy: verificare bucket privato, secret/sitekey, migrazione/copia verificata e controlli negativi su staging; nessun deploy con storage ambiguo. |
 | R1 — Specifica visiva | Tavola Software/Photography desktop e mobile, font/colori/proporzioni, stati vuoto/caricamento/errore e contenuti lunghi; confermare teaser fotografico e shell About/galleria. | 3–5 | Riferimenti e regole di adattamento approvati prima del refactor grafico. |
 | R2 — Design system personale | Token semantici, temi limitati alla sezione, controlli comuni, scomposizione React; eliminare duplicazioni reali senza riscrivere tutte le pagine. | 6–9 | Una modifica di token aggiorna nav/controlli/pagine previste; nessuna contaminazione tra temi o regressione upstream. |
 | R3 — Fedeltà al concept | Prima atlante fotografico (5–8 h), poi circuito Software (7–12 h): SVG, polaroid/chip, scheda editoriale, font e composizione responsive. | 12–20 | Confronto screenshot con R1; foto/prodotti riconoscibili, CTA visibili, lettura indipendente dalle decorazioni. |

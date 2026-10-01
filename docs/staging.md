@@ -8,22 +8,23 @@ bindings for its bucket, public URL, Access audience, and Turnstile values.
 > **Existing staging users: preserve it before planning**
 >
 > Staging is now opt-in. If your current Terraform state already contains a staging
-> bucket, managed domain, or Access application, add this to `infra/terraform.tfvars`
+> photo/message bucket, photo managed domain, or Access application, add this to `infra/terraform.tfvars`
 > before running the first `terraform plan` after the update:
 >
 > ```hcl
 > enable_staging = true
 > ```
 >
-> Without it, the default is `false` and Terraform proposes destroying those three
-> staging resources. Stop if the plan contains those destroys.
+> Without it, the default is `false` and Terraform proposes destroying any staging
+> resources in state, including both buckets. Stop if the plan contains those destroys.
 
 ## 1. What staging is, and what it is not
 
 Staging lets you verify that a build deploys, Cloudflare Access login works, admin routes
-are reachable, and the contact form submits. It publishes a generated version-preview
+are reachable, and the protected contact form submits. It publishes a generated version-preview
 alias of the connected Worker with the `env.staging` bindings; it does not create a
-second Worker automatically.
+second Worker automatically. It requires separate photo and private message R2 buckets,
+a separate rate-limit namespace, and staging's own Access and Turnstile values.
 
 It does not mirror production content and does not add draft/publish semantics. The two
 environments have separate bindings and content, while the dashboard continues to manage
@@ -63,7 +64,7 @@ staging_hostname = ""
 If this Terraform state already has staging resources, follow the warning in
 [`docs/upgrading.md`](upgrading.md) before the first plan after updating the template.
 
-Terraform provisions the optional staging bucket, managed domain, and Access resources;
+Terraform provisions the optional staging photo and private message buckets, photo managed domain, and Access resources;
 their outputs are rendered into the `env.staging` block by `npm run infra:sync`. This
 does not create a second Worker. The connected Worker dashboard publishes the staging
 version preview using those bindings; keep the existing-state warning above in place
@@ -88,6 +89,10 @@ order for a new installation is claimed here.
 2. Name: `{project_name}-staging` (e.g. `mario-portfolio-staging`)
 3. Replica region: no (optional, only for geographic redundancy)
 4. Create
+
+Create a second bucket named `{project_name}-messages-staging` for contact messages.
+Keep it private: do not enable Public Development URL or add a custom domain. Only the
+staging photo bucket gets the public photo URL.
 
 ### R2 managed domains (r2.dev)
 
@@ -129,11 +134,11 @@ Find it at: Cloudflare dashboard → **Zero Trust → Settings → Custom domain
 see it, navigate to **Access → Applications** and find the team domain in the browser URL
 (`https://{team}.cloudflareaccess.com/...`).
 
-### Turnstile widget
+### Turnstile widget (required)
 
-On the Terraform path this widget is created for you. Here you create it by hand — or you
-skip it, and the form still works: the runbook's [contact-form section](runbook-cloudflare.md#9-contact-form-notifications-and-spam-protection)
-explains what you give up.
+On the Terraform path this widget is created for you. On the manual path create it for
+the production and staging preview hostnames. Contact writes fail closed until both the
+Site Key and secret are configured; see the runbook's [contact-form section](runbook-cloudflare.md#9-contact-form-notifications-and-spam-protection).
 
 1. Cloudflare dashboard → **Turnstile → Add widget**
 2. Name: e.g. `mario-portfolio contact form`
@@ -229,9 +234,10 @@ that does not provide the same target anchor.
 
 ### Add the staging environment to `wrangler.json` manually
 
-The distributed `wrangler.example.json` contains production only. For a manual setup, add
-this top-level block to your local `wrangler.json` and replace each placeholder with the
-values from the bucket, Access application, and Turnstile widget:
+The distributed `wrangler.example.json` shows both environments. For a manual setup,
+copy its complete staging block into local `wrangler.json` and replace each placeholder
+with the values from the photo/message buckets, rate limiter, Access application, and
+Turnstile widget:
 
 ```json
 {
@@ -239,7 +245,11 @@ values from the bucket, Access application, and Turnstile widget:
     "staging": {
       "name": "mario-portfolio-staging",
       "r2_buckets": [
-        { "binding": "BUCKET", "bucket_name": "mario-portfolio-staging" }
+        { "binding": "BUCKET", "bucket_name": "mario-portfolio-staging" },
+        { "binding": "MESSAGES_BUCKET", "bucket_name": "mario-portfolio-messages-staging" }
+      ],
+      "ratelimits": [
+        { "name": "CONTACT_RATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } }
       ],
       "vars": {
         "ACCESS_TEAM_DOMAIN": "mario.cloudflareaccess.com",
@@ -272,7 +282,7 @@ current bucket, hostname, and configuration. If Terraform already manages the st
 resources, keep `enable_staging = true` and render the complete `env.staging` block. The
 connected Worker publishes the staging version preview with those bindings. If the widget
 is manual, keep the generated preview hostname in its dashboard settings when required;
-until that hostname is listed, every staging form submission fails with
+until that hostname is listed, every staging form submission fails closed with
 `CHALLENGE_FAILED`. The staging version uses the configured secret bindings on the same
 Worker; upload it with
 `npx wrangler versions upload --env staging --name {worker-name} --preview-alias staging`.
@@ -281,16 +291,18 @@ top-level Worker, and `--preview-alias staging` creates its stable version-previ
 Do not run `secret put --env staging` or target `{project-name}-staging`, which would
 address a different Worker.
 
-For a manually managed installation, retain the staging bucket, public `r2.dev` domain,
-and Access application described in [the resource inventory](#5-manual-resource-inventory-cold-bootstrap-unresolved).
-The staging bucket stays empty unless you add content to it.
+For a manually managed installation, retain the staging photo bucket and its public
+photo URL, the separate private messages bucket, and Access application described in
+[the resource inventory](#5-manual-resource-inventory-cold-bootstrap-unresolved).
+The staging buckets stay empty unless you add content to them.
 
 If these manually created resources should later be managed by Terraform, first set
-`enable_staging = true`, complete the staging bindings setup, and then import the three
+`enable_staging = true`, complete the staging bindings setup, and then import the four
 staging resources using their counted Terraform addresses:
 
 ```bash
 terraform import 'cloudflare_r2_bucket.staging[0]' {account_id}/{bucket-name}-staging
+terraform import 'cloudflare_r2_bucket.messages_staging[0]' {account_id}/{bucket-name}-messages-staging
 terraform import 'cloudflare_r2_managed_domain.staging[0]' {account_id}/{domain-id}
 terraform import 'cloudflare_zero_trust_access_application.staging[0]' {account_id}/{app-id}
 ```

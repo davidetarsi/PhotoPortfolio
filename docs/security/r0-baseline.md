@@ -1,0 +1,103 @@
+# Baseline di sicurezza R0
+
+**Stato:** implementazione locale completata; rollout live pendente. Il preflight sulla
+configurazione reale attuale fallisce come previsto: mancano `MESSAGES_BUCKET`, una
+`TURNSTILE_SITEKEY` valorizzata e `CONTACT_RATE_LIMITER`. Il codice non dimostra che un
+bucket remoto sia privato né che un secret Cloudflare remoto esista.
+
+## Controlli implementati
+
+- I contatti vengono scritti solo in `MESSAGES_BUCKET`. L'admin legge, pagina ed elimina
+  solo da quel binding. Binding mancante o errore R2 restituisce `503 STORAGE_ERROR`;
+  non esiste fallback al bucket foto `BUCKET`.
+- `/api/contact` richiede POST e `application/json`, limita il corpo a 16 KiB effettivi
+  in byte e interrompe lettura oltre limite o dopo 5 secondi. `Content-Length` è un
+  controllo anticipato, mai l'unico. Errori di stream, UTF-8 o JSON non espongono payload
+  o eccezioni.
+- Prima di leggere il body, verifica che secret e sitekey Turnstile siano presenti e che
+  `CONTACT_RATE_LIMITER.limit` sia disponibile. Il limiter usa l'origine e il percorso
+  della richiesta con il solo header `CF-Connecting-IP`; senza IP usa una chiave anonima
+  condivisa. Negazione: `429 RATE_LIMITED` con `Retry-After: 60`; errore o risultato non
+  valido: `503 PROTECTION_UNAVAILABLE`.
+- Il token Turnstile deve essere una stringa non vuota entro 2048 caratteri. Siteverify
+  usa timeout di 5 secondi e richiede risposta 2xx, JSON valido, `success: true`, hostname
+  della richiesta e action `contact`. La modalità opzionale del helper generico resta
+  disponibile solo fuori dall'endpoint personale, che passa sempre `required: true`.
+- La CSP condivisa autorizza solo self, origini foto validate, Google Fonts e Turnstile
+  quando configurato; include font locali e non abilita `unsafe-inline` o `unsafe-eval`.
+  Worker aggiunge policy e header comuni a HTML, JSON ed errori, preservando body, status,
+  Content-Type e cache. Gli asset possono bypassare il Worker: `dist/_headers` resta
+  necessario.
+- Dopo verifica JWT, le mutazioni admin con Origin cross-origin o
+  `Sec-Fetch-Site: cross-site` ricevono 403 prima dello storage. Richieste same-origin e
+  CLI con JWT e senza Origin continuano a essere ammesse.
+- `npm run security:check -- [config-path] [production|staging]` controlla i binding
+  nominati, i bucket distinti, la configurazione Access, la Site Key, i limiter e
+  l'isolamento messaggi/namespace staging. È di sola lettura e non verifica secret remoti
+  o privacy reale del bucket.
+
+## Limite del rate limiter
+
+La configurazione d'esempio propone 20 chiamate ogni 60 secondi, con namespace distinti
+per production e staging. Cloudflare applica questo limite in modo approssimato per
+location, non come quota globale. Usare l'IP può bloccare insieme persone dietro NAT o
+reti mobili condivise. Il form anonimo non offre un identificativo utente stabile; il
+codice non salva né registra gli IP. Gli ID d'esempio `1001` e `1002` provengono dalla
+documentazione Cloudflare e non sono dichiarati disponibili nell'account personale.
+
+## Provenienza e adattamenti downstream
+
+La separazione bucket riusa selettivamente la feature privata locale del repository
+`PhotoPortfolioTemplate`, branch `codex/private-contact-buckets-template-2026-09-25`,
+commit sorgente `b03105c9682be916376f231bb8723fa84135b160`. L'adattamento personale mantiene
+i contratti di Worker e le guide già presenti; il template non è stato modificato. Le
+modifiche generiche da proporre upstream in seguito includono binding privato, paginazione
+admin, body bounded, controlli Siteverify, limiter e header comuni.
+
+## Verifica locale
+
+- Baseline iniziale: 89 file di test, 718 passati e 1 saltato.
+- `npm test`: **93 file, 755 passati, 1 saltato** con il lockfile aggiornato.
+- `npm run build`: completata. La policy statica è stata generata senza alterare
+  `wrangler.json`.
+- `npm run security:check`: esito non superato atteso sulla configurazione esistente,
+  con i soli campi mancanti elencati sopra. Le prove sintetiche valide per production e
+  staging passano e verificano che i file non vengano modificati.
+- `npm audit` iniziale: 8 voci (6 high, 2 moderate). `npm audit --omit=dev`: zero.
+  Aggiornamenti compatibili di `vitest`, `wrangler`, `sharp`, `postcss` e `nanoid` hanno
+  portato npm a riportare zero vulnerabilità senza `--force` o override: `sharp` 0.35.5,
+  `vitest` 4.1.11, `wrangler` 4.146.0, `postcss` 8.5.28, `nanoid` 3.3.19 e `miniflare`
+  5.20261001.0-alpha. Un nuovo refresh dell'audit non ha raggiunto npm per errore DNS;
+  l'ultimo esito completato dopo gli aggiornamenti resta zero.
+- Test compress/migrate per `sharp`: 22 passati.
+- `terraform -chdir=infra test`: 5 passati, 0 falliti con `mock_provider`; non sono stati
+  usati tfvars, stato o credenziali. `terraform -chdir=infra fmt -check`: superato.
+- Wrangler `--dry-run` su configurazione d'esempio sintetica ha completato il bundle e
+  riconosciuto i binding R2 e rate limiter senza upload; il CLI ha anche riportato EPERM
+  tentando di scrivere un log fuori dal checkout.
+- `git diff --check`: superato; `wrangler.json` reale invariato.
+
+## Gate prima del deploy
+
+Questa checklist non è stata eseguita live. Va completata in quest'ordine:
+
+1. Provisionare o selezionare il bucket messaggi reale; verificare dal dashboard che non
+   abbia URL pubblico `r2.dev` né dominio custom. Decidere se serve un bucket staging e
+   scegliere namespace distinti per i due ambienti.
+2. Configurare Site Key in ciascun ambiente e `TURNSTILE_SECRET` come secret remoto;
+   associare il widget agli hostname corretti. Verificare il limiter nella configurazione
+   Wrangler dell'ambiente, quindi eseguire il preflight.
+3. Prima di cambiare la lettura admin, fare backup e copia paginata dei vecchi oggetti
+   `_messages/` dal bucket foto, mantenendo le chiavi; verificare tutte le chiavi e i
+   payload nel bucket privato senza stampare contenuti.
+4. Solo dopo verifica completa, e con autorizzazione del proprietario, rimuovere i soli
+   oggetti `_messages/` dalla vecchia posizione pubblica. Non cancellare bucket o foto.
+5. Tenere il form in manutenzione durante il passaggio; verificare su staging contatto,
+   header, login/admin, lettura e cancellazione. Se storage o protezioni falliscono,
+   disabilitare gli invii finché il percorso privato non è ripristinato.
+6. Superare il gate di produzione dopo staging, conservando backup e una procedura di
+   rollback che non riscriva messaggi nel bucket pubblico.
+
+Le scelte su informativa, retention dei messaggi e dominio custom delle foto restano
+aperte. Questa baseline non inventa policy privacy né dichiara attiva alcuna protezione
+Cloudflare live.
