@@ -33,6 +33,7 @@ export function createCustomThemePlugins({ root = process.cwd(), themeFile = res
     },
     {
       name: 'finalize-custom-theme-link',
+      apply: 'build',
       enforce: 'post',
       transformIndexHtml: {
         order: 'post',

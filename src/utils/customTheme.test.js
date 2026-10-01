@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { build } from 'vite';
+import { build, createServer } from 'vite';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
@@ -47,6 +47,52 @@ afterEach(() => {
 });
 
 describe('custom theme Vite integration', () => {
+  it('preserves one dev theme link on public/custom pages and isolates admin and missing-theme fixtures', async () => {
+    const root = fixtureRoot();
+    const themeFile = join(root, 'custom/theme.css');
+    mkdirSync(join(root, 'custom/pages'), { recursive: true });
+    writeFileSync(themeFile, '.theme { color: red; }');
+    writeFileSync(join(root, 'custom/pages/archive.html'), '<!doctype html><html><head></head><body></body></html>');
+    const server = await createServer({
+      configFile: false,
+      root,
+      logLevel: 'silent',
+      appType: 'custom',
+      server: { middlewareMode: true },
+      plugins: createCustomThemePlugins({ root, themeFile, publicPages: ['custom/pages/archive.html'] }),
+    });
+    const noThemeRoot = fixtureRoot();
+    const noThemeServer = await createServer({
+      configFile: false,
+      root: noThemeRoot,
+      logLevel: 'silent',
+      appType: 'custom',
+      server: { middlewareMode: true },
+      plugins: createCustomThemePlugins({ root: noThemeRoot, themeFile: join(noThemeRoot, 'custom/theme.css') }),
+    });
+
+    try {
+      for (const url of ['/index.html', '/custom/pages/archive.html']) {
+        const html = await server.transformIndexHtml(url, readFileSync(join(root, url.slice(1)), 'utf8'));
+        const links = [...html.matchAll(/<link\b[^>]*data-custom-theme[^>]*>/g)].map(([tag]) => tag);
+        expect(links).toHaveLength(1);
+        expect(links[0]).toContain('href="/custom/theme.css"');
+        expect(html).not.toContain('/assets/theme.css');
+      }
+
+      const adminHtml = await server.transformIndexHtml('/admin.html', readFileSync(join(root, 'admin.html'), 'utf8'));
+      expect(adminHtml).not.toContain('data-custom-theme');
+      expect(adminHtml).not.toContain('/assets/theme.css');
+
+      const noThemeHtml = await noThemeServer.transformIndexHtml('/index.html', readFileSync(join(noThemeRoot, 'index.html'), 'utf8'));
+      expect(noThemeHtml).not.toContain('data-custom-theme');
+      expect(noThemeHtml).not.toContain('/assets/theme.css');
+    } finally {
+      await server.close();
+      await noThemeServer.close();
+    }
+  });
+
   it('emits imported theme CSS last on public HTML, keeps admin isolated, and processes lazy CSS/assets', async () => {
     const root = fixtureRoot();
     mkdirSync(join(root, 'custom'));
