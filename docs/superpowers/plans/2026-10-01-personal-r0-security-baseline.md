@@ -1,5 +1,10 @@
 # R0 — Personal security baseline Implementation Plan
 
+**Status (2026-10-01):** local implementation and Codex final review complete at
+`4b0d360`; live rollout remains pending. Final independent verification: 93 test files,
+761 passed / 1 skipped, build passed, npm audits zero, 5 Terraform mock tests passed.
+See `docs/security/r0-baseline.md` for evidence and the unexecuted live release gates.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:executing-plans as the single implementer; the controller uses subagent-driven-development. Follow the checklist in order. Davide explicitly requested one Luna 6 implementer and Codex final review; no further approval handoffs or additional agents.
 
 **Goal:** make the personal site's code ready for a controlled security rollout, keeping contact messages private and rejecting unprotected writes.
@@ -44,7 +49,7 @@ New files if needed: `src/worker/{bounded-body.js,bounded-body.test.js,contact-p
 
 **Interfaces:** handlers retain `(request, env, deps={})`; `jsonResponse(data,status)` retains its contract. Extend `verifyTurnstile(token, secret, fetchImpl=fetch, options={})` with `required`, `expectedHostname`, `expectedAction`; the personal handler passes required=true, request URL hostname, action=`contact`. Rate limiter consumes `env.CONTACT_RATE_LIMITER.limit({key})` and accepts only `{success:true}`.
 
-- [ ] **Step 1 — recover the private-message feature, with regression tests first.**
+- [x] **Step 1 — recover the private-message feature, with regression tests first.**
 
 The local source is `/Users/davide/Desktop/Personal/Progetti/PhotoPortfolioTemplate`, feature branch `codex/private-contact-buckets-template-2026-09-25`, tip `b03105c9682be916376f231bb8723fa84135b160`. Read only the relevant `git diff main...<branch> -- <files>` and `git show <branch>:<file>`; adapt using apply_patch, not wholesale copies of unrelated config/docs. The remote check on 2026-10-01 returned template/main=`e1e0fd42894dc4c16e97015d15eea87e22d39401`, with no matching public feature ref.
 
@@ -57,13 +62,13 @@ expect(env.BUCKET.store.size).toBe(0);
 
 Run focused tests and observe the expected failure before the implementation. Reuse upstream missing-binding/503 tests and private admin pagination coverage. Terraform retains photo resource names and adds `<project>-messages` plus conditional `<project>-messages-staging`; project length validation must account for the longest suffix. Generator requires `bucket_messages_prod` and the complete staging-output set; finds bindings by name rather than position. No public domain or public URL for messages. Update guidance without replacing personal documentation wholesale.
 
-- [ ] **Step 2 — bounded form input and sanitized failures, tests first.**
+- [x] **Step 2 — bounded form input and sanitized failures, tests first.**
 
 Reject non-POST with 405. Require `application/json` (allow charset parameters); unsupported media gets 415. Read the request body as Uint8Array chunks, rejecting byte totals above `16*1024` with existing `TOO_LARGE`/400 and cancelling the reader. Validate declared Content-Length before acquiring the reader; absent or lying header never disables actual-byte checking. Decode only bounded bytes, with invalid UTF-8/JSON returning 400. Reader errors return sanitized 400; no raw errors or payload logs. Add a reasonable total read timeout (5 s), cancel the reader on timeout, and clear timers on all exits.
 
 Test forged small Content-Length, missing header, multibyte characters, exactly at/over byte boundary, a stream with later chunks after overflow, stream rejection and timeout using fake timers. Assert storage/verifier/notifier not called on these failures. Preserve honeypot 200 with no write for valid bounded JSON.
 
-- [ ] **Step 3 — protection guards and widget contract, tests first.**
+- [x] **Step 3 — protection guards and widget contract, tests first.**
 
 For a legitimate contact payload require nonempty trimmed `TURNSTILE_SECRET` and `TURNSTILE_SITEKEY` plus callable `CONTACT_RATE_LIMITER.limit`. Missing configuration => 503 `{error:'PROTECTION_UNAVAILABLE'}`; no writes, notification or Siteverify call. The generic helper may preserve optional mode when `required` is omitted; the personal endpoint always passes required=true and has no production bypass flag.
 
@@ -73,7 +78,7 @@ Validate token is a bounded nonempty string (≤2048 characters) before Siteveri
 
 Tests must separately exercise actual verifier integration (mock fetch, not only injected true verifier), fixture config guards even with `deps.verify`, mismatched token context, limiter denial/exception/missing binding, no side effects, and notification failure after a real successful private write. Existing fake fixtures should provide dummy protection; do not broadly weaken production guards to keep tests green.
 
-- [ ] **Step 4 — response security and admin mutation guard, tests first.**
+- [x] **Step 4 — response security and admin mutation guard, tests first.**
 
 Extract one shared header builder returning the existing safe policy and headers; `buildHeaders` consumes it for static assets, Worker consumes it for generated responses. Allow local fonts with `font-src 'self'` while retaining currently needed Google origins. CSP still has self scripts, optional challenges.cloudflare.com only when site key configured, permitted photo origins, form-action self, frame-ancestors none, object-src none, base-uri self; no unsafe-inline/eval. Static build policy accounts for sitekey in either configured environment; runtime policy uses only the active env's origin/key. Validate origins sufficiently to prevent policy-token injection.
 
@@ -83,7 +88,7 @@ After JWT validation, reject unsafe admin methods with an explicitly cross-origi
 
 Tests cover JSON200/400/403/429/503, Worker500, HTML200/404 with missing ASSETS headers, original static headers/cache retained, active-stage Turnstile CSP, and cross-origin authenticated admin PUT/DELETE rejected with unchanged storage. Use fake Assets/buckets and signed JWT test helpers, not external calls.
 
-- [ ] **Step 5 — example configuration and non-mutating deploy preflight.**
+- [x] **Step 5 — example configuration and non-mutating deploy preflight.**
 
 Add `MESSAGES_BUCKET` and `CONTACT_RATE_LIMITER` declarations to the example and generator; preserve named unrelated R2 bindings and per-environment rate limits. The example namespace IDs may use Cloudflare's documentation examples (`1001`/`1002`) but are explicitly examples, not asserted free IDs in Davide's account. Real namespace selection remains a rollout decision. Do not mutate tracked `wrangler.json`.
 
@@ -91,7 +96,7 @@ Provide `npm run security:check -- [config-path] [production|staging]`, defaulti
 
 Use synthetic valid/invalid configs in tests, assert no files modified; partial staging, reordered bindings, custom unrelated binding, absent real file and invalid CLI environment have deterministic outcomes. Document sample invocation and expected current fail-closed configuration without changing any real Cloudflare settings.
 
-- [ ] **Step 6 — dependency remediation and final evidence.**
+- [x] **Step 6 — dependency remediation and final evidence.**
 
 Refresh npm audit in the package network-enabled environment (escalate if necessary). Update minimally within compatible declared major versions to address the eight package entries. Use targeted updates/overrides only if normal compatible resolution cannot remove vulnerable transitives; document rationale and compatibility evidence. No `--force`, broad framework migration or unrelated packages. Exercise `sharp` compress/migrate tests, Wrangler dry-run if safe, and Vitest after updates. Save sanitized audit totals/packages and exact resolved direct versions in the report, not raw advisories repeated in chat. If no compatible fix exists, record scope/exposure/version and leave the item open rather than declaring clean.
 
@@ -110,7 +115,7 @@ git diff --check
 
 The preflight on real existing wrangler.json is expected to fail until protected rollout configuration is applied; tests must demonstrate it passes on valid synthetic production/staging files. Terraform uses mock providers; no real plan/apply against the account. If provider initialization is needed, use `terraform init -backend=false` only in the test folder and no real tfvars/state; record unavailable validation honestly. A dry-run uses only synthetic configuration/temporary output and never uploads.
 
-- [ ] **Step 7 — document rollout boundaries and commit the deliverable.**
+- [x] **Step 7 — document rollout boundaries and commit the deliverable.**
 
 Create `docs/security/r0-baseline.md` with implemented controls, upstream provenance, test/audit evidence, and a release checklist. Link it plus this plan from README; update R0 status in the new roadmap, distinguishing **local code complete** from **live rollout pending**. Record downstream-only mandatory protection and the generic changes to propose back to template later.
 

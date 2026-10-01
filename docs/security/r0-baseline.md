@@ -1,6 +1,6 @@
 # Baseline di sicurezza R0
 
-**Stato:** implementazione locale completata; rollout live pendente. Il preflight sulla
+**Stato:** implementazione e review finale locali completate; rollout live pendente. Il preflight sulla
 configurazione reale attuale fallisce come previsto: mancano `MESSAGES_BUCKET`, una
 `TURNSTILE_SITEKEY` valorizzata e `CONTACT_RATE_LIMITER`. Il codice non dimostra che un
 bucket remoto sia privato né che un secret Cloudflare remoto esista.
@@ -58,7 +58,8 @@ admin, body bounded, controlli Siteverify, limiter e header comuni.
 ## Verifica locale
 
 - Baseline iniziale: 89 file di test, 718 passati e 1 saltato.
-- `npm test`: **93 file, 755 passati, 1 saltato** con il lockfile aggiornato.
+- `npm test`: **93 file, 761 passati, 1 saltato** nella verifica indipendente finale
+  di Codex del 2026-10-01, dopo le correzioni richieste a Luna.
 - Dopo i finding della review, i test mirati su contact, preflight e CLI: **3 file, 35
   passati**, inclusi cross-env bucket, input malformati, placeholder e risposte 429.
 - `npm run build`: completata. La policy statica è stata generata senza alterare
@@ -80,6 +81,21 @@ admin, body bounded, controlli Siteverify, limiter e header comuni.
   riconosciuto i binding R2 e rate limiter senza upload; il CLI ha anche riportato EPERM
   tentando di scrivere un log fuori dal checkout.
 - `git diff --check`: superato; `wrangler.json` reale invariato.
+
+## Review finale Codex
+
+Piano scritto da Codex, implementazione e correzioni affidate a un solo agente Luna 6,
+review finale del diff e verifiche indipendenti eseguite da Codex. La review ha richiesto
+e verificato cinque correzioni: isolamento bucket tra ambienti, preflight robusto contro
+strutture malformate e placeholder, guide coerenti con le protezioni obbligatorie,
+header sulle risposte 429 e normalizzazione del percorso del limiter, rimozione del
+report temporaneo dal versionamento (conservato localmente).
+
+Il codice revisionato è al commit `4b0d360`, sul branch
+`codex/personal-r0-security-baseline`. Nessun finding locale resta aperto nel perimetro
+revisionato. Test e audit non garantiscono assenza di ogni vulnerabilità, né dimostrano
+che la configurazione Cloudflare reale sia pronta. Non sono stati effettuati push,
+merge, deploy, migrazione o cancellazione di messaggi reali.
 
 ## Gate prima del deploy
 
