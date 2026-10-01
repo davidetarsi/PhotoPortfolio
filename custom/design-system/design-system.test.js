@@ -58,10 +58,14 @@ describe('personal design system source contract', () => {
   ])('gives %s semantic foregrounds readable contrast', (selector, minimum) => {
     const theme = declarations(selector);
     expect(contrast(theme['--personal-text'], theme['--personal-bg'])).toBeGreaterThanOrEqual(minimum);
+    expect(contrast(theme['--personal-text'], theme['--personal-surface'])).toBeGreaterThanOrEqual(minimum);
     expect(contrast(theme['--personal-muted'], theme['--personal-bg'])).toBeGreaterThanOrEqual(minimum);
+    expect(contrast(theme['--personal-muted'], theme['--personal-surface'])).toBeGreaterThanOrEqual(minimum);
     expect(contrast(theme['--personal-accent'], theme['--personal-bg'])).toBeGreaterThanOrEqual(minimum);
+    expect(contrast(theme['--personal-accent'], theme['--personal-surface'])).toBeGreaterThanOrEqual(minimum);
     expect(contrast(theme['--personal-on-accent'], theme['--personal-accent'])).toBeGreaterThanOrEqual(minimum);
     expect(contrast(theme['--personal-focus'], theme['--personal-bg'])).toBeGreaterThanOrEqual(3);
+    expect(contrast(theme['--personal-focus'], theme['--personal-surface'])).toBeGreaterThanOrEqual(3);
   });
 
   it('keeps shared control rules inside personal scope and includes focus, selection, disabled, and reduced motion states', () => {

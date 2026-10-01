@@ -1,14 +1,9 @@
-.r2-preview__chrome { position: relative; z-index: 10; }
 .r2-preview { max-width: 1800px; margin-inline: auto; padding: 16px; }
 .r2-preview__notice { margin: 0 0 16px; padding: 12px; border: 1px solid #7f9ca0; background: #fffdf6; color: #253238; font: 600 14px/1.4 system-ui, sans-serif; }
 .r2-preview__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
-.r2-preview__section { min-width: 0; overflow: hidden; border: 1px solid #7f9ca0; background: #fffdf6; }
+.r2-preview__section { min-width: 0; border: 1px solid #7f9ca0; }
 .r2-preview__label { margin: 0; padding: 12px 16px; border-bottom: 1px solid #7f9ca0; color: #253238; font: 600 14px/1.4 system-ui, sans-serif; }
 .r2-preview__section > :is(main, article, section, div) { max-width: 100%; }
 .r2-preview .software-home,
 .r2-preview .photo-atlas,
 .r2-preview .software-page { width: 100%; max-width: 100%; }
-
-@media (min-width: 72rem) {
-  .r2-preview__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-}

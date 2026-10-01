@@ -1,7 +1,7 @@
 import '/src/api/base.css';
 import '../../../custom/theme.css';
 import '../../../custom/software/software-pages.css';
-import { createRoot } from 'react-dom/client';
+import { mountPreview } from './preview-mount.js';
 import { SoftwareHome } from '../../../custom/landing/SoftwareHome.jsx';
 import { PhotoAtlas } from '../../../custom/photography/PhotoAtlas.jsx';
 import { SoftwareIndex } from '../../../custom/software/SoftwareIndex.jsx';
@@ -31,34 +31,30 @@ function DemoSection({ title, children }) {
   return <section className="r2-preview__section"><h2 className="r2-preview__label">{title}</h2>{children}</section>;
 }
 
-const container = document.querySelector('#r2-preview-root');
-const chrome = document.createElement('div');
-chrome.className = 'r2-preview__chrome';
-container.append(chrome);
-const navHandle = nav.mount(chrome, { site });
-const root = createRoot(container);
-
-root.render(
-  <div className="r2-preview">
-    <p className="r2-preview__notice">R2 — dati demo, componenti reali, non pubblicati</p>
-    <div className="r2-preview__grid">
-      <DemoSection title="Home Software — otto selezioni">
-        <SoftwareHome site={site} projects={previewItems} status="ready" />
-      </DemoSection>
-      <DemoSection title="Atlante Photography — otto copertine assenti">
-        <PhotoAtlas site={site} cards={albums} albumsError={null} />
-      </DemoSection>
-      <DemoSection title="Indice Software — otto schede">
-        <SoftwareIndex projects={previewItems} status="ready" />
-      </DemoSection>
-      <DemoSection title="Dettaglio Software — testo, link e codice">
-        <SoftwareProject project={sampleProject} status="ready" />
-      </DemoSection>
+const preview = mountPreview({
+  navContainer: document.querySelector('#r2-preview-nav'),
+  rootContainer: document.querySelector('#r2-preview-root'),
+  navigation: nav,
+  site,
+  content: (
+    <div className="r2-preview">
+      <p className="r2-preview__notice">R2 — dati demo, componenti reali, non pubblicati</p>
+      <div className="r2-preview__grid">
+        <DemoSection title="Home Software — otto selezioni">
+          <SoftwareHome site={site} projects={previewItems} status="ready" />
+        </DemoSection>
+        <DemoSection title="Atlante Photography — otto copertine assenti">
+          <PhotoAtlas site={site} cards={albums} albumsError={null} />
+        </DemoSection>
+        <DemoSection title="Indice Software — otto schede">
+          <SoftwareIndex projects={previewItems} status="ready" />
+        </DemoSection>
+        <DemoSection title="Dettaglio Software — testo, link e codice">
+          <SoftwareProject project={sampleProject} status="ready" />
+        </DemoSection>
+      </div>
     </div>
-  </div>,
-);
+  ),
+});
 
-window.addEventListener('pagehide', () => {
-  root.unmount();
-  navHandle.destroy();
-}, { once: true });
+window.addEventListener('pagehide', () => preview.destroy(), { once: true });
