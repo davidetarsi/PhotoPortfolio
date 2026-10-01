@@ -110,6 +110,7 @@ export function createContactForm(siteConfig, texts) {
       if (turnstileDiv && window.turnstile) {
         window.turnstile.render(turnstileDiv, {
           sitekey: siteConfig.turnstileSitekey,
+          action: 'contact',
           theme: 'auto',
           appearance: 'interaction-only',
         });

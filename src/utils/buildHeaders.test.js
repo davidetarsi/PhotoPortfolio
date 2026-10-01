@@ -33,6 +33,21 @@ describe('buildHeaders', () => {
     expect(h).toContain('Strict-Transport-Security');
   });
 
+  it('ammette font locali e abilita Turnstile se presente solo in staging', () => {
+    const h = buildHeaders({
+      ...CONFIG,
+      env: { staging: { vars: { ...CONFIG.env.staging.vars, TURNSTILE_SITEKEY: 'stage-key' } } },
+    });
+    const csp = h.split('\n').find(r => r.includes('Content-Security-Policy'));
+    expect(csp).toContain("font-src 'self' https://fonts.gstatic.com");
+    expect(csp).toMatch(/script-src[^;]*challenges\.cloudflare\.com/);
+  });
+
+  it('rifiuta origini che potrebbero iniettare direttive CSP', () => {
+    expect(() => buildHeaders({ vars: { R2_PUBLIC_URL: 'https://photo.example; script-src *' } }))
+      .toThrow(/origin/i);
+  });
+
   it('con Turnstile configurato autorizza il suo script, la sua connessione e il suo iframe', () => {
     const h = buildHeaders({ ...CONFIG, vars: { ...CONFIG.vars, TURNSTILE_SITEKEY: '0x4AAA' } });
     const csp = h.split('\n').find(r => r.includes('Content-Security-Policy'));

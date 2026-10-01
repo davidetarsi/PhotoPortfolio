@@ -56,6 +56,14 @@ describe('createContactForm', () => {
     );
   });
 
+  it('dichiara action contact nel widget Turnstile', async () => {
+    const render = vi.fn();
+    vi.stubGlobal('turnstile', { render });
+    createContactForm({ turnstileSitekey: 'test-sitekey' }, texts);
+    await Promise.resolve();
+    expect(render).toHaveBeenCalledWith(expect.any(HTMLElement), expect.objectContaining({ action: 'contact' }));
+  });
+
   it('invia a /api/contact, non a un servizio esterno', async () => {
     const fetchSpy = vi.fn(async () => new Response(JSON.stringify({ ok: true })));
     vi.stubGlobal('fetch', fetchSpy);
