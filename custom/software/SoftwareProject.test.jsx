@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -37,6 +39,13 @@ afterEach(async () => {
 });
 
 describe('SoftwareProject', () => {
+  it('constrains the project cover to its available width on narrow screens', () => {
+    const styles = readFileSync(resolve(process.cwd(), 'custom/software/software-pages.css'), 'utf8');
+    const coverRule = styles.match(/\.software-project__cover\s*\{([^}]+)\}/)?.[1] ?? '';
+    expect(coverRule).toMatch(/\bwidth:\s*100%/);
+    expect(coverRule).toMatch(/\bmax-width:\s*100%/);
+  });
+
   it('renders project facts, sanitized case study HTML and primary and secondary actions', async () => {
     const el = await render();
     expect(el.querySelector('article.software-project.personal-theme')?.dataset.personalTheme).toBe('software');

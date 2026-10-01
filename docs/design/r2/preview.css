@@ -1,4 +1,4 @@
-.r2-preview { max-width: 1800px; margin-inline: auto; padding: 16px; }
+.r2-preview { max-width: 1800px; margin-inline: auto; padding: 16px; padding-top: calc(var(--nav-height, 4rem) + 16px); }
 .r2-preview__notice { margin: 0 0 16px; padding: 12px; border: 1px solid #7f9ca0; background: #fffdf6; color: #253238; font: 600 14px/1.4 system-ui, sans-serif; }
 .r2-preview__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .r2-preview__section { min-width: 0; border: 1px solid #7f9ca0; }
