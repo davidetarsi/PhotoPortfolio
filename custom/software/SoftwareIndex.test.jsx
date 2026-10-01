@@ -43,6 +43,7 @@ afterEach(async () => {
 describe('SoftwareIndex', () => {
   it('introduces the section and renders project cards in input order with internal detail links', async () => {
     const el = await render();
+    expect(el.querySelector('.software-page.software-index.personal-theme')?.dataset.personalTheme).toBe('software');
     expect(el.querySelector('h1')?.textContent).toMatch(/progetti software/i);
     expect(el.querySelector('h1')?.nextElementSibling?.textContent.trim()).not.toBe('');
     expect(el.querySelectorAll('[data-project-card]')).toHaveLength(2);
@@ -55,17 +56,20 @@ describe('SoftwareIndex', () => {
     expect(el.querySelector('[data-project-card] img')?.getAttribute('alt')).toBe('');
     expect(el.querySelector('[data-project-card]')?.textContent).not.toContain('Repository non disponibile');
     expect(el.querySelector('[data-project-card] a')?.getAttribute('href')).toBe('/software/packlog');
+    expect(el.querySelector('[data-project-card] a.personal-action')).toBeNull();
   });
 
   it('shows a clear empty status without inventing project cards', async () => {
     const el = await render({ projects: [], status: 'empty' });
     expect(el.querySelector('[role="status"]')?.textContent).toMatch(/nessun progetto pubblicato/i);
+    expect(el.querySelector('.personal-status')).not.toBeNull();
     expect(el.querySelectorAll('[data-project-card]')).toHaveLength(0);
   });
 
   it('shows a clear loading error', async () => {
     const el = await render({ projects: [], status: 'error' });
     expect(el.querySelector('[role="alert"]')?.textContent).toMatch(/caricare|temporaneamente/i);
+    expect(el.querySelector('.personal-status[role="alert"]')).not.toBeNull();
     expect(el.querySelectorAll('[data-project-card]')).toHaveLength(0);
   });
 

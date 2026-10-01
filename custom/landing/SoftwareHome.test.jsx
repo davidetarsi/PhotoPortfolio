@@ -43,6 +43,7 @@ afterEach(async () => {
 describe('SoftwareHome', () => {
   it('introduces the person and software work and renders real project chips with the first selected', async () => {
     const el = await render();
+    expect(el.querySelector('main.software-home.personal-theme')?.dataset.personalTheme).toBe('software');
     expect(el.querySelector('main h1')?.textContent).toContain('Davide Tarsi');
     expect(el.querySelector('main')?.textContent).toMatch(/sviluppatore software e fotografo/i);
     expect([...el.querySelectorAll('[data-project-select]')].map(button => [
@@ -56,7 +57,9 @@ describe('SoftwareHome', () => {
         ['Private tool', 'Python'],
       ]);
     expect(el.querySelectorAll('[data-project-select]')[0].getAttribute('aria-pressed')).toBe('true');
+    expect(el.querySelectorAll('.personal-selection')).toHaveLength(4);
     expect(el.querySelector('#home-project-panel h2')?.textContent).toBe('PackLog');
+    expect(el.querySelector('#home-project-panel.personal-editorial')).not.toBeNull();
     expect(el.querySelector('svg[aria-hidden="true"][focusable="false"]')).not.toBeNull();
   });
 
@@ -102,10 +105,30 @@ describe('SoftwareHome', () => {
   ])('keeps Fotografia reachable in %s state without fictional projects', async (status, message, stateSelector) => {
     const el = await render({ status, projects: [] });
     expect(el.querySelector(stateSelector)?.textContent).toMatch(message);
+    expect(el.querySelector(`${stateSelector}.personal-status`)).not.toBeNull();
     expect(el.querySelectorAll('[data-project-select]')).toHaveLength(0);
     expect(el.querySelector('#home-project-panel')).toBeNull();
     expect(el.querySelector('a[href="/fotografia"]')).not.toBeNull();
     expect(el.querySelector('a[href="/about"]')).not.toBeNull();
+  });
+
+  it('keeps eight long project titles selectable and falls back when selection disappears', async () => {
+    const longProjects = Array.from({ length: 8 }, (_, index) => ({
+      slug: `project-${index}`,
+      title: `Progetto ${index} con un titolo deliberatamente molto lungo da mantenere leggibile`,
+      summary: 'Sintesi',
+      technologies: ['TypeScript'],
+    }));
+    const el = await render({ projects: longProjects });
+    const buttons = [...el.querySelectorAll('.personal-selection')];
+    expect(buttons).toHaveLength(8);
+    expect(buttons.every(button => button.type === 'button')).toBe(true);
+    await act(async () => buttons[7].click());
+    expect(el.querySelector('#home-project-panel h2')?.textContent).toContain('Progetto 7');
+    const root = roots.at(-1)[0];
+    await act(async () => root.render(<SoftwareHome site={site} projects={longProjects.slice(0, 1)} status="ready" />));
+    expect(el.querySelector('#home-project-panel h2')?.textContent).toContain('Progetto 0');
+    expect(el.querySelectorAll('.personal-selection')).toHaveLength(1);
   });
 
   it('shows the supplied real photograph with meaningful alternative text', async () => {

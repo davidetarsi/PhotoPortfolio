@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { primaryProjectAction } from './project-pages.js';
+import { ActionLink } from '../ui/ActionLink.jsx';
+import { StatusMessage } from '../ui/StatusMessage.jsx';
 
 function Cover({ project }) {
   const [failed, setFailed] = useState(false);
@@ -35,21 +37,21 @@ function ProjectMetadata({ project }) {
 export function SoftwareProject({ project, status = 'ready' }) {
   if (status === 'error') {
     return (
-      <section className="software-page software-project" aria-labelledby="software-project-error" role="alert">
+      <StatusMessage className="software-page software-project personal-theme" data-personal-theme="software" aria-labelledby="software-project-error" role="alert">
         <h1 id="software-project-error">Progetto temporaneamente non disponibile</h1>
         <p>Non è stato possibile caricare il progetto. Riprova tra qualche minuto.</p>
-        <a className="software-project__back" href="/software">Tutti i progetti</a>
-      </section>
+        <ActionLink className="software-project__back" variant="text" href="/software">Tutti i progetti</ActionLink>
+      </StatusMessage>
     );
   }
 
   if (status === 'not-found' || !project) {
     return (
-      <section className="software-page software-project" aria-labelledby="software-project-not-found" role="status">
+      <StatusMessage className="software-page software-project personal-theme" data-personal-theme="software" aria-labelledby="software-project-not-found" role="status">
         <h1 id="software-project-not-found">Progetto non trovato</h1>
         <p>Questo progetto non è disponibile o non esiste.</p>
-        <a className="software-project__back" href="/software">Tutti i progetti</a>
-      </section>
+        <ActionLink className="software-project__back" variant="text" href="/software">Tutti i progetti</ActionLink>
+      </StatusMessage>
     );
   }
 
@@ -58,8 +60,8 @@ export function SoftwareProject({ project, status = 'ready' }) {
   const bodyHtml = typeof project.bodyHtml === 'string' ? project.bodyHtml : '';
 
   return (
-    <article className="software-page software-project" aria-labelledby="software-project-title">
-      <a className="software-project__back" href="/software">← Tutti i progetti</a>
+    <article className="software-page software-project personal-theme" data-personal-theme="software" aria-labelledby="software-project-title">
+      <ActionLink className="software-project__back" variant="text" href="/software">← Tutti i progetti</ActionLink>
       <header className="software-project__header">
         <div className="software-project__copy">
           <p className="software-page__eyebrow">Progetto software</p>
@@ -67,11 +69,11 @@ export function SoftwareProject({ project, status = 'ready' }) {
           <p className="software-project__summary">{project.summary}</p>
           <ProjectMetadata project={project} />
           <div className="software-project__actions">
-            {action && <a className="software-project__primary" href={action.href} target="_blank" rel="noreferrer">{action.label}</a>}
+            {action && <ActionLink className="software-project__primary" variant="primary" href={action.href} target="_blank" rel="noreferrer">{action.label}</ActionLink>}
             {project.repositoryUrl && (
-              <a className="software-project__repository" href={project.repositoryUrl} target="_blank" rel="noreferrer">
+              <ActionLink className="software-project__repository" variant="secondary" href={project.repositoryUrl} target="_blank" rel="noreferrer">
                 Vedi il repository pubblico
-              </a>
+              </ActionLink>
             )}
           </div>
         </div>

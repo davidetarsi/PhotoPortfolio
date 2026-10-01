@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { StatusMessage } from '../ui/StatusMessage.jsx';
 
 function ProjectCard({ project }) {
   const [coverFailed, setCoverFailed] = useState(false);
@@ -35,7 +36,7 @@ export function SoftwareIndex({ projects = [], status = 'ready' }) {
   const safeProjects = Array.isArray(projects) ? projects : [];
 
   return (
-    <section className="software-page software-index" aria-labelledby="software-index-title">
+    <section className="software-page software-index personal-theme" data-personal-theme="software" aria-labelledby="software-index-title">
       <header className="software-page__intro">
         <p className="software-page__eyebrow">Lavori e prodotti</p>
         <h1 id="software-index-title">Progetti software</h1>
@@ -43,15 +44,13 @@ export function SoftwareIndex({ projects = [], status = 'ready' }) {
       </header>
 
       {status === 'error' ? (
-        <div className="software-page__message" role="alert">
-          <h2>Progetti temporaneamente non disponibili</h2>
+        <StatusMessage className="software-page__message" role="alert" title="Progetti temporaneamente non disponibili">
           <p>Non è stato possibile caricare i progetti. Riprova tra qualche minuto.</p>
-        </div>
+        </StatusMessage>
       ) : status === 'empty' || (status === 'ready' && safeProjects.length === 0) ? (
-        <div className="software-page__message" role="status">
-          <h2>Nessun progetto pubblicato</h2>
+        <StatusMessage className="software-page__message" title="Nessun progetto pubblicato">
           <p>I progetti saranno raccolti qui quando saranno pronti per essere condivisi.</p>
-        </div>
+        </StatusMessage>
       ) : (
         <div className="software-index__grid">
           {safeProjects.map((project) => <ProjectCard key={project.slug} project={project} />)}

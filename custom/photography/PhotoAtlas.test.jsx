@@ -34,6 +34,7 @@ afterEach(async () => {
 describe('PhotoAtlas', () => {
   it('shows the configured opening image and real album covers on the chart and in the logbook', async () => {
     const el = await render();
+    expect(el.querySelector('.photo-atlas.personal-theme')?.dataset.personalTheme).toBe('photography');
     expect(el.querySelector('.photo-atlas__opening-photo img')?.getAttribute('src')).toBe('/hero.webp');
     expect(el.querySelectorAll('.photo-atlas__card img')).toHaveLength(2);
     expect([...el.querySelectorAll('.photo-atlas__card img')].map(img => img.getAttribute('src')))
@@ -86,6 +87,8 @@ describe('PhotoAtlas', () => {
     expect(buttons).toHaveLength(2);
     expect(el.querySelector('#photo-atlas-series-title')?.textContent).toBe('Sport');
     expect(el.querySelector('.photo-atlas__panel-cta')?.getAttribute('href')).toBe('/sport');
+    expect(el.querySelector('.photo-atlas__panel.personal-editorial')).not.toBeNull();
+    expect(el.querySelectorAll('.personal-selection')).toHaveLength(2);
     const urlBeforeSelection = window.location.href;
     await act(async () => buttons[1].click());
     expect(window.location.href).toBe(urlBeforeSelection);
@@ -127,9 +130,28 @@ describe('PhotoAtlas', () => {
     const empty = await render({ cards: [] });
     expect(empty.querySelector('.photo-atlas__panel')).toBeNull();
     expect(empty.textContent).toContain('Le serie fotografiche non sono ancora disponibili.');
+    expect(empty.querySelector('.personal-status')).not.toBeNull();
     const failed = await render({ cards: null, albumsError: 'NETWORK' });
     expect(failed.querySelector('.photo-atlas__panel')).toBeNull();
     expect(failed.textContent).toContain('Impossibile caricare le serie fotografiche.');
+    expect(failed.querySelector('.personal-status[role="status"]')).not.toBeNull();
+  });
+
+  it('keeps eight long album titles selectable and preserves direct links and one-item behavior', async () => {
+    const eight = Array.from({ length: 8 }, (_, index) => ({
+      slug: `album-${index}`,
+      title: `Serie ${index} con titolo molto lungo per verificare il ritorno a capo senza perdere il collegamento`,
+      description: 'Una descrizione breve.',
+      coverUrl: null,
+    }));
+    const el = await render({ cards: eight });
+    expect(el.querySelectorAll('.personal-selection')).toHaveLength(8);
+    expect([...el.querySelectorAll('.photo-atlas__album')].map(link => link.getAttribute('href'))).toContain('/album-7');
+    await act(async () => el.querySelectorAll('.personal-selection')[7].click());
+    expect(el.querySelector('#photo-atlas-series-title')?.textContent).toContain('Serie 7');
+    const one = await render({ cards: [eight[0]] });
+    expect(one.querySelectorAll('.personal-selection')).toHaveLength(1);
+    expect(one.querySelector('.photo-atlas__next')).toBeNull();
   });
 
   it('has one album link and no next action for one real card', async () => {

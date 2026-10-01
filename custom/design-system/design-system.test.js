@@ -1,0 +1,74 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+const tokens = read('./tokens.css');
+const themes = read('./themes.css');
+const controls = read('./controls.css');
+const entry = read('../theme.css');
+
+function declarations(selector) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const rule = themes.match(new RegExp(`${escaped}\\s*\\{([^}]+)\\}`));
+  if (!rule) throw new Error(`Missing theme rule: ${selector}`);
+  return Object.fromEntries([...rule[1].matchAll(/(--personal-[\w-]+)\s*:\s*(#[\da-f]{3,8})\s*;/gi)].map(([, name, value]) => [name, value]));
+}
+
+function luminance(hex) {
+  const digits = hex.slice(1);
+  const rgb = digits.length === 3 ? [...digits].map(c => parseInt(c + c, 16)) : digits.match(/../g).map(c => parseInt(c, 16));
+  const linear = rgb.map(channel => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+}
+
+function contrast(foreground, background) {
+  const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+}
+
+describe('personal design system source contract', () => {
+  it('pins the custom theme import order', () => {
+    expect(entry.match(/@import[^;]+;/g)).toEqual([
+      '@import "./design-system/tokens.css";',
+      '@import "./design-system/themes.css";',
+      '@import "./design-system/controls.css";',
+    ]);
+  });
+
+  it('declares scoped scales without changing upstream variables or global elements', () => {
+    for (const token of ['--personal-space-1: 4px', '--personal-space-2: 8px', '--personal-space-3: 12px', '--personal-space-4: 16px', '--personal-space-6: 24px', '--personal-space-8: 32px', '--personal-space-12: 48px', '--personal-target: 44px', '--personal-focus-width: 3px', '--personal-focus-offset: 3px', '--personal-motion: 180ms']) {
+      expect(tokens).toContain(token);
+    }
+    for (const token of ['--personal-radius-1: 4px', '--personal-radius-2: 8px', '--personal-radius-3: 16px', '--personal-font-size-body: 16px', '--personal-line-height-body: 1.5', '--personal-font-size-caption: 12px']) {
+      expect(tokens).toContain(token);
+    }
+    for (const source of [tokens, themes, controls]) {
+      expect(source).not.toMatch(/:root|(^|[\s,])body\b|--(?:color|font|space)-[\w-]+/m);
+      expect(source).not.toMatch(/(^|\s)(?:button|a)\s*\{/m);
+    }
+    expect(tokens).toContain(':where(.personal-theme, .personal-nav)');
+  });
+
+  it.each([
+    [':where([data-personal-theme="software"], .personal-nav)', 4.5],
+    [':where([data-personal-theme="photography"])', 4.5],
+  ])('gives %s semantic foregrounds readable contrast', (selector, minimum) => {
+    const theme = declarations(selector);
+    expect(contrast(theme['--personal-text'], theme['--personal-bg'])).toBeGreaterThanOrEqual(minimum);
+    expect(contrast(theme['--personal-muted'], theme['--personal-bg'])).toBeGreaterThanOrEqual(minimum);
+    expect(contrast(theme['--personal-accent'], theme['--personal-bg'])).toBeGreaterThanOrEqual(minimum);
+    expect(contrast(theme['--personal-on-accent'], theme['--personal-accent'])).toBeGreaterThanOrEqual(minimum);
+    expect(contrast(theme['--personal-focus'], theme['--personal-bg'])).toBeGreaterThanOrEqual(3);
+  });
+
+  it('keeps shared control rules inside personal scope and includes focus, selection, disabled, and reduced motion states', () => {
+    expect(controls).toMatch(/\.personal-(?:action|selection)/);
+    expect(controls).toMatch(/:focus-visible/);
+    expect(controls).toMatch(/aria-pressed="true"/);
+    expect(controls).toMatch(/:disabled/);
+    expect(controls).toMatch(/prefers-reduced-motion/);
+  });
+});

@@ -65,7 +65,7 @@ Per chi arriva da Flutter: componenti ≈ widget, props ≈ parametri del costru
 
 ### Un sistema comune, due identità visive
 
-Condividere scale, tipografia funzionale, focus, dimensioni dei controlli, spaziatura, raggi, livelli e movimento. Tenere due temi semantici: **Software blu notte/circuito** e **Photography carta chiara/nautica**. Proposta da approvare: portare anche indice e dettagli Software nel tema tecnico, senza trasformare il testo dei case study in un pannello decorativo difficile da leggere.
+Condividere scale, tipografia funzionale, focus, dimensioni dei controlli, spaziatura, raggi, livelli e movimento. Tenere due temi semantici: **Software blu notte/circuito** e **Photography carta chiara/nautica**. Davide ha approvato questa direzione il 2026-10-01 e l'integrazione del tema tecnico anche su indice e dettagli Software. Il testo dei case study resta leggibile e distinto dalle decorazioni.
 
 Struttura indicativa, da adattare nel piano esecutivo:
 
@@ -105,7 +105,7 @@ Ore effettive di sviluppo, review e QA, non durata degli agenti. La base già im
 | Fase | Lavoro e risultato | Ore | Gate di uscita |
 | --- | --- | ---: | --- |
 | R0 — Baseline sicura | **Locale completata; rollout live pendente.** Separazione bucket, form fail-closed, limiter, Turnstile, header, guardia admin, preflight e audit locale documentati. | locale completata | Prima di un nuovo deploy: verificare bucket privato, secret/sitekey, migrazione/copia verificata e controlli negativi su staging; nessun deploy con storage ambiguo. |
-| R1 — Specifica visiva | **Artefatti locali pronti; approvazione visiva pendente.** Tavola Software/Photography desktop e mobile, font/colori/proporzioni, stati e contenuti lunghi; teaser e shell About/galleria restano proposte. | 3–5 | Riferimenti e regole di adattamento approvati prima del refactor grafico. |
+| R1 — Specifica visiva | **Direzione approvata il 2026-10-01.** Tavola Software/Photography desktop e mobile, palette semantiche, stati e contenuti lunghi; composizione finale, artwork, font scaricati, teaser e shell About/galleria restano aperti. | 3–5 | Direzione e regole di adattamento approvate; accessibilità manuale e artwork finale separati. |
 | R2 — Design system personale | Token semantici, temi limitati alla sezione, controlli comuni, scomposizione React; eliminare duplicazioni reali senza riscrivere tutte le pagine. | 6–9 | Una modifica di token aggiorna nav/controlli/pagine previste; nessuna contaminazione tra temi o regressione upstream. |
 | R3 — Fedeltà al concept | Prima atlante fotografico (5–8 h), poi circuito Software (7–12 h): SVG, polaroid/chip, scheda editoriale, font e composizione responsive. | 12–20 | Confronto screenshot con R1; foto/prodotti riconoscibili, CTA visibili, lettura indipendente dalle decorazioni. |
 | R4 — Contenuti reali, M8 | Inserire progetti approvati, asset ottimizzati, CTA prodotto/demo; completare About; verificare album reali e URL/canonical/sitemap/anteprime social. | 4–6 | Nessun progetto inventato; almeno due percorsi Software reali provati; contenuti e metadati corretti. |
@@ -136,14 +136,14 @@ R0 precede qualsiasi nuovo deploy; R1 può essere definita mentre si preparano l
 
 ## 6. Decisioni ancora aperte, da non risolvere in silenzio
 
-1. **Coerenza Software:** proposta di tema tecnico blu notte su home/indice/dettagli, con testo dei case study più sobrio. Oggi indice e dettagli sono chiari: questa modifica richiede una decisione visiva, non è un bug.
+1. **Coerenza Software:** direzione approvata il 2026-10-01 per applicare il tema tecnico blu notte a home/indice/dettagli, mantenendo il testo dei case study sobrio. Il tema è implementato in R2; resa e accessibilità effettive attendono la review finale.
 2. **Prima schermata:** Software resta primaria; proposta di teaser fotografico con vera miniatura nautica visibile senza dover scorrere tutta la pagina desktop. Sul mobile si privilegiano titolo, progetto e CTA, senza una composizione compressa.
 3. **Sorgente SVG e desktop Software:** scegliere quanto dettaglio ricostruire dal mockup e approvare una tavola desktop prima di stimare animazioni extra. Mappa decorativa, non posizioni GPS reali per default.
 4. **URL:** `/fotografia` è già implementata ma è italiana, mentre una richiesta precedente chiedeva slug inglesi. Prima della release decidere se conservarla come eccezione personale o passare a `/photography`, verificando indicizzazione e redirect; non cambiarla automaticamente. `/about` continua a includere i contatti, nessuna pagina Contacts separata.
 5. **Contenuti e hosting asset Software:** scegliere primi progetti/foto e verificare diritti, screenshot e informazioni pubblicabili; repository pubblico facoltativo. Proposta iniziale: asset Software nel repository, non nel bucket privato dei messaggi.
 6. **Dominio foto:** la scelta del custom domain R2 resta aperta. È utile per branding/cache e controlli, non un prerequisito per creare il design; le foto pubbliche restano scaricabili. Valutazione separata prima della configurazione definitiva.
 
-**Stato aggiornato al 2026-10-01:** R0 implementato e revisionato nel perimetro locale, con quattro gate live ancora OPEN. R1 dispone di [specifica, tavola e revisione finale](../design/r1/visual-spec.md), con test/build e controlli browser locali completati. Il sito reale non è stato modificato da R1. **Prossimo passo:** approvazione visiva di Davide prima del piano R2; zoom, VoiceOver e prova della preferenza reduced-motion restano pendenti. Nessun gate live viene chiuso automaticamente.
+**Stato aggiornato al 2026-10-01:** R0 implementato e revisionato nel perimetro locale, con quattro gate live ancora OPEN. Davide ha approvato la direzione R1 il 2026-10-01; R2 implementa il design system in [documentazione dedicata](../design/r2/design-system.md) e in una preview con componenti reali. La revisione Codex/browser del branch e i controlli manuali di zoom, VoiceOver e reduced-motion restano distinti e pendenti. Nessun gate live viene chiuso automaticamente.
 
 ## Riferimenti
 

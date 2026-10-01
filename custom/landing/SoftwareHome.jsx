@@ -1,5 +1,9 @@
 import { useState } from 'react';
 import { primaryProjectAction } from '../software/project-pages.js';
+import { ActionLink } from '../ui/ActionLink.jsx';
+import { EditorialPanel } from '../ui/EditorialPanel.jsx';
+import { SelectionButton } from '../ui/SelectionButton.jsx';
+import { StatusMessage } from '../ui/StatusMessage.jsx';
 import './software-home.css';
 
 function CircuitDecoration() {
@@ -39,7 +43,7 @@ function ProjectPanel({ project }) {
   const action = primaryProjectAction(project);
   const detailHref = `/software/${encodeURIComponent(project.slug)}`;
   return (
-    <section className="software-home__project-panel" id="home-project-panel" aria-labelledby="home-project-title">
+    <EditorialPanel className="software-home__project-panel" id="home-project-panel" labelledBy="home-project-title">
       <p className="software-home__eyebrow">Progetto selezionato</p>
       <h2 id="home-project-title">{project.title}</h2>
       <p className="software-home__summary">{project.summary}</p>
@@ -49,21 +53,21 @@ function ProjectPanel({ project }) {
         </ul>
       )}
       <div className="software-home__project-actions">
-        {action && <a className="software-home__primary-action" href={action.href}>{action.label} <span aria-hidden="true">↗</span></a>}
-        <a className="software-home__detail-action" href={detailHref}>Dettagli del progetto</a>
+        {action && <ActionLink className="software-home__primary-action" variant="primary" href={action.href}>{action.label} <span aria-hidden="true">↗</span></ActionLink>}
+        <ActionLink className="software-home__detail-action" variant="text" href={detailHref}>Dettagli del progetto</ActionLink>
       </div>
-    </section>
+    </EditorialPanel>
   );
 }
 
 function ProjectState({ status }) {
   if (status === 'loading') {
-    return <p className="software-home__state" role="status">Caricamento dei progetti software…</p>;
+    return <StatusMessage className="software-home__state">Caricamento dei progetti software…</StatusMessage>;
   }
   if (status === 'error') {
-    return <p className="software-home__state" role="alert">Impossibile caricare i progetti software. Puoi consultare l’indice completo.</p>;
+    return <StatusMessage className="software-home__state" role="alert">Impossibile caricare i progetti software. Puoi consultare l’indice completo.</StatusMessage>;
   }
-  return <p className="software-home__state" role="status">Nessun progetto software pubblicato in evidenza al momento.</p>;
+  return <StatusMessage className="software-home__state">Nessun progetto software pubblicato in evidenza al momento.</StatusMessage>;
 }
 
 export function SoftwareHome({ site = {}, projects = [], status = 'loading' }) {
@@ -73,15 +77,15 @@ export function SoftwareHome({ site = {}, projects = [], status = 'loading' }) {
   const state = status === 'ready' && projects.length === 0 ? 'empty' : status;
 
   return (
-    <main className="software-home">
+    <main className="software-home personal-theme" data-personal-theme="software">
       <section className="software-home__hero" aria-labelledby="software-home-title">
         <div className="software-home__intro">
           <p className="software-home__eyebrow">Software · prodotti e progetti</p>
           <h1 id="software-home-title">Ciao, sono {site.name || 'Davide'}.</h1>
           <p className="software-home__lede">Sono uno sviluppatore software e fotografo. Progetto strumenti digitali chiari, utili e fatti per essere usati.</p>
           <div className="software-home__intro-links">
-            <a className="software-home__all-projects" href="/software">Tutti i progetti <span aria-hidden="true">→</span></a>
-            <a className="software-home__about-link" href="/about">About e contatti</a>
+            <ActionLink className="software-home__all-projects" variant="text" href="/software">Tutti i progetti <span aria-hidden="true">→</span></ActionLink>
+            <ActionLink className="software-home__about-link" variant="secondary" href="/about">About e contatti</ActionLink>
           </div>
         </div>
         <CircuitDecoration />
@@ -90,20 +94,19 @@ export function SoftwareHome({ site = {}, projects = [], status = 'loading' }) {
             <>
               <div className="software-home__project-list" role="group" aria-label="Seleziona un progetto">
                 {projects.map(project => (
-                  <button
+                  <SelectionButton
                     className="software-home__project-chip"
                     key={project.slug}
-                    type="button"
                     data-project-select
-                    aria-controls="home-project-panel"
-                    aria-pressed={selectedProject?.slug === project.slug}
-                    onClick={() => setSelectedSlug(project.slug)}
+                    controls="home-project-panel"
+                    selected={selectedProject?.slug === project.slug}
+                    onSelect={() => setSelectedSlug(project.slug)}
                   >
                     <span className="software-home__chip-title">{project.title}</span>
                     {Array.isArray(project.technologies) && project.technologies.length > 0 && (
                       <span className="software-home__chip-tech">{project.technologies.join(' · ')}</span>
                     )}
-                  </button>
+                  </SelectionButton>
                 ))}
               </div>
               <ProjectPanel project={selectedProject} />

@@ -1,5 +1,9 @@
 import './photo-atlas.css';
 import { useState } from 'react';
+import { ActionLink } from '../ui/ActionLink.jsx';
+import { EditorialPanel } from '../ui/EditorialPanel.jsx';
+import { SelectionButton } from '../ui/SelectionButton.jsx';
+import { StatusMessage } from '../ui/StatusMessage.jsx';
 
 export function PhotoAtlas({ site, cards, albumsError }) {
   const visibleCards = cards?.slice(0, 3) ?? [];
@@ -10,12 +14,11 @@ export function PhotoAtlas({ site, cards, albumsError }) {
 
   const albumCard = card => (
     <article className="photo-atlas__marker photo-atlas__card" key={card.slug}>
-      <button
+      <SelectionButton
         className="photo-atlas__select"
-        type="button"
-        aria-controls="photo-atlas-series-panel"
-        aria-pressed={selectedCard?.slug === card.slug}
-        onClick={() => setSelectedSlug(card.slug)}
+        controls="photo-atlas-series-panel"
+        selected={selectedCard?.slug === card.slug}
+        onSelect={() => setSelectedSlug(card.slug)}
       >
         {card.coverUrl ? (
           <img
@@ -29,15 +32,15 @@ export function PhotoAtlas({ site, cards, albumsError }) {
         )}
         <span className="photo-atlas__album-title">{card.title}</span>
         {card.description && <span className="photo-atlas__album-description">{card.description}</span>}
-      </button>
-      <a className="photo-atlas__album" href={`/${card.slug}`} aria-label={`Apri album ${card.title}`}>
+      </SelectionButton>
+      <ActionLink className="photo-atlas__album" variant="text" href={`/${card.slug}`} aria-label={`Apri album ${card.title}`}>
         Apri album →
-      </a>
+      </ActionLink>
     </article>
   );
 
   return (
-    <div className="photo-atlas">
+    <div className="photo-atlas personal-theme" data-personal-theme="photography">
       <section className="photo-atlas__chart" aria-labelledby="photo-atlas-title">
         <svg className="photo-atlas__cartography" viewBox="0 0 1200 760" aria-hidden="true" focusable="false" preserveAspectRatio="none">
           <path className="photo-atlas__coast" d="M0 515 C116 486 155 427 242 447 C329 467 338 554 429 543 C518 533 554 435 648 445 C744 456 766 534 850 509 C944 481 993 356 1200 377 L1200 760 L0 760 Z" />
@@ -71,10 +74,10 @@ export function PhotoAtlas({ site, cards, albumsError }) {
       </section>
 
       {selectedCard && (
-        <section
+        <EditorialPanel
           className={`photo-atlas__panel${selectedCard.coverUrl ? '' : ' photo-atlas__panel--without-image'}`}
           id="photo-atlas-series-panel"
-          aria-labelledby="photo-atlas-series-title"
+          labelledBy="photo-atlas-series-title"
         >
           {selectedCard.coverUrl && (
             <img className="photo-atlas__panel-image" src={selectedCard.coverUrl} alt={`Anteprima della serie ${selectedCard.title}`} />
@@ -86,9 +89,9 @@ export function PhotoAtlas({ site, cards, albumsError }) {
               {selectedCard.description || "Apri l'album per vedere le fotografie della serie."}
             </p>
             <div className="photo-atlas__panel-actions">
-              <a className="photo-atlas__panel-cta" href={`/${selectedCard.slug}`}>Apri l'album</a>
+              <ActionLink className="photo-atlas__panel-cta" variant="primary" href={`/${selectedCard.slug}`}>Apri l'album</ActionLink>
               {cards.length > 1 && (
-                <button className="photo-atlas__next" type="button"
+                <button className="photo-atlas__next personal-action personal-action--secondary" type="button"
                   onClick={() => setSelectedSlug(cards[(selectedIndex + 1) % cards.length].slug)}>
                   Prossima serie →
                 </button>
@@ -96,21 +99,19 @@ export function PhotoAtlas({ site, cards, albumsError }) {
             </div>
           </div>
           <span className="photo-atlas__logbook-stamp" aria-hidden="true">{String(selectedIndex + 1).padStart(2, '0')}</span>
-        </section>
+        </EditorialPanel>
       )}
 
       {cards === null ? (
-        <section className="photo-atlas__message" role="status">
-          <h2>Serie temporaneamente non disponibili</h2>
+        <StatusMessage className="photo-atlas__message" title="Serie temporaneamente non disponibili">
           <p>Impossibile caricare le serie fotografiche. {albumsError === 'NETWORK' ? 'Controlla la connessione e riprova.' : 'Riprova tra qualche minuto.'}</p>
-          <a href="/fotografia">Riprova</a>
-        </section>
+          <ActionLink className="photo-atlas__message-action" variant="text" href="/fotografia">Riprova</ActionLink>
+        </StatusMessage>
       ) : cards.length === 0 ? (
-        <section className="photo-atlas__message">
-          <h2>Nessuna serie disponibile</h2>
+        <StatusMessage className="photo-atlas__message" role={null} title="Nessuna serie disponibile">
           <p>Le serie fotografiche non sono ancora disponibili.</p>
-          <a href="/">Torna alla home</a>
-        </section>
+          <ActionLink className="photo-atlas__message-action" variant="text" href="/">Torna alla home</ActionLink>
+        </StatusMessage>
       ) : remainingCards.length > 0 ? (
         <section className="photo-atlas__more" aria-label="Altre serie fotografiche">
           <h2>Altre serie</h2>

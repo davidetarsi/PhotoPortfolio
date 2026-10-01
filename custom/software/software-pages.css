@@ -1,16 +1,16 @@
 .software-page {
-  --software-paper: #f4f1e8;
-  --software-surface: #fffdf7;
-  --software-ink: #182e3b;
-  --software-muted: #4e6268;
-  --software-line: #b9c3bd;
-  --software-accent: #a34a61;
+  --software-paper: var(--personal-bg);
+  --software-surface: var(--personal-surface);
+  --software-ink: var(--personal-text);
+  --software-muted: var(--personal-muted);
+  --software-line: var(--personal-border);
+  --software-accent: var(--personal-accent);
   width: min(100%, 1280px);
   margin-inline: auto;
   padding: clamp(24px, 5vw, 72px) clamp(16px, 5vw, 64px) clamp(48px, 8vw, 96px);
   color: var(--software-ink);
   background: var(--software-paper);
-  font: 400 1rem/1.55 Sora, sans-serif;
+  font: var(--personal-font-size-body)/var(--personal-line-height-body) var(--personal-font-body);
   overflow-wrap: anywhere;
 }
 
@@ -30,7 +30,7 @@
 
 .software-page h1 {
   margin: 0 0 14px;
-  font: 500 clamp(2.2rem, 6vw, 4.8rem)/1.04 Fraunces, serif;
+  font: 500 clamp(2.2rem, 6vw, 4.8rem)/1.04 var(--personal-font-mono);
 }
 
 .software-page__intro > p:last-child {
@@ -70,8 +70,8 @@
 .software-card__link:focus-visible,
 .software-page__message a:focus-visible,
 .software-project a:focus-visible {
-  outline: 3px solid #075991;
-  outline-offset: 4px;
+  outline: var(--personal-focus-width) solid var(--personal-focus);
+  outline-offset: var(--personal-focus-offset);
 }
 
 .software-card__cover {
@@ -80,7 +80,7 @@
   min-height: 180px;
   place-items: center;
   overflow: hidden;
-  background: linear-gradient(145deg, #dfe8e3, #c9d7d2);
+  background: var(--personal-surface);
 }
 
 .software-card__cover img {
@@ -96,10 +96,10 @@
   width: 72px;
   aspect-ratio: 1;
   place-items: center;
-  border: 1px solid rgb(24 46 59 / 30%);
+  border: 1px solid var(--personal-border);
   border-radius: 50%;
   color: var(--software-ink);
-  font: 500 2rem/1 Fraunces, serif;
+  font: 500 2rem/1 var(--personal-font-mono);
 }
 
 .software-card__content {
@@ -110,8 +110,8 @@
   padding: clamp(16px, 2.4vw, 28px);
 }
 
-.software-card__eyebrow { margin-bottom: 8px; font-size: .68rem; }
-.software-card__title { margin: 0 0 8px; font: 500 clamp(1.35rem, 2.2vw, 1.8rem)/1.15 Fraunces, serif; }
+.software-card__eyebrow { margin-bottom: 8px; font-size: var(--personal-font-size-caption); }
+.software-card__title { margin: 0 0 8px; font: 500 clamp(1.35rem, 2.2vw, 1.8rem)/1.15 var(--personal-font-mono); }
 .software-card__summary { margin: 0; color: var(--software-muted); }
 
 .software-card__technologies {
@@ -151,7 +151,7 @@
   background: var(--software-surface);
 }
 
-.software-page__message h2 { margin: 0 0 8px; font: 500 clamp(1.4rem, 3vw, 2rem)/1.2 Fraunces, serif; }
+.software-page__message h2 { margin: 0 0 8px; font: 500 clamp(1.4rem, 3vw, 2rem)/1.2 var(--personal-font-mono); }
 .software-page__message p { margin: 0; color: var(--software-muted); }
 
 .software-project__back {
@@ -184,11 +184,11 @@
   place-items: center;
   overflow: hidden;
   border: 1px solid var(--software-line);
-  background: linear-gradient(145deg, #dfe8e3, #c9d7d2);
+  background: var(--personal-surface);
 }
 
 .software-project__cover img { display: block; width: 100%; height: 100%; min-height: 220px; object-fit: cover; }
-.software-project__cover-fallback { display: grid; width: 88px; aspect-ratio: 1; place-items: center; border: 1px solid rgb(24 46 59 / 30%); border-radius: 50%; font: 500 2.5rem/1 Fraunces, serif; }
+.software-project__cover-fallback { display: grid; width: 88px; aspect-ratio: 1; place-items: center; border: 1px solid var(--personal-border); border-radius: 50%; color: var(--personal-text); font: 500 2.5rem/1 var(--personal-font-mono); }
 
 .software-project__metadata {
   display: flex;
@@ -198,7 +198,7 @@
 }
 
 .software-project__metadata > div { min-width: 0; }
-.software-project__metadata dt { color: var(--software-muted); font: 500 .72rem/1.4 "IBM Plex Mono", monospace; text-transform: uppercase; }
+.software-project__metadata dt { color: var(--software-muted); font: 500 var(--personal-font-size-caption)/1.4 var(--personal-font-mono); text-transform: uppercase; }
 .software-project__metadata dd { margin: 3px 0 0; }
 
 .software-project__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: 28px; }
@@ -211,12 +211,10 @@
   padding: 10px 18px;
   text-underline-offset: 4px;
 }
-.software-project__primary { border: 1px solid var(--software-ink); background: var(--software-ink); color: #fffdf7; font-weight: 600; text-decoration: none; }
-.software-project__repository { color: var(--software-ink); }
 
 .software-project__technology-section { padding: clamp(28px, 5vw, 56px) 0; border-bottom: 1px solid var(--software-line); }
 .software-project__technology-section h2,
-.software-project__case-study h2 { margin: 0 0 16px; font: 500 clamp(1.6rem, 3.5vw, 2.4rem)/1.15 Fraunces, serif; }
+.software-project__case-study h2 { margin: 0 0 16px; font: 500 clamp(1.6rem, 3.5vw, 2.4rem)/1.15 var(--personal-font-mono); }
 .software-project__technologies { display: flex; flex-wrap: wrap; gap: 9px; margin: 0; padding: 0; list-style: none; }
 .software-project__technologies li { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 12px; border: 1px solid var(--software-line); border-radius: 999px; color: var(--software-muted); font-size: .84rem; }
 
@@ -229,14 +227,26 @@
 
 .software-project__case-study h2 { margin-top: 2.2em; }
 .software-project__case-study h2:first-child { margin-top: 0; }
-.software-project__case-study h3 { margin: 1.8em 0 .6em; font: 500 clamp(1.3rem, 2.8vw, 1.8rem)/1.2 Fraunces, serif; }
+.software-project__case-study h3 { margin: 1.8em 0 .6em; font: 500 clamp(1.3rem, 2.8vw, 1.8rem)/1.2 var(--personal-font-mono); }
 .software-project__case-study p { margin: 0 0 1.25em; }
 .software-project__case-study ul,
 .software-project__case-study ol { padding-inline-start: 1.4em; }
 .software-project__case-study blockquote { margin: 1.5em 0; padding: .5em 1em; border-left: 3px solid var(--software-accent); color: var(--software-muted); }
-.software-project__case-study a { color: var(--software-ink); text-decoration-thickness: .08em; text-underline-offset: .18em; }
-.software-project__case-study a:focus-visible { outline: 3px solid #075991; outline-offset: 4px; }
+.software-project__case-study a { text-decoration-thickness: .08em; text-underline-offset: .18em; }
+.software-project__case-study a:focus-visible { outline: var(--personal-focus-width) solid var(--personal-focus); outline-offset: var(--personal-focus-offset); }
 .software-project__case-study img { display: block; max-width: 100%; height: auto; margin: 1.5em auto; }
+.software-project__case-study table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+.software-project__case-study th,
+.software-project__case-study td { padding: var(--personal-space-2); border: 1px solid var(--personal-border); text-align: left; }
+.software-project__case-study th { background: var(--personal-surface); }
+.software-project__case-study :is(code, pre) { color: var(--personal-text); background: var(--personal-surface); }
+.software-project__case-study code { overflow-wrap: anywhere; }
+.software-project__case-study pre { max-width: 100%; overflow: auto; padding: var(--personal-space-4); border: 1px solid var(--personal-border); }
+.software-project__case-study pre code { overflow-wrap: normal; }
+.software-project__case-study blockquote { border-left-color: var(--personal-accent); }
+.software-project__case-study a { color: var(--personal-accent); }
+
+.software-page :is(h1, h2, h3) { color: var(--personal-text); }
 
 @media (min-width: 48rem) {
   .software-index__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

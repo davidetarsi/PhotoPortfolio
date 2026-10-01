@@ -1,0 +1,21 @@
+:where([data-personal-theme="software"], .personal-nav) {
+  --personal-bg: #111c24;
+  --personal-surface: #1a2b35;
+  --personal-text: #f3f6f4;
+  --personal-muted: #d1dcdf;
+  --personal-accent: #8bd9cb;
+  --personal-focus: #8bd9cb;
+  --personal-border: #829da0;
+  --personal-on-accent: #111c24;
+}
+
+:where([data-personal-theme="photography"]) {
+  --personal-bg: #f4f0e5;
+  --personal-surface: #fffdf6;
+  --personal-text: #253238;
+  --personal-muted: #46565d;
+  --personal-accent: #174e63;
+  --personal-focus: #174e63;
+  --personal-border: #7f9ca0;
+  --personal-on-accent: #fffdf6;
+}
