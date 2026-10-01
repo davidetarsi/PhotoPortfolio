@@ -10,24 +10,46 @@ export default {
   mount(container, { data }) {
     const root = createRoot(container);
     let destroyed = false;
+    let site = identityFallback;
+    let projects = [];
+    let status = 'loading';
+
+    const render = () => {
+      if (destroyed) return;
+      root.render(<SoftwareHome site={site} projects={projects} status={status} />);
+    };
 
     root.render(<SoftwareHome site={identityFallback} projects={[]} status="loading" />);
 
-    Promise.allSettled([Promise.resolve(data), fetchProjectIndex()]).then(([dataResult, projectsResult]) => {
-      if (destroyed) return;
+    Promise.resolve(data).then(
+      result => {
+        site = result?.site ?? identityFallback;
+        render();
+      },
+      () => {
+        site = identityFallback;
+        render();
+      },
+    );
 
-      const site = dataResult.status === 'fulfilled' && dataResult.value?.site
-        ? dataResult.value.site
-        : identityFallback;
-      const projects = projectsResult.status === 'fulfilled'
-        ? selectFeaturedProjects(projectsResult.value)
-        : [];
-      const status = projectsResult.status === 'rejected'
-        ? 'error'
-        : projects.length > 0 ? 'ready' : 'empty';
-
-      root.render(<SoftwareHome site={site} projects={projects} status={status} />);
-    });
+    let projectIndex;
+    try {
+      projectIndex = fetchProjectIndex();
+    } catch (error) {
+      projectIndex = Promise.reject(error);
+    }
+    Promise.resolve(projectIndex).then(
+      index => {
+        projects = selectFeaturedProjects(index);
+        status = projects.length > 0 ? 'ready' : 'empty';
+        render();
+      },
+      () => {
+        projects = [];
+        status = 'error';
+        render();
+      },
+    );
 
     return {
       destroy() {
