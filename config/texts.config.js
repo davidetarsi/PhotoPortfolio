@@ -16,7 +16,7 @@ export const texts = {
     },
   },
   about: {
-    heading: 'Contatti',
+    heading: 'About',
     body: 'Scrivimi per informazioni su lavori e collaborazioni.',
     form: {
       namePlaceholder: 'Nome',
@@ -33,7 +33,7 @@ export const texts = {
   },
   nav: {
     homeLabel: 'Portfolio',
-    aboutLabel: 'Contatti',
+    aboutLabel: 'About',
   },
   admin: {
     site: {

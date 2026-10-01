@@ -12,6 +12,7 @@
   max-width: 82rem;
   margin-inline: auto;
   padding: clamp(1rem, 4vw, 3rem);
+  padding-top: calc(var(--nav-height, 4rem) + clamp(1rem, 4vw, 3rem));
   color: var(--home-ink);
 }
 
@@ -371,6 +372,7 @@
 @media (max-width: 30rem) {
   .software-home {
     padding: .75rem;
+    padding-top: calc(var(--nav-height, 6.25rem) + .75rem);
   }
 
   .software-home__hero {

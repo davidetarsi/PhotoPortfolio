@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 
 const mocks = vi.hoisted(() => {
   const owner = {
@@ -38,8 +39,11 @@ describe('about page lifecycle', () => {
 
     expect(mocks.startPage).toHaveBeenCalledWith('about');
     expect(mocks.mountChrome).toHaveBeenCalledWith(expect.objectContaining({ site: expect.objectContaining({ name: 'Runtime' }) }));
-    expect(document.querySelector('#about-heading').textContent).toBeTruthy();
+    expect(document.querySelector('#about-heading').textContent).toBe('About');
     expect(document.querySelector('#about-form form')).not.toBeNull();
+    const shell = readFileSync('about.html', 'utf8');
+    expect(shell).toContain('<title>About — {{SITE_NAME}}</title>');
+    expect(shell).toContain('<meta property="og:title" content="About — {{SITE_NAME}}" />');
     expect(mocks.owner.ready).toHaveBeenCalledWith({ site: expect.objectContaining({ name: 'Runtime' }) });
   });
 
