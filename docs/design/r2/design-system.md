@@ -1,6 +1,6 @@
 # R2 — design system personale
 
-**Stato:** implementazione R2 locale; revisione finale e QA browser da completare.
+**Stato:** R2 implementato e revisionato da Codex nel perimetro locale il 2026-10-01. Nessun push, merge o deploy.
 **R1:** direzione visiva approvata da Davide il 2026-10-01. L'approvazione copre il tema Software blu notte e Photography carta chiara, non font/artwork finali, rotte, teaser o rilascio.
 
 R2 centralizza scale, colori semantici e controlli, lasciando ogni pagina proprietaria dei propri dati, stato e composizione. La navigazione personale vanilla e le pagine React consumano gli stessi token senza modificare i token generici del template.
@@ -60,4 +60,22 @@ Per confrontare i componenti reali in un singolo flusso, avviare `npm run dev --
 - SVG finali, texture e font scaricati/autogestiti restano aperti; gli stack attuali usano font nominati e fallback di sistema.
 - Zoom, VoiceOver, riduzione movimento effettiva e staging restano verifiche manuali; le gate live restano aperte.
 
-La review R2 va registrata separatamente da questa implementazione. La specifica R1 conserva le sue evidenze storiche e i limiti di accessibilità manuale.
+## Review finale Codex — 2026-10-01
+
+Un solo implementatore Luna 6 ha eseguito il piano e tutte le correzioni; Codex ha revisionato diff, contratti, cascade e pagine reali. Commit di implementazione `6a686ea`, correzioni `4dea004`, `b71cfde`, `bf717dc`.
+
+**PASS locale:**
+
+- Suite completa sul codice corretto: 97 file, **794 test passati e 1 saltato**, uscita 0. Build indipendente: 113 moduli, uscita 0; `git diff --check` pulito.
+- Browser con viewport effettivamente misurato a 320×900, 390×844, 768×1024, 1024×768, 1440×960 e 844×390: nessun overflow orizzontale della pagina, una nav, pulsanti di selezione alti almeno 44px. A 320px la cover mancante è larga 254px e non forza più la pagina a 352px.
+- Space seleziona il secondo progetto e aggiorna il pannello; Enter seleziona la seconda serie e il pulsante Next avanza alla terza. Focus visibile da 3px. Variabili software e fotografia restano indipendenti nella stessa pagina.
+- Le pagine reali `/about` e `/software` caricano un solo tema valido in sviluppo; About conserva lo stile upstream del corpo e soltanto la nav personale. In build ciascuna delle cinque pagine pubbliche ha un link al tema, admin nessuno. Fixture e harness R1/R2 non vengono pubblicati.
+- Nessuna modifica a `theme`, `custom.example`, configurazione, contenuti, pacchetti o infrastruttura; nessuna nuova dipendenza o richiesta remota.
+
+La review ha richiesto correzioni al mount della nav nella preview, al flusso a larghezza piena senza maschere di overflow, ai test di contrasto sulle superfici, alla cover a 320px e all'offset dell'avviso sotto la nav fissa. Ha inoltre riprodotto un difetto preesistente del loader tema in sviluppo: la finalizzazione degli URL di build veniva applicata anche durante serve. L'eccezione esplicita al perimetro riguarda **solo** `src/utils/customTheme.js` e il suo test: finalizzazione limitata alla build, con regressione su trasformazione HTML reale di Vite. Nessuna modifica alla repository upstream del template.
+
+**PENDING:** fedeltà di scene/layout/SVG (R3), contenuti reali (R4), zoom e VoiceOver e reduced-motion effettivo (R5), staging/rilascio (R6). Questi risultati non costituiscono una certificazione di accessibilità o sicurezza. Non è stato ripetuto l'audit npm in R2: resta il gate pre-release della baseline R0.
+
+**N/A in R2:** invio contatti, notifiche, credenziali, migrazione storage e operazioni Cloudflare. Restano aperti bucket privati reali, protezioni configurate, eventuale migrazione messaggi e verifica completa in staging; fonte di stato: [baseline R0](../../security/r0-baseline.md).
+
+Preview locale della sessione: `http://127.0.0.1:5174/docs/design/r2/preview.html`. La specifica R1 conserva le proprie evidenze storiche e i limiti di accessibilità manuale.

@@ -136,14 +136,14 @@ R0 precede qualsiasi nuovo deploy; R1 può essere definita mentre si preparano l
 
 ## 6. Decisioni ancora aperte, da non risolvere in silenzio
 
-1. **Coerenza Software:** direzione approvata il 2026-10-01 per applicare il tema tecnico blu notte a home/indice/dettagli, mantenendo il testo dei case study sobrio. Il tema è implementato in R2; resa e accessibilità effettive attendono la review finale.
+1. **Coerenza Software:** direzione approvata il 2026-10-01 per applicare il tema tecnico blu notte a home/indice/dettagli, mantenendo il testo dei case study sobrio. Tema implementato e revisionato localmente in R2; verifica completa di accessibilità manuale e staging resta R5/R6.
 2. **Prima schermata:** Software resta primaria; proposta di teaser fotografico con vera miniatura nautica visibile senza dover scorrere tutta la pagina desktop. Sul mobile si privilegiano titolo, progetto e CTA, senza una composizione compressa.
 3. **Sorgente SVG e desktop Software:** scegliere quanto dettaglio ricostruire dal mockup e approvare una tavola desktop prima di stimare animazioni extra. Mappa decorativa, non posizioni GPS reali per default.
 4. **URL:** `/fotografia` è già implementata ma è italiana, mentre una richiesta precedente chiedeva slug inglesi. Prima della release decidere se conservarla come eccezione personale o passare a `/photography`, verificando indicizzazione e redirect; non cambiarla automaticamente. `/about` continua a includere i contatti, nessuna pagina Contacts separata.
 5. **Contenuti e hosting asset Software:** scegliere primi progetti/foto e verificare diritti, screenshot e informazioni pubblicabili; repository pubblico facoltativo. Proposta iniziale: asset Software nel repository, non nel bucket privato dei messaggi.
 6. **Dominio foto:** la scelta del custom domain R2 resta aperta. È utile per branding/cache e controlli, non un prerequisito per creare il design; le foto pubbliche restano scaricabili. Valutazione separata prima della configurazione definitiva.
 
-**Stato aggiornato al 2026-10-01:** R0 implementato e revisionato nel perimetro locale, con quattro gate live ancora OPEN. Davide ha approvato la direzione R1 il 2026-10-01; R2 implementa il design system in [documentazione dedicata](../design/r2/design-system.md) e in una preview con componenti reali. La revisione Codex/browser del branch e i controlli manuali di zoom, VoiceOver e reduced-motion restano distinti e pendenti. Nessun gate live viene chiuso automaticamente.
+**Stato aggiornato al 2026-10-01:** R0 implementato e revisionato nel perimetro locale, con quattro gate live ancora OPEN. Davide ha approvato la direzione R1 il 2026-10-01; R2 è implementato e revisionato da Codex, con [evidenze locali e limiti](../design/r2/design-system.md#review-finale-codex--2026-10-01) e preview dei componenti reali. Prossima fase R3: scene/layout, iniziando dalla fotografia. Zoom, VoiceOver, reduced-motion effettivo e staging restano pendenti; nessun gate live viene chiuso automaticamente. Nessun push, merge o deploy R2.
 
 ## Riferimenti
 
