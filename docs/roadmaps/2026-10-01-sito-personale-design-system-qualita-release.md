@@ -21,7 +21,16 @@ React è già usato nella home Software, nell'atlante fotografico e nelle pagine
 
 ## 2. Priorità di sicurezza prima di un nuovo deploy
 
-### Messaggi e fotografie: decisione approvata non ancora integrata qui
+Le note che seguono sono l'analisi pre-R0 e non descrivono il codice locale corrente: in
+particolare, riferimenti a `env.BUCKET`, form permissivo o controlli proposti erano rilievi
+storici. L'implementazione locale successiva è documentata nella [baseline R0](../security/r0-baseline.md).
+
+### Analisi pre-R0 storica: messaggi e fotografie
+
+Questa analisi descrive il checkout prima dell'implementazione R0 e non è lo stato locale
+corrente. La baseline [R0](../security/r0-baseline.md) documenta i controlli implementati;
+il rollout live resta pendente e nessuna privacy/configurazione Cloudflare reale è stata
+verificata.
 
 In questo checkout `src/worker/contact-routes.js` salva i messaggi in `env.BUCKET`, lo stesso binding usato per le fotografie. Anche le letture admin usano quel bucket. La configurazione locale non dichiara `MESSAGES_BUCKET`.
 
@@ -33,7 +42,7 @@ Prima della promozione: foto pubbliche, messaggi privati; staging separato quand
 
 ### Dipendenze e hardening
 
-`npm audit --json` del 2026-10-01 segnala **8 pacchetti vulnerabili: 6 high, 2 moderate, nessuno critical**. Le voci sono `@vitest/mocker`, `vitest`, `miniflare`, `wrangler`, `nanoid`, `postcss`, `sharp`, `undici`; riguardano la catena di sviluppo/build, non otto falle indipendenti confermate nel sito pubblico. `sharp` elabora immagini e Wrangler/Miniflare servono i preview: il rischio non va ignorato perché sono strumenti di sviluppo. Nessuna voce di questo audit riguarda React o le dipendenze browser elencate da `npm ls --omit=dev`.
+L'audit con 8 pacchetti vulnerabili (6 high, 2 moderate) era un risultato **storico pre-remediation** del 2026-10-01, non descrive lo stato attuale dei pacchetti. La baseline R0, nelle sezioni [verifica locale](../security/r0-baseline.md#verifica-locale) e [review finale](../security/r0-baseline.md#review-finale-codex), riporta l'audit successivo a zero; un audit va comunque ripetuto prima della release.
 
 Aggiornamenti mirati e verifica della compatibilità, senza `audit fix --force` indiscriminato. Conservare il report aggiornato nel gate di release; eventuali eccezioni devono motivare esposizione e scadenza.
 
@@ -96,7 +105,7 @@ Ore effettive di sviluppo, review e QA, non durata degli agenti. La base già im
 | Fase | Lavoro e risultato | Ore | Gate di uscita |
 | --- | --- | ---: | --- |
 | R0 — Baseline sicura | **Locale completata; rollout live pendente.** Separazione bucket, form fail-closed, limiter, Turnstile, header, guardia admin, preflight e audit locale documentati. | locale completata | Prima di un nuovo deploy: verificare bucket privato, secret/sitekey, migrazione/copia verificata e controlli negativi su staging; nessun deploy con storage ambiguo. |
-| R1 — Specifica visiva | Tavola Software/Photography desktop e mobile, font/colori/proporzioni, stati vuoto/caricamento/errore e contenuti lunghi; confermare teaser fotografico e shell About/galleria. | 3–5 | Riferimenti e regole di adattamento approvati prima del refactor grafico. |
+| R1 — Specifica visiva | **Artefatti locali pronti; approvazione visiva pendente.** Tavola Software/Photography desktop e mobile, font/colori/proporzioni, stati e contenuti lunghi; teaser e shell About/galleria restano proposte. | 3–5 | Riferimenti e regole di adattamento approvati prima del refactor grafico. |
 | R2 — Design system personale | Token semantici, temi limitati alla sezione, controlli comuni, scomposizione React; eliminare duplicazioni reali senza riscrivere tutte le pagine. | 6–9 | Una modifica di token aggiorna nav/controlli/pagine previste; nessuna contaminazione tra temi o regressione upstream. |
 | R3 — Fedeltà al concept | Prima atlante fotografico (5–8 h), poi circuito Software (7–12 h): SVG, polaroid/chip, scheda editoriale, font e composizione responsive. | 12–20 | Confronto screenshot con R1; foto/prodotti riconoscibili, CTA visibili, lettura indipendente dalle decorazioni. |
 | R4 — Contenuti reali, M8 | Inserire progetti approvati, asset ottimizzati, CTA prodotto/demo; completare About; verificare album reali e URL/canonical/sitemap/anteprime social. | 4–6 | Nessun progetto inventato; almeno due percorsi Software reali provati; contenuti e metadati corretti. |

@@ -37,6 +37,19 @@ bucket remoto sia privato né che un secret Cloudflare remoto esista.
   messaggi/namespace staging. Gli errori riportano solo i campi, non i valori. È di sola
   lettura e non verifica secret remoti o privacy reale del bucket.
 
+## Quattro gate live OPEN
+
+Davide ha chiesto che questo promemoria sia ripetuto in ogni messaggio rivolto all'utente
+finché non chiuderà esplicitamente ciascun punto. Non chiudere i gate in autonomia, nemmeno
+dopo una canary o una verifica locale.
+
+Da chiudere: bucket privati reali; protezioni configurate; eventuale migrazione messaggi; verifica completa in staging.
+
+- [ ] **OPEN — Bucket privati reali:** verificare dal dashboard privacy del bucket messaggi e separazione foto/messaggi per ambiente.
+- [ ] **OPEN — Protezioni configurate:** Site Key/secret Turnstile, hostname, limiter e Access per ambiente; eseguire il preflight senza esporre valori.
+- [ ] **OPEN — Eventuale migrazione messaggi:** definire necessità e procedura; backup e copia verificata prima di autorizzare qualsiasi rimozione dalla vecchia posizione.
+- [ ] **OPEN — Verifica completa in staging:** contatto, header, login/admin, lettura/cancellazione e rollback con configurazione e storage reali di staging.
+
 ## Limite del rate limiter
 
 La configurazione d'esempio propone 20 chiamate ogni 60 secondi, con namespace distinti
@@ -67,7 +80,8 @@ admin, body bounded, controlli Siteverify, limiter e header comuni.
 - `npm run security:check`: esito non superato atteso sulla configurazione esistente,
   con i soli campi mancanti elencati sopra. Le prove sintetiche valide per production e
   staging passano e verificano che i file non vengano modificati.
-- `npm audit` iniziale: 8 voci (6 high, 2 moderate). `npm audit --omit=dev`: zero.
+- Audit iniziale pre-remediation: 8 voci (6 high, 2 moderate). È un dato storico, non lo stato corrente; le sezioni [verifica locale](#verifica-locale) e [review finale](#review-finale-codex) documentano il refresh successivo a zero.
+  `npm audit --omit=dev` iniziale: zero.
   Aggiornamenti compatibili di `vitest`, `wrangler`, `sharp`, `postcss` e `nanoid` hanno
   portato npm a riportare zero vulnerabilità senza `--force` o override: `sharp` 0.35.5,
   `vitest` 4.1.11, `wrangler` 4.146.0, `postcss` 8.5.28, `nanoid` 3.3.19 e `miniflare`

@@ -1,0 +1,50 @@
+# R1 — specifica visiva per approvazione
+
+**Stato:** proposta locale di review; approvazione visiva pendente. Questa tavola non cambia le pagine pubblicate e non certifica conformità WCAG. Le schermate Software desktop, i font finali, gli asset SVG, i temi, il teaser e lo shell condiviso richiedono una decisione esplicita di Davide.
+
+## Riferimenti e confini
+
+- Photography desktop/mobile: `/Users/davide/Downloads/photo_2026-09-30_10-54-20.jpg`.
+- Software mobile: `/Users/davide/Downloads/photo_2026-09-29_20-40-42 (2).jpg`.
+- Non sono stati forniti asset distribuibili: i riferimenti JPG restano locali e non vanno copiati nel repository. La tavola Software desktop è una proposta, non una schermata di riferimento approvata.
+- Il prototipo usa contenuti illustrativi e SVG decorativi locali; nessuna fotografia, località, coordinata, azienda o progetto demo rappresenta un contenuto pubblicato.
+
+## Contratto condiviso
+
+La scala spaziale proposta è 4, 8, 12, 16, 24, 32 e 48 px. Testo corrente almeno 16 px, didascalie almeno 12 px, interlinea 1.5 e misura editoriale 60–70ch. I controlli principali mirano a 44×44 CSS px. Il focus deve essere percepibile con un contorno di almeno 3 px; la selezione combina forma/etichetta e stato semantico, non dipende dal colore. Gli stack funzionali usano sans-serif e monospace locali o di sistema; titoli Photography/editoriali usano serif di sistema. L’identità Software del preview usa gerarchia tecnica sans/mono, incluso il titolo scena in monospace. Sora, Fraunces e IBM Plex Mono sono candidate per un’eventuale fase successiva, non sono incluse né scaricate in R1.
+
+I campioni sono controllati a 320, 390, 768, 1024 e 1440 CSS px, oltre a larghezze intermedie. Le soglie proposte sono 44rem (704px con root font da 16px) per passare dalla colonna alla scena a due colonne e 64rem (1024px) per la composizione ampia: sono soglie dipendenti dal contenuto, non l’obbligo di avere esattamente due breakpoint. Altezza ridotta, portrait, landscape, testo lungo e zoom devono conservare un normale flusso documento; non si riduce uno screenshot desktop e non si fissa una CTA fuori schermo.
+
+Nel preview sotto 44rem identità, selettori, scena, pannello, azioni e lista sono in colonna; i primi tre controlli sono schede compatte e le voci restanti una lista. Da 44rem i primi tre controlli diventano una griglia a due colonne, ma il pannello e CTA restano sotto la scena e la lista. Da 64rem Photography mostra fino a tre stampe illustrate larghe sulla carta, con nota d’identità e bussola; Software mostra tre chip tecnici su tracciati decorativi. Le voci quattro–otto restano una lista separata; pannello selezionato, teaser Photography e campioni editoriali seguono in flusso normale. La scena e il pannello non sono affiancati. Altezza sotto 520px o viewport portrait da 64rem riportano selettori, lista e confronto a una colonna. Riduzione movimento disattiva trasformazioni e transizioni decorative.
+
+## Photography — proposta carta nautica
+
+Carta chiara color avorio, mare/costa, curve di livello, rotta e bussola come decorazioni SVG aria-hidden. Nota d’identità “taped” e massimo tre illustrazioni demo tipo polaroid sulla scena ampia; ogni entry mostra anche una “Illustrazione demo” SVG autonoma, titolo e testo. Nessun pin significa GPS. Le voci successive restano una lista ordinata e accessibile. Il pannello “giornale di bordo” mostra la selezione con due azioni dimostrative locali e Next. In stato missing-cover compare un fallback testuale. Nessun album demo apre rotte reali.
+
+## Software — proposta circuito scuro
+
+Software rimane la prima identità e primaria nel contenuto. La proposta usa fondo blu notte, tracce circuitali decorative SVG aria-hidden, nota d’identità tipo terminale, chip compatti e pannello tecnico selezionato; titolo scena monospace, contenuti e chip rimangono semantici e utilizzabili da tastiera. La tavola mette due campioni editoriali con identici heading, testo, tags, link campione e codice: il campione scuro usa tipografia terminale, quello chiaro serif editoriale. Da 44rem sono affiancati, sotto questa soglia sono in colonna. Il mini teaser Photography resta un blocco dopo la selezione e non può coprire o spostare fuori flusso la CTA Software. L’indice/dettaglio Software scuro è una proposta, non una migrazione approvata.
+
+## About, gallerie e responsabilità degli asset
+
+About e gallerie usano solo come ipotesi uno shell sobrio condiviso con navigazione attuale; R1 non riscrive gallerie o navigazione. SVG, texture, cornici, tracciati e icone sono decorazione. Una futura fotografia reale sarebbe contenuto e richiederebbe fonte, diritti, alt text e fallback deliberati; nessun fixture di questa tavola può sostituirla. Se manca una copertina, il fallback esplicita che non è disponibile.
+
+## Stati e selezione
+
+Una sola selezione locale per la sezione. All’avvio: Photography, ready, quattro entry. Sono selezionabili Software/Photography, stati ready/empty/loading/error/missing-cover/long-title, conteggi 1/4/8, selezione e prossimo con wrap. Tutti gli stati sono dimostrati per entrambe le sezioni: missing-cover mostra un placeholder di copertina o screenshot, long-title un titolo completo. Cambiare sezione o conteggio resetta la selezione. Con una entry Next è disabilitato. Stati empty/loading/error hanno titolo e messaggio leggibile senza CTA ad album/progetto; empty e error hanno un recupero locale e portano il focus sul primo selettore della vista ready. Azioni demo mostrano una spiegazione locale, senza navigazione o invio.
+
+## Palette dimostrativa e checklist
+
+Il preview usa coppie di colori nominate in `preview.js`/`preview.css`; il test calcola la luminanza sRGB dalle coppie dichiarate. Testo normale almeno 4.5:1; focus e controlli pertinenti almeno 4.5:1 contro la superficie dichiarata. Questo non sostituisce la verifica dei colori e stati finali in browser.
+
+| Categoria | Criterio | Evidenza in questa consegna | Stato |
+| --- | --- | --- | --- |
+| Layout responsive | 320/390/768/1024/1440 e dimensioni intermedie; CTA e contenuti in flusso | Regole e viste di review definite; jsdom non misura geometria | Da verificare in browser |
+| Tastiera/focus | Controlli nativi, focus ≥3px, focus resta sul controllo attivato | Markup e CSS preview; review browser ancora necessaria | Parziale |
+| Stato selezione | Un proprietario, `aria-pressed`, shape/label, pannello polite | Test jsdom e API del preview | Verificabile localmente |
+| Contrasto | Testo 4.5:1 e focus/controlli 4.5:1 sulle coppie dichiarate | Test luminanza sRGB | Verificabile localmente |
+| Movimento | Rispetto di `prefers-reduced-motion` | CSS preview | Verificabile localmente |
+| Zoom, VoiceOver, landscape, bassa altezza | Ordine e reflow reali | Non simulati da jsdom | Da verificare manualmente |
+| Feature solo piattaforma | Notifiche native, biometria, permessi OS | Non presenti in questa tavola | N/A |
+
+Non viene dichiarata certificazione WCAG o conformità legale. Il giudizio completo responsive, zoom e assistive technology resta aperto al controllo browser/manuale. Tutti i colori/font finali, artwork, tema Software, teaser, shell About/galleria e route fotografia restano in attesa di approvazione; `/fotografia` contro `/photography` è una decisione ancora aperta.

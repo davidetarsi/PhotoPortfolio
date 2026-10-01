@@ -42,6 +42,8 @@ fuori da questo README e vanno gestiti secondo la procedura di sincronizzazione.
 - [Roadmap attuale: design system, responsive, sicurezza e release](docs/roadmaps/2026-10-01-sito-personale-design-system-qualita-release.md)
 - [Baseline di sicurezza R0 e gate di rollout](docs/security/r0-baseline.md)
 - [Piano di implementazione R0](docs/superpowers/plans/2026-10-01-personal-r0-security-baseline.md)
+- [Specifiche visive R1](docs/design/r1/visual-spec.md) · [review board locale](docs/design/r1/preview.html) · [piano R1](docs/superpowers/plans/2026-10-01-personal-r1-visual-spec.md)
+- Avvio preview: `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`, poi `http://127.0.0.1:5173/docs/design/r1/preview.html`. Se la porta è occupata, usare `--port 5174` e la URL corrispondente.
 - [Pagine e contenuti Software](docs/software-content.md)
 - [Procedura e registro di sincronizzazione upstream](docs/upstream-sync.md)
 - [Architettura Software + Photography](docs/superpowers/specs/2026-09-21-software-photography-portfolio-architecture-design.md)
