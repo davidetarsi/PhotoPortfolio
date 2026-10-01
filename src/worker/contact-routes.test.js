@@ -119,6 +119,35 @@ describe('handleContactRequest', () => {
     expect(env.MESSAGES_BUCKET.store.size).toBe(0);
   });
 
+  it('condivide la chiave limiter tra alias con slash e aggiunge header comuni al 429 diretto', async () => {
+    const keys = [];
+    const env = makeEnv({ CONTACT_RATE_LIMITER: { limit: vi.fn(async ({ key }) => {
+      keys.push(key);
+      return { success: false };
+    }) } });
+    for (const path of ['/api/contact', '/api/contact/']) {
+      const res = await handleContactRequest(new Request(`https://x.dev${path}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '203.0.113.7',
+          'X-Forwarded-For': '198.51.100.99',
+        },
+        body: JSON.stringify(VALIDO),
+      }), env, makeDeps());
+      expect(res.status).toBe(429);
+      expect(res.headers.get('Retry-After')).toBe('60');
+      expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
+      expect(res.headers.get('Referrer-Policy')).toBe('strict-origin-when-cross-origin');
+      expect(res.headers.get('X-Frame-Options')).toBe('DENY');
+      expect(res.headers.get('Permissions-Policy')).toBe('geolocation=(), microphone=(), camera=()');
+    }
+    expect(keys).toEqual([
+      'https://x.dev/api/contact:203.0.113.7',
+      'https://x.dev/api/contact:203.0.113.7',
+    ]);
+  });
+
   it('tratta eccezioni e risultati malformati del limiter come protezione indisponibile', async () => {
     for (const limit of [vi.fn(async () => { throw new Error('private binding detail'); }), vi.fn(async () => ({}))]) {
       const env = makeEnv({ CONTACT_RATE_LIMITER: { limit } });

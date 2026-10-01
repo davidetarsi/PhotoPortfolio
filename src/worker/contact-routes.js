@@ -56,15 +56,15 @@ export async function handleContactRequest(request, env, deps = {}) {
   try {
     const url = new URL(request.url);
     const ip = request.headers.get('CF-Connecting-IP')?.trim() || 'anonymous';
-    limitResult = await limiter.limit({ key: `${url.origin}${url.pathname}:${ip}` });
+    const route = url.pathname.replace(/\/+$/, '') || '/';
+    limitResult = await limiter.limit({ key: `${url.origin}${route}:${ip}` });
   } catch {
     return jsonResponse({ error: 'PROTECTION_UNAVAILABLE' }, 503);
   }
   if (limitResult?.success === false) {
-    return new Response(JSON.stringify({ error: 'RATE_LIMITED' }), {
-      status: 429,
-      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Retry-After': '60' },
-    });
+    const response = jsonResponse({ error: 'RATE_LIMITED' }, 429);
+    response.headers.set('Retry-After', '60');
+    return response;
   }
   if (limitResult?.success !== true) return jsonResponse({ error: 'PROTECTION_UNAVAILABLE' }, 503);
 

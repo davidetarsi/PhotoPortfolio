@@ -67,4 +67,36 @@ describe('security:check CLI', () => {
     expect(result.stderr).toContain('config: impossibile leggere');
     expect(result.stderr).not.toContain('TURNSTILE_SECRET');
   });
+
+  it('segnala strutture malformate e valori vuoti senza mostrare contenuti', () => {
+    for (const { config, environment } of [
+      { config: { ...createConfig(), r2_buckets: {} }, environment: 'production' },
+      { config: { ...createConfig(), ratelimits: null }, environment: 'production' },
+      {
+        config: { ...createConfig(), env: { staging: { ...createConfig().env.staging, ratelimits: {} } } },
+        environment: 'staging',
+      },
+      {
+        config: { ...createConfig(), vars: { ...createConfig().vars, ACCESS_AUD: { secret: 'PRIVATE_SENTINEL' } } },
+        environment: 'production',
+      },
+    ]) {
+      if (config.vars) config.vars.TURNSTILE_SITEKEY = '   ';
+      const result = spawnSync(process.execPath, [script, writeConfig(config), environment], { encoding: 'utf8' });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toMatch(/r2_buckets|ratelimits|vars\.ACCESS_AUD|vars\.TURNSTILE_SITEKEY/);
+      expect(result.stderr).not.toContain('PRIVATE_SENTINEL');
+      expect(result.stderr).not.toContain('TypeError');
+      expect(result.stderr).not.toContain('at validate');
+    }
+  });
+
+  it('rifiuta il placeholder bucket dell esempio senza stampare i valori', () => {
+    const config = createConfig();
+    config.r2_buckets[1].bucket_name = 'il-tuo-bucket-messages';
+    const result = spawnSync(process.execPath, [script, writeConfig(config), 'production'], { encoding: 'utf8' });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('r2_buckets.MESSAGES_BUCKET');
+    expect(result.stderr).not.toContain('il-tuo-bucket-messages');
+  });
 });

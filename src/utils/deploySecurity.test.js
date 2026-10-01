@@ -72,4 +72,51 @@ describe('validateDeploySecurity', () => {
     const errors = validateDeploySecurity(complete, 'staging').join('\n');
     expect(errors).toMatch(/isolamento/i);
   });
+
+  it('rifiuta bucket messaggi che coincidono con una foto nell altro ambiente', () => {
+    const stageUsesProdPhoto = validConfig();
+    stageUsesProdPhoto.env.staging.r2_buckets[1].bucket_name = 'photos-prod';
+    expect(validateDeploySecurity(stageUsesProdPhoto, 'staging').join('\n'))
+      .toMatch(/MESSAGES_BUCKET.*foto|MESSAGES_BUCKET.*BUCKET/i);
+
+    const prodUsesStagePhoto = validConfig();
+    prodUsesStagePhoto.r2_buckets[2].bucket_name = 'photos-stage';
+    expect(validateDeploySecurity(prodUsesStagePhoto, 'production').join('\n'))
+      .toMatch(/MESSAGES_BUCKET.*foto|MESSAGES_BUCKET.*BUCKET/i);
+  });
+
+  it('segnala strutture malformate e valori vuoti o non stringa senza lanciare', () => {
+    const malformedBuckets = { ...validConfig(), r2_buckets: {} };
+    expect(() => validateDeploySecurity(malformedBuckets)).not.toThrow();
+    expect(validateDeploySecurity(malformedBuckets).join('\n')).toMatch(/r2_buckets/i);
+
+    const malformedLimiters = { ...validConfig(), ratelimits: null };
+    expect(() => validateDeploySecurity(malformedLimiters)).not.toThrow();
+    expect(validateDeploySecurity(malformedLimiters).join('\n')).toMatch(/ratelimits/i);
+
+    const malformedStage = validConfig();
+    malformedStage.env.staging.r2_buckets = {};
+    malformedStage.env.staging.ratelimits = 'not-an-array';
+    expect(() => validateDeploySecurity(malformedStage, 'staging')).not.toThrow();
+    const stageErrors = validateDeploySecurity(malformedStage, 'staging').join('\n');
+    expect(stageErrors).toMatch(/env\.staging.*r2_buckets/i);
+    expect(stageErrors).toMatch(/env\.staging.*ratelimits/i);
+
+    const invalidValues = validConfig();
+    invalidValues.r2_buckets[0].bucket_name = '   ';
+    invalidValues.r2_buckets[2].bucket_name = 42;
+    invalidValues.vars.ACCESS_AUD = 42;
+    invalidValues.vars.TURNSTILE_SITEKEY = '';
+    const valueErrors = validateDeploySecurity(invalidValues).join('\n');
+    expect(valueErrors).toMatch(/r2_buckets\.BUCKET/);
+    expect(valueErrors).toMatch(/r2_buckets\.MESSAGES_BUCKET/);
+    expect(valueErrors).toMatch(/vars\.ACCESS_AUD/);
+    expect(valueErrors).not.toContain('42');
+  });
+
+  it('rifiuta i nomi bucket segnaposto usati dall esempio personale', () => {
+    const config = validConfig();
+    config.r2_buckets[2].bucket_name = 'il-tuo-bucket-messages';
+    expect(validateDeploySecurity(config).join('\n')).toMatch(/MESSAGES_BUCKET.*segnaposto/i);
+  });
 });
