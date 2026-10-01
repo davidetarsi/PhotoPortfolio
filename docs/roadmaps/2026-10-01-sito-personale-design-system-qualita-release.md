@@ -143,7 +143,7 @@ R0 precede qualsiasi nuovo deploy; R1 può essere definita mentre si preparano l
 5. **Contenuti e hosting asset Software:** scegliere primi progetti/foto e verificare diritti, screenshot e informazioni pubblicabili; repository pubblico facoltativo. Proposta iniziale: asset Software nel repository, non nel bucket privato dei messaggi.
 6. **Dominio foto:** la scelta del custom domain R2 resta aperta. È utile per branding/cache e controlli, non un prerequisito per creare il design; le foto pubbliche restano scaricabili. Valutazione separata prima della configurazione definitiva.
 
-**Prossimo passo consigliato:** piano R0 circoscritto alla sicurezza e scheda visiva R1. Nessuna implementazione avviata con questa roadmap.
+**Stato aggiornato al 2026-10-01:** R0 implementato e revisionato nel perimetro locale, con quattro gate live ancora OPEN. R1 dispone di [specifica, tavola e revisione finale](../design/r1/visual-spec.md), con test/build e controlli browser locali completati. Il sito reale non è stato modificato da R1. **Prossimo passo:** approvazione visiva di Davide prima del piano R2; zoom, VoiceOver e prova della preferenza reduced-motion restano pendenti. Nessun gate live viene chiuso automaticamente.
 
 ## Riferimenti
 

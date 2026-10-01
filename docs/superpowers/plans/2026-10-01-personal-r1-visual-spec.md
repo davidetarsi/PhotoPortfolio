@@ -42,7 +42,7 @@
 
 **Interfaces:** `mountReviewBoard(root: HTMLElement): {destroy(): void}` owns section, scenario, count and selected index locally. Fixtures export `DEMO_PHOTOS`, `DEMO_PROJECTS`, `PALETTE_PAIRS`; the last array contains `{name, foreground, background, minimum}` with six-digit hex colors. The HTML includes `[data-review-root]`; the module auto-mounts only when that root exists. Both module import in tests and cleanup are safe.
 
-- [ ] **Step 1 — write the visual contract before markup.**
+- [x] **Step 1 — write the visual contract before markup.**
 
 Read only the spec and relevant existing `custom/{photography,landing,software,navigation}` surfaces. References already inspected by Codex: `/Users/davide/Downloads/photo_2026-09-30_10-54-20.jpg` (latest Photography desktop/mobile), `/Users/davide/Downloads/photo_2026-09-29_20-40-42 (2).jpg` (Software mobile). They are local reference JPGs, not distributable SVG/photo assets. Record these paths and that the Software desktop board is a proposal, not a supplied reference.
 
@@ -52,7 +52,7 @@ Specify composition at 320/390, 768, 1024/1440 CSS px; these are acceptance view
 
 Include current-vs-proposed dark Software details, photo teaser that does not hide the Software CTA, About/galleries using a restrained shared shell without a gallery rewrite, asset responsibilities (decoration vs real content), all states and one-owner selection. Include per-category visual/a11y checklist with evidence/status, platform-only features marked N/A; do not claim live WCAG certification or legal compliance. Keep final font/assets, Software desktop, themes/teaser/shell and route decision explicitly awaiting visual approval.
 
-- [ ] **Step 2 — write behavioral tests first, then run RED.**
+- [x] **Step 2 — write behavioral tests first, then run RED.**
 
 Use the existing jsdom environment; test a root fixture via the exported mount function. Pin the selectors below so the board is testable without guessing interfaces:
 
@@ -80,7 +80,7 @@ Contrast tests compute sRGB luminance from each PALETTE_PAIRS entry, independent
 
 Run `npx vitest run docs/design/r1/preview.test.js`; record expected failure before implementation.
 
-- [ ] **Step 3 — implement the board and run GREEN.**
+- [x] **Step 3 — implement the board and run GREEN.**
 
 Build one review page with an always-visible proposal/demo banner and labelled native controls; render the two sections on selection. Photography: taped identity note, decorative coastline/contours/compass, maximum three illustrative polaroid controls on the chart, additional entries in a regular list, logbook selected-album panel and two demo actions. Software: terminal identity, readable project chips linked visually by decorative SVG tracks, technical selected-project panel, small Photography teaser; show a short editorial dark detail sample and the existing light alternative side-by-side/in-flow below. Treat these samples as proposals, not runtime product pages.
 
@@ -90,12 +90,16 @@ Keep CSS scoped to the board. No absolute placement of readable controls at mobi
 
 Re-run targeted tests. Keep implementation around three hundred JS lines or fewer; if substantially larger, report the reason instead of adding architecture.
 
-- [ ] **Step 4 — documentation, gates and verification.**
+- [x] **Step 4 — documentation, gates and verification.**
 
 Link visual-spec, preview and this plan from README. Roadmap R1 state: “artefatti locali pronti; approvazione visiva pendente”; R0 live remains pending. Clarify outdated R0 analysis as historical preimplementation findings and link its current report rather than making the old eight vulnerabilities seem current. In `docs/security/r0-baseline.md` add a stable four-item OPEN checklist and Davide's instruction to repeat it in every user-facing message until he explicitly closes the items. No autonomous closure even after a canary.
 
 Run focused tests, then full `npm test`, `npm run build`, `git diff --check`. Inspect `dist` to verify there is no R1 preview/fixtures module or page emitted. Check no modifications under `src/`, `custom/`, `theme/`, `config/`, `infra/`, real `wrangler.json`, product content or package files. Document browser review as pending for Codex unless you actually run it: jsdom is not responsive/zoom evidence.
 
-- [ ] **Step 5 — commit and report.**
+- [x] **Step 5 — commit and report.**
 
 Commit only deliberate R1/docs/test files on this feature branch. Do not track scratch reports. Report RED/GREEN, full test/build results, build isolation, changed files, commits and remaining visual approvals to `.superpowers/sdd/2026-10-01-personal-r1-visual-spec/task-1-report.md`; return only status, commit IDs and short summary. Codex performs final diff/browser review; no second agent. This phase prepares the visual approval, it does not declare R1 or the live release gates closed.
+
+## Local delivery checkpoint — 2026-10-01
+
+Luna implementation: `bd62982`. Final Codex review and verification recorded in [visual-spec](../../design/r1/visual-spec.md#revisione-finale-codex--2026-10-01). All implementation steps complete; visual approval and manual accessibility checks remain pending. No product changes, push or deployment. The four live release gates remain OPEN.

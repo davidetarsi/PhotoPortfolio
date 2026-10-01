@@ -39,12 +39,25 @@ Il preview usa coppie di colori nominate in `preview.js`/`preview.css`; il test 
 
 | Categoria | Criterio | Evidenza in questa consegna | Stato |
 | --- | --- | --- | --- |
-| Layout responsive | 320/390/768/1024/1440 e dimensioni intermedie; CTA e contenuti in flusso | Regole e viste di review definite; jsdom non misura geometria | Da verificare in browser |
-| Tastiera/focus | Controlli nativi, focus ≥3px, focus resta sul controllo attivato | Markup e CSS preview; review browser ancora necessaria | Parziale |
+| Layout responsive | 320/390/768/1024/1440 e dimensioni intermedie; CTA e contenuti in flusso | Browser: entrambe le sezioni, 8 voci e titoli lunghi, nessun overflow orizzontale | Pass locale |
+| Tastiera/focus | Controlli nativi, focus ≥3px, focus resta sul controllo attivato | Test del recupero focus e controllo browser; controlli misurati almeno 44px in altezza | Pass limitato ai controlli verificati |
 | Stato selezione | Un proprietario, `aria-pressed`, shape/label, pannello polite | Test jsdom e API del preview | Verificabile localmente |
 | Contrasto | Testo 4.5:1 e focus/controlli 4.5:1 sulle coppie dichiarate | Test luminanza sRGB | Verificabile localmente |
 | Movimento | Rispetto di `prefers-reduced-motion` | CSS preview | Verificabile localmente |
-| Zoom, VoiceOver, landscape, bassa altezza | Ordine e reflow reali | Non simulati da jsdom | Da verificare manualmente |
+| Landscape, bassa altezza | Ordine e reflow reali | Browser a 844×390 e 720×520, nessun overflow orizzontale | Pass locale |
+| Zoom e VoiceOver | Reflow con zoom e annunci assistivi | Non verificati in questa consegna | Pendenti |
 | Feature solo piattaforma | Notifiche native, biometria, permessi OS | Non presenti in questa tavola | N/A |
 
 Non viene dichiarata certificazione WCAG o conformità legale. Il giudizio completo responsive, zoom e assistive technology resta aperto al controllo browser/manuale. Tutti i colori/font finali, artwork, tema Software, teaser, shell About/galleria e route fotografia restano in attesa di approvazione; `/fotografia` contro `/photography` è una decisione ancora aperta.
+
+## Revisione finale Codex — 2026-10-01
+
+Implementazione affidata a un solo agente Luna 6, commit `bd62982`; revisione indipendente di Codex sul diff e sul browser. Corrette nello stesso ciclo: stati Software davvero dimostrativi; recupero del focus dopo empty/error; test del contrasto collegati alle variabili CSS e cleanup degli eventi; confronto editoriale chiaro/scuro con contenuti identici e stili isolati; riferimenti documentali durevoli e distinzione fra audit R0 storico e stato attuale. Non restano rilievi bloccanti nel perimetro del prototipo locale.
+
+Evidenze finali: 14 test mirati passati; suite completa 94 file, 775 test passati e 1 saltato; build completata (108 moduli); `git diff --check` pulito. Nessuna modifica a sorgenti del prodotto, contenuti, configurazioni, infrastruttura o dipendenze rispetto al piano `5d79c27`. Nessun file preview/fixtures R1 emesso in `dist`. Nessun nuovo audit npm o test Terraform in questa fase: le relative evidenze R0 rimangono distinte.
+
+Browser: entrambe le sezioni con 8 voci e titoli lunghi a 320×800, 390×844, 768×1024, 1024×768, 1440×960, 844×390 e 720×520; una sola selezione, nessun overflow orizzontale e controlli alti almeno 44px. Dopo il riavvio della preview, riconfermata Photography a 1280px senza overflow. Le coppie colore dichiarate passano i test sRGB; non è una certificazione di ogni stato renderizzato. Il CSS contiene reduced-motion, ma la preferenza di sistema non è stata provata; zoom 200/400% e VoiceOver restano da verificare.
+
+Questa è una tavola di confronto, non il design finale fedele ai mockup. R2 richiede approvazione di composizione, tema Software, teaser e direzione tipografica; R3 curerà artwork/SVG e dettagli. Con molte voci, valutare la distanza fra selettore e CTA, attualmente dopo la lista. Nessun push, merge o deploy eseguito.
+
+**Da chiudere, soltanto su conferma di Davide:** bucket privati reali; protezioni configurate; eventuale migrazione messaggi; verifica completa in staging. Registro canonico: [quattro gate live OPEN](../../security/r0-baseline.md).
