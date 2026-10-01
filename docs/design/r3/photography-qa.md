@@ -1,5 +1,7 @@
 # R3A Photography — QA locale
 
+**Stato:** implementato da un solo agente Luna6 e revisionato da Codex; verifica locale conclusa il 2026-10-02. Nessun merge, push o deploy.
+
 Specifica vincolante: [Atlante fotografico R3A](./photography-spec.md). Piano eseguito: [R3A](../../superpowers/plans/2026-10-01-personal-r3-photography.md). Per la prova visuale dei componenti reali usare la [preview locale](./preview.html).
 
 ## Struttura e responsabili
@@ -8,10 +10,10 @@ Specifica vincolante: [Atlante fotografico R3A](./photography-spec.md). Piano es
 
 | Modalità | Regola CSS prevista | Verifica browser |
 | --- | --- | --- |
-| Base sotto 44rem | Una colonna; intro, stampe, bussola in riserva, giornale e CTA in flusso | Pending |
-| Da 44rem | Intro e stampe su due colonne | Pending |
-| Da 64rem, landscape, altezza ≥521px | Stampe su tre colonne sfalsate | Pending |
-| Portrait o altezza ≤520px | Stampe in una colonna | Pending |
+| Base sotto 44rem | Una colonna; intro, stampe, bussola in riserva, giornale e CTA in flusso | Pass locale320/390/703 |
+| Da 44rem | Intro e stampe su due colonne | Pass locale704/705/1023 in landscape |
+| Da 64rem, landscape, altezza ≥521px | Stampe su tre colonne sfalsate | Pass locale1024/1025/1440 |
+| Portrait o altezza ≤520px | Stampe in una colonna | Pass locale768×1024,1024×1366 e844×390 |
 | Riduzione movimento attiva | Rotazioni, transizioni e animazioni rimosse | Pending nel browser |
 
 I test CSS coprono queste regole come guardie strutturali; non provano geometria, overflow o intersezioni. La preview consente di selezionare 0/1/3/8 serie, titolo/identità/bio con parole senza spazi, copertina assente/fallita, hero normale/assente/fallito e dati in errore. Usa una sola istanza reale di `PhotoAtlas`, illustrazioni SVG `data:` sintetiche e link locali dimostrativi. Il fixture è solo documentazione e non è incluso nel bundle di prodotto.
@@ -32,8 +34,32 @@ GREEN finale mirato: `npx vitest run custom/photography/PhotoAtlas.test.jsx cust
 
 `npm test` → 99 file, 803 test passati e 1 skipped; eseguito prima dell'ultima correzione consolidata della review. `npm run build` dopo la correzione → build riuscita; il fixture `R3A local atlas fixture` non compare in `dist` e `docs/design/r3/preview.html` non è emessa nel bundle. `git diff --check` dopo la correzione → nessun errore. Non sono state aggiunte dipendenze.
 
-## Accettazione ancora pending
+## Review finale Codex
 
-- Review visuale da browser del controller su `/fotografia` e sulla preview: 320, 390, 768, 1024, 1440 px; 703/704/705 e 1023/1024/1025; 844×390 e 1024×1366 portrait. Misurare overflow, bounds e intersezioni di titoli/controlli, pannello prima della lista, focus, link e selezione/Next, oltre a reset delle immagini.
-- Il browser finale non è stato verificato da questo task. Non dedurre dimensioni o mancanza di sovrapposizioni dal CSS o da jsdom.
-- R3B Software resta aperta. Restano aperti font distribuiti, artwork finale, teaser, shell About/galleria, zoom, VoiceOver, telefono reale e verifiche staging/R5–R6. I quattro gate live R0 non vengono modificati né dichiarati chiusi.
+Conclusa il 2026-10-02 sul commit prodotto `820d45f`. Spec compliance e qualità: pass nel perimetro locale. Il piano e la review sono di Codex; tutto il codice e le correzioni sono dello stesso implementatore Luna6.
+
+Correzioni richieste: reset delle immagini anche nel roundtrip A→B→A e cambio album; bussola separata dal background perché prima coperta dalle stampe; stampe limitate a20rem e costa ancorata basso-sinistra; fixture con parole senza spazi e stati hero. I test RED della correzione e i risultati mirati sono riportati sopra; nessun allargamento a source generico, dipendenze o infrastruttura.
+
+Verifica indipendente finale: `npm test`99 file, **805 passati e1 saltato**, uscita0; `npm run build`115 moduli, uscita0; `git diff --check` pulito. Nessuna modifica ai percorsi esclusi dal piano; build senza fixture/harness R3 e con un link tema per ogni pagina pubblica, zero per admin. La suite803 precedente è storica, non il risultato finale.
+
+Browser reale sui componenti, con viewport effettivamente misurato:320×900,390×844,768×1024,1024×768,1440×960,703/704/705×650,1023/1025×768,844×390,1024×1366. In modalità8album con nome/bio/titoli senza spazi: nessun overflow della pagina, bounds entro viewport, nessuna intersezione tra identità/hero/stampe/bussola, target principali≥44px. Il giornale precede la lista aggiuntiva; Space sull'ottava serie e Enter su Next tornano alla prima con CTA coerente e focus3px.
+
+Copertine/hero invalidi danno fallback espliciti e nessuna immagine rotta; tornando alle illustrazioni valide ci sono10 immagini caricate e zero fallite. Una serie non mostra Next; empty ed errore rete non mostrano un pannello fittizio e mantengono messaggio e azione pertinenti. Entrambi gli SVG sono aria-hidden/focusable=false.
+
+Pagina reale `/fotografia` verificata a320/1440: identità configurata, due serie Sport/Around the world e URL invariati, una nav e un tema valido, nessun overflow. **Le cover non sono disponibili nel contesto locale:** questa verifica attesta i fallback e l'integrazione, non disponibilità, qualità o prestazioni delle foto reali. Preview della sessione: `http://127.0.0.1:5174/docs/design/r3/preview.html`; override viewport ripristinato.
+
+| Checklist UX raggruppata | Esito e confine |
+|---|---|
+| Tipografia, spazi, superfici, consistenza, selezione non solo colore | Pass locale: token R2 e controlli condivisi, stampa/pannello con testi lunghi; resa finale font resta aperta |
+| Target, focus, HTML nativo e decorazioni non interattive | Pass sui controlli verificati; annunci VoiceOver e focus su altri percorsi restano da provare |
+| Stati empty/errore/asset assente e recupero | Pass locale: messaggi distinti, fallback e Next/link operabili |
+| Zoom, lettura assistiva, movimento ridotto reale, dispositivo fisico | Non verificati; gate R5 aperto, nessuna certificazione WCAG dichiarata |
+| RTL, autenticazione, modali, cancellazione/undo, notifiche, biometria, permessi OS | N/A a questa modifica: non implementati o modificati in R3A |
+
+## Accettazione finale e passi aperti
+
+R3A è completata **localmente**, non l'intera R3 né il rilascio. Il confronto col concept conferma carta, nastro, cornici, costa/rotta/bussola e giornale; la griglia cresce con i contenuti e il mobile privilegia una colonna leggibile, quindi non replica le coordinate strette del JPG. Il nuovo artwork è un candidato da valutare, non approvazione finale implicita.
+
+Prossime priorità:1) definire/approvare la composizione R3B Software;2) approvare artwork/font e provare con fotografie reali;3) QA R5 (zoom, VoiceOver, reduced-motion effettivo) prima di staging/R6. Teaser e shell About/galleria restano decisioni aperte, non risolte qui.
+
+**Da chiudere:** bucket privati reali; protezioni configurate; eventuale migrazione messaggi; verifica completa in staging. Registro canonico: [baseline R0](../../security/r0-baseline.md).

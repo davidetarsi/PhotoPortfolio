@@ -43,7 +43,7 @@
 - Produces `AtlasArtwork()` → decorative SVG/optional decorative wrapper; `AlbumPrint({card,selected,onSelect})` → article with existing marker/card/select/album classes. Image failure state is local visual state, not selected album state.
 - PhotoAtlas props/card/site shapes unchanged: card `{slug,title,description,coverUrl}` and site `{name,bio,heroUrl}`. Only card.title must label selection; duplicate descriptive alt text may remain if existing contract requires it.
 
-- [ ] **Step 1 — add failing behavior tests and run RED.**
+- [x] **Step 1 — add failing behavior tests and run RED.**
 
 Extend existing real-root tests, not mock snapshots. Pin at least these cases (use existing renderWithRoot/render/act helpers):
 
@@ -73,7 +73,7 @@ Add analogous hero and selected preview image error+URL reset tests; decorative 
 
 Run `npx vitest run custom/photography/PhotoAtlas.test.jsx` and record relevant RED output before product edits. Tests importing a new component may fail initially: record that explicitly rather than fabricating RED.
 
-- [ ] **Step 2 — implement vector and thin presentational print.**
+- [x] **Step 2 — implement vector and thin presentational print.**
 
 AtlasArtwork reconstructs original layered sea/coast bottom-left, contour paths, dashed itinerary, pin shapes and compass rose based on spec/reference. It owns no album state. Use a local viewBox, `preserveAspectRatio` chosen to preserve shape (not stretch compass), vector-effect on paths if useful. Use CSS classes and scoped colors; do not hardcode functional text in SVG. Keep element IDs out unless unique per instance. Compass may be separate decorative SVG positioned at chart corner.
 
@@ -88,7 +88,7 @@ const visibleUrl=card.coverUrl && card.coverUrl!==failedUrl ? card.coverUrl : nu
 
 Ensure a failed old URL does not suppress a new URL or another album. For selected preview use an image-owning subcomponent keyed by slug+URL if cleaner; do not make PhotoAtlas return early based on an image failure. No imperative DOM manipulation or injecting HTML for artwork.
 
-- [ ] **Step 3 — integrate and rewrite local layout CSS.**
+- [x] **Step 3 — integrate and rewrite local layout CSS.**
 
 PhotoAtlas stays state owner. Header/optional hero first; visibleCards first three as AlbumPrint; logbook before remainingCards; empty/error unchanged. Use layout classnames as needed but preserve existing test contracts. Decorative note tape and scale border are pseudoelements or SVG, never focusable. Removing absolute-content positioning is mandatory.
 
@@ -115,7 +115,7 @@ Reserve decoration-only space so compass cannot obscure controls. Keep frame cli
 
 Run focused Photography + R2 design-system/primitives tests until GREEN, keep existing tests instead of weakening them.
 
-- [ ] **Step 4 — dedicated actual-component harness and docs.**
+- [x] **Step 4 — dedicated actual-component harness and docs.**
 
 `docs/design/r3/preview.html` dev-only, one root plus separate nav mount (reuse R2 mount helper if appropriate, no modification). Import base/theme/current PhotoAtlas/nav. Add labelled native selectors for0/1/3/8 album count, normal/long/missing/broken cover and error status; keep fixture controls in harness only. Render ONE real PhotoAtlas instance to avoid duplicate IDs. Synthetic illustrations may be SVG data URLs constructed only in docs code; no source photos or remote assets. Broken-image mode uses an intentionally invalid local data URL. Site fixture clearly says demo; no real location/GPS or fake production metadata. All preview links stay synthetic/local and no submissions/fetch/storage.
 
@@ -123,8 +123,12 @@ Test fixture builders/mount or controls using existing test conventions. Demo fi
 
 Document `photography-qa.md`: breakpoint matrix/owner/asset behavior, concept correspondences/deviations, test outputs, completed vs browser-pending checks, R3B/font/final SVG/manual gates still open. Link spec/plan/harness from README and roadmap without erasing historical R1/R2 evidence. Leave Codex final browser verdict pending for controller.
 
-- [ ] **Step 5 — verify once, commit and report.**
+- [x] **Step 5 — verify once, commit and report.**
 
 Run focused tests during iteration, then ONE full `npm test`, `npm run build`, `git diff --check`. Verify unchanged paths versus task BASE and docs fixture absent from dist. No new npm install/audit/Terraform/canary needed. Commit only deliberate task files, no scratch or reference JPG. Record RED/GREEN, commands/outputs, scope, commit SHAs, questions in report file. Reply <15 lines with status/commits/test summary/concerns.
 
 Controller final review: source/diff + actual dev `/fotografia` and harness, at320/390/768/1024/1440,703/704/705 and1023/1025 edges,844×390 and1024×1366 portrait. Inspect measured viewport/body overflow, card/heading/control bounds and intersections, panel before more, targets/focus, selection/Next and broken-image reset. Keep final browser evidence and limitation in durable QA doc; no claim zoom/VoiceOver or full staging security passed. Finish on local branch only.
+
+## Completion — 2026-10-02
+
+Single Luna6 implementer, product commit `820d45f`; Codex final spec and quality review with consolidated corrections to the same agent. Final independent suite:99 files/805 passed/1 skipped, build115 modules, diff/scope/demo exclusion checks pass. Twelve measured browser viewports and real `/fotografia`320/1440 pass locally. See [review evidence and limitations](../../design/r3/photography-qa.md#review-finale-codex). No blocking findings remaining within R3A; R3B/final artwork/fonts/manual a11y/live gates remain open. Branch stays local, no push/merge/deploy.
