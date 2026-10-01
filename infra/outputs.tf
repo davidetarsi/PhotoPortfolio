@@ -10,6 +10,14 @@ output "bucket_staging" {
   value = var.enable_staging ? cloudflare_r2_bucket.staging[0].name : ""
 }
 
+output "bucket_messages_prod" {
+  value = cloudflare_r2_bucket.messages_prod.name
+}
+
+output "bucket_messages_staging" {
+  value = var.enable_staging ? cloudflare_r2_bucket.messages_staging[0].name : ""
+}
+
 # Se e stato configurato un dominio custom vince quello: e l'unico
 # adatto alla produzione. Altrimenti si ripiega su r2.dev.
 output "r2_public_url_prod" {

@@ -1,6 +1,7 @@
 const REQUIRED_PRODUCTION_KEYS = [
   'project_name',
   'bucket_prod',
+  'bucket_messages_prod',
   'r2_public_url_prod',
   'access_aud_prod',
   'access_team_domain',
@@ -8,9 +9,16 @@ const REQUIRED_PRODUCTION_KEYS = [
 
 const STAGING_KEYS = [
   'bucket_staging',
+  'bucket_messages_staging',
   'r2_public_url_staging',
   'access_aud_staging',
 ];
+
+function setBucketName(bindings, name, bucketName) {
+  const binding = bindings?.find(item => item.binding === name);
+  if (!binding) throw new Error(`Example needs ${name} binding`);
+  binding.bucket_name = bucketName;
+}
 
 /**
  * Renders wrangler.json from Terraform outputs (or manual values following the runbook).
@@ -34,7 +42,8 @@ export function renderWrangler(example, outputs) {
   const out = structuredClone(example);
 
   out.name = outputs.project_name;
-  out.r2_buckets[0].bucket_name = outputs.bucket_prod;
+  setBucketName(out.r2_buckets, 'BUCKET', outputs.bucket_prod);
+  setBucketName(out.r2_buckets, 'MESSAGES_BUCKET', outputs.bucket_messages_prod);
   out.vars.R2_PUBLIC_URL = outputs.r2_public_url_prod;
   out.vars.ACCESS_AUD = outputs.access_aud_prod;
   out.vars.ACCESS_TEAM_DOMAIN = outputs.access_team_domain;
@@ -42,18 +51,18 @@ export function renderWrangler(example, outputs) {
 
   if (stagingValues.length === STAGING_KEYS.length) {
     out.env = out.env ?? {};
-    out.env.staging = {
-      name: `${outputs.project_name}-staging`,
-      r2_buckets: [{
-        binding: out.r2_buckets[0].binding,
-        bucket_name: outputs.bucket_staging,
-      }],
-      vars: {
-        ACCESS_TEAM_DOMAIN: outputs.access_team_domain,
-        ACCESS_AUD: outputs.access_aud_staging,
-        R2_PUBLIC_URL: outputs.r2_public_url_staging,
-        TURNSTILE_SITEKEY: outputs.turnstile_sitekey ?? '',
-      },
+    out.env.staging = out.env.staging ?? {};
+    const staging = out.env.staging;
+    staging.name = `${outputs.project_name}-staging`;
+    staging.r2_buckets = staging.r2_buckets ?? [];
+    setBucketName(staging.r2_buckets, 'BUCKET', outputs.bucket_staging);
+    setBucketName(staging.r2_buckets, 'MESSAGES_BUCKET', outputs.bucket_messages_staging);
+    staging.vars = {
+      ...staging.vars,
+      ACCESS_TEAM_DOMAIN: outputs.access_team_domain,
+      ACCESS_AUD: outputs.access_aud_staging,
+      R2_PUBLIC_URL: outputs.r2_public_url_staging,
+      TURNSTILE_SITEKEY: outputs.turnstile_sitekey ?? '',
     };
   } else if (out.env) {
     delete out.env.staging;

@@ -7,12 +7,33 @@
     "binding": "ASSETS"
   },
   "r2_buckets": [
-    { "binding": "BUCKET", "bucket_name": "il-tuo-bucket" }
+    { "binding": "BUCKET", "bucket_name": "il-tuo-bucket" },
+    { "binding": "MESSAGES_BUCKET", "bucket_name": "il-tuo-bucket-messages" }
+  ],
+  "ratelimits": [
+    { "name": "CONTACT_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }
   ],
   "vars": {
     "ACCESS_TEAM_DOMAIN": "il-tuo-team.cloudflareaccess.com",
     "ACCESS_AUD": "incolla-qui-l-aud-della-tua-Access-application",
     "R2_PUBLIC_URL": "https://pub-xxxxxxxx.r2.dev",
     "TURNSTILE_SITEKEY": ""
+  },
+  "env": {
+    "staging": {
+      "r2_buckets": [
+        { "binding": "BUCKET", "bucket_name": "il-tuo-bucket-staging" },
+        { "binding": "MESSAGES_BUCKET", "bucket_name": "il-tuo-bucket-messages-staging" }
+      ],
+      "ratelimits": [
+        { "name": "CONTACT_RATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } }
+      ],
+      "vars": {
+        "ACCESS_TEAM_DOMAIN": "il-tuo-team.cloudflareaccess.com",
+        "ACCESS_AUD": "incolla-qui-l-aud-della-tua-Access-application-staging",
+        "R2_PUBLIC_URL": "https://pub-yyyyyyyy.r2.dev",
+        "TURNSTILE_SITEKEY": ""
+      }
+    }
   }
 }

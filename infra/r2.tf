@@ -9,6 +9,17 @@ resource "cloudflare_r2_bucket" "staging" {
   name       = "${var.project_name}-staging"
 }
 
+resource "cloudflare_r2_bucket" "messages_prod" {
+  account_id = var.account_id
+  name       = "${var.project_name}-messages"
+}
+
+resource "cloudflare_r2_bucket" "messages_staging" {
+  count      = var.enable_staging ? 1 : 0
+  account_id = var.account_id
+  name       = "${var.project_name}-messages-staging"
+}
+
 # Espone i bucket sul dominio gestito r2.dev. Rate-limited e senza cache:
 # per la produzione vera si valorizza custom_photo_domain (vedi sotto).
 resource "cloudflare_r2_managed_domain" "prod" {

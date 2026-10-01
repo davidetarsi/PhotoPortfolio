@@ -8,8 +8,8 @@ variable "project_name" {
   description = "Prefisso di bucket e Worker, es. 'mario-portfolio'. Minuscole e trattini."
 
   validation {
-    condition     = can(regex("^[a-z0-9-]+$", var.project_name))
-    error_message = "Solo minuscole, cifre e trattini."
+    condition     = length(var.project_name) >= 3 && length(var.project_name) <= 46 && can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", var.project_name))
+    error_message = "Usa 3-46 caratteri: minuscole, cifre e trattini interni, senza trattini iniziali o finali."
   }
 }
 

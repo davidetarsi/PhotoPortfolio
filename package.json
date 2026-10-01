@@ -18,6 +18,7 @@
     "upload": "node --env-file=.env scripts/upload.js",
     "migrate": "node --env-file=.env scripts/migrate.js",
     "infra:sync": "node scripts/gen-wrangler.js",
+    "security:check": "node scripts/check-deploy-security.js",
     "content:build": "node scripts/build-projects.js"
   },
   "devDependencies": {
