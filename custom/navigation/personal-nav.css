@@ -17,6 +17,8 @@
 .personal-nav a {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 44px;
   min-height: 44px;
   color: #dce8f5;
   font-family: var(--font-mono, ui-monospace, monospace);
