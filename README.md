@@ -8,6 +8,9 @@ Il progetto ha due aree distinte:
 - **Photography** — un portfolio autonomo per fotografia sportiva, di viaggio e altri
   lavori fotografici.
 
+La home `/` presenta Software; `/fotografia` resta una pagina autonoma e condivisibile.
+Il profilo e i contatti sono raccolti in `/about`.
+
 ## Fotografia e repository upstream
 
 L'area Photography deriva da [PhotoPortfolioTemplate](https://github.com/davidetarsi/PhotoPortfolioTemplate)
@@ -39,6 +42,7 @@ fuori da questo README e vanno gestiti secondo la procedura di sincronizzazione.
 - [Pagine e contenuti Software](docs/software-content.md)
 - [Procedura e registro di sincronizzazione upstream](docs/upstream-sync.md)
 - [Architettura Software + Photography](docs/superpowers/specs/2026-09-21-software-photography-portfolio-architecture-design.md)
+- [Implementazione M7: home Software e navigazione condivisa](docs/superpowers/plans/2026-10-01-personal-m7-software-home-integration.md)
 - [Punti di estensione del template](docs/superpowers/plans/2026-09-21-template-extension-points.md)
 - [Portfolio personale Software/Photography](docs/superpowers/plans/2026-09-21-personal-software-portfolio.md)
 - [Slot disponibili per la personalizzazione](docs/slots.md)

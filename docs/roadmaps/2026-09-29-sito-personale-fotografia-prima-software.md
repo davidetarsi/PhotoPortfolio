@@ -6,6 +6,8 @@
 
 **Aggiornamento 2026-09-30:** M0–M3 e il concept fotografico aggiornato sono presenti nel branch personale `codex/personal-photography-concept-v2` (`e17b13f`); M4 è in verifica. Le righe di stato Git e le stime qui sotto descrivono la pianificazione iniziale, non il checkout corrente. `/fotografia` usa già React nel sito personale, mentre il template resta invariato: leggere l'addendum nella decisione React citata sotto. Il gate staging di M4 resta separato dalla QA locale.
 
+**Stato M7 locale, 2026-10-01:** implementazione nel branch `codex/personal-m7-software-home`, codice fino al commit `5cd3f67`. `npm test`: 89 file, 715 test superati, 1 saltato; `npm run build` riuscito con 0 progetti reali nell'indice. Browser QA a 320/390/768/1440 px: nessun overflow orizzontale, nav e accesso a Fotografia visibili; heading mobile sotto la nav; touch target del link About 44×44 px. Percorsi Fotografia e About provati e ritorno alla home riuscito, console senza errori. Il controllo browser allo zoom 200% resta da fare: la richiesta permessi per controllare Chrome è stata rifiutata. M4 staging resta aperto; M8 contenuti reali e rifiniture non sono iniziati.
+
 ## Obiettivo e confini
 
 Costruire prima la nuova esperienza fotografica ispirata alla carta nautica del concept T, poi l'esperienza Software ispirata al circuito. Nel risultato finale Software resta il percorso professionale primario e la modalità iniziale della home, come già deciso. L'ordine **di sviluppo** non modifica automaticamente l'ordine **di presentazione**.
