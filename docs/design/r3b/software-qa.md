@@ -6,14 +6,18 @@ Stato: implementazione locale pronta per la review finale Codex. La proposta des
 
 | Controllo | Esito | Evidenza |
 | --- | --- | --- |
-| Selezione tra otto progetti, ordine del pannello e overflow | Pass | Test DOM: 3 chip primari, pannello prima degli altri 5, selezione dell'ottavo e Next con wrap |
+| Selezione tra otto progetti, ordine del pannello e overflow | Pass | Test DOM: 3 chip primari, pannello prima degli altri 5, selezione dell'ottavo, wrap e fallback dopo rimozione |
+| Selezione rimossa dopo il rerender | Pass | Test DOM: selezione dell'ottavo, fixture ridotta a 1, primo progetto selezionato e Next assente |
 | Stato selezionato, CTA e dettagli | Pass | Test DOM per aria-controls/aria-pressed, priorità delle CTA e assenza di promozione del repository |
-| Loading/error con progetti stale e stato empty | Pass | Test DOM senza chip né pannello fittizi; accessi a Software, About e Fotografia conservati |
+| Loading/error con progetti stale e stato empty | Pass | Test DOM con titolo e messaggio; nessun chip o pannello fittizio; accessi a Software, About e Fotografia conservati |
+| Annuncio della selezione | Pass | Regione polite/atomic separata, testo limitato al titolo; pannello visibile senza live region |
+| Componenti responsive del circuito | Review browser finale Codex | Il layer decorativo è confinato alla scena; il clipping non include i controlli e il loro focus |
 | Fotografia assente, rotta e nuova sorgente | Pass | Test DOM fallback esplicito e remount dell'immagine cambiando URL |
 | Composizione della preview e pulizia mount | Pass | Un'unica SoftwareHome reale; fixture locali 0/1/3/8, CTA, stati, contenuti lunghi e pagehide |
-| Dipendenze remote nella preview | Pass | Test DOM senza script o stylesheet remoti; link di esempio limitati a `example.com` |
-| Suite completa | Pass | `npm test`: 100 file, 813 test passati, 1 saltato |
-| Build di produzione | Pass | `npm run build`: Vite completata; incluse le pagine previste |
+| Dipendenze remote nella preview | Pass | Test fixture legge HTML/import reali e verifica che script, stylesheet e moduli siano locali; link sintetici su `example.com` |
+| Test mirati del follow-up review | Pass | `npx vitest run custom/landing/SoftwareHome.test.jsx docs/design/r3b/preview.test.jsx`: 22 test passati |
+| Suite completa (implementazione iniziale) | Pass | `npm test` sul commit Task 1: 100 file, 813 test passati, 1 saltato |
+| Build di produzione | Pass | `npm run build` dopo i fix review: Vite completata; incluse le pagine previste |
 | Fixture R3B in `dist` | Pass | scansione di `dist` senza notice né contenuti sintetici |
 
 ## Checklist di review visuale e accessibilità

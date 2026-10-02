@@ -112,7 +112,7 @@ describe('SoftwareHome', () => {
   it.each([
     ['loading', /caricamento/i, '[role="status"]'],
     ['empty', /nessun progetto/i, '[role="status"]'],
-    ['error', /impossibile caricare/i, '[role="alert"]'],
+    ['error', /non è stato possibile caricare/i, '[role="alert"]'],
   ])('keeps Fotografia reachable in %s state without fictional projects', async (status, message, stateSelector) => {
     const el = await render({ status, projects: [] });
     expect(el.querySelector(stateSelector)?.textContent).toMatch(message);
@@ -121,6 +121,16 @@ describe('SoftwareHome', () => {
     expect(el.querySelector('#home-project-panel')).toBeNull();
     expect(el.querySelector('a[href="/fotografia"]')).not.toBeNull();
     expect(el.querySelector('a[href="/about"]')).not.toBeNull();
+  });
+
+  it.each([
+    ['loading', 'Caricamento dei progetti'],
+    ['error', 'Progetti software non disponibili'],
+    ['empty', 'Nessun progetto in evidenza'],
+  ])('gives %s state a readable heading and message', async (status, title) => {
+    const el = await render({ status, projects: status === 'empty' ? [] : longProjects });
+    expect(el.querySelector('.software-home__state h2')?.textContent).toBe(title);
+    expect(el.querySelector('.software-home__state')?.textContent).not.toBe(title);
   });
 
   it('places the selected panel before overflow and cycles all projects', async () => {
@@ -133,9 +143,19 @@ describe('SoftwareHome', () => {
     const buttons = [...el.querySelectorAll('[data-project-select]')];
     await act(async () => buttons[7].click());
     expect(panel.querySelector('h2').textContent).toBe(longProjects[7].title);
+    const announcement = el.querySelector('.software-home__selection-announcement');
+    expect(announcement.getAttribute('aria-live')).toBe('polite');
+    expect(announcement.getAttribute('aria-atomic')).toBe('true');
+    expect(announcement.textContent).toBe(longProjects[7].title);
+    expect(panel.hasAttribute('aria-live')).toBe(false);
     await act(async () => el.querySelector('[data-project-next]').click());
     expect(panel.querySelector('h2').textContent).toBe(longProjects[0].title);
     expect([...el.querySelectorAll('[aria-pressed="true"]')]).toHaveLength(1);
+    await act(async () => buttons[7].click());
+    await rerender(el, { projects: longProjects.slice(0, 1) });
+    expect(el.querySelector('#home-project-panel h2').textContent).toBe(longProjects[0].title);
+    expect(el.querySelectorAll('[aria-pressed="true"]')).toHaveLength(1);
+    expect(el.querySelector('[data-project-next]')).toBeNull();
   });
 
   it('omits Next for a single project and uses a native button when cycling is available', async () => {
@@ -156,11 +176,12 @@ describe('SoftwareHome', () => {
     expect(el.querySelector('#home-project-panel')).toBeNull();
   });
 
-  it('connects selected chips to the polite project panel and hides decorative SVGs', async () => {
+  it('connects selected chips to the project panel and hides decorative SVGs', async () => {
     const el = await render();
     const chip = el.querySelector('[data-project-select]');
     expect(chip.getAttribute('aria-controls')).toBe('home-project-panel');
-    expect(el.querySelector('#home-project-panel').getAttribute('aria-live')).toBe('polite');
+    expect(el.querySelector('#home-project-panel').hasAttribute('aria-live')).toBe(false);
+    expect(el.querySelector('.software-home__selection-announcement')?.getAttribute('aria-live')).toBe('polite');
     expect(el.querySelector('svg[aria-hidden="true"][focusable="false"]')).not.toBeNull();
   });
 

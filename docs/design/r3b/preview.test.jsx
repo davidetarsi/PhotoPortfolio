@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 beforeEach(() => {
   vi.resetModules();
@@ -23,8 +25,13 @@ describe('R3B local software preview', () => {
     ]);
     expect([...document.querySelector('select[name="project-count"]').options].map(option => option.value)).toEqual(['0', '1', '3', '8']);
     expect([...document.querySelector('select[name="project-action"]').options].map(option => option.value)).toEqual(['product', 'store', 'case-study', 'none']);
-    expect(document.querySelectorAll('script[src^="http"], link[rel="stylesheet"][href^="http"]')).toHaveLength(0);
     expect(document.querySelectorAll('a[href^="https://example.com/"]').length).toBeGreaterThan(0);
+    const previewSource = readFileSync(resolve(process.cwd(), 'docs/design/r3b/preview.jsx'), 'utf8');
+    const importedPaths = [...previewSource.matchAll(/^\s*import\s+(?:[^;\n]+?\s+from\s+)?['"]([^'"]+)['"]/gm)].map(([, path]) => path);
+    expect(importedPaths.every(path => path === 'react' || path.startsWith('.') || path.startsWith('/'))).toBe(true);
+    const previewHtml = readFileSync(resolve(process.cwd(), 'docs/design/r3b/preview.html'), 'utf8');
+    expect(previewHtml).toContain('src="./preview.jsx"');
+    expect(previewHtml).not.toMatch(/<(?:script|link)\b[^>]*\b(?:src|href)="https?:\/\//i);
   });
 
   it('changes project count, content, action, status and hero fixtures in the real component', async () => {
