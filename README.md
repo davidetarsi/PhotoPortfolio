@@ -48,6 +48,8 @@ fuori da questo README e vanno gestiti secondo la procedura di sincronizzazione.
 - Avvio preview R2: `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`, poi `http://127.0.0.1:5173/docs/design/r2/preview.html`.
 - [Specifica R3A Photography](docs/design/r3/photography-spec.md) · [QA R3A](docs/design/r3/photography-qa.md) · [preview locale R3A](docs/design/r3/preview.html) · [piano R3](docs/superpowers/plans/2026-10-01-personal-r3-photography.md)
 - Avvio preview R3A: `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`, poi `http://127.0.0.1:5173/docs/design/r3/preview.html`.
+- [Specifica R3B Software](docs/design/r3/software-spec.md) · [QA locale R3B](docs/design/r3b/software-qa.md) · [preview locale R3B](docs/design/r3b/preview.html) · [piano R3B](docs/superpowers/plans/2026-10-02-personal-r3-software.md)
+- Avvio preview R3B: `npm run dev -- --host 127.0.0.1 --port 5174 --strictPort`, poi `http://127.0.0.1:5174/docs/design/r3b/preview.html`.
 - [Pagine e contenuti Software](docs/software-content.md)
 - [Procedura e registro di sincronizzazione upstream](docs/upstream-sync.md)
 - [Architettura Software + Photography](docs/superpowers/specs/2026-09-21-software-photography-portfolio-architecture-design.md)

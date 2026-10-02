@@ -21,6 +21,12 @@ const projects = [
   },
   { slug: 'private-tool', title: 'Private tool', summary: 'Strumento privato.', technologies: ['Python'] },
 ];
+const longProjects = Array.from({ length: 8 }, (_, index) => ({
+  slug: `project-${index}`,
+  title: `Progetto ${index} con titolo lungo ma leggibile`,
+  summary: `Sintesi progetto ${index}`,
+  technologies: ['TypeScript'],
+}));
 
 async function render(props = {}) {
   const container = document.createElement('div');
@@ -29,6 +35,11 @@ async function render(props = {}) {
   roots.push([root, container]);
   await act(async () => root.render(<SoftwareHome site={site} projects={projects} status="ready" {...props} />));
   return container;
+}
+
+async function rerender(container, props = {}) {
+  const root = roots.find(([, current]) => current === container)?.[0];
+  await act(async () => root.render(<SoftwareHome site={site} projects={projects} status="ready" {...props} />));
 }
 
 beforeEach(() => { globalThis.IS_REACT_ACT_ENVIRONMENT = true; });
@@ -112,23 +123,57 @@ describe('SoftwareHome', () => {
     expect(el.querySelector('a[href="/about"]')).not.toBeNull();
   });
 
-  it('keeps eight long project titles selectable and falls back when selection disappears', async () => {
-    const longProjects = Array.from({ length: 8 }, (_, index) => ({
-      slug: `project-${index}`,
-      title: `Progetto ${index} con un titolo deliberatamente molto lungo da mantenere leggibile`,
-      summary: 'Sintesi',
-      technologies: ['TypeScript'],
-    }));
+  it('places the selected panel before overflow and cycles all projects', async () => {
     const el = await render({ projects: longProjects });
-    const buttons = [...el.querySelectorAll('.personal-selection')];
-    expect(buttons).toHaveLength(8);
-    expect(buttons.every(button => button.type === 'button')).toBe(true);
+    expect(el.querySelectorAll('.software-home__project-list [data-project-select]')).toHaveLength(3);
+    expect(el.querySelectorAll('.software-home__more-projects [data-project-select]')).toHaveLength(5);
+    const panel = el.querySelector('#home-project-panel');
+    const more = el.querySelector('.software-home__more-projects');
+    expect(panel.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const buttons = [...el.querySelectorAll('[data-project-select]')];
     await act(async () => buttons[7].click());
-    expect(el.querySelector('#home-project-panel h2')?.textContent).toContain('Progetto 7');
-    const root = roots.at(-1)[0];
-    await act(async () => root.render(<SoftwareHome site={site} projects={longProjects.slice(0, 1)} status="ready" />));
-    expect(el.querySelector('#home-project-panel h2')?.textContent).toContain('Progetto 0');
-    expect(el.querySelectorAll('.personal-selection')).toHaveLength(1);
+    expect(panel.querySelector('h2').textContent).toBe(longProjects[7].title);
+    await act(async () => el.querySelector('[data-project-next]').click());
+    expect(panel.querySelector('h2').textContent).toBe(longProjects[0].title);
+    expect([...el.querySelectorAll('[aria-pressed="true"]')]).toHaveLength(1);
+  });
+
+  it('omits Next for a single project and uses a native button when cycling is available', async () => {
+    const oneProject = [projects[0]];
+    const single = await render({ projects: oneProject });
+    expect(single.querySelector('[data-project-next]')).toBeNull();
+    await rerender(single, { projects });
+    const next = single.querySelector('[data-project-next]');
+    expect(next?.tagName).toBe('BUTTON');
+    expect(next?.type).toBe('button');
+    expect(next?.classList.contains('personal-action--secondary')).toBe(true);
+    expect(next?.hasAttribute('aria-pressed')).toBe(false);
+  });
+
+  it.each(['loading', 'error'])('hides stale projects while status is %s', async status => {
+    const el = await render({ status, projects: longProjects });
+    expect(el.querySelectorAll('[data-project-select]')).toHaveLength(0);
+    expect(el.querySelector('#home-project-panel')).toBeNull();
+  });
+
+  it('connects selected chips to the polite project panel and hides decorative SVGs', async () => {
+    const el = await render();
+    const chip = el.querySelector('[data-project-select]');
+    expect(chip.getAttribute('aria-controls')).toBe('home-project-panel');
+    expect(el.querySelector('#home-project-panel').getAttribute('aria-live')).toBe('polite');
+    expect(el.querySelector('svg[aria-hidden="true"][focusable="false"]')).not.toBeNull();
+  });
+
+  it('falls back after a photograph error and retries when its URL changes back', async () => {
+    const el = await render();
+    const firstImage = el.querySelector('.software-home__photography img');
+    await act(async () => firstImage.dispatchEvent(new Event('error')));
+    expect(el.querySelector('.software-home__photo-placeholder')?.textContent).toBe('Fotografia non disponibile');
+    await rerender(el, { site: { ...site, heroUrl: '/images/alternate.webp' } });
+    expect(el.querySelector('.software-home__photography img')?.getAttribute('src')).toBe('/images/alternate.webp');
+    await act(async () => el.querySelector('.software-home__photography img').dispatchEvent(new Event('error')));
+    await rerender(el, { site });
+    expect(el.querySelector('.software-home__photography img')?.getAttribute('src')).toBe('/images/real-hero.webp');
   });
 
   it('shows the supplied real photograph with meaningful alternative text', async () => {

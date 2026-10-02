@@ -2,22 +2,20 @@ import { useState } from 'react';
 import { primaryProjectAction } from '../software/project-pages.js';
 import { ActionLink } from '../ui/ActionLink.jsx';
 import { EditorialPanel } from '../ui/EditorialPanel.jsx';
-import { SelectionButton } from '../ui/SelectionButton.jsx';
 import { StatusMessage } from '../ui/StatusMessage.jsx';
+import { CircuitArtwork } from './CircuitArtwork.jsx';
+import { ProjectChip } from './ProjectChip.jsx';
 import './software-home.css';
 
-function CircuitDecoration() {
-  return (
-    <svg className="software-home__circuit" viewBox="0 0 600 320" aria-hidden="true" focusable="false">
-      <path d="M20 72h133l48 48h90l54-54h80l43 43h112M20 176h88l51-51h74l45 45h77l34-34h98l54 54h39M58 278h118l51-51h93l35 35h106l46-46h66" />
-      <path d="M151 72v-48h61m192 85v-46h41m-257 62v54h-50m241-12v59h52m-245 47v43h-48" />
-      <circle cx="153" cy="72" r="6" /><circle cx="345" cy="66" r="6" />
-      <circle cx="159" cy="125" r="6" /><circle cx="384" cy="136" r="6" />
-      <circle cx="227" cy="227" r="6" /><circle cx="507" cy="216" r="6" />
-      <circle className="software-home__circuit-accent" cx="523" cy="109" r="8" />
-      <circle className="software-home__circuit-accent" cx="409" cy="262" r="8" />
-    </svg>
-  );
+function PhotographyFallback() {
+  return <span className="software-home__photo-placeholder" role="img" aria-label="Fotografia non disponibile">Fotografia non disponibile</span>;
+}
+
+function PhotographyImage({ src }) {
+  const [failed, setFailed] = useState(false);
+  return failed
+    ? <PhotographyFallback />
+    : <img src={src} alt="Fotografia di Davide: una selezione dal portfolio" loading="lazy" onError={() => setFailed(true)} />;
 }
 
 function PhotographyCard({ site }) {
@@ -29,21 +27,17 @@ function PhotographyCard({ site }) {
         <span>Sport, viaggi e luoghi da ricordare.</span>
         <span className="software-home__text-link">Esplora le fotografie <span aria-hidden="true">↗</span></span>
       </span>
-      {site?.heroUrl ? (
-        <img src={site.heroUrl} alt="Fotografia di Davide: una selezione dal portfolio" loading="lazy" />
-      ) : (
-        <span className="software-home__photo-placeholder" aria-hidden="true">F</span>
-      )}
+      {site?.heroUrl ? <PhotographyImage key={site.heroUrl} src={site.heroUrl} /> : <PhotographyFallback />}
     </a>
   );
 }
 
-function ProjectPanel({ project }) {
+function ProjectPanel({ project, onNext, showNext }) {
   if (!project) return null;
   const action = primaryProjectAction(project);
   const detailHref = `/software/${encodeURIComponent(project.slug)}`;
   return (
-    <EditorialPanel className="software-home__project-panel" id="home-project-panel" labelledBy="home-project-title">
+    <EditorialPanel className="software-home__project-panel" id="home-project-panel" labelledBy="home-project-title" aria-live="polite">
       <p className="software-home__eyebrow">Progetto selezionato</p>
       <h2 id="home-project-title">{project.title}</h2>
       <p className="software-home__summary">{project.summary}</p>
@@ -55,6 +49,7 @@ function ProjectPanel({ project }) {
       <div className="software-home__project-actions">
         {action && <ActionLink className="software-home__primary-action" variant="primary" href={action.href}>{action.label} <span aria-hidden="true">↗</span></ActionLink>}
         <ActionLink className="software-home__detail-action" variant="text" href={detailHref}>Dettagli del progetto</ActionLink>
+        {showNext && <button className="personal-action personal-action--secondary software-home__next" type="button" data-project-next onClick={onNext}>Prossimo progetto <span aria-hidden="true">→</span></button>}
       </div>
     </EditorialPanel>
   );
@@ -75,6 +70,12 @@ export function SoftwareHome({ site = {}, projects = [], status = 'loading' }) {
   const selectedProject = projects.find(project => project.slug === selectedSlug) ?? projects[0] ?? null;
   const showProjects = status === 'ready' && projects.length > 0;
   const state = status === 'ready' && projects.length === 0 ? 'empty' : status;
+  const primaryProjects = projects.slice(0, 3);
+  const moreProjects = projects.slice(3);
+  const nextProject = () => {
+    const current = projects.findIndex(project => project.slug === selectedProject?.slug);
+    setSelectedSlug(projects[(current + 1) % projects.length]?.slug ?? null);
+  };
 
   return (
     <main className="software-home personal-theme" data-personal-theme="software">
@@ -88,28 +89,19 @@ export function SoftwareHome({ site = {}, projects = [], status = 'loading' }) {
             <ActionLink className="software-home__about-link" variant="secondary" href="/about">About e contatti</ActionLink>
           </div>
         </div>
-        <CircuitDecoration />
+        <CircuitArtwork />
         <div className="software-home__work" aria-label="Progetti software in evidenza">
           {showProjects ? (
             <>
               <div className="software-home__project-list" role="group" aria-label="Seleziona un progetto">
-                {projects.map(project => (
-                  <SelectionButton
-                    className="software-home__project-chip"
-                    key={project.slug}
-                    data-project-select
-                    controls="home-project-panel"
-                    selected={selectedProject?.slug === project.slug}
-                    onSelect={() => setSelectedSlug(project.slug)}
-                  >
-                    <span className="software-home__chip-title">{project.title}</span>
-                    {Array.isArray(project.technologies) && project.technologies.length > 0 && (
-                      <span className="software-home__chip-tech">{project.technologies.join(' · ')}</span>
-                    )}
-                  </SelectionButton>
-                ))}
+                {primaryProjects.map(project => <ProjectChip key={project.slug} project={project} selected={selectedProject?.slug === project.slug} onSelect={() => setSelectedSlug(project.slug)} />)}
               </div>
-              <ProjectPanel project={selectedProject} />
+              <ProjectPanel project={selectedProject} onNext={nextProject} showNext={projects.length > 1} />
+              {moreProjects.length > 0 && (
+                <div className="software-home__more-projects" role="group" aria-label="Altri progetti">
+                  {moreProjects.map(project => <ProjectChip key={project.slug} project={project} selected={selectedProject?.slug === project.slug} onSelect={() => setSelectedSlug(project.slug)} />)}
+                </div>
+              )}
             </>
           ) : <ProjectState status={state} />}
         </div>
