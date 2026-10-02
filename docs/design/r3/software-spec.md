@@ -43,3 +43,7 @@ Preview con il vero componente, un'unica istanza e controlli per 0/1/3/8 progett
 Test mirati con comportamento DOM, suite completa e build, controllo diff/perimetro, assenza fixture nella build. Nessuna promessa di certificazione WCAG, prestazioni con immagini reali o sicurezza live. Font distribuiti, artwork finale, teaser definitivo e shell About/galleria rimangono decisioni aperte. Piano collegato dal README; QA distingue test automatici, browser misurato e verifiche non svolte.
 
 **Da chiudere:** bucket privati reali; protezioni configurate; eventuale migrazione messaggi; verifica completa in staging. Registro: [R0](../../security/r0-baseline.md).
+
+## Checkpoint locale
+
+Implementazione Luna6 `23f29b2` e correzioni `fd1de92`, review finale Codex del2026-10-02: [evidenze, limiti e rilievo minore preview](../r3b/software-qa.md#review-finale-codex).816 test passati/1 saltato, build e12viewport. Composizione locale verificata, non approvazione automatica dell'artwork finale o chiusura gate live.

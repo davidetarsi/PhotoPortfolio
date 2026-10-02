@@ -43,7 +43,7 @@
 - Produces: `ProjectChip({project, selected, onSelect})` con `data-project-select` e classi chip-title/chip-tech conservate; `CircuitArtwork()` decorativo; SoftwareHome stessa firma/rotte.
 - File nuovo solo se responsabilità distinta: vietati helper astratti/global store. Un eventuale piccolo componente foto può restare locale in SoftwareHome.
 
-- [ ] **Step 1 — RED comportamenti**
+- [x] **Step 1 — RED comportamenti**
 
 Estendere i test DOM attuali senza sostituirli con sole stringhe CSS. Riutilizzare helper render/act/createRoot. Aggiungere un helper rerender dove occorre.
 
@@ -65,11 +65,11 @@ it('puts the selected panel before overflow and cycles all projects', async () =
 
 Ulteriori casi espliciti: una voce senza Next; nessuna selezione per loading/error anche con projects stale; aria-controls/polite/SVG nascosti; no repository CTA; foto error→fallback e rerender nuova URL→immagine, poi vecchia URL→immagine ritentabile. Conservare già esistenti tests CTA priorità e slug che scompare.
 
-- [ ] **Step 2 — Eseguire RED**
+- [x] **Step 2 — Eseguire RED**
 
 `npx vitest run custom/landing/SoftwareHome.test.jsx`. Attesi fail per overflow group/Next/fallback assenti. Registrare comando/output rilevante nel report, non indebolire assertions.
 
-- [ ] **Step 3 — Implementare composizione e preview**
+- [x] **Step 3 — Implementare composizione e preview**
 
 Estrarre ProjectChip (SelectionButton controllato, titolo/tecnologie reali, indicatore selezionato) e SVG originale CircuitArtwork. Nel genitore:
 
@@ -90,11 +90,11 @@ Identità terminale, piste dietro chip non dietro testi leggibili, confini tecni
 
 Preview distinta R3B, una sola SoftwareHome, mount nav reale via `docs/design/r2/preview-mount.js`; selettori nativi per conteggio/stato/testi/foto. Fixture SVG inline data URI solo dev; link sintetici `https://example.com/...`, non aprirli nei test browser. Notice `R3B local software fixture`. Aggiungere test fixture/cleanup e assenza dipendenze remote come nelle preview R2/R3A. Non cambiare preview R3A.
 
-- [ ] **Step 4 — GREEN e documentazione**
+- [x] **Step 4 — GREEN e documentazione**
 
 Eseguire focused landing+preview tests durante iterazioni, poi suite `npm test` e `npm run build` una sola volta finale; `git diff --check`. Verificare `dist` privo di notice/preview fixture. QA con evidenze RED/GREEN e checklist visual/a11y Pass/Fail/N/A, distinguendo test unit da browser non ancora svolto. README link spec/piano/QA/preview; roadmap R3B implementata in attesa review, non dichiarare completo da soli. Font, teaser finale e R0 restano aperti.
 
-- [ ] **Step 5 — Commit selettivo e report**
+- [x] **Step 5 — Commit selettivo e report**
 
 Commit solo files del task, mai scratch/altre modifiche. Report nella path fornita dal controller: output test, build, SHA, files, preflight di scope, dubbi. Restituire DONE/DONE_WITH_CONCERNS/BLOCKED/NEEDS_CONTEXT + SHA e riassunto corto. Niente altri subagenti.
 
@@ -105,3 +105,5 @@ Codex verifica spec+qualità sul diff e browser locale ai 12 viewport della spec
 **Decisioni ancora aperte:** artwork/font/desktop definitivi, teaser definitivo, `/fotografia` vs `/photography`, shell About/gallerie, contenuti R4, prove manuali R5 e release R6.
 
 **Da chiudere:** bucket privati reali; protezioni configurate; eventuale migrazione messaggi; verifica completa in staging.
+
+**Review finale:** implementazione e correzioni di un solo Luna6, poi Codex. Commit prodotto `23f29b2`, fix `fd1de92`. Suite indipendente816 pass/1skip, build117moduli e12viewport verificati. Dettaglio in [QA R3B](../../design/r3b/software-qa.md#review-finale-codex). Nessun blocco noto nel prodotto locale; un rilievo minore della shell fixture resta tracciato. Font/artwork finali, contenuti e verifiche manuali/live ancora aperti.
