@@ -43,7 +43,10 @@ Adattamento F1.2: aggiornate anche fixture/test della preview R3 che richiedevan
 la hero ora omessa. Copertine album e stati restano coperti; costo se errato:
 riabilitare il solo controllo della preview, senza cambiare i dati del sito.
 - [x] F1.3 implementata / review: `5139824`, APPROVED (specifica e qualità); suite indipendente sul commit finale: 113 file, 971 PASS, 3 skipped, diff check verde. Build 123 moduli verificata dall'implementatore. Corretti header della scheda e token CSS nel portal; comportamento nativo reale verificato in F1.5.
-- [ ] F1.4 implementata / review.
+- [x] F1.4 implementata / review: `022f3e2`, APPROVED (specifica e qualità); root ha ripetuto i 42 test mirati e diff check. Suite finale implementatore: 113 file, 976 PASS, 3 skipped; build verde. Dialogo unico `photo-atlas-overlay`, massimo tre stampe e lista completa ordinata; focus reale da certificare in F1.5.
+
+Adattamento F1.4: aggiornati i soli test legacy CSS/R3 per lista su richiesta e ID
+unico; mantenute coperture su album, fallback e wrapping. Nessuna variazione dati.
 - [ ] F1.5 QA integrata / review finale.
 - [ ] Davide approva il confronto visivo.
 
