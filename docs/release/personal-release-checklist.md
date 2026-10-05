@@ -1,6 +1,6 @@
 # Checklist staging e release — sito personale
 
-**Stato:** preparata; non eseguita. Nessun deploy è autorizzato da questa checklist.
+**Stato:** A4 locale **APPROVED dal coordinatore il 2026-10-05**; checklist preparata ma non eseguita. Nessun deploy è autorizzato da questa checklist.
 
 ## Candidato locale
 
@@ -8,7 +8,9 @@
 - Report: [accettazione QA A4](../qa/2026-10-05-a4-local-acceptance.md).
 - Test e build locali: PASS. Browser matrix: PASS 69/69. Audit completo e runtime: 0 advisory nel risultato corrente.
 - Preflight production/staging: FAIL atteso finché bucket privato, Turnstile e rate limiter non risultano configurati e verificabili.
+- Bundle Worker: generazione statica locale PASS con esbuild; runtime Cloudflare/binding live restano da verificare in staging.
 - Baseline browser: fixture sintetiche in Vite dev; fotografia reale, font definitivi, QA manuale e Core Web Vitals live non verificati.
+- Follow-up QA non bloccante: spostamento residuo `#site-footer` nel build statico locale; ricontrollarlo con i contenuti approvati prima di chiudere C5.
 
 ## Gate e responsabilità
 
@@ -34,4 +36,4 @@ Prima di qualsiasi release va decisa anche la policy di privacy e retention del 
 
 ## Condizioni di stop
 
-Fermare la release se il candidato differisce dallo SHA accettato, un gate C1–C5 non è chiuso, i backup/rollback non sono verificabili, il preflight non passa, i percorsi principali falliscono, i controlli manuali richiesti non sono stati eseguiti o la privacy/retention del form non è stata decisa. Le bozze e le fixture locali non diventano contenuti pubblici senza approvazione.
+Fermare la release se il candidato differisce dallo SHA accettato, un gate C1–C5 non è chiuso, i backup/rollback non sono verificabili, il preflight non passa, i percorsi principali falliscono, i controlli manuali richiesti non sono stati eseguiti, il follow-up layout home non è stato rivalutato su asset/font approvati o la privacy/retention del form non è stata decisa. Le bozze e le fixture locali non diventano contenuti pubblici senza approvazione.

@@ -1,6 +1,6 @@
 # Sito personale — indice dei piani e coda autonoma
 
-Data: 2026-10-05. Stato: **A0–A3 implementate e approvate dal coordinatore; A4 pronta per review**. La coda locale A0–A4 è autorizzata; C1–C5 restano condizionati.
+Data: 2026-10-05. Stato: **A0–A4 implementate e approvate dal coordinatore come audit locale; C1–C5 restano condizionati**.
 
 Questo documento organizza i lavori residui. Il perimetro e la preparazione SEO separata dall'attivazione sono approvati; i piani A0–A4 sono scritti e la coda è autorizzata per esecuzione locale sequenziale. Un solo agente Luna 6 implementa un piano alla volta; il coordinatore verifica e fa la review prima del successivo.
 
@@ -126,7 +126,7 @@ Se C1 o C2 modificano l'aspetto o i contenuti, ripetere solo le parti interessat
 - [x] A1 — preview HTTP/browser: implementata, verificata e approvata dal coordinatore.
 - [x] A2 — responsive/accessibilità: implementata, verificata e approvata dal coordinatore.
 - [x] A3 — SEO configurabile: implementata, verificata e approvata dal coordinatore.
-- [ ] A4 — QA integrata: evidenze, report e checklist preparati; pronta per review del coordinatore. Esito da registrare dopo la review.
+- [x] A4 — QA integrata: report e checklist revisionati e APPROVED dal coordinatore per il perimetro locale; il finding home/layout è non bloccante per A4 ma va seguito e chiuso prima di C5.
 - [ ] C1–C5 — decisioni, configurazione live, staging e release: aperti secondo dipendenze e owner nella checklist.
 
 Promemoria da mantenere nei messaggi: **bucket privati reali; protezioni configurate; eventuale migrazione messaggi; verifica completa in staging**. Restano inoltre aperti design definitivo, contenuti/About, canonical/rotta fotografica, QA manuale e release; il dominio custom foto è facoltativo.

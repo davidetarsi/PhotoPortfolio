@@ -1,6 +1,6 @@
 # A4 — QA locale integrata e accettazione candidata
 
-**Stato:** pronto per review del coordinatore. A0–A3 risultano approvate nella review del coordinatore; A4 resta in review fino al suo esito.
+**Stato:** **APPROVED dal coordinatore il 2026-10-05** come audit locale A4. Il finding layout della home è classificato follow-up non bloccante per questa QA e da chiudere prima di C5.
 
 **Commit codice verificato:** `a8c838fe48730fff454609a7339b54acf84e80c3` (`codex/personal-autonomous-prep-2026-10-05`). Il commit documentale successivo aggiorna soltanto questo report, la checklist e i registri collegati.
 
@@ -16,6 +16,7 @@
 | Chrome + axe strict | PASS — 69/69 casi, 0 errori e 0 violazioni | `QA_BROWSER_CHANNEL=chrome npm run qa:browser -- --matrix --strict-a11y` |
 | Audit completo dipendenze | PASS — 0 advisory riportati | `npm audit --json`, esito corrente del registry |
 | Audit dipendenze runtime | PASS — 0 advisory riportati | `npm audit --omit=dev --json`, esito corrente del registry |
+| Bundle Worker A3 | PASS — bundle statico locale, 42.185 byte | esbuild `0.28.1`, 21 file locali, 0 import esterni; non verifica runtime Cloudflare |
 | Preflight sicurezza production/staging | FAIL atteso — configurazione incompleta | `npm run security:check` e `npm run security:check -- wrangler.json staging` |
 | Zoom 200%, VoiceOver, telefono reale, contrasto manuale | UNVERIFIED | da eseguire su dispositivi e contenuti approvati |
 | Font definitivi e Core Web Vitals live | UNVERIFIED | foglio Google Fonts intercettato con CSS vuoto; nessuna misura live |
@@ -32,17 +33,18 @@ La somma osservata degli eventi Layout Shift (escludendo quelli con input recent
 
 Una diagnosi locale mirata, con le stesse fixture, ha confrontato Vite dev e `vite preview` sul build statico. Nel dev server gli eventi includono `personal-nav__links`/`personal-nav__brand` e `#site-footer`; nel build statico, a `844×390` e `390×844`, è rimasto un evento associato a `#site-footer` con somme rispettivamente `0,0327` e `0,0148`. Il cambio è visibile tra i due server, ma l'evento del footer permane anche nel build e non è attribuito con certezza a una causa unica. È quindi un follow-up aperto per la home e il montaggio footer da verificare con font e contenuti definitivi prima di C5. Questi valori non sono CLS session-window, non certificano le soglie Core Web Vitals e non vanno usati come claim di prestazione pubblica.
 
-Report e screenshot matrix: `.superpowers/qa/browser/matrix-report.json` e `.superpowers/qa/browser/`. La diagnosi dev/build con le sorgenti degli shift è `.superpowers/qa/browser/layout-shift-diagnostic.json`. Il report matrix intercetta il CSS Google Fonts con una risposta vuota: non certifica font finali, layout definitivo o prestazioni delle foto reali.
+Report e screenshot matrix: `.superpowers/qa/browser/matrix-report.json` e `.superpowers/qa/browser/`. La diagnosi dev/build con le sorgenti degli shift è `.superpowers/qa/browser/layout-shift-diagnostic.json`. Log/evidenze A4 locali: `.superpowers/sdd/a4/`, incluso il ledger `progress.md`, i due JSON audit sanitizzati, il metafile del bundle Worker e il riepilogo dei comandi. Il report matrix intercetta il CSS Google Fonts con una risposta vuota: non certifica font finali, layout definitivo o prestazioni delle foto reali.
 
 ## Audit e preflight
 
 Entrambi gli audit npm sono riusciti con rete disponibile al secondo tentativo: zero advisory nei risultati full e `--omit=dev`. Questo è il report di dipendenze corrente e non un'asserzione di assenza di vulnerabilità runtime sfruttabili.
 
-Il preflight locale non è verde e non è stato corretto artificialmente. Production segnala bucket privato `MESSAGES_BUCKET` mancante/non valido, `TURNSTILE_SITEKEY` mancante e dichiarazione/lista `CONTACT_RATE_LIMITER` non valida. Staging riporta le stesse condizioni anche nel relativo blocco di ambiente. Nessun valore segreto è stato letto o stampato. Nessun dry-run Worker era necessario per questo cambiamento del solo harness QA.
+Il preflight locale non è verde e non è stato corretto artificialmente. Production segnala bucket privato `MESSAGES_BUCKET` mancante/non valido, `TURNSTILE_SITEKEY` mancante e dichiarazione/lista `CONTACT_RATE_LIMITER` non valida. Staging riporta le stesse condizioni anche nel relativo blocco di ambiente. Nessun valore segreto è stato letto o stampato. Il Worker è stato bundlato localmente da `src/worker.js` con esbuild già installato: il controllo PASS attesta risoluzione statica degli import e generazione del bundle, non runtime, binding reali o deploy Cloudflare. Nessun dry-run Wrangler o operazione remota è stato eseguito.
 
 ## Limiti e gate
 
 - A4 attesta solo verifiche locali sul commit codice sopra; non attesta il deploy, la configurazione Cloudflare reale, la privacy/retention del form o la release.
+- Follow-up approvato ma ancora aperto per C5: ricontrollare layout/footer della home sul candidato di staging con font, contenuti e immagini definitivi. Il finding non blocca l'esito dell'audit locale A4 e non è dichiarato risolto.
 - Da chiudere esplicitamente: bucket privati reali; protezioni configurate; eventuale migrazione messaggi; verifica completa in staging.
 - C1 design/artwork/font, C2 contenuti e About, C3 origine canonica e scelta `/fotografia` o `/photography`, C4 verifiche live R0 e C5 accettazione/release restano condizionati. Il dominio foto custom è facoltativo.
 - Prima di C5, ripetere il controllo layout shift della home con il build candidato e asset/font approvati, completare zoom, VoiceOver e telefono reale, e confrontare i percorsi live con lo stesso SHA che si intende promuovere.
