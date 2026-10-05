@@ -45,10 +45,12 @@ afterEach(async () => {
 });
 
 describe('PhotoAtlas', () => {
-  it('shows the configured opening image and real album covers on the chart and in the logbook', async () => {
+  it('keeps the configured hero out of the chart while retaining album covers', async () => {
     const el = await render();
     expect(el.querySelector('.photo-atlas.personal-theme')?.dataset.personalTheme).toBe('photography');
-    expect(el.querySelector('.photo-atlas__opening-photo img')?.getAttribute('src')).toBe('/hero.webp');
+    expect(el.querySelector('.photo-atlas__opening-photo')).toBeNull();
+    expect(el.querySelector('h1')?.textContent).toBe('Davide Tarsi');
+    expect(el.querySelectorAll('.photo-atlas__routes .photo-atlas__select')).toHaveLength(2);
     expect(el.querySelectorAll('.photo-atlas__card img')).toHaveLength(2);
     expect([...el.querySelectorAll('.photo-atlas__card img')].map(img => img.getAttribute('src')))
       .toEqual(['/sport.webp', '/travel.webp']);
@@ -211,15 +213,12 @@ describe('PhotoAtlas', () => {
     expect(el.querySelector('.photo-atlas__card img')?.getAttribute('src')).toBe('/sport.webp');
   });
 
-  it('replaces a failed hero and retries when its URL changes', async () => {
+  it('never renders the configured hero, including after its URL changes', async () => {
     const { el, root } = await renderWithRoot();
-    await act(async () => el.querySelector('.photo-atlas__opening-photo img').dispatchEvent(new Event('error')));
-    expect(el.querySelector('.photo-atlas__opening-photo img')).toBeNull();
-    expect(el.querySelector('.photo-atlas__opening-photo').textContent).toContain('Fotografia in evidenza non disponibile');
+    expect(el.querySelector('.photo-atlas__opening-photo')).toBeNull();
     await act(async () => root.render(<PhotoAtlas site={{ ...site, heroUrl: '/new-hero.webp' }} cards={cards} albumsError={null} />));
-    expect(el.querySelector('.photo-atlas__opening-photo img')?.getAttribute('src')).toBe('/new-hero.webp');
-    await act(async () => root.render(<PhotoAtlas site={site} cards={cards} albumsError={null} />));
-    expect(el.querySelector('.photo-atlas__opening-photo img')?.getAttribute('src')).toBe('/hero.webp');
+    expect(el.querySelector('.photo-atlas__opening-photo')).toBeNull();
+    expect(el.querySelectorAll('.photo-atlas__routes .photo-atlas__select')).toHaveLength(2);
   });
 
   it('replaces a failed selected preview and retries when the selected URL changes', async () => {

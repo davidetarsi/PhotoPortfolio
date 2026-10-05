@@ -9,21 +9,6 @@ import { CompassMenu } from './CompassMenu.jsx';
 import { PersonalDialog } from '../ui/PersonalDialog.jsx';
 import { personalLinks, normalizedPath } from '../navigation/personal-links.js';
 
-function OpeningPhoto({ site }) {
-  const [failedUrl, setFailedUrl] = useState(null);
-  const visibleUrl = site.heroUrl && site.heroUrl !== failedUrl ? site.heroUrl : null;
-
-  return (
-    <figure className="photo-atlas__opening-photo">
-      {visibleUrl ? (
-        <img src={visibleUrl} alt={`Fotografia in evidenza dal portfolio di ${site.name}`} fetchPriority="high" onError={() => setFailedUrl(site.heroUrl)} />
-      ) : (
-        <span className="photo-atlas__hero-fallback">Fotografia in evidenza non disponibile</span>
-      )}
-    </figure>
-  );
-}
-
 export function PhotoAtlas({ site, cards, albumsError, loading = false }) {
   const visibleCards = cards?.slice(0, 3) ?? [];
   const remainingCards = cards?.slice(3) ?? [];
@@ -53,7 +38,6 @@ export function PhotoAtlas({ site, cards, albumsError, loading = false }) {
             <p className="photo-atlas__bio">{site.bio}</p>
           </div>
 
-          {site.heroUrl && <OpeningPhoto key={site.heroUrl} site={site} />}
         </div>
 
         <nav aria-label="Serie fotografiche sulla carta" className="photo-atlas__routes">

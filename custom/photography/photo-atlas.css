@@ -4,9 +4,9 @@
   --atlas-ink: var(--personal-text);
   --atlas-line: var(--personal-border);
   --atlas-accent: var(--personal-accent);
-  width: min(100%, 1600px);
-  margin-inline: auto;
-  padding: clamp(16px, 3vw, 44px) clamp(12px, 3vw, 48px) 56px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
   color: var(--atlas-ink);
   background: var(--atlas-paper);
   font: var(--personal-font-size-body)/var(--personal-line-height-body) var(--personal-font-body);
@@ -17,12 +17,19 @@
   position: relative;
   isolation: isolate;
   min-width: 0;
-  padding: clamp(var(--personal-space-4), 3vw, var(--personal-space-8));
-  border: 2px solid var(--atlas-ink);
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
+  padding:
+    max(clamp(var(--personal-space-4), 3vw, var(--personal-space-8)), env(safe-area-inset-top, 0px))
+    max(clamp(var(--personal-space-4), 3vw, var(--personal-space-8)), env(safe-area-inset-right, 0px))
+    max(clamp(var(--personal-space-4), 3vw, var(--personal-space-8)), env(safe-area-inset-bottom, 0px))
+    max(clamp(var(--personal-space-4), 3vw, var(--personal-space-8)), env(safe-area-inset-left, 0px));
   background:
     radial-gradient(ellipse at 82% 24%, rgb(255 255 255 / 64%), transparent 46%),
     linear-gradient(145deg, #e6edef 0%, #cfdee0 53%, #bbd0d5 100%);
-  box-shadow: 8px 8px 0 rgb(20 47 64 / 12%);
+  box-shadow: none;
+  border: 0;
 }
 
 .photo-atlas__cartography {
@@ -97,34 +104,11 @@
 
 .photo-atlas__bio { margin: 0; font-size: var(--personal-font-size-body); }
 
-.photo-atlas__opening-photo {
-  width: min(100%, 17rem);
-  justify-self: end;
-  margin: 0;
-  padding: var(--personal-space-2) var(--personal-space-2) var(--personal-space-4);
-  border: 1px solid #b9b7ac;
-  background: var(--personal-surface);
-  box-shadow: 4px 7px 16px rgb(20 47 64 / 20%);
-  transform: rotate(2deg);
-}
-
-.photo-atlas__opening-photo img,
 .photo-atlas__cover,
 .photo-atlas__panel-image {
   display: block;
   width: 100%;
   object-fit: cover;
-}
-
-.photo-atlas__opening-photo img { aspect-ratio: 1.32; }
-.photo-atlas__hero-fallback {
-  display: grid;
-  min-height: 9rem;
-  place-items: center;
-  padding: var(--personal-space-4);
-  background: #f7f3e8;
-  font: 400 var(--personal-font-size-caption)/1.35 var(--personal-font-mono);
-  text-align: center;
 }
 
 .photo-atlas__routes {
@@ -244,7 +228,6 @@
 .photo-atlas__more .photo-atlas__cover { aspect-ratio: 1.65; }
 
 @media (min-width: 44rem) {
-  .photo-atlas__intro { grid-template-columns: minmax(0, 1fr) minmax(180px, .52fr); }
   .photo-atlas__chart-heading { transform: rotate(-1deg); }
   .photo-atlas__routes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .photo-atlas__panel { grid-template-columns: minmax(180px, .46fr) minmax(0, 1fr) auto; }
@@ -263,10 +246,14 @@
 }
 
 @media (max-width: 43.999rem) {
-  .photo-atlas { padding: 12px 10px 36px; }
-  .photo-atlas__chart { padding: var(--personal-space-4) var(--personal-space-3); }
+  .photo-atlas__chart {
+    padding:
+      max(var(--personal-space-4), env(safe-area-inset-top, 0px))
+      max(var(--personal-space-3), env(safe-area-inset-right, 0px))
+      max(var(--personal-space-4), env(safe-area-inset-bottom, 0px))
+      max(var(--personal-space-3), env(safe-area-inset-left, 0px));
+  }
   .photo-atlas__intro { gap: var(--personal-space-4); }
-  .photo-atlas__opening-photo { justify-self: start; width: min(100%, 18rem); }
   .photo-atlas__routes { gap: var(--personal-space-4); margin-top: var(--personal-space-6); }
   .photo-atlas__routes .photo-atlas__marker:nth-child(n) { width: min(100%, 20rem); transform: none; }
   .photo-atlas__select { padding: var(--personal-space-2); }
@@ -294,7 +281,6 @@
     scroll-behavior: auto !important;
   }
   .photo-atlas__chart-heading,
-  .photo-atlas__opening-photo,
   .photo-atlas__routes .photo-atlas__marker,
   .photo-atlas__panel-image,
   .photo-atlas__logbook-stamp { transform: none !important; }
