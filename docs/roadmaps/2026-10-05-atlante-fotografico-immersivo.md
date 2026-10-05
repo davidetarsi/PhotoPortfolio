@@ -1,7 +1,7 @@
 # Atlante fotografico immersivo — roadmap in due fasi
 
 **Data:** 2026-10-05. **Ambito:** sito personale `PhotoPortfolio`, area Fotografia.
-**Stato:** F1.1–F1.4 implementate e approvate; F1.5 QA tecnica locale completata. Review coordinatore e confronto visivo con Davide ancora aperti.
+**Stato:** F1.1–F1.5 implementate e revisionate, QA tecnica locale verde. Confronto visivo con Davide, verifiche manuali su device e staging ancora aperti.
 **Baseline locale:** branch `codex/personal-autonomous-prep-2026-10-05`, commit `26a872c` prima di questi documenti.
 
 ## Obiettivo
@@ -110,7 +110,7 @@ rappresentativo: questa distinzione va dichiarata nel modello dati futuro.
 - [x] Roadmap e documento fondativo Fase 1 scritti.
 - [x] Direzione del documento fondativo confermata da Davide con richiesta di esecuzione.
 - [x] Piani esecutivi Fase 1 scritti e verificati: [coda e registro](../qa/2026-10-05-photography-f1-progress.md).
-- [ ] Fase 1 implementata e revisionata.
+- [x] Fase 1 implementata e revisionata: [registro e risultati](../qa/2026-10-05-photography-f1-progress.md). Nessun push o deploy.
 - [ ] Prova visiva Fase 1 e decisioni residue registrate.
 - [ ] Specifica/piano Fase 2, implementazione e QA.
 

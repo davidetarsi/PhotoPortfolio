@@ -47,8 +47,15 @@ riabilitare il solo controllo della preview, senza cambiare i dati del sito.
 
 Adattamento F1.4: aggiornati i soli test legacy CSS/R3 per lista su richiesta e ID
 unico; mantenute coperture su album, fallback e wrapping. Nessuna variazione dati.
-- [ ] F1.5 QA integrata / review finale.
+- [x] F1.5 QA integrata / review finale: `0f2c003`, APPROVED (specifica e qualità). Root ha ripetuto sul commit finale: 113 file, 978 PASS, 3 skipped, build 124 moduli e diff check verdi. Matrice Chrome verificata: 74 casi, 21 fotografici, zero errori/violazioni axe, 60 cicli focus corretti; screenshot presenti, otto slug ordinati e menu durante slow load confermati. HTTP opt-in 5/5 verificato dall'implementatore. [Report e limiti](2026-10-05-photography-immersive-phase-1.md).
 - [ ] Davide approva il confronto visivo.
+
+Adattamenti F1.5: test HTTP su porta effimera per preservare la preview già attiva;
+default 4175 invariato e coperto da unit test. Misure del focus con tolleranza
+esplicita di 1 CSS px, non modifica del prodotto. Readiness del tema prima di axe:
+rimossi gli override colore sperimentali perché i casi settled passano senza di essi.
+Fix prodotto mantenuti: ripristino scroll e ciclo Tab/Shift+Tab del dialogo.
+I warning scrollTo di jsdom sono documentati; non certificano lo scroll reale.
 
 **Aperti:** bucket privati reali; protezioni configurate; eventuale migrazione
 messaggi; verifica completa in staging. Fase 2 geografica, contenuti pubblicabili,

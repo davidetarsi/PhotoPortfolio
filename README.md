@@ -47,7 +47,7 @@ C3; non inserire hostname di preview o valori d'esempio in `wrangler.json`.
 
 ## Documentazione del sito personale
 
-- [Roadmap: atlante fotografico immersivo in due fasi](docs/roadmaps/2026-10-05-atlante-fotografico-immersivo.md) · [documento fondativo Fase 1](docs/superpowers/specs/2026-10-05-photography-immersive-phase-1-design.md) — F1.1–F1.4 approvate; QA tecnica locale F1.5 completata, review coordinatore e confronto visivo umano ancora aperti.
+- [Roadmap: atlante fotografico immersivo in due fasi](docs/roadmaps/2026-10-05-atlante-fotografico-immersivo.md) · [documento fondativo Fase 1](docs/superpowers/specs/2026-10-05-photography-immersive-phase-1-design.md) — F1.1–F1.5 implementate, verificate localmente e revisionate da Codex; confronto visivo umano, dispositivo reale e staging ancora aperti.
 - [Coda e registro Fase 1 fotografica](docs/qa/2026-10-05-photography-f1-progress.md): piani F1.1–F1.5, un implementatore Luna 6 alla volta e review Codex.
 - [Roadmap attuale: design system, responsive, sicurezza e release](docs/roadmaps/2026-10-01-sito-personale-design-system-qualita-release.md)
 - [Baseline di sicurezza R0 e gate di rollout](docs/security/r0-baseline.md)
