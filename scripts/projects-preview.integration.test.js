@@ -108,6 +108,25 @@ describe('projects draft preview isolation', () => {
 
   const httpEnabled = process.env.RUN_PROJECTS_PREVIEW_HTTP === '1';
   describe.runIf(httpEnabled)('HTTP preview (explicit opt-in; not a browser visual check)', () => {
+    it('binds port 0 to an ephemeral loopback port and closes it', async () => {
+      const server = await createProjectsPreviewServer({ root: repoRoot, port: 0 });
+      try {
+        await server.listen();
+        const resolved = server.resolvedUrls.local;
+        const base = new URL(Array.isArray(resolved) ? resolved[0] : resolved);
+        expect(base.hostname).toBe('127.0.0.1');
+        expect(Number(base.port)).toBeGreaterThan(0);
+        expect(Number(base.port)).not.toBe(4175);
+        expect(Number(base.port)).not.toBe(5173);
+        const response = await fetch(new URL('/software', base));
+        expect(response.status).toBe(200);
+        expect(response.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+      } finally {
+        await server.close();
+      }
+      expect(server.httpServer.listening).toBe(false);
+    });
+
     it('serves both projects, their covers, noindex headers and unknown-resource 404s', async () => {
       const server = await createProjectsPreviewServer({ root: repoRoot });
       try {

@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { createServer as createNetServer } from 'node:net';
 import { createServer } from 'vite';
 import { loadDraftPreview } from '../custom/software/project-draft-preview.js';
 import { injectPageMeta } from '../src/utils/injectPageMeta.js';
@@ -42,6 +43,23 @@ function htmlPath(originalUrl, fallbackPath) {
   } catch {
     return '';
   }
+}
+
+/** Reserve and release an ephemeral loopback port for Vite, which normalizes port 0 to 5173. */
+function availableLoopbackPort() {
+  return new Promise((resolve, reject) => {
+    const reservation = createNetServer();
+    reservation.once('error', reject);
+    reservation.listen(0, '127.0.0.1', () => {
+      const address = reservation.address();
+      const port = typeof address === 'object' && address ? address.port : null;
+      reservation.close((error) => {
+        if (error) reject(error);
+        else if (!Number.isInteger(port) || port < 1) reject(new Error('Could not reserve an ephemeral loopback port'));
+        else resolve(port);
+      });
+    });
+  });
 }
 
 function transformSoftwareShell(html, context, projectsBySlug) {
@@ -131,8 +149,10 @@ export function createDraftPreviewPlugin(catalog) {
 }
 
 /** Construct a Vite dev server with the isolated draft overlay; does not listen. */
-export async function createProjectsPreviewServer({ root, createServerImpl = createServer } = {}) {
+export async function createProjectsPreviewServer({ root, port = 4175, createServerImpl = createServer } = {}) {
   if (typeof root !== 'string' || !root.trim()) throw new TypeError('root must be a non-empty path');
+  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new TypeError('port must be an integer from 0 to 65535');
+  const serverPort = port === 0 ? await availableLoopbackPort() : port;
   const projectRoot = path.resolve(root);
   const catalog = await loadDraftPreview({ draftDir: path.join(projectRoot, 'docs/drafts/software-projects') });
   return createServerImpl({
@@ -141,7 +161,7 @@ export async function createProjectsPreviewServer({ root, createServerImpl = cre
     plugins: [createDraftPreviewPlugin(catalog)],
     server: {
       host: '127.0.0.1',
-      port: 4175,
+      port: serverPort,
       strictPort: true,
       open: false,
       fs: { strict: true },

@@ -32,6 +32,7 @@ npm ci
 npm run dev
 npm test
 npm run build
+npm run qa:browser
 ```
 
 La configurazione Cloudflare, gli identificativi degli ambienti e i secret restano

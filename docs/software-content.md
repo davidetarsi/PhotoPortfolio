@@ -47,6 +47,16 @@ Questa anteprima serve a discutere struttura e resa, non approva ruolo, stato, r
 
 Il server è limitato a `127.0.0.1:4175`, non apre automaticamente il browser e non tenta un host alternativo. Fermalo con `Ctrl-C`. Se il sistema nega il bind locale (`EPERM`/`EACCES`) o la porta è occupata, non cambiare il bind a `0.0.0.0`: usa un terminale locale autorizzato o libera la porta. La preview via browser deve essere verificata separatamente dai test offline; i test HTTP opt-in non equivalgono a una revisione visuale.
 
+Per ripetere lo smoke browser locale con API e immagini sintetiche isolate:
+
+```bash
+npm run qa:browser
+```
+
+Il comando usa Chromium Playwright; su macOS si può selezionare Chrome installato con `QA_BROWSER_CHANNEL=chrome npm run qa:browser`. Screenshot e report sono salvati in `.superpowers/qa/browser/`. Axe registra la baseline corrente senza renderla un gate di accessibilità; `--strict-a11y` è riservato alla fase A2.
+
+Il server esporta anche `createProjectsPreviewServer({ root, port: 0 })` per test concorrenti: riserva una porta loopback effimera tramite Node, poi la rilascia prima del bind Vite. Poiché Vite normalizza `0` a una porta predefinita, questa allocazione evita quel fallback; resta una breve race tra reservation e bind, che con `strictPort` fallisce esplicitamente con `EADDRINUSE` senza cambiare porta.
+
 ## Schema del front matter
 
 ```md

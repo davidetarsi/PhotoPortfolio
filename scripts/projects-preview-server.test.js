@@ -199,6 +199,48 @@ describe('createDraftPreviewPlugin', () => {
 });
 
 describe('createProjectsPreviewServer', () => {
+  it('resolves port 0 to an available ephemeral loopback port', async () => {
+    const root = await makeTempDir();
+    await makeDraftDir(root);
+    const createServerImpl = vi.fn(async () => ({ listen: vi.fn(), close: vi.fn() }));
+
+    await createProjectsPreviewServer({ root, port: 0, createServerImpl });
+
+    const config = createServerImpl.mock.calls[0][0].server;
+    expect(config.port).toBeGreaterThan(0);
+    expect(config.port).toBeLessThanOrEqual(65535);
+    expect(config.port).not.toBe(5173);
+    expect(config.port).not.toBe(4175);
+    expect(config).toMatchObject({ host: '127.0.0.1', strictPort: true });
+  });
+
+  it('accepts the explicit default preview port 4175', async () => {
+    const root = await makeTempDir();
+    await makeDraftDir(root);
+    const createServerImpl = vi.fn(async () => ({ listen: vi.fn(), close: vi.fn() }));
+
+    await createProjectsPreviewServer({ root, port: 4175, createServerImpl });
+
+    expect(createServerImpl.mock.calls[0][0].server.port).toBe(4175);
+  });
+
+  it('defaults the preview port to 4175', async () => {
+    const root = await makeTempDir();
+    await makeDraftDir(root);
+    const createServerImpl = vi.fn(async () => ({ listen: vi.fn(), close: vi.fn() }));
+
+    await createProjectsPreviewServer({ root, createServerImpl });
+
+    expect(createServerImpl.mock.calls[0][0].server.port).toBe(4175);
+  });
+
+  it.each([-1, 65536, 1.5, '4175'])('rejects invalid preview port %s', async (port) => {
+    const root = await makeTempDir();
+    await makeDraftDir(root);
+    await expect(createProjectsPreviewServer({ root, port, createServerImpl: vi.fn() }))
+      .rejects.toThrow(/port/i);
+  });
+
   it('uses a loopback-only strict server and does not listen during construction', async () => {
     const root = await makeTempDir();
     await makeDraftDir(root);
