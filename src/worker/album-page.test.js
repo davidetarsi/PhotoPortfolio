@@ -13,6 +13,7 @@ const run = (path, bucket) => worker.fetch(
     ASSETS: makeFakeAssets({ '/album.html': albumHtml }),
     BUCKET: makeFakeBucket(bucket),
     R2_PUBLIC_URL: 'https://photos.example.com',
+    PUBLIC_SITE_ORIGIN: 'https://portfolio.example',
   },
 );
 
@@ -29,8 +30,42 @@ describe('album pages', () => {
     expect(res.status).toBe(200);
     expect(body).toContain('<title>Sport — Davide</title>');
     expect(body).toContain('<meta property="og:image" content="https://photos.example.com/sport/c.webp">');
-    expect(body).toContain('<link rel="canonical" href="https://example.com/sport">');
+    expect(body).toContain('<link rel="canonical" href="https://portfolio.example/sport">');
     expect(res.headers.get('Cache-Control')).toBe('no-cache');
+  });
+
+  it('keeps album metadata but omits canonical URLs without a configured public origin', async () => {
+    const res = await worker.fetch(
+      new Request('https://preview.pages.dev/sport'),
+      {
+        ASSETS: makeFakeAssets({ '/album.html': albumHtml }),
+        BUCKET: makeFakeBucket({ '_data/albums.json': albums, '_site/site.json': site }),
+        R2_PUBLIC_URL: 'https://photos.example.com',
+      },
+    );
+    const body = await res.text();
+    expect(res.status).toBe(200);
+    expect(body).toContain('<title>Sport — Davide</title>');
+    expect(body).toContain('content="https://photos.example.com/sport/c.webp"');
+    expect(body).not.toContain('rel="canonical"');
+    expect(body).not.toContain('property="og:url"');
+  });
+
+  it('returns a sanitized unavailable response when the configured public origin is invalid', async () => {
+    const assets = makeFakeAssets({ '/album.html': albumHtml });
+    const response = await worker.fetch(
+      new Request('https://preview.pages.dev/sport'),
+      {
+        ASSETS: assets,
+        BUCKET: makeFakeBucket({ '_data/albums.json': albums }),
+        R2_PUBLIC_URL: 'https://photos.example.com',
+        PUBLIC_SITE_ORIGIN: 'http://localhost',
+      },
+    );
+    expect(response.status).toBe(503);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(await response.text()).not.toContain('localhost');
+    expect(assets.calls).toEqual([]);
   });
 
   it('unknown album with valid albums.json → 404 with the same page, no-cache', async () => {

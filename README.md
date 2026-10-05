@@ -38,6 +38,13 @@ npm run qa:browser
 La configurazione Cloudflare, gli identificativi degli ambienti e i secret restano
 fuori da questo README e vanno gestiti secondo la procedura di sincronizzazione.
 
+I canonical, `og:url` e `/sitemap.xml` sono opt-in tramite `PUBLIC_SITE_ORIGIN`, letto
+dalla build Vite e dal Worker. Finché l'origine non viene scelta, canonical e `og:url`
+personali sono omessi e la sitemap risponde `503` non cacheabile; la build rifiuta un
+valore configurato non valido e il Worker risponde `503` senza divulgarlo. L'host della
+request non viene usato come fallback. Configurare l'origine reale resta parte del gate
+C3; non inserire hostname di preview o valori d'esempio in `wrangler.json`.
+
 ## Documentazione del sito personale
 
 - [Roadmap attuale: design system, responsive, sicurezza e release](docs/roadmaps/2026-10-01-sito-personale-design-system-qualita-release.md)

@@ -61,4 +61,33 @@ describe('routing', () => {
     expect(response.headers.get('Cache-Control')).toBe('public, max-age=45');
     expect(response.headers.get('Content-Security-Policy')).toContain('https://photos.example');
   });
+
+  it('serve sitemap completa con origine configurata e header di sicurezza', async () => {
+    const config = env();
+    config.PUBLIC_SITE_ORIGIN = 'https://portfolio.example';
+    config.BUCKET = makeFakeBucket({ '_data/albums.json': { albums: [] } });
+    config.ASSETS = {
+      async fetch(url) {
+        expect(new URL(url).pathname).toBe('/generated/software/projects-index.json');
+        return new Response('[]', { headers: { 'Content-Type': 'application/json' } });
+      },
+    };
+    const response = await worker.fetch(new Request('https://preview.workers.dev/sitemap.xml'), config);
+    const body = await response.text();
+    expect(response.status).toBe(200);
+    expect(body).toContain('<loc>https://portfolio.example/fotografia</loc>');
+    expect(body).not.toContain('preview.workers.dev');
+    expect(response.headers.get('Content-Security-Policy')).toContain("default-src 'self'");
+    expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(response.headers.get('Content-Type')).toMatch(/application\/xml/i);
+  });
+
+  it('risponde 503 non cacheabile per configurazione origine invalida senza leak', async () => {
+    const config = env();
+    config.PUBLIC_SITE_ORIGIN = 'https://user:password@staging.pages.dev/path';
+    const response = await worker.fetch(new Request('https://preview.workers.dev/sitemap.xml'), config);
+    expect(response.status).toBe(503);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(await response.text()).not.toContain('password');
+  });
 });

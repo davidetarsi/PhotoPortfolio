@@ -5,13 +5,13 @@ const single = { kind: 'single', path: '/archive', html: 'custom/pages/archive.h
 const collection = (entries) => ({ kind: 'collection', path: '/projects/:slug', html: 'custom/pages/project.html', name: 'projects-collection', prefix: 'projects', entries });
 const asset = source => ({ type: 'asset', source });
 
-function run(pages, bundle) {
+function run(pages, bundle, options) {
   const emitted = [];
   const ctx = {
     emitFile: vi.fn(file => emitted.push(file)),
     error: message => { throw new Error(message); },
   };
-  return customPagesPlugin(pages).generateBundle.handler.call(ctx, {}, bundle).then(() => emitted);
+  return customPagesPlugin(pages, options).generateBundle.handler.call(ctx, {}, bundle).then(() => emitted);
 }
 
 describe('customPagesPlugin', () => {
@@ -50,6 +50,40 @@ describe('customPagesPlugin', () => {
       ]);
       expect(bundle).toEqual({});
     }
+  });
+
+  it('keeps generic helper behavior when the SEO option is omitted', async () => {
+    const source = '<head><link rel="canonical" href="{{PAGE_URL}}"><meta property="og:url" content="{{PAGE_URL}}"></head>';
+    const bundle = { 'custom/pages/project.html': asset(source) };
+    const [entry] = await run([collection([{ slug: 'a', title: 'A' }])], bundle);
+    expect(entry.source).toContain('href="/projects/a"');
+    expect(entry.source).toContain('content="/projects/a"');
+  });
+
+  it('treats an undefined SEO option like the legacy omitted option', async () => {
+    const source = '<head><link rel="canonical" href="{{PAGE_URL}}"></head>';
+    const bundle = { 'custom/pages/project.html': asset(source) };
+    const [entry] = await run([collection([{ slug: 'a', title: 'A' }])], bundle, { publicSiteOrigin: undefined });
+    expect(entry.source).toContain('href="/projects/a"');
+  });
+
+  it('removes relative personal URL metadata when explicitly disabled', async () => {
+    const source = '<head><title>{{PAGE_TITLE}}</title><link rel="canonical" href="{{PAGE_URL}}"><meta property="og:url" content="{{PAGE_URL}}"><meta property="og:image" content="{{PAGE_IMAGE}}"></head>';
+    const bundle = { 'custom/pages/project.html': asset(source) };
+    const [entry] = await run([collection([{ slug: 'a', title: 'A', image: '/a.webp' }])], bundle, { publicSiteOrigin: null });
+    expect(entry.source).not.toContain('rel="canonical"');
+    expect(entry.source).not.toContain('property="og:url"');
+    expect(entry.source).toContain('content="/a.webp"');
+  });
+
+  it('makes collection canonical and local images absolute when configured', async () => {
+    const source = '<head><title>{{PAGE_TITLE}}</title><link rel="canonical" href="{{PAGE_URL}}"><meta property="og:url" content="{{PAGE_URL}}"><meta property="og:image" content="{{PAGE_IMAGE}}"></head>';
+    const bundle = { 'custom/pages/project.html': asset(source) };
+    const [entry] = await run([collection([{ slug: 'a', title: 'A & B', image: '/a.webp' }])], bundle, { publicSiteOrigin: 'https://portfolio.example' });
+    expect(entry.source).toContain('<link rel="canonical" href="https://portfolio.example/projects/a">');
+    expect(entry.source).toContain('<meta property="og:url" content="https://portfolio.example/projects/a">');
+    expect(entry.source).toContain('<meta property="og:image" content="https://portfolio.example/a.webp">');
+    expect(entry.source).toContain('<title>A &amp; B</title>');
   });
 
   it('fails the build when a declared page was not built', async () => {

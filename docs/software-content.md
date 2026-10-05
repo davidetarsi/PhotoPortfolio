@@ -25,6 +25,15 @@ non viene mostrato alcun placeholder e il progetto resta completo. Nessuna pagin
 rotta software viene aggiunta al Worker: F3 genera HTML statico e il browser legge i JSON
 prodotti da M5.
 
+Canonical e `og:url` delle pagine pubbliche sono aggiunti soltanto quando
+`PUBLIC_SITE_ORIGIN` contiene un'origine HTTPS pubblica valida, passata alla build Vite.
+Senza configurazione non vengono dedotti dall'host di preview; le cover site-relative
+diventano URL assoluti solo quando l'origine è disponibile. La stessa variabile nel Worker
+governa gli album e la sitemap. `/sitemap.xml` comprende le pagine pubbliche statiche, i
+dettagli presenti nell'indice M5 e gli album raggiungibili: se l'origine, l'indice o il
+manifest album manca o non è valido, risponde `503` con `Cache-Control: no-store`, senza
+pubblicare una sitemap parziale. Configurazione reale e dominio attendono la decisione C3.
+
 I file `content/projects/<slug>.md` sono l'unica fonte dei progetti pubblicati. Un file assente significa che il progetto non compare; non vengono importati README, dati GitHub o contenuti remoti. La directory può restare vuota: la build produce un indice `[]` senza schede segnaposto.
 
 ## Preview locale delle bozze non pubblicabili

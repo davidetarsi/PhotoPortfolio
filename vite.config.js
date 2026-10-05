@@ -11,6 +11,8 @@ import { createDevRouteFallback } from './src/utils/devRouteFallback.js'
 import { createCustomThemePlugins, customThemeRollupInput } from './src/utils/customTheme.js'
 import { customPageInputs, validateCustomPages } from './src/utils/customPages.js'
 import { customPagesPlugin } from './src/utils/customPagesPlugin.js'
+import { injectPublicPageSeo } from './src/utils/publicPageSeo.js'
+import { validatePublicSiteOrigin } from './src/shared/public-site-origin.js'
 import { isExpectedBuildWarning } from './src/utils/buildWarnings.js'
 
 // Letto una volta: serve sia al meta og:image sia alla CSP, e leggerlo due
@@ -19,6 +21,7 @@ const wranglerConfig = existsSync('wrangler.json')
   ? JSON.parse(readFileSync('wrangler.json', 'utf8'))
   : null
 const r2PublicUrl = wranglerConfig?.vars?.R2_PUBLIC_URL ?? ''
+const publicSiteOrigin = validatePublicSiteOrigin(process.env.PUBLIC_SITE_ORIGIN)
 
 // Pagine aggiuntive del fork, facoltative: il template non spedisce mai custom/pages.config.js.
 // Un errore di configurazione ferma subito build, dev e test, con il nome del file.
@@ -39,11 +42,27 @@ const devRouteFallbackPlugin = () => ({
 
 // Sostituisce i placeholder {{SITE_*}} negli HTML a build time (e in dev),
 // così titolo e Open Graph sono nell'HTML statico visibile ai crawler social.
+const publicPathForHtml = context => {
+  const candidates = [context?.filename, context?.path].filter(value => typeof value === 'string')
+  const normalized = candidates.map(value => value.replaceAll('\\', '/'))
+  const singlePage = customPages.find(page => page.kind === 'single' && normalized.some(value =>
+    value === `/${page.html}` || value.endsWith(`/${page.html}`) || value === page.path,
+  ))
+  if (singlePage) return singlePage.path
+  if (normalized.some(value => value === '/' || value === '/index.html' || value === resolve(__dirname, 'index.html').replaceAll('\\', '/'))) return '/'
+  if (normalized.some(value => value === '/about' || value === '/about.html' || value === resolve(__dirname, 'about.html').replaceAll('\\', '/'))) return '/about'
+  return null
+}
+
 const siteMetaPlugin = () => ({
   name: 'site-meta',
   transformIndexHtml: {
     order: 'pre',
-    handler: html => injectSiteMeta(html, siteConfig, r2PublicUrl),
+    handler: (html, context) => {
+      const withSiteMeta = injectSiteMeta(html, siteConfig, r2PublicUrl)
+      const path = publicPathForHtml(context)
+      return path === null ? withSiteMeta : injectPublicPageSeo(withSiteMeta, { origin: publicSiteOrigin, path })
+    },
   },
 })
 
@@ -74,7 +93,7 @@ export default defineConfig({
     devRouteFallbackPlugin(),
     siteMetaPlugin(),
     ...createCustomThemePlugins({ root: __dirname, publicPages: customPages.map(page => page.html) }),
-    customPagesPlugin(customPages),
+    customPagesPlugin(customPages, { publicSiteOrigin }),
     headersPlugin(),
   ],
   test: {
