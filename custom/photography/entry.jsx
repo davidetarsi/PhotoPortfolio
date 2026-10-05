@@ -6,14 +6,9 @@ import {
 } from '/src/api/index.js';
 import { albums as seedAlbums } from '../../config/albums.config.js';
 import { PhotoAtlas } from './PhotoAtlas.jsx';
-import { StatusMessage } from '../ui/StatusMessage.jsx';
 
 const root = createRoot(document.getElementById('photography-root'));
-root.render(
-  <StatusMessage className="photo-atlas__message" title="Caricamento delle serie fotografiche">
-    <p>Sto caricando il portfolio fotografico.</p>
-  </StatusMessage>,
-);
+root.render(<PhotoAtlas site={siteConfig} cards={[]} loading />);
 let disposed = false;
 let chromeHandles = [];
 
@@ -39,19 +34,21 @@ async function boot() {
     const r2PublicUrl = configRes.ok ? configRes.data.r2PublicUrl : siteConfig.r2PublicUrl;
     const site = resolveSiteContent(siteRes, { ...siteConfig, r2PublicUrl });
     const albums = resolveAlbums(albumsRes, seedAlbums);
-    const handles = await Promise.all(['nav', 'footer'].map(async name => {
-      const implementation = await slot(name);
-      return implementation.mount(document.getElementById(`site-${name}`), { site, texts });
-    }));
+    const implementation = await slot('footer');
+    const handles = [implementation.mount(document.getElementById('site-footer'), { site, texts })];
     if (disposed) { destroyHandles(handles); return; }
     chromeHandles = handles;
-    root.render(<PhotoAtlas
-      site={site}
-      cards={albums === null ? null : albumsToCards(albums, r2PublicUrl)}
-      albumsError={albums === null ? albumsRes.error : null}
-    />);
+    root.render(<PhotoAtlas site={site} cards={albums === null ? null : albumsToCards(albums, r2PublicUrl)}
+      albumsError={albums === null ? albumsRes.error : null} loading={false} />);
   } catch {
-    if (!disposed) root.render(<p role="alert">La pagina fotografica non è disponibile. Riprova più tardi.</p>);
+    if (disposed) return;
+    try {
+      const implementation = await slot('footer');
+      const handle = implementation.mount(document.getElementById('site-footer'), { site: siteConfig, texts });
+      if (disposed) handle?.destroy?.();
+      else chromeHandles = [handle];
+    } catch { /* La navigazione della bussola resta disponibile anche senza chrome opzionale. */ }
+    if (!disposed) root.render(<PhotoAtlas site={siteConfig} cards={null} albumsError="UNKNOWN" loading={false} />);
   }
 }
 

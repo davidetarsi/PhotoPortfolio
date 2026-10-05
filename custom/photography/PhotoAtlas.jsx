@@ -1,10 +1,13 @@
 import './photo-atlas.css';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActionLink } from '../ui/ActionLink.jsx';
 import { EditorialPanel } from '../ui/EditorialPanel.jsx';
 import { StatusMessage } from '../ui/StatusMessage.jsx';
 import { AlbumPrint } from './AlbumPrint.jsx';
-import { AtlasArtwork, CompassArtwork } from './AtlasArtwork.jsx';
+import { AtlasArtwork } from './AtlasArtwork.jsx';
+import { CompassMenu } from './CompassMenu.jsx';
+import { PersonalDialog } from '../ui/PersonalDialog.jsx';
+import { personalLinks, normalizedPath } from '../navigation/personal-links.js';
 
 function OpeningPhoto({ site }) {
   const [failedUrl, setFailedUrl] = useState(null);
@@ -21,11 +24,13 @@ function OpeningPhoto({ site }) {
   );
 }
 
-export function PhotoAtlas({ site, cards, albumsError }) {
+export function PhotoAtlas({ site, cards, albumsError, loading = false }) {
   const visibleCards = cards?.slice(0, 3) ?? [];
   const remainingCards = cards?.slice(3) ?? [];
   const [selectedSlug, setSelectedSlug] = useState(cards?.[0]?.slug ?? null);
   const [failedPreview, setFailedPreview] = useState(null);
+  const [overlay, setOverlay] = useState(null);
+  const compassRef = useRef(null);
   const selectedCard = cards?.find(card => card.slug === selectedSlug) ?? cards?.[0] ?? null;
   const selectedIndex = selectedCard ? cards.findIndex(card => card.slug === selectedCard.slug) : -1;
   const previewKey = selectedCard ? `${selectedCard.slug}:${selectedCard.coverUrl ?? ''}` : null;
@@ -44,7 +49,7 @@ export function PhotoAtlas({ site, cards, albumsError }) {
         <div className="photo-atlas__intro">
           <div className="photo-atlas__chart-heading">
             <p className="photo-atlas__eyebrow">Atlante fotografico · Carta n. 01</p>
-            <h1 id="photo-atlas-title">{site.name}</h1>
+            <h1 id="photo-atlas-title"><a className="photo-atlas__brand" href="/">{site.name}</a></h1>
             <p className="photo-atlas__bio">{site.bio}</p>
           </div>
 
@@ -54,8 +59,24 @@ export function PhotoAtlas({ site, cards, albumsError }) {
         <nav aria-label="Serie fotografiche sulla carta" className="photo-atlas__routes">
           {visibleCards.map(card => <AlbumPrint key={`${card.slug}:${card.coverUrl ?? ''}`} card={card} selected={selectedCard?.slug === card.slug} onSelect={() => setSelectedSlug(card.slug)} />)}
         </nav>
-        <CompassArtwork />
+        <div className="photo-atlas__chart-decoration-space photo-atlas__compass-controls">
+          <CompassMenu buttonRef={compassRef} expanded={overlay?.type === 'menu'}
+            onOpen={event => setOverlay({ type: 'menu', returnFocusTo: event.currentTarget })} />
+        </div>
       </section>
+
+      {overlay?.type === 'menu' && (
+        <PersonalDialog id="photo-atlas-menu" title="Menu" onClose={() => setOverlay(null)}
+          returnFocusTo={overlay.returnFocusTo} fallbackFocusRef={compassRef}>
+          <nav aria-label="Navigazione principale" className="photo-atlas__menu-links">
+            {personalLinks.map(link => (
+              <a key={link.href} href={link.href} aria-current={link.matches(normalizedPath(window.location.pathname)) ? 'page' : undefined}>
+                {link.label}
+              </a>
+            ))}
+          </nav>
+        </PersonalDialog>
+      )}
 
       {selectedCard && (
         <EditorialPanel
@@ -87,7 +108,11 @@ export function PhotoAtlas({ site, cards, albumsError }) {
         </EditorialPanel>
       )}
 
-      {cards === null ? (
+      {loading ? (
+        <StatusMessage className="photo-atlas__message" role="status" title="Caricamento delle serie fotografiche">
+          <p>Sto caricando il portfolio fotografico.</p>
+        </StatusMessage>
+      ) : cards === null ? (
         <StatusMessage className="photo-atlas__message" title="Serie temporaneamente non disponibili">
           <p>Impossibile caricare le serie fotografiche. {albumsError === 'NETWORK' ? 'Controlla la connessione e riprova.' : 'Riprova tra qualche minuto.'}</p>
           <ActionLink className="photo-atlas__message-action" variant="text" href="/fotografia">Riprova</ActionLink>

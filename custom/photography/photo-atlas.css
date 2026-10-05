@@ -92,6 +92,8 @@
   font: 500 clamp(1.7rem, 4vw, 3.2rem)/1.08 var(--personal-font-editorial);
   overflow-wrap: anywhere;
 }
+.photo-atlas__brand { color: inherit; text-decoration: none; }
+.photo-atlas__brand:focus-visible { outline: 3px solid var(--atlas-accent); outline-offset: 4px; }
 
 .photo-atlas__bio { margin: 0; font-size: var(--personal-font-size-body); }
 
@@ -196,8 +198,13 @@
   text-underline-offset: 3px;
 }
 
-.photo-atlas__chart-decoration-space { position: relative; z-index: 1; display: flex; min-height: 4.5rem; justify-content: flex-end; align-items: center; margin-top: var(--personal-space-3); pointer-events: none; }
+.photo-atlas__chart-decoration-space { position: relative; z-index: 2; display: flex; min-height: 4.5rem; justify-content: flex-end; align-items: center; gap: var(--personal-space-3); margin-top: var(--personal-space-3); }
 .photo-atlas__compass-artwork { display: block; width: clamp(3.5rem, 5vw, 4.25rem); height: auto; flex: 0 0 auto; overflow: visible; }
+.photo-atlas__compass-menu { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; gap: var(--personal-space-2); cursor: pointer; }
+.photo-atlas__menu-links { display: grid; gap: var(--personal-space-2); }
+.photo-atlas__menu-links a { display: flex; min-height: 44px; align-items: center; padding: var(--personal-space-2) var(--personal-space-3); border-bottom: 1px solid var(--personal-border); color: inherit; font-family: var(--personal-font-mono); }
+.photo-atlas__menu-links a[aria-current="page"] { border-left: 4px solid var(--personal-accent); font-weight: 600; }
+.photo-atlas__menu-links a:focus-visible { outline: 3px solid var(--personal-focus); outline-offset: 2px; }
 
 .photo-atlas__panel {
   position: relative;

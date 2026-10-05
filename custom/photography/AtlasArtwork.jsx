@@ -25,16 +25,14 @@ export function AtlasArtwork() {
 
 export function CompassArtwork() {
   return (
-    <div className="photo-atlas__chart-decoration-space">
-      <svg className="photo-atlas__compass-artwork" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-        <g className="photo-atlas__compass-rose" transform="translate(50 50)">
-          <circle className="photo-atlas__compass-ring" r="46" />
-          <circle className="photo-atlas__compass-inner" r="34" />
-          <path className="photo-atlas__compass-cardinal" d="M0-30 7 0 0 30-7 0z" />
-          <path className="photo-atlas__compass-cross" d="M-28 0h56M0-28v56" />
-          <circle className="photo-atlas__compass-center" r="4" />
-        </g>
-      </svg>
-    </div>
+    <svg className="photo-atlas__compass-artwork" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      <g className="photo-atlas__compass-rose" transform="translate(50 50)">
+        <circle className="photo-atlas__compass-ring" r="46" />
+        <circle className="photo-atlas__compass-inner" r="34" />
+        <path className="photo-atlas__compass-cardinal" d="M0-30 7 0 0 30-7 0z" />
+        <path className="photo-atlas__compass-cross" d="M-28 0h56M0-28v56" />
+        <circle className="photo-atlas__compass-center" r="4" />
+      </g>
+    </svg>
   );
 }

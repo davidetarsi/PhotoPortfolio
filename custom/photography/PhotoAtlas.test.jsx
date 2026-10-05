@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { PhotoAtlas } from './PhotoAtlas.jsx';
 
 const roots = [];
+const originalUrl = window.location.href;
 const site = { name: 'Davide Tarsi', bio: 'Fotografo', heroUrl: '/hero.webp' };
 const cards = [
   { slug: 'sport', title: 'Sport', description: 'Foto sportive', coverUrl: '/sport.webp' },
@@ -22,12 +23,24 @@ async function render(props = {}) {
   return (await renderWithRoot(props)).el;
 }
 
-beforeEach(() => { globalThis.IS_REACT_ACT_ENVIRONMENT = true; });
+let originalShowModal;
+let originalClose;
+beforeEach(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  window.history.replaceState({}, '', '/fotografia');
+  originalShowModal = HTMLDialogElement.prototype.showModal;
+  originalClose = HTMLDialogElement.prototype.close;
+  HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };
+  HTMLDialogElement.prototype.close = function close() { this.removeAttribute('open'); };
+});
 afterEach(async () => {
   for (const [root, container] of roots.splice(0)) {
     await act(async () => root.unmount());
     container.remove();
   }
+  HTMLDialogElement.prototype.showModal = originalShowModal;
+  HTMLDialogElement.prototype.close = originalClose;
+  window.history.replaceState({}, '', originalUrl);
   delete globalThis.IS_REACT_ACT_ENVIRONMENT;
 });
 
@@ -43,6 +56,25 @@ describe('PhotoAtlas', () => {
     expect(el.querySelector('.photo-atlas__panel img')?.getAttribute('src')).toBe('/sport.webp');
     expect([...el.querySelectorAll('.photo-atlas__album')].map(a => a.getAttribute('href'))).toEqual(['/sport', '/around-the-world']);
     expect(el.querySelector('svg[aria-hidden="true"][focusable="false"]')).not.toBeNull();
+  });
+
+  it('opens the compass menu with real destinations and marks photography current', async () => {
+    const el = await render();
+    await act(async () => el.querySelector('[data-compass-menu]').click());
+    const dialog = document.querySelector('dialog');
+    expect(dialog).not.toBeNull();
+    expect([...dialog.querySelectorAll('nav a')].map(a => a.getAttribute('href')))
+      .toEqual(['/software', '/fotografia', '/about']);
+    expect(dialog.querySelector('a[href="/fotografia"]').getAttribute('aria-current')).toBe('page');
+    await act(async () => dialog.querySelector('button').click());
+    expect(document.querySelector('dialog')).toBeNull();
+  });
+
+  it('links the unchanged cartiglio name to the brand home', async () => {
+    const el = await render();
+    const brand = el.querySelector('.photo-atlas__brand');
+    expect(brand?.textContent).toBe(site.name);
+    expect(brand?.getAttribute('href')).toBe('/');
   });
 
   it('does not attribute an album cover to the opening image when the configured hero is missing', async () => {
@@ -222,6 +254,7 @@ describe('PhotoAtlas', () => {
     expect(compass?.getAttribute('aria-hidden')).toBe('true');
     expect(compass?.getAttribute('focusable')).toBe('false');
     expect(compass?.querySelector('.photo-atlas__compass-rose')).not.toBeNull();
+    expect(compass?.closest('[data-compass-menu]')).not.toBeNull();
     expect(artwork?.contains(compass)).toBe(false);
     expect(compass?.querySelector('a, button, input, select, textarea, [tabindex]')).toBeNull();
   });

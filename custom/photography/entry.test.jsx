@@ -14,7 +14,7 @@ vi.mock('/src/api/index.js', () => ({
   resolveSiteContent: () => ({ name: 'Davide Tarsi', bio: 'Fotografo', heroUrl: '/hero.webp' }),
   resolveAlbums: (result, fallback) => result.ok ? result.data : result.error === 'NOT_FOUND' ? fallback : null,
   albumsToCards: albums => albums.map(a => ({ slug: a.slug, title: a.title, description: a.description, coverUrl: null })),
-  siteConfig: { r2PublicUrl: 'https://photos.example.test' },
+  siteConfig: { name: 'Davide Tarsi', bio: 'Fotografo', heroUrl: null, r2PublicUrl: 'https://photos.example.test' },
   texts: {},
 }));
 
@@ -45,36 +45,45 @@ afterEach(async () => {
 });
 
 describe('photography entry', () => {
-  it('announces loading while the photography APIs are pending', async () => {
+  it('keeps the menu and identity available while the photography APIs are pending', async () => {
     let resolveSite;
     api.fetchSite.mockReturnValue(new Promise(resolve => { resolveSite = resolve; }));
-    let boot;
-    await act(async () => { boot = import('./entry.jsx'); });
+    const boot = import('./entry.jsx');
     let initialText = '';
     try {
       await vi.waitFor(() => {
         initialText = document.body.textContent;
         expect(initialText).toMatch(/caricamento/i);
+        expect(document.querySelector('[data-compass-menu]')?.textContent).toContain('Menu');
+        expect(document.querySelector('.photo-atlas__brand')?.textContent).toBe('Davide Tarsi');
       }, { timeout: 1000 });
     } finally {
       resolveSite({ ok: false, error: 'NOT_FOUND' });
-      await boot;
+      await act(async () => { await boot; });
     }
     expect(initialText).toMatch(/caricamento/i);
   });
 
-  it('mounts album and template chrome, then cleans up on a real leave', async () => {
+  it('mounts the same atlas and footer chrome, then cleans up on a real leave', async () => {
     await act(async () => { await import('./entry.jsx'); });
     expect(document.querySelector('#photo-atlas-series-title')?.textContent).toBe('Sport');
     await act(async () => document.querySelectorAll('.photo-atlas__select')[1].click());
     expect(document.querySelector('.photo-atlas__panel-cta')?.getAttribute('href')).toBe('/around-the-world');
     expect(document.querySelector('a.photo-atlas__album[href="/sport"]')).not.toBeNull();
-    expect(api.slot.mock.calls.map(call => call[0])).toEqual(['nav', 'footer']);
+    expect(api.slot.mock.calls.map(call => call[0])).toEqual(['footer']);
     pagehide(true);
     expect(api.destroy).not.toHaveBeenCalled();
     await act(async () => pagehide(false));
     expect(document.getElementById('photography-root').childElementCount).toBe(0);
-    expect(api.destroy).toHaveBeenCalledTimes(2);
+    expect(api.destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps menu and identity when a photography API rejects', async () => {
+    api.fetchAlbums.mockRejectedValue(new Error('offline'));
+    await act(async () => { await import('./entry.jsx'); });
+    expect(document.querySelector('[data-compass-menu]')?.textContent).toContain('Menu');
+    expect(document.querySelector('.photo-atlas__brand')?.textContent).toBe('Davide Tarsi');
+    expect(document.body.textContent).toContain('Impossibile caricare le serie fotografiche.');
   });
 
   it('keeps identity and chrome when album data is unavailable', async () => {
@@ -82,6 +91,6 @@ describe('photography entry', () => {
     await act(async () => { await import('./entry.jsx'); });
     expect(document.body.textContent).toContain('Davide Tarsi');
     expect(document.body.textContent).toContain('Impossibile caricare le serie fotografiche.');
-    expect(api.slot).toHaveBeenCalledTimes(2);
+    expect(api.slot).toHaveBeenCalledTimes(1);
   });
 });

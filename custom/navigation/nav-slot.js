@@ -1,15 +1,5 @@
 import './personal-nav.css';
-
-const links = [
-  { label: 'Software', href: '/software', matches: path => path === '/software' || path.startsWith('/software/') },
-  { label: 'Fotografia', href: '/fotografia', matches: path => path === '/fotografia' },
-  { label: 'About', href: '/about', matches: path => path === '/about' },
-];
-
-function normalizedPath(pathname) {
-  const withoutTrailingSlash = pathname.replace(/\/+$/, '');
-  return withoutTrailingSlash || '/';
-}
+import { normalizedPath, personalLinks } from './personal-links.js';
 
 function createLink(label, href, current = false, className = '') {
   const link = document.createElement('a');
@@ -32,7 +22,7 @@ export default {
 
     const list = document.createElement('div');
     list.className = 'personal-nav__links';
-    for (const item of links) {
+    for (const item of personalLinks) {
       list.append(createLink(item.label, item.href, item.matches(path)));
     }
     nav.append(list);
