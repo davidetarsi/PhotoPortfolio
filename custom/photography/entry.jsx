@@ -6,8 +6,14 @@ import {
 } from '/src/api/index.js';
 import { albums as seedAlbums } from '../../config/albums.config.js';
 import { PhotoAtlas } from './PhotoAtlas.jsx';
+import { StatusMessage } from '../ui/StatusMessage.jsx';
 
 const root = createRoot(document.getElementById('photography-root'));
+root.render(
+  <StatusMessage className="photo-atlas__message" title="Caricamento delle serie fotografiche">
+    <p>Sto caricando il portfolio fotografico.</p>
+  </StatusMessage>,
+);
 let disposed = false;
 let chromeHandles = [];
 

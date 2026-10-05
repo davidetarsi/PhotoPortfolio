@@ -5,6 +5,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
 import { createProjectsPreviewServer } from '../projects-preview-server.js';
 import { browserFixtures } from './browser-fixtures.js';
+import { classifyConsoleErrors } from './browser-assertions.js';
 import { imageLoadFailures } from './image-status.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -17,11 +18,36 @@ const routes = [
   { path: '/about', selector: '#about-heading' },
   { path: '/qa-gallery', selector: '#album-title', readySelector: '.photo-grid__item img' },
 ];
-function fixtureResponse(route, body, contentType = 'application/json; charset=utf-8') {
-  return route.fulfill({ status: 200, contentType, body: typeof body === 'string' ? body : JSON.stringify(body) });
+function fixtureResponse(route, body, contentType = 'application/json; charset=utf-8', status = 200) {
+  return route.fulfill({ status, contentType, body: typeof body === 'string' ? body : JSON.stringify(body) });
 }
 
-async function installFixtures(context, baseUrl, blockedExternal, blockedRequests, interceptedStylesheets) {
+async function installFixtures(context, baseUrl, blockedExternal, blockedRequests, interceptedStylesheets, scenario = {}) {
+  const projects = browserFixtures.makeProjectFixtures(scenario.projectCount ?? browserFixtures.projects.length, scenario);
+  const projectDetails = Object.fromEntries(projects.map(project => [project.slug, {
+    ...project,
+    title: scenario.longDetailTitle && project.slug === 'packlog' ? `PackLog — ${'Titolo esteso per verificare il layout responsivo '.repeat(4)}` : project.title,
+    bodyHtml: '<p>Contenuto sintetico locale per la verifica browser.</p>',
+  }]));
+  const gallery = browserFixtures.makeAlbumFixtures(scenario.albumCount ?? 1, {
+    longTitles: scenario.longAlbumTitles ?? false,
+    cover: scenario.albumCover ?? 'valid',
+  });
+  const expectedScenarioResourceUrls = new Set();
+  if (scenario.projectCover) expectedScenarioResourceUrls.add(new URL('/projects/packlog/qa-cover.svg', baseUrl).href);
+  if (scenario.albumCover) {
+    for (const album of gallery.albums.albums.slice(0, 3)) {
+      if (album.coverName) expectedScenarioResourceUrls.add(new URL(`/__qa-images/${album.slug}/${album.coverName}`, baseUrl).href);
+    }
+  }
+  if (scenario.apiMode === 'error') {
+    const apiPath = scenario.projectCount !== undefined
+      ? '/generated/software/projects-index.json'
+      : '/api/data/albums';
+    expectedScenarioResourceUrls.add(new URL(apiPath, baseUrl).href);
+  }
+  let releaseSlow;
+  const slowGate = scenario.apiMode === 'slow' ? new Promise(resolve => { releaseSlow = resolve; }) : Promise.resolve();
   await context.route('**/*', async (route) => {
     const requestUrl = new URL(route.request().url());
     const pathName = requestUrl.pathname;
@@ -38,36 +64,56 @@ async function installFixtures(context, baseUrl, blockedExternal, blockedRequest
     }
     if (pathName.startsWith('/api/data/')) {
       if (pathName === '/api/data/site') return fixtureResponse(route, browserFixtures.site);
-      if (pathName === '/api/data/albums') return fixtureResponse(route, browserFixtures.albums);
+      if (pathName === '/api/data/albums') {
+        if (scenario.apiMode === 'error') return fixtureResponse(route, { error: 'QA fixture error' }, 'application/json; charset=utf-8', 503);
+        if (scenario.apiMode === 'slow') await slowGate;
+        return fixtureResponse(route, gallery.albums);
+      }
       if (pathName === '/api/data/config') return fixtureResponse(route, browserFixtures.config(baseUrl));
-      if (pathName === '/api/data/albums/qa-gallery/manifest') return fixtureResponse(route, browserFixtures.manifest);
+      if (pathName.startsWith('/api/data/albums/') && pathName.endsWith('/manifest')) return fixtureResponse(route, gallery.manifest);
       return fixtureResponse(route, { error: 'Fixture API not found' });
     }
-    if (pathName === '/generated/software/projects-index.json') return fixtureResponse(route, browserFixtures.projects);
+    if (pathName === '/generated/software/projects-index.json') {
+      if (scenario.apiMode === 'error') return fixtureResponse(route, { error: 'QA fixture error' }, 'application/json; charset=utf-8', 503);
+      if (scenario.apiMode === 'slow') await slowGate;
+      return fixtureResponse(route, projects);
+    }
     const detail = pathName.match(/^\/generated\/software\/projects\/([a-z0-9-]+)\.json$/);
-    if (detail) return fixtureResponse(route, browserFixtures.projectDetails[detail[1]] ?? { error: 'Not found' });
+    if (detail) return fixtureResponse(route, projectDetails[detail[1]] ?? { error: 'Not found' });
     if (pathName.startsWith('/__qa-images/')) {
+      if (scenario.albumCover === 'broken' && expectedScenarioResourceUrls.has(requestUrl.href)) { await route.abort(); return; }
       await route.fulfill({ status: 200, contentType: 'image/svg+xml', body: browserFixtures.imageSvg });
       return;
     }
     if (pathName.startsWith('/projects/')) {
+      if (scenario.projectCover === 'missing' && pathName === '/projects/packlog/qa-cover.svg') return fixtureResponse(route, '', 'image/svg+xml', 404);
+      if (scenario.projectCover === 'broken' && pathName === '/projects/packlog/qa-cover.svg') { await route.abort(); return; }
       await route.fulfill({ status: 200, contentType: 'image/svg+xml', body: browserFixtures.imageSvg });
       return;
     }
     await route.continue();
   });
+  return { releaseSlow: releaseSlow ?? (() => {}), expectedScenarioResourceUrls };
 }
 
-async function inspectPage(page, routeInfo, viewport, outputDir, report) {
+async function inspectPage(page, routeInfo, viewport, outputDir, report, scenarioName, scenario, releaseSlow) {
   const url = `${report.origin}${routeInfo.path}`;
   const startedAt = Date.now();
   const pageErrors = [];
   const consoleErrors = [];
   const requestFailures = [];
+  const httpFailures = [];
+  let loadingStateObserved = false;
   page.on('pageerror', (error) => pageErrors.push(error.message));
-  page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+  page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push({ text: message.text(), url: message.location().url ?? '' }); });
   page.on('requestfailed', (request) => requestFailures.push({ url: request.url(), error: request.failure()?.errorText ?? 'unknown' }));
+  page.on('response', (resource) => { if (resource.status() >= 400) httpFailures.push({ url: resource.url(), status: resource.status() }); });
   const response = await page.goto(url, { waitUntil: 'domcontentloaded' });
+  if (scenario.apiMode === 'slow') {
+    await page.getByText(/Caricamento/i).first().waitFor({ state: 'visible', timeout: 5000 });
+    loadingStateObserved = true;
+    releaseSlow();
+  }
   await page.locator(routeInfo.readySelector ?? routeInfo.selector).first().waitFor({ state: 'visible', timeout: 15000 });
   await page.locator('img').evaluateAll((images) => images.forEach((image) => { image.loading = 'eager'; }));
   let imageWaitError = null;
@@ -85,14 +131,40 @@ async function inspectPage(page, routeInfo, viewport, outputDir, report) {
     try { return new URL(url).origin === report.origin || !expectedExternalRequests.has(url); }
     catch { return true; }
   });
-  const unclassifiedConsoleErrors = consoleErrors.filter((message) => !/^Failed to load resource: net::ERR_/i.test(message));
+  const consoleClassification = classifyConsoleErrors(consoleErrors, new Set([...report.blockedExternalRequests, ...report.interceptedExternalStylesheets]));
+  const unclassifiedConsoleErrors = consoleClassification.unexpected;
   const axe = await new AxeBuilder({ page }).analyze();
-  const screenshot = `${routeInfo.path === '/' ? 'home' : routeInfo.path.slice(1).replaceAll('/', '-')}-${viewport.width}x${viewport.height}.png`;
+  await page.keyboard.press('Tab');
+  const keyboard = await page.evaluate(() => {
+    const el = document.activeElement;
+    if (!el || !['A', 'BUTTON', 'INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return { operable: false };
+    const rect = el.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    const outlineVisible = parseFloat(style.outlineWidth) > 0 && style.outlineStyle !== 'none' && style.outlineColor !== 'transparent';
+    const focusVisible = el.matches(':focus-visible') && (outlineVisible || style.boxShadow !== 'none');
+    return { operable: true, tag: el.tagName, focusVisible, inViewport: rect.bottom > 0 && rect.top < innerHeight };
+  });
+  const interaction = await page.evaluate(() => {
+    const targets = [...document.querySelectorAll('.personal-nav a, main button, main [role="button"], main .personal-action--primary, main .personal-action--secondary')].map(el => {
+      const rect = el.getBoundingClientRect();
+      return { name: (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 80), width: Math.round(rect.width), height: Math.round(rect.height) };
+    });
+    const motionNodes = [...document.querySelectorAll('.software-home__art-layer, .software-home__project-chip, .photo-atlas__chart-heading, .photo-atlas__panel-image, .personal-action, .personal-selection')];
+    const motion = motionNodes.map(el => {
+      const style = getComputedStyle(el);
+      return { selector: el.className.baseVal ?? el.className, transitionDuration: style.transitionDuration, animationDuration: style.animationDuration, transform: style.transform };
+    });
+    return { targets, motion };
+  });
+  const smallPrimaryTargets = interaction.targets.filter(({ width, height }) => width > 0 && height > 0 && (width < 44 || height < 44));
+  const reducedMotionViolations = interaction.motion.filter(({ transitionDuration, animationDuration }) =>
+    [...transitionDuration.split(','), ...animationDuration.split(',')].some(value => parseFloat(value) > 0.001));
+  const screenshot = `${routeInfo.path === '/' ? 'home' : routeInfo.path.slice(1).replaceAll('/', '-')}-${viewport.width}x${viewport.height}${scenarioName === 'baseline' ? '' : `-${scenarioName}`}.png`;
   await page.screenshot({ path: path.join(outputDir, screenshot), fullPage: true });
   const item = {
     route: routeInfo.path, viewport, status: response?.status() ?? null, heading: measurements.heading,
     smoke: response?.ok() && measurements.heading.length > 0 && measurements.scrollWidth <= measurements.clientWidth &&
-      imageFailures.length === 0 && imageWaitError === null && pageErrors.length === 0 &&
+    imageFailures.length === 0 && imageWaitError === null && pageErrors.length === 0 &&
       unexpectedRequestFailures.length === 0 && unclassifiedConsoleErrors.length === 0,
     overflow: measurements.scrollWidth > measurements.clientWidth,
     imageChecks: measurements.imageChecks,
@@ -101,19 +173,26 @@ async function inspectPage(page, routeInfo, viewport, outputDir, report) {
     pageErrors,
     consoleErrors,
     requestFailures,
+    httpFailures,
     unexpectedRequestFailures,
     unclassifiedConsoleErrors,
+    expectedResourceConsoleErrors: consoleClassification.expected,
     axeViolations: axe.violations.map(({ id, impact, description, help, nodes }) => ({
       id, impact, description, help, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })),
     })),
+    keyboard,
+    targets: interaction.targets,
+    smallPrimaryTargets,
+    reducedMotionViolations,
     screenshot,
     durationMs: Date.now() - startedAt,
+    loadingStateObserved,
   };
   report.pages.push(item);
   return item;
 }
 
-export async function runPublicPagesQa({ outputDir = path.join(repoRoot, '.superpowers/qa/browser'), strictA11y = false } = {}) {
+export async function runPublicPagesQa({ outputDir = path.join(repoRoot, '.superpowers/qa/browser'), strictA11y = false, matrix = false } = {}) {
   const server = await createProjectsPreviewServer({ root: repoRoot, port: 0 });
   let browser;
   const report = { generatedAt: new Date().toISOString(), origin: null, browser: null, pages: [], blockedExternalOrigins: [], blockedExternalRequests: [], interceptedExternalStylesheets: [], errors: [] };
@@ -126,47 +205,132 @@ export async function runPublicPagesQa({ outputDir = path.join(repoRoot, '.super
     report.browser = channel ?? 'playwright-chromium';
     await mkdir(outputDir, { recursive: true });
 
-    for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
-      for (const routeInfo of routes) {
+    const viewports = matrix ? [{ width: 320, height: 740 }, { width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1024, height: 768 }, { width: 1440, height: 900 }, { width: 900, height: 900 }, { width: 844, height: 390 }] : [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
+    const cases = [];
+    for (const viewport of viewports) for (const routeInfo of routes) cases.push({ viewport, routeInfo, scenarioName: 'baseline', scenario: {} });
+    if (matrix) {
+      const scenarios = [
+        ...[0, 1, 4, 8].map(projectCount => ({ name: `projects-${projectCount}`, route: '/software', scenario: { projectCount } })),
+        { name: 'projects-zero-home', route: '/', scenario: { projectCount: 0 } },
+        { name: 'projects-four-home-320', route: '/', viewport: { width: 320, height: 740 }, scenario: { projectCount: 4 } },
+        { name: 'detail-long-title-320', route: '/software/packlog', viewport: { width: 320, height: 740 }, scenario: { projectCount: 2, longDetailTitle: true } },
+        { name: 'detail-cover-missing-390', route: '/software/packlog', viewport: { width: 390, height: 844 }, scenario: { projectCount: 2, projectCover: 'missing' } },
+        { name: 'detail-cover-broken-390', route: '/software/packlog', viewport: { width: 390, height: 844 }, scenario: { projectCount: 2, projectCover: 'broken' } },
+        { name: 'projects-slow-390', route: '/software', viewport: { width: 390, height: 844 }, scenario: { apiMode: 'slow', projectCount: 2 } },
+        { name: 'projects-error-390', route: '/software', viewport: { width: 390, height: 844 }, scenario: { apiMode: 'error', projectCount: 2 } },
+        ...[0, 1, 4, 8].map(albumCount => ({ name: `albums-${albumCount}`, route: '/fotografia', scenario: { albumCount } })),
+        { name: 'albums-long-title-320', route: '/fotografia', viewport: { width: 320, height: 740 }, scenario: { albumCount: 1, longAlbumTitles: true } },
+        { name: 'albums-cover-missing-390', route: '/fotografia', viewport: { width: 390, height: 844 }, scenario: { albumCount: 1, albumCover: 'missing' } },
+        { name: 'albums-cover-broken-390', route: '/fotografia', viewport: { width: 390, height: 844 }, scenario: { albumCount: 1, albumCover: 'broken' } },
+        { name: 'albums-slow-390', route: '/fotografia', viewport: { width: 390, height: 844 }, scenario: { apiMode: 'slow', albumCount: 1 } },
+        { name: 'albums-error-390', route: '/fotografia', viewport: { width: 390, height: 844 }, scenario: { apiMode: 'error', albumCount: 1 } },
+      ];
+      for (const item of scenarios) cases.push({ viewport: item.viewport ?? { width: 390, height: 844 }, routeInfo: routes.find(route => route.path === item.route), scenarioName: item.name, scenario: item.scenario });
+    }
+    for (const { viewport, routeInfo, scenarioName, scenario } of cases) {
         const context = await browser.newContext({ viewport });
+        let releaseSlow = () => {};
         try {
-          await installFixtures(context, report.origin, report.blockedExternalOrigins, report.blockedExternalRequests, report.interceptedExternalStylesheets);
+          const fixtureControl = await installFixtures(context, report.origin, report.blockedExternalOrigins, report.blockedExternalRequests, report.interceptedExternalStylesheets, scenario);
+          releaseSlow = fixtureControl.releaseSlow;
           const page = await context.newPage();
-          const item = await inspectPage(page, routeInfo, viewport, outputDir, report);
-          if (!item.smoke) report.errors.push(`Smoke failure: ${routeInfo.path} at ${viewport.width}x${viewport.height}`);
-          if (routeInfo.path === '/' && viewport.width === 390) {
+          await page.emulateMedia({ reducedMotion: 'reduce' });
+          const caseRoute = { ...routeInfo };
+          if (scenario.projectCount === 0 || scenario.albumCount === 0 || scenario.apiMode === 'error') caseRoute.readySelector = caseRoute.selector;
+          const item = await inspectPage(page, caseRoute, viewport, outputDir, report, scenarioName, scenario, releaseSlow);
+          item.scenario = scenarioName;
+          const intentionallyBroken = ['broken', 'missing'].includes(scenario.projectCover) || ['broken', 'missing'].includes(scenario.albumCover);
+          if (intentionallyBroken) {
+            const fallbackSelectors = scenario.projectCover
+              ? ['.software-project__cover [data-cover-fallback]']
+              : ['.photo-atlas__preview-fallback', '.photo-atlas__select .photo-atlas__cover-fallback'];
+            item.coverFallback = [];
+            for (const selector of fallbackSelectors) {
+              const fallback = page.locator(selector);
+              await fallback.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+              item.coverFallback.push({ selector, visible: await fallback.isVisible().catch(() => false) });
+            }
+            if (item.coverFallback.some(fallback => !fallback.visible)) report.errors.push(`Cover fallback not visible: ${routeInfo.path} (${scenarioName})`);
+          }
+          const expectedResourceUrls = new Set([
+            ...report.blockedExternalRequests,
+            ...report.interceptedExternalStylesheets,
+            ...fixtureControl.expectedScenarioResourceUrls,
+          ]);
+          item.expectedImageFailures = intentionallyBroken ? item.imageFailures.filter(image => {
+            return expectedResourceUrls.has(image);
+          }) : [];
+          item.expectedRequestFailures = item.requestFailures.filter(({ url: failedUrl }) => expectedResourceUrls.has(failedUrl));
+          item.unexpectedRequestFailures = item.unexpectedRequestFailures.filter(({ url: failedUrl }) => !expectedResourceUrls.has(failedUrl));
+          item.expectedHttpFailures = item.httpFailures.filter(({ url: failedUrl }) => expectedResourceUrls.has(failedUrl));
+          const consoleClassification = classifyConsoleErrors(item.consoleErrors, expectedResourceUrls);
+          item.expectedResourceConsoleErrors = consoleClassification.expected;
+          item.unclassifiedConsoleErrors = consoleClassification.unexpected;
+          if (scenario.apiMode === 'error') {
+            const text = routeInfo.path === '/fotografia'
+              ? await page.locator('.photo-atlas__message').textContent().catch(() => '')
+              : await page.locator('[role="alert"]').textContent().catch(() => '');
+            const staleContent = routeInfo.path === '/fotografia'
+              ? await page.locator('.photo-atlas__routes .photo-atlas__marker').count()
+              : await page.locator('[data-project-card]').count();
+            item.errorState = { text: text.trim(), staleContent };
+            if (!text.trim() || staleContent > 0) report.errors.push(`Expected error state missing or stale content visible: ${routeInfo.path} (${scenarioName})`);
+            item.smoke = item.status === 200 && item.heading.length > 0 && !item.overflow && item.imageFailures.length === 0 && item.imageWaitError === null && item.pageErrors.length === 0 && item.unexpectedRequestFailures.length === 0 && item.unclassifiedConsoleErrors.length === 0 && text.trim().length > 0 && staleContent === 0;
+          }
+          if (intentionallyBroken && item.expectedImageFailures.length !== item.imageFailures.length) report.errors.push(`Unclassified image failure: ${routeInfo.path} (${scenarioName})`);
+          if (intentionallyBroken && item.expectedImageFailures.length === item.imageFailures.length) item.smoke = item.status === 200 && item.heading.length > 0 && !item.overflow && item.imageFailures.every(image => item.expectedImageFailures.includes(image)) && item.imageWaitError === null && item.pageErrors.length === 0 && item.unexpectedRequestFailures.length === 0 && item.unclassifiedConsoleErrors.length === 0 && item.coverFallback.every(fallback => fallback.visible);
+          if (!item.smoke) report.errors.push(`Smoke failure: ${routeInfo.path} at ${viewport.width}x${viewport.height} (${scenarioName})`);
+          if (item.overflow) report.errors.push(`Horizontal overflow: ${routeInfo.path} at ${viewport.width}x${viewport.height} (${scenarioName})`);
+          if (!item.keyboard.operable || !item.keyboard.focusVisible || !item.keyboard.inViewport) report.errors.push(`Keyboard focus failure: ${routeInfo.path} at ${viewport.width}x${viewport.height} (${scenarioName})`);
+          if (item.reducedMotionViolations.length) report.errors.push(`Reduced motion failure: ${routeInfo.path} at ${viewport.width}x${viewport.height} (${scenarioName})`);
+          if (matrix && item.smallPrimaryTargets.length) report.errors.push(`Primary target below 44px: ${routeInfo.path} at ${viewport.width}x${viewport.height} (${scenarioName})`);
+          if (routeInfo.path === '/' && scenario.projectCount >= 2) {
+            const chips = page.locator('[data-project-select]');
+            await chips.last().focus();
+            await page.keyboard.press('Enter');
+            const afterEnter = await chips.last().getAttribute('aria-pressed');
+            await chips.first().focus();
+            await page.keyboard.press('Space');
+            const afterSpace = await chips.first().getAttribute('aria-pressed');
+            item.keyboardSelection = { afterEnter, afterSpace };
+            if (afterEnter !== 'true' || afterSpace !== 'true') report.errors.push(`Keyboard selection failed: ${scenarioName}`);
+          }
+          if (routeInfo.path === '/' && viewport.width === 390 && scenarioName === 'baseline') {
             await page.locator('[data-project-select]').nth(1).click();
             await page.locator('#home-project-title').getByText('Photo Portfolio Template', { exact: true }).waitFor({ state: 'visible' });
             await page.locator('a.software-home__detail-action[href="/software/photo-portfolio-template"]').waitFor({ state: 'visible' });
             report.homeSelectionAndInternalCta = 'selezione progetto e link interno OK';
           }
-          if (routeInfo.path.startsWith('/software/') && viewport.width === 390) {
+          if (routeInfo.path.startsWith('/software/') && viewport.width === 390 && scenarioName === 'baseline') {
             const externalActions = await page.locator('.software-project__actions a[href^="http"]').count();
             if (externalActions !== 0) report.errors.push(`Unexpected external demo/store CTA on ${routeInfo.path}`);
           }
-          if (routeInfo.path === '/software' && viewport.width === 390) {
-            await page.locator('[data-project-card] a[href="/software/packlog"]').click();
+          if (routeInfo.path === '/software' && viewport.width === 390 && scenarioName === 'baseline') {
+            await page.locator('[data-project-card] a[href="/software/packlog"]').focus();
+            await page.keyboard.press('Enter');
             await page.locator('#software-project-title').getByText('PackLog').waitFor({ state: 'visible' });
             await page.reload({ waitUntil: 'domcontentloaded' });
             await page.locator('#software-project-title').getByText('PackLog').waitFor({ state: 'visible' });
-            await page.locator('a[href="/software"]').first().click();
+            await page.locator('a[href="/software"]').first().focus();
+            await page.keyboard.press('Enter');
             await page.locator('#software-index-title').waitFor({ state: 'visible' });
-            report.navigation = 'indice → deep link scheda → reload → ritorno OK';
+            report.navigation = 'tastiera Enter: indice → dettaglio → reload → ritorno OK';
           }
         } catch (error) {
           report.errors.push(`${routeInfo.path} at ${viewport.width}x${viewport.height}: ${error.message}`);
         } finally {
           await context.close();
         }
-      }
     }
     report.blockedExternalOrigins = [...new Set(report.blockedExternalOrigins)];
     report.blockedExternalRequests = [...new Set(report.blockedExternalRequests)];
     report.interceptedExternalStylesheets = [...new Set(report.interceptedExternalStylesheets)];
     const seriousAxe = report.pages.flatMap((page) => page.axeViolations)
       .filter(({ impact }) => impact === 'serious' || impact === 'critical');
-    report.result = report.errors.length === 0 && (!strictA11y || seriousAxe.length === 0) ? 'PASS' : 'FAIL';
-    report.a11y = { baseline: 'informativa; non è il gate A1', violations: report.pages.reduce((sum, page) => sum + page.axeViolations.length, 0), seriousOrCritical: seriousAxe.length };
+    const axeFindings = report.pages.flatMap((page) => page.axeViolations);
+    report.result = report.errors.length === 0 && (!strictA11y || axeFindings.length === 0) ? 'PASS' : 'FAIL';
+    report.a11y = { violations: axeFindings.length, seriousOrCritical: seriousAxe.length, byImpact: Object.fromEntries(['critical', 'serious', 'moderate', 'minor'].map(impact => [impact, axeFindings.filter(item => item.impact === impact).length])) };
+    report.matrix = matrix ? { cases: cases.map(({ viewport, routeInfo, scenarioName }) => ({ route: routeInfo.path, viewport, scenario: scenarioName })), total: cases.length } : null;
   } catch (error) {
     report.result = 'FAIL';
     report.errors.push(error.stack ?? error.message);
@@ -175,14 +339,15 @@ export async function runPublicPagesQa({ outputDir = path.join(repoRoot, '.super
     await server.close().catch((error) => report.errors.push(`server.close: ${error.message}`));
     if (report.result !== 'FAIL') report.result = report.errors.length ? 'FAIL' : 'PASS';
     await mkdir(outputDir, { recursive: true });
-    await writeFile(path.join(outputDir, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
+    await writeFile(path.join(outputDir, matrix ? 'matrix-report.json' : 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
   }
   return report;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const strictA11y = process.argv.includes('--strict-a11y');
-  runPublicPagesQa({ strictA11y }).then((report) => {
+  const matrix = process.argv.includes('--matrix');
+  runPublicPagesQa({ strictA11y, matrix }).then((report) => {
     process.stdout.write(`${JSON.stringify({ result: report.result, browser: report.browser, pages: report.pages.length, errors: report.errors.length, a11y: report.a11y, outputDir: path.join(repoRoot, '.superpowers/qa/browser') }, null, 2)}\n`);
     if (report.result !== 'PASS') process.exitCode = 1;
   }).catch((error) => {

@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 const indexShell = readFileSync('custom/pages/software.html', 'utf8');
 const projectShell = readFileSync('custom/pages/software-project.html', 'utf8');
 const photoShell = readFileSync('custom/pages/fotografia.html', 'utf8');
+const aboutShell = readFileSync('about.html', 'utf8');
+const albumShell = readFileSync('album.html', 'utf8');
 const indexEntry = readFileSync('custom/software/index-entry.jsx', 'utf8');
 const projectEntry = readFileSync('custom/software/project-entry.jsx', 'utf8');
 
@@ -46,6 +48,14 @@ describe('Software static page shells', () => {
     }
     expect(indexEntry).toContain("import './software-pages.css';");
     expect(projectEntry).toContain("import './software-pages.css';");
+  });
+
+  it('mounts the footer renderer inside a neutral slot instead of nesting contentinfo landmarks', () => {
+    expect(indexShell).toMatch(/<div id="site-footer"><\/div>/);
+    expect(projectShell).toMatch(/<div id="site-footer"><\/div>/);
+    expect(photoShell).toMatch(/<div id="site-footer"><\/div>/);
+    expect(aboutShell).toMatch(/<div id="site-footer"><\/div>/);
+    expect(albumShell).toMatch(/<div id="site-footer"><\/div>/);
   });
 
   it('copies the photography page font links exactly', () => {

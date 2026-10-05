@@ -45,6 +45,24 @@ afterEach(async () => {
 });
 
 describe('photography entry', () => {
+  it('announces loading while the photography APIs are pending', async () => {
+    let resolveSite;
+    api.fetchSite.mockReturnValue(new Promise(resolve => { resolveSite = resolve; }));
+    let boot;
+    await act(async () => { boot = import('./entry.jsx'); });
+    let initialText = '';
+    try {
+      await vi.waitFor(() => {
+        initialText = document.body.textContent;
+        expect(initialText).toMatch(/caricamento/i);
+      }, { timeout: 1000 });
+    } finally {
+      resolveSite({ ok: false, error: 'NOT_FOUND' });
+      await boot;
+    }
+    expect(initialText).toMatch(/caricamento/i);
+  });
+
   it('mounts album and template chrome, then cleans up on a real leave', async () => {
     await act(async () => { await import('./entry.jsx'); });
     expect(document.querySelector('#photo-atlas-series-title')?.textContent).toBe('Sport');
