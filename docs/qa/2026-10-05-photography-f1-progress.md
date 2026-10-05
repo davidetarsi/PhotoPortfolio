@@ -37,7 +37,11 @@ non devono essere dichiarati già conclusi.
 
 - [x] Piani scritti e dipendenze controllate.
 - [x] F1.1 implementata / review: APPROVED (specifica e qualità) dopo rimozione della bussola duplicata; root ha verificato 966 PASS, 3 skipped, build 122 moduli e diff check.
-- [ ] F1.2 implementata / review.
+- [x] F1.2 implementata / review: `c32b9b3`, APPROVED (specifica e qualità); 966 PASS, 3 skipped, build e diff check verdi. Geometria reale rinviata a F1.5.
+
+Adattamento F1.2: aggiornate anche fixture/test della preview R3 che richiedevano
+la hero ora omessa. Copertine album e stati restano coperti; costo se errato:
+riabilitare il solo controllo della preview, senza cambiare i dati del sito.
 - [ ] F1.3 implementata / review.
 - [ ] F1.4 implementata / review.
 - [ ] F1.5 QA integrata / review finale.
