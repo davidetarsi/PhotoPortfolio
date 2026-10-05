@@ -90,18 +90,18 @@ describe('PhotoAtlas', () => {
     await act(async () => root.render(<PhotoAtlas site={site} cards={cards} albumsError={null} />));
     expect(document.querySelector('#photo-atlas-series-title')).toBeNull();
     await act(async () => el.querySelector('[data-compass-menu]').click());
-    expect(document.querySelector('#photo-atlas-menu')).not.toBeNull();
-    expect(document.querySelector('#photo-atlas-album-sheet')).toBeNull();
+    expect(document.querySelector('#photo-atlas-overlay')).not.toBeNull();
+    expect(document.querySelectorAll('dialog')).toHaveLength(1);
   });
 
   it('keeps the dialog and focus in place while Next wraps to the first album', async () => {
     const el = await render();
     await openAlbum(el, 1);
-    const dialog = document.querySelector('#photo-atlas-album-sheet');
+    const dialog = document.querySelector('#photo-atlas-overlay');
     const close = dialog.querySelector('[data-dialog-close]');
     close.focus();
     await act(async () => document.querySelector('.photo-atlas__next').click());
-    expect(document.querySelector('#photo-atlas-album-sheet')).toBe(dialog);
+    expect(document.querySelector('#photo-atlas-overlay')).toBe(dialog);
     expect(document.activeElement).toBe(close);
     expect(document.querySelector('.photo-atlas__panel-cta')?.getAttribute('href')).toBe('/sport');
   });
@@ -134,6 +134,17 @@ describe('PhotoAtlas', () => {
     expect(document.querySelector('.photo-atlas__panel')?.classList.contains('photo-atlas__panel--without-image')).toBe(true);
   });
 
+  it('retries a failed cover in the full list when its URL changes', async () => {
+    const { el, root } = await renderWithRoot({ cards: [cards[0]] });
+    await act(async () => el.querySelector('[data-all-series]').click());
+    const cover = document.querySelector('[data-series-list] img');
+    await act(async () => cover.dispatchEvent(new Event('error')));
+    expect(document.querySelector('[data-series-list] img')).toBeNull();
+    expect(document.querySelector('[data-series-list]').textContent).toContain('Copertina non disponibile');
+    await act(async () => root.render(<PhotoAtlas site={site} cards={[{ ...cards[0], coverUrl: '/fresh.webp' }]} albumsError={null} />));
+    expect(document.querySelector('[data-series-list] img')?.getAttribute('src')).toBe('/fresh.webp');
+  });
+
   it('never renders a broken image or invented album', async () => {
     const el = await render({ site: { ...site, heroUrl: null }, cards: [] });
     expect(el.querySelector('img')).toBeNull();
@@ -146,11 +157,45 @@ describe('PhotoAtlas', () => {
     expect(el.textContent).toContain('Impossibile caricare le serie fotografiche.');
   });
 
+  it('keeps loading and error states explicit inside the series list', async () => {
+    const { el, root } = await renderWithRoot({ cards: null, albumsError: null, loading: true });
+    await act(async () => el.querySelector('[data-all-series]').click());
+    expect(document.querySelector('[data-series-list] [role="status"]')?.textContent)
+      .toContain('Sto caricando il portfolio fotografico.');
+    await act(async () => root.render(<PhotoAtlas site={site} cards={null} albumsError="NETWORK" />));
+    expect(document.querySelector('[data-series-list]')?.textContent)
+      .toContain('Impossibile caricare le serie fotografiche. Controlla la connessione e riprova.');
+    expect(document.querySelector('[data-series-list] a[href="/fotografia"]')?.textContent).toBe('Riprova');
+  });
+
+  it('does not show stale series when an error arrives with a previous card snapshot', async () => {
+    const { el, root } = await renderWithRoot({ cards: [cards[0]] });
+    await act(async () => el.querySelector('[data-all-series]').click());
+    await act(async () => root.render(<PhotoAtlas site={site} cards={[cards[0]]} albumsError="NETWORK" />));
+    expect(document.querySelector('[data-series-list]')?.textContent).toContain('Impossibile caricare le serie fotografiche.');
+    expect(document.querySelector('[data-series-list] .photo-atlas__select')).toBeNull();
+  });
+
   it('keeps every album reachable when the map has more than three', async () => {
     const four = [...cards, { ...cards[0], slug: 'third', title: 'Third' }, { ...cards[1], slug: 'fourth', title: 'Fourth' }];
     const el = await render({ cards: four });
-    expect([...el.querySelectorAll('.photo-atlas__album')].map(a => a.getAttribute('href'))).toEqual(['/sport', '/around-the-world', '/third', '/fourth']);
-    expect(el.querySelectorAll('.photo-atlas__more .photo-atlas__card')).toHaveLength(1);
+    expect(el.querySelectorAll('.photo-atlas__routes .photo-atlas__select')).toHaveLength(3);
+    await act(async () => el.querySelector('[data-all-series]').click());
+    expect([...document.querySelectorAll('[data-series-list] .photo-atlas__album')].map(a => a.getAttribute('href')))
+      .toEqual(['/sport', '/around-the-world', '/third', '/fourth']);
+  });
+
+  it('shows only three prints on the chart and opens all eight series from the all-series action', async () => {
+    const eight = Array.from({ length: 8 }, (_, i) => ({
+      slug: `series-${i + 1}`, title: `Serie ${i + 1}`, description: '', coverUrl: null,
+    }));
+    const el = await render({ cards: eight });
+    expect(el.querySelectorAll('.photo-atlas__routes .photo-atlas__select')).toHaveLength(3);
+    await act(async () => el.querySelector('[data-all-series]').click());
+    expect(document.querySelectorAll('[data-series-list] .photo-atlas__select')).toHaveLength(8);
+    await act(async () => document.querySelectorAll('[data-series-list] .photo-atlas__select')[7].click());
+    expect(document.querySelectorAll('dialog')).toHaveLength(1);
+    expect(document.querySelector('.photo-atlas__panel-cta').getAttribute('href')).toBe('/series-8');
   });
 
   it('previews another album without hijacking its direct link', async () => {
@@ -187,10 +232,27 @@ describe('PhotoAtlas', () => {
   it('keeps all four direct links and lets the overflow card be selected', async () => {
     const four = [...cards, { ...cards[0], slug: 'third', title: 'Third' }, { ...cards[1], slug: 'fourth', title: 'Fourth' }];
     const el = await render({ cards: four });
-    expect([...el.querySelectorAll('.photo-atlas__album')].map(a => a.getAttribute('href')))
+    expect([...el.querySelectorAll('.photo-atlas__routes .photo-atlas__album')].map(a => a.getAttribute('href')))
+      .toEqual(['/sport', '/around-the-world', '/third']);
+    await act(async () => el.querySelector('[data-all-series]').click());
+    expect([...document.querySelectorAll('[data-series-list] .photo-atlas__album')].map(a => a.getAttribute('href')))
       .toEqual(['/sport', '/around-the-world', '/third', '/fourth']);
-    await act(async () => el.querySelector('.photo-atlas__more .photo-atlas__select').click());
+    await act(async () => document.querySelectorAll('[data-series-list] .photo-atlas__select')[3].click());
     expect(document.querySelector('.photo-atlas__panel-cta')?.getAttribute('href')).toBe('/fourth');
+  });
+
+  it('opens the full series list from the compass menu and falls back to the compass after selection', async () => {
+    const el = await render({ cards: [...cards, { ...cards[0], slug: 'third', title: 'Third' }] });
+    await act(async () => el.querySelector('[data-compass-menu]').click());
+    const menu = document.querySelector('dialog');
+    await act(async () => menu.querySelector('[data-all-series]').click());
+    expect(document.querySelectorAll('dialog')).toHaveLength(1);
+    expect(document.activeElement).toBe(document.querySelector('[data-dialog-close]'));
+    expect(document.querySelector('[data-series-list] .photo-atlas__select')).not.toBeNull();
+    await act(async () => document.querySelector('[data-series-list] .photo-atlas__select').click());
+    expect(document.querySelectorAll('dialog')).toHaveLength(1);
+    await act(async () => document.querySelector('[data-dialog-close]').click());
+    expect(document.activeElement).toBe(el.querySelector('[data-compass-menu]'));
   });
 
   it('closes when the open album disappears instead of selecting a different album', async () => {
@@ -222,9 +284,11 @@ describe('PhotoAtlas', () => {
       coverUrl: null,
     }));
     const el = await render({ cards: eight });
-    expect(el.querySelectorAll('.personal-selection')).toHaveLength(8);
-    expect([...el.querySelectorAll('.photo-atlas__album')].map(link => link.getAttribute('href'))).toContain('/album-7');
-    await act(async () => el.querySelectorAll('.personal-selection')[7].click());
+    expect(el.querySelectorAll('.photo-atlas__routes .personal-selection')).toHaveLength(3);
+    await act(async () => el.querySelector('[data-all-series]').click());
+    expect(document.querySelectorAll('[data-series-list] .personal-selection')).toHaveLength(8);
+    expect([...document.querySelectorAll('[data-series-list] .photo-atlas__album')].map(link => link.getAttribute('href'))).toContain('/album-7');
+    await act(async () => document.querySelectorAll('[data-series-list] .personal-selection')[7].click());
     expect(document.querySelector('#photo-atlas-series-title')?.textContent).toContain('Serie 7');
     await act(async () => document.querySelector('[data-dialog-close]').click());
     const one = await render({ cards: [eight[0]] });
@@ -239,11 +303,10 @@ describe('PhotoAtlas', () => {
     const el = await render({ cards: eight });
     await openAlbum(el);
     const panel = document.querySelector('#photo-atlas-series-panel');
-    const more = el.querySelector('.photo-atlas__more');
-    expect(document.querySelector('#photo-atlas-album-sheet')?.contains(panel)).toBe(true);
+    expect(document.querySelector('dialog')?.contains(panel)).toBe(true);
     expect(el.contains(panel)).toBe(false);
-    expect(el.contains(more)).toBe(true);
-    await act(async () => el.querySelectorAll('.photo-atlas__select')[7].click());
+    await act(async () => document.querySelector('[data-all-series]').click());
+    await act(async () => document.querySelectorAll('[data-series-list] .photo-atlas__select')[7].click());
     expect(document.querySelector('.photo-atlas__panel-cta').getAttribute('href')).toBe('/series-7');
     await act(async () => document.querySelector('.photo-atlas__next').click());
     expect(document.querySelector('.photo-atlas__panel-cta').getAttribute('href')).toBe('/series-0');
@@ -339,5 +402,8 @@ describe('PhotoAtlas', () => {
     expect(el.querySelector('.photo-atlas__select')).toBeNull();
     expect(document.querySelector('.photo-atlas__panel')).toBeNull();
     expect(el.querySelector('.photo-atlas__message a')?.getAttribute('href')).toBe('/');
+    await act(async () => el.querySelector('[data-all-series]').click());
+    expect(document.querySelector('[data-series-list] .personal-status')?.textContent)
+      .toContain('Le serie fotografiche non sono ancora disponibili.');
   });
 });
