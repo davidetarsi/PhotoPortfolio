@@ -35,6 +35,8 @@ function onPageHide(event) {
 
 window.addEventListener('pagehide', onPageHide);
 
+root.render(<SoftwareProject project={null} status="loading" />);
+
 async function boot() {
   const pendingChrome = mountSoftwareChrome().then((handle) => {
     if (disposed) handle.destroy();

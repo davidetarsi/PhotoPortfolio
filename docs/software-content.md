@@ -27,6 +27,26 @@ prodotti da M5.
 
 I file `content/projects/<slug>.md` sono l'unica fonte dei progetti pubblicati. Un file assente significa che il progetto non compare; non vengono importati README, dati GitHub o contenuti remoti. La directory può restare vuota: la build produce un indice `[]` senza schede segnaposto.
 
+## Preview locale delle bozze non pubblicabili
+
+Le bozze autorizzate come punto di partenza sono in `docs/drafts/software-projects/`, fuori dalle sorgenti M5. Per visualizzarle con i componenti Software reali, avvia il server dedicato:
+
+```bash
+npm run projects:preview
+```
+
+Apri una di queste URL:
+
+- `http://127.0.0.1:4175/software`
+- `http://127.0.0.1:4175/software/packlog`
+- `http://127.0.0.1:4175/software/photo-portfolio-template`
+
+La preview legge Markdown e cover placeholder solo in memoria, mostra un avviso visibile e invia `X-Robots-Tag: noindex, nofollow` e `Cache-Control: no-store`. Non copia file in `public/`, non aggiorna gli artefatti M5 e non è una modalità di build o deploy. Il normale `npm run content:build` e `npm run build` continuano a escludere queste bozze. Modifica Markdown, manifest o SVG solo dopo aver fermato il processo e riavvialo per caricare le modifiche.
+
+Questa anteprima serve a discutere struttura e resa, non approva ruolo, stato, risultati, CTA, testo o cover per la pubblicazione. Sostituisci i placeholder e porta i contenuti in `content/projects/` soltanto dopo la revisione editoriale esplicita. Le immagini/GIF incluse nel README non costituiscono un link a una demo interattiva o a uno store.
+
+Il server è limitato a `127.0.0.1:4175`, non apre automaticamente il browser e non tenta un host alternativo. Fermalo con `Ctrl-C`. Se il sistema nega il bind locale (`EPERM`/`EACCES`) o la porta è occupata, non cambiare il bind a `0.0.0.0`: usa un terminale locale autorizzato o libera la porta. La preview via browser deve essere verificata separatamente dai test offline; i test HTTP opt-in non equivalgono a una revisione visuale.
+
 ## Schema del front matter
 
 ```md

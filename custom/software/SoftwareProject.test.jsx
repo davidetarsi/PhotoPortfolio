@@ -88,6 +88,14 @@ describe('SoftwareProject', () => {
     expect(el.querySelector('.software-project__case-study')).toBeNull();
   });
 
+  it('shows navigable loading instead of stale project details or actions', async () => {
+    const el = await render({ status: 'loading' });
+    expect(el.querySelector('[role="status"] h1')?.textContent).toBe('Caricamento del progetto');
+    expect(el.querySelector('.software-project__case-study')).toBeNull();
+    expect(el.querySelector('a[href^="https://"]')).toBeNull();
+    expect(el.querySelector('a[href="/software"]')?.textContent).toContain('Tutti i progetti');
+  });
+
   it('shows the unavailable error when the project is null', async () => {
     const el = await render({ project: null, status: 'error' });
     expect(el.querySelector('[role="alert"]')?.textContent).toMatch(/temporaneamente non disponibile/i);

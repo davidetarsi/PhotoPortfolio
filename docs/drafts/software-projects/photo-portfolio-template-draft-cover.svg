@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-labelledby="title desc">
+  <title id="title">Cover provvisoria Photo Portfolio Template</title>
+  <desc id="desc">Placeholder grafico per la bozza locale Photo Portfolio Template; da sostituire con uno screenshot autorizzato prima della pubblicazione.</desc>
+  <rect width="1200" height="800" fill="#eaf0ef"/>
+  <rect x="50" y="50" width="1100" height="700" rx="34" fill="#fff9e8" stroke="#17364a" stroke-width="8"/>
+  <text x="100" y="180" fill="#17364a" font-family="sans-serif" font-size="54" font-weight="700">PHOTO PORTFOLIO</text>
+  <text x="100" y="250" fill="#355c70" font-family="sans-serif" font-size="30">Template fotografico open source</text>
+  <rect x="100" y="330" width="1000" height="300" rx="24" fill="#d9e5e7"/>
+  <text x="600" y="470" text-anchor="middle" fill="#17364a" font-family="sans-serif" font-size="48" font-weight="700">BOZZA LOCALE</text>
+  <text x="600" y="530" text-anchor="middle" fill="#355c70" font-family="sans-serif" font-size="28">COVER DA SOSTITUIRE</text>
+</svg>

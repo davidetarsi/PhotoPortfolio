@@ -50,6 +50,12 @@ async function load(entry) {
   await act(async () => { await import(entry); });
 }
 
+function deferred() {
+  let resolve;
+  const promise = new Promise((done) => { resolve = done; });
+  return { promise, resolve };
+}
+
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   vi.resetModules();
@@ -87,6 +93,49 @@ describe('Software page entrypoints', () => {
     expect(document.querySelector('#software-root [role="status"]')).toBeNull();
   });
 
+  it('renders index loading before project data and chrome resolve, then replaces it', async () => {
+    const projectRequest = deferred();
+    const chromeRequest = deferred();
+    mocks.fetchProjectIndex.mockReturnValue(projectRequest.promise);
+    mocks.slot.mockReturnValue(chromeRequest.promise);
+
+    let pendingImport;
+    await act(async () => {
+      pendingImport = import('./index-entry.jsx');
+      await Promise.resolve();
+    });
+    expect(document.querySelector('#software-root [role="status"]')?.textContent).toMatch(/caricamento dei progetti/i);
+    expect(document.querySelector('#software-root [data-project-card]')).toBeNull();
+
+    projectRequest.resolve([project]);
+    chromeRequest.resolve({ mount: () => ({ destroy: mocks.destroy }) });
+    await act(async () => { await pendingImport; });
+    expect(document.querySelector('#software-root [data-project-card] h2')?.textContent).toBe('PackLog');
+  });
+
+  it('does not remount the index or leak chrome when its pending response arrives after disposal', async () => {
+    const projectRequest = deferred();
+    const chromeRequest = deferred();
+    mocks.fetchProjectIndex.mockReturnValue(projectRequest.promise);
+    mocks.slot.mockReturnValue(chromeRequest.promise);
+
+    let pendingImport;
+    await act(async () => {
+      pendingImport = import('./index-entry.jsx');
+      await Promise.resolve();
+    });
+    expect(document.querySelector('#software-root [role="status"]')).not.toBeNull();
+
+    await act(async () => pagehide(false));
+    expect(document.getElementById('software-root').childElementCount).toBe(0);
+    projectRequest.resolve([project]);
+    chromeRequest.resolve({ mount: () => ({ destroy: mocks.destroy }) });
+    await act(async () => { await pendingImport; });
+
+    expect(document.getElementById('software-root').childElementCount).toBe(0);
+    expect(mocks.destroy).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps the shell operable if loading the index fails', async () => {
     mocks.fetchProjectIndex.mockRejectedValue(new Error('offline'));
     await load('./index-entry.jsx');
@@ -110,6 +159,52 @@ describe('Software page entrypoints', () => {
     expect(mocks.destroy).toHaveBeenCalledTimes(2);
     expect(removeListener.mock.calls.some(([type]) => type === 'pagehide')).toBe(true);
     removeListener.mockRestore();
+  });
+
+  it('renders detail loading before project data and chrome resolve, without stale actions', async () => {
+    window.history.replaceState({}, '', '/software/packlog');
+    const projectRequest = deferred();
+    const chromeRequest = deferred();
+    mocks.fetchProjectDetail.mockReturnValue(projectRequest.promise);
+    mocks.slot.mockReturnValue(chromeRequest.promise);
+
+    let pendingImport;
+    await act(async () => {
+      pendingImport = import('./project-entry.jsx');
+      await Promise.resolve();
+    });
+    expect(document.querySelector('#software-root [role="status"] h1')?.textContent).toBe('Caricamento del progetto');
+    expect(document.querySelector('#software-root a[href^="https://"]')).toBeNull();
+
+    projectRequest.resolve(project);
+    chromeRequest.resolve({ mount: () => ({ destroy: mocks.destroy }) });
+    await act(async () => { await pendingImport; });
+    expect(document.querySelector('#software-root h1')?.textContent).toBe('PackLog');
+  });
+
+  it('does not remount the detail or alter robots when its pending response arrives after disposal', async () => {
+    window.history.replaceState({}, '', '/software/packlog');
+    const projectRequest = deferred();
+    const chromeRequest = deferred();
+    mocks.fetchProjectDetail.mockReturnValue(projectRequest.promise);
+    mocks.slot.mockReturnValue(chromeRequest.promise);
+
+    let pendingImport;
+    await act(async () => {
+      pendingImport = import('./project-entry.jsx');
+      await Promise.resolve();
+    });
+    expect(document.querySelector('#software-root [role="status"]')).not.toBeNull();
+
+    await act(async () => pagehide(false));
+    expect(document.getElementById('software-root').childElementCount).toBe(0);
+    projectRequest.resolve(project);
+    chromeRequest.resolve({ mount: () => ({ destroy: mocks.destroy }) });
+    await act(async () => { await pendingImport; });
+
+    expect(document.getElementById('software-root').childElementCount).toBe(0);
+    expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
+    expect(mocks.destroy).toHaveBeenCalledTimes(2);
   });
 
   it('marks an invalid or missing detail path noindex and shows not found', async () => {

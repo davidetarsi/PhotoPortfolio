@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import pageConfig from '../pages.config.js';
 import { expandCollection, validateCustomPages } from '/src/utils/customPages.js';
 import { injectPageMeta } from '/src/utils/injectPageMeta.js';
+import { loadDraftPreview } from './project-draft-preview.js';
 import { fetchProjectDetail, fetchProjectIndex, primaryProjectAction } from './project-pages.js';
 import { readProjectPageEntries } from './project-pages-node.js';
 
@@ -33,6 +34,17 @@ function response(value, { ok = true, status = 200, contentType = 'application/j
     },
   };
 }
+
+const validProjectMeta = {
+  title: 'PackLog',
+  slug: 'packlog',
+  summary: 'Organizza gli oggetti tra più abitazioni e viaggi.',
+  status: 'active',
+  featured: true,
+  order: 0,
+  cover: '/projects/packlog/cover.svg',
+  technologies: ['Flutter', 'Dart'],
+};
 
 describe('readProjectPageEntries', () => {
   it('maps an empty index to an empty F3 collection', async () => {
@@ -138,6 +150,81 @@ describe('software project fetchers', () => {
       .rejects.toThrow('Software project unavailable');
   });
 
+  it('accepts an empty index and a complete record with no external URLs', async () => {
+    await expect(fetchProjectIndex(async () => response([]))).resolves.toEqual([]);
+    await expect(fetchProjectIndex(async () => response([validProjectMeta])))
+      .resolves.toEqual([validProjectMeta]);
+  });
+
+  it.each([
+    ['title mancante', { title: undefined }],
+    ['technologies non-array', { technologies: 'Flutter' }],
+    ['status invalido', { status: 'draft' }],
+    ['featured non booleano', { featured: 'true' }],
+    ['order negativo', { order: -1 }],
+    ['cover fuori namespace', { cover: '/projects/altro/cover.svg' }],
+    ['URL non HTTPS', { productUrl: 'http://example.com' }],
+    ['repository non canonico', { repositoryUrl: 'https://github.com/a/b?tab=readme' }],
+    ['data impossibile', { startedAt: '2025-02-30' }],
+    ['campo inatteso', { privateNote: 'non deve arrivare al client' }],
+    ['bodyHtml nell’indice', { bodyHtml: '<p>non è metadato</p>' }],
+  ])('rifiuta un record non conforme M5 (%s)', async (_label, changes) => {
+    const raw = { ...validProjectMeta, ...changes };
+
+    await expect(fetchProjectIndex(async () => response([raw])))
+      .rejects.toMatchObject({ name: 'SoftwarePageDataError', message: 'Software index unavailable', status: null });
+  });
+
+  it('rifiuta slug duplicati e namespace riservati nell’indice', async () => {
+    await expect(fetchProjectIndex(async () => response([validProjectMeta, { ...validProjectMeta, order: 1 }])))
+      .rejects.toMatchObject({ name: 'SoftwarePageDataError', status: null });
+
+    await expect(fetchProjectIndex(async () => response([{
+      ...validProjectMeta,
+      slug: 'about',
+      cover: '/projects/about/cover.svg',
+    }])))
+      .rejects.toMatchObject({ name: 'SoftwarePageDataError', status: null });
+  });
+
+  it('validates the detail metadata and non-empty sanitized body contract', async () => {
+    const validDetail = { ...validProjectMeta, bodyHtml: '<p>Descrizione del progetto.</p>' };
+    await expect(fetchProjectDetail('packlog', async () => response(validDetail)))
+      .resolves.toEqual(validDetail);
+
+    for (const bodyHtml of [undefined, null, 4, '  ']) {
+      const invalidDetail = { ...validProjectMeta, bodyHtml };
+      await expect(fetchProjectDetail('packlog', async () => response(invalidDetail)))
+        .rejects.toMatchObject({ name: 'SoftwarePageDataError', message: 'Software project unavailable', status: null });
+    }
+  });
+
+  it('rejects detail JSON for another slug without converting it to a 404', async () => {
+    const wrongProject = {
+      ...validProjectMeta,
+      slug: 'other-project',
+      cover: '/projects/other-project/cover.svg',
+      bodyHtml: '<p>Testo</p>',
+    };
+
+    await expect(fetchProjectDetail('packlog', async () => response(wrongProject)))
+      .rejects.toMatchObject({ name: 'SoftwarePageDataError', status: null });
+  });
+
+  it('accepts data served by the isolated drafts preview without making it publishable', async () => {
+    const catalog = await loadDraftPreview({ draftDir: path.resolve('docs/drafts/software-projects') });
+    const readResource = url => JSON.parse(catalog.resources.get(url).body);
+    const index = readResource('/generated/software/projects-index.json');
+
+    await expect(fetchProjectIndex(async () => response(index)))
+      .resolves.toEqual(index);
+    for (const project of index) {
+      await expect(fetchProjectDetail(project.slug, async () => response(readResource(
+        `/generated/software/projects/${project.slug}.json`,
+      )))).resolves.toHaveProperty('bodyHtml');
+    }
+  });
+
   it('preserves HTTP status and distinguishes server failures from network failures', async () => {
     await expect(fetchProjectDetail('packlog', async () => response(null, { ok: false, status: 503 })))
       .rejects.toMatchObject({ message: 'Software project unavailable', status: 503 });
@@ -166,7 +253,7 @@ describe('software project fetchers', () => {
   });
 
   it('loads only a safe slug from the generated detail path', async () => {
-    const fetchImpl = vi.fn(async () => response({ slug: 'packlog', bodyHtml: '' }));
+    const fetchImpl = vi.fn(async () => response({ ...validProjectMeta, bodyHtml: '<p>Testo</p>' }));
     await fetchProjectDetail('packlog', fetchImpl);
     expect(fetchImpl).toHaveBeenCalledWith('/generated/software/projects/packlog.json');
 

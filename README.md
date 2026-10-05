@@ -52,6 +52,9 @@ fuori da questo README e vanno gestiti secondo la procedura di sincronizzazione.
 - Avvio preview R3B: `npm run dev -- --host 127.0.0.1 --port 5174 --strictPort`, poi `http://127.0.0.1:5174/docs/design/r3b/preview.html`.
 - [Pagine e contenuti Software](docs/software-content.md)
 - [Procedura e registro di sincronizzazione upstream](docs/upstream-sync.md)
+- [Indice della coda autonoma A0–A4](docs/roadmaps/2026-10-05-indice-piani-autonomi.md) · [specifica](docs/superpowers/specs/2026-10-05-autonomous-local-preparation-design.md)
+- Piani [A0 recupero](docs/superpowers/plans/2026-10-05-a0-workspace-recovery.md), [A1 preview browser](docs/superpowers/plans/2026-10-05-a1-browser-preview.md), [A2 responsive/accessibilità](docs/superpowers/plans/2026-10-05-a2-responsive-accessibility.md), [A3 SEO configurabile](docs/superpowers/plans/2026-10-05-a3-configurable-seo.md), [A4 QA locale](docs/superpowers/plans/2026-10-05-a4-integrated-local-qa.md)
+- [Report di recupero A0](docs/qa/2026-10-05-a0-recovery.md)
 - [Architettura Software + Photography](docs/superpowers/specs/2026-09-21-software-photography-portfolio-architecture-design.md)
 - [Implementazione M7: home Software e navigazione condivisa](docs/superpowers/plans/2026-10-01-personal-m7-software-home-integration.md)
 - [Punti di estensione del template](docs/superpowers/plans/2026-09-21-template-extension-points.md)

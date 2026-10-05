@@ -64,6 +64,8 @@ describe('SoftwareIndex', () => {
     expect(el.querySelector('[role="status"]')?.textContent).toMatch(/nessun progetto pubblicato/i);
     expect(el.querySelector('.personal-status')).not.toBeNull();
     expect(el.querySelectorAll('[data-project-card]')).toHaveLength(0);
+    expect(el.querySelector('a[href="/about"]')?.textContent).toMatch(/about e contatti/i);
+    expect(el.querySelector('a[href="/fotografia"]')?.textContent).toMatch(/fotografia/i);
   });
 
   it('shows a clear loading error', async () => {
@@ -71,6 +73,18 @@ describe('SoftwareIndex', () => {
     expect(el.querySelector('[role="alert"]')?.textContent).toMatch(/caricare|temporaneamente/i);
     expect(el.querySelector('.personal-status[role="alert"]')).not.toBeNull();
     expect(el.querySelectorAll('[data-project-card]')).toHaveLength(0);
+    expect(el.querySelector('a[href="/about"]')?.textContent).toMatch(/about e contatti/i);
+    expect(el.querySelector('a[href="/fotografia"]')?.textContent).toMatch(/fotografia/i);
+  });
+
+  it('shows navigable loading without stale cards or external actions', async () => {
+    const el = await render({ projects, status: 'loading' });
+
+    expect(el.querySelector('[role="status"]')?.textContent).toMatch(/caricamento dei progetti/i);
+    expect(el.querySelectorAll('[data-project-card]')).toHaveLength(0);
+    expect(el.querySelector('a[href^="https:"]')).toBeNull();
+    expect(el.querySelector('a[href="/about"]')?.textContent).toMatch(/about e contatti/i);
+    expect(el.querySelector('a[href="/fotografia"]')?.textContent).toMatch(/fotografia/i);
   });
 
   it('keeps the card readable when a cover cannot load', async () => {

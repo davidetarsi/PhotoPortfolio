@@ -1,3 +1,5 @@
+import { validateProjectMeta } from './project-schema.js';
+
 const SAFE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function unavailableError(message, cause) {
@@ -37,7 +39,19 @@ async function readJson(fetchImpl, url, message, { htmlFallbackAsNotFound = fals
 export async function fetchProjectIndex(fetchImpl = globalThis.fetch) {
   const projects = await readJson(fetchImpl, '/generated/software/projects-index.json', 'Software index unavailable');
   if (!Array.isArray(projects)) throw unavailableError('Software index unavailable');
-  return projects;
+
+  try {
+    const seenSlugs = new Set();
+    return projects.map(project => {
+      const sourceFile = `${typeof project?.slug === 'string' ? project.slug : 'unknown'}.md`;
+      const validated = validateProjectMeta(project, sourceFile);
+      if (seenSlugs.has(validated.slug)) throw new Error(`${sourceFile}: slug is duplicated in the index`);
+      seenSlugs.add(validated.slug);
+      return validated;
+    });
+  } catch (error) {
+    throw unavailableError('Software index unavailable', error);
+  }
 }
 
 export async function fetchProjectDetail(slug, fetchImpl = globalThis.fetch) {
@@ -53,10 +67,21 @@ export async function fetchProjectDetail(slug, fetchImpl = globalThis.fetch) {
     'Software project unavailable',
     { htmlFallbackAsNotFound: true },
   );
-  if (!project || typeof project !== 'object' || Array.isArray(project) || project.slug !== slug) {
-    throw unavailableError('Software project unavailable');
+  try {
+    if (!project || typeof project !== 'object' || Array.isArray(project)) {
+      throw new Error('detail must be an object');
+    }
+
+    const { bodyHtml, ...rawMeta } = project;
+    if (typeof bodyHtml !== 'string' || !bodyHtml.trim()) {
+      throw new Error('bodyHtml must be a non-empty sanitized string');
+    }
+    const validated = validateProjectMeta(rawMeta, `${slug}.md`);
+    if (validated.slug !== slug) throw new Error('detail slug does not match the requested slug');
+    return { ...validated, bodyHtml };
+  } catch (error) {
+    throw unavailableError('Software project unavailable', error);
   }
-  return project;
 }
 
 export function primaryProjectAction(project) {

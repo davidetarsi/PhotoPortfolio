@@ -14,6 +14,7 @@
     "preview": "vite preview",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
+    "projects:preview": "node scripts/preview-projects.js",
     "compress": "node scripts/compress.js",
     "upload": "node --env-file=.env scripts/upload.js",
     "migrate": "node --env-file=.env scripts/migrate.js",

@@ -177,6 +177,8 @@ describe('project content build CLI', () => {
     const outputDir = path.join(fixtureRoot, 'public', 'generated', 'software');
     const scriptPath = path.resolve('scripts/build-projects.js');
     await mkdir(contentDir, { recursive: true });
+    await mkdir(path.join(fixtureRoot, 'public', 'projects', 'packlog'), { recursive: true });
+    await writeFile(path.join(fixtureRoot, 'public', 'projects', 'packlog', 'cover.webp'), 'cover');
     await putProject(contentDir, 'packlog');
 
     expect(execFileSync(process.execPath, [scriptPath], { cwd: fixtureRoot, encoding: 'utf8' })).toMatch(/1 project/i);

@@ -1,5 +1,15 @@
 import { useState } from 'react';
+import { ActionLink } from '../ui/ActionLink.jsx';
 import { StatusMessage } from '../ui/StatusMessage.jsx';
+
+function RecoveryLinks() {
+  return (
+    <nav className="software-page__recovery" aria-label="Altre sezioni del sito">
+      <ActionLink variant="text" href="/about">About e contatti</ActionLink>
+      <ActionLink variant="text" href="/fotografia">Fotografia</ActionLink>
+    </nav>
+  );
+}
 
 function ProjectCard({ project }) {
   const [coverFailed, setCoverFailed] = useState(false);
@@ -43,13 +53,20 @@ export function SoftwareIndex({ projects = [], status = 'ready' }) {
         <p>Prodotti e strumenti che ho progettato e sviluppato. Ogni scheda racconta il progetto e come provarlo.</p>
       </header>
 
-      {status === 'error' ? (
+      {status === 'loading' ? (
+        <StatusMessage className="software-page__message" title="Caricamento dei progetti">
+          <p>Sto caricando i progetti software.</p>
+          <RecoveryLinks />
+        </StatusMessage>
+      ) : status === 'error' ? (
         <StatusMessage className="software-page__message" role="alert" title="Progetti temporaneamente non disponibili">
           <p>Non è stato possibile caricare i progetti. Riprova tra qualche minuto.</p>
+          <RecoveryLinks />
         </StatusMessage>
       ) : status === 'empty' || (status === 'ready' && safeProjects.length === 0) ? (
         <StatusMessage className="software-page__message" title="Nessun progetto pubblicato">
           <p>I progetti saranno raccolti qui quando saranno pronti per essere condivisi.</p>
+          <RecoveryLinks />
         </StatusMessage>
       ) : (
         <div className="software-index__grid">

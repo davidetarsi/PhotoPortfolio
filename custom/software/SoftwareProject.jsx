@@ -35,6 +35,16 @@ function ProjectMetadata({ project }) {
 }
 
 export function SoftwareProject({ project, status = 'ready' }) {
+  if (status === 'loading') {
+    return (
+      <StatusMessage className="software-page software-project personal-theme" data-personal-theme="software" aria-labelledby="software-project-loading" role="status">
+        <h1 id="software-project-loading">Caricamento del progetto</h1>
+        <p>Sto caricando i dettagli del progetto.</p>
+        <ActionLink className="software-project__back" variant="text" href="/software">Tutti i progetti</ActionLink>
+      </StatusMessage>
+    );
+  }
+
   if (status === 'error') {
     return (
       <StatusMessage className="software-page software-project personal-theme" data-personal-theme="software" aria-labelledby="software-project-error" role="alert">
