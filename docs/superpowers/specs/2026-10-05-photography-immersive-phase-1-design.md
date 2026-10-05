@@ -1,7 +1,8 @@
 # Atlante fotografico immersivo — documento fondativo della Fase 1
 
-**Data:** 2026-10-05. **Stato:** specifica preparata dalle decisioni concordate;
-da leggere e confermare prima del piano esecutivo. Nessuna implementazione avviata.
+**Data:** 2026-10-05. **Stato:** direzione confermata da Davide; scrittura dei piani
+ed esecuzione locale sequenziale autorizzate il 2026-10-05. Avanzamento nel
+[registro F1.1–F1.5](../../qa/2026-10-05-photography-f1-progress.md).
 **Repository:** `PhotoPortfolio`, non `PhotoPortfolioTemplate`.
 **Roadmap:** [Atlante fotografico immersivo](../../roadmaps/2026-10-05-atlante-fotografico-immersivo.md).
 

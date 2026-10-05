@@ -108,16 +108,17 @@ rappresentativo: questa distinzione va dichiarata nel modello dati futuro.
 
 - [x] Direzione e area geografica generale concordate.
 - [x] Roadmap e documento fondativo Fase 1 scritti.
-- [ ] Documento fondativo letto e confermato da Davide.
-- [ ] Piano esecutivo Fase 1 scritto e verificato.
+- [x] Direzione del documento fondativo confermata da Davide con richiesta di esecuzione.
+- [x] Piani esecutivi Fase 1 scritti e verificati: [coda e registro](../qa/2026-10-05-photography-f1-progress.md).
 - [ ] Fase 1 implementata e revisionata.
 - [ ] Prova visiva Fase 1 e decisioni residue registrate.
 - [ ] Specifica/piano Fase 2, implementazione e QA.
 
 I documenti vengono preparati dal coordinatore. Per la successiva implementazione
 si conserva il metodo concordato: un solo agente Luna alla volta, con handoff
-ristretto e review finale del coordinatore. Questa richiesta autorizza la
-documentazione, non avvia automaticamente implementazione, push o deploy.
+ristretto e review del coordinatore prima del piano successivo. La successiva
+richiesta di Davide autorizza l'intera esecuzione locale F1.1–F1.5; nessun push,
+merge o deploy è incluso. Avanzamento nel registro collegato sopra.
 
 **Gate invariati:** bucket privati reali; protezioni configurate; eventuale
 migrazione messaggi; verifica completa in staging. Restano inoltre aperti contenuti

@@ -1,0 +1,48 @@
+# Fase 1 — Registro esecuzione e review
+
+Data: 2026-10-05. Baseline documentale: `fc76c29`.
+La richiesta di Davide autorizza scrittura dei piani ed esecuzione locale sequenziale
+con un Luna 6 alla volta e review Codex prima del successivo. Non richiedere nuovi
+check-in intermedi ordinari; nessun push, merge o deploy.
+
+## Coda e preflight dei contratti
+
+| Piano | Produce/consuma | Verifica di consistenza prima dell'avvio |
+| --- | --- | --- |
+| [F1.1](../superpowers/plans/2026-10-05-photography-f1-1-compass-navigation.md) | Link condivisi, CompassMenu, PersonalDialog, loading PhotoAtlas | Menu dal primo render; nav vanilla invariata; pannello ancora inline fino a F1.3. |
+| [F1.2](../superpowers/plans/2026-10-05-photography-f1-2-immersive-layout.md) | Consuma shell/nav F1.1; modifica solo composizione | Hero omesso solo qui; nessuna API geografica; layout non anticipa scheda. |
+| [F1.3](../superpowers/plans/2026-10-05-photography-f1-3-album-sheet.md) | Consuma dialogo; aggiunge album allo stato unico | Assenza selezione/fallback iniziale; mantiene ID/link e Next; aggiorna test vecchi. |
+| [F1.4](../superpowers/plans/2026-10-05-photography-f1-4-series-and-states.md) | Consuma stato/dialogo; aggiunge series-list | Un overlay solo, opener smontato gestito dalla bussola, tutti i record raggiungibili. |
+| [F1.5](../superpowers/plans/2026-10-05-photography-f1-5-integrated-qa.md) | Consuma interazioni e aggiorna QA/preview | Non pretende pannello già aperto; slow readiness separata dalla presenza di h1. |
+
+File/interfacce condivisi: F1.1/F1.2 entry/shell e CSS; F1.1/F1.3 dialogo e PhotoAtlas;
+F1.2/F1.3 layout scheda; F1.3/F1.4 stato e AlbumPrint; F1.1–F1.4/F1.5 selettori
+browser e fixture. Nessun task richiede cambi a router, contenuti o infrastruttura.
+
+Scelta operativa: dialog nativo e portal personale per riusare comportamento modale;
+gli effetti reali di focus trap/inert sono verificati in browser, non dedotti da jsdom.
+I piani sono blocchi sequenziali; requisiti finali incompleti nei checkpoint intermedi
+non devono essere dichiarati già conclusi.
+
+## Evidenze iniziali
+
+- Baseline: `npm test` — 112 file, 959 PASS, 3 skipped, exit 0.
+- Server Vite locale `http://127.0.0.1:5174/fotografia`, loopback; pagina aperta e
+  osservata prima delle modifiche. Copertine seed non disponibili in questa preview:
+  sono fallback, non fotografie pubblicate o test di dati R2 reali.
+- Review per piano svolta dal coordinatore come richiesto da Davide; nessun agente
+  reviewer aggiuntivo, nessuna implementazione prodotto svolta dal coordinatore.
+
+## Avanzamento
+
+- [x] Piani scritti e dipendenze controllate.
+- [ ] F1.1 implementata / review.
+- [ ] F1.2 implementata / review.
+- [ ] F1.3 implementata / review.
+- [ ] F1.4 implementata / review.
+- [ ] F1.5 QA integrata / review finale.
+- [ ] Davide approva il confronto visivo.
+
+**Aperti:** bucket privati reali; protezioni configurate; eventuale migrazione
+messaggi; verifica completa in staging. Fase 2 geografica, contenuti pubblicabili,
+origine canonica/slug, zoom/VoiceOver/telefono reale e release restano separati.
