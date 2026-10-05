@@ -42,7 +42,7 @@ non devono essere dichiarati già conclusi.
 Adattamento F1.2: aggiornate anche fixture/test della preview R3 che richiedevano
 la hero ora omessa. Copertine album e stati restano coperti; costo se errato:
 riabilitare il solo controllo della preview, senza cambiare i dati del sito.
-- [ ] F1.3 implementata / review.
+- [x] F1.3 implementata / review: `5139824`, APPROVED (specifica e qualità); suite indipendente sul commit finale: 113 file, 971 PASS, 3 skipped, diff check verde. Build 123 moduli verificata dall'implementatore. Corretti header della scheda e token CSS nel portal; comportamento nativo reale verificato in F1.5.
 - [ ] F1.4 implementata / review.
 - [ ] F1.5 QA integrata / review finale.
 - [ ] Davide approva il confronto visivo.
