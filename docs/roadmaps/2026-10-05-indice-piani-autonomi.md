@@ -1,6 +1,6 @@
 # Sito personale — indice dei piani e coda autonoma
 
-Data: 2026-10-05. Stato: **perimetro approvato; coda A0–A4 autorizzata**.
+Data: 2026-10-05. Stato: **A0–A3 implementate e approvate dal coordinatore; A4 pronta per review**. La coda locale A0–A4 è autorizzata; C1–C5 restano condizionati.
 
 Questo documento organizza i lavori residui. Il perimetro e la preparazione SEO separata dall'attivazione sono approvati; i piani A0–A4 sono scritti e la coda è autorizzata per esecuzione locale sequenziale. Un solo agente Luna 6 implementa un piano alla volta; il coordinatore verifica e fa la review prima del successivo.
 
@@ -117,12 +117,16 @@ Se C1 o C2 modificano l'aspetto o i contenuti, ripetere solo le parti interessat
 7. Verifiche mirate per ogni piano; regressione complessiva al checkpoint integrato e dopo cambiamenti che la giustificano. Handoff brevi, lettura selettiva, review per piano: nessun giro completo del contesto storico per ogni microtask.
 8. La coda iniziale termina alla consegna A4. Push, merge, deploy, modifica remota, migrazione/cancellazione dati e chiusura dei gate live richiedono lo scope e l'autorizzazione previsti dai piani condizionati.
 
-## Stato iniziale
+## Registro di avanzamento
 
 - [x] Indice proposto con dipendenze, criteri di completamento e decisioni aperte.
 - [x] Accordo con Davide sul perimetro, inclusa la preparazione SEO separata dall'attivazione.
 - [x] Piani esecutivi A0–A4 scritti e controllati.
-- [x] Coda autonoma autorizzata e avviata; A0 in consolidamento, A1–A4 pending review/checkpoint sequenziale.
-- [ ] Consegna dei risultati locali e delle decisioni residue.
+- [x] A0 — recupero checkout: implementata, verificata e approvata dal coordinatore.
+- [x] A1 — preview HTTP/browser: implementata, verificata e approvata dal coordinatore.
+- [x] A2 — responsive/accessibilità: implementata, verificata e approvata dal coordinatore.
+- [x] A3 — SEO configurabile: implementata, verificata e approvata dal coordinatore.
+- [ ] A4 — QA integrata: evidenze, report e checklist preparati; pronta per review del coordinatore. Esito da registrare dopo la review.
+- [ ] C1–C5 — decisioni, configurazione live, staging e release: aperti secondo dipendenze e owner nella checklist.
 
 Promemoria da mantenere nei messaggi: **bucket privati reali; protezioni configurate; eventuale migrazione messaggi; verifica completa in staging**. Restano inoltre aperti design definitivo, contenuti/About, canonical/rotta fotografica, QA manuale e release; il dominio custom foto è facoltativo.

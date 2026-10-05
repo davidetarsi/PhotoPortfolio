@@ -63,6 +63,7 @@ C3; non inserire hostname di preview o valori d'esempio in `wrangler.json`.
 - [Indice della coda autonoma A0–A4](docs/roadmaps/2026-10-05-indice-piani-autonomi.md) · [specifica](docs/superpowers/specs/2026-10-05-autonomous-local-preparation-design.md)
 - Piani [A0 recupero](docs/superpowers/plans/2026-10-05-a0-workspace-recovery.md), [A1 preview browser](docs/superpowers/plans/2026-10-05-a1-browser-preview.md), [A2 responsive/accessibilità](docs/superpowers/plans/2026-10-05-a2-responsive-accessibility.md), [A3 SEO configurabile](docs/superpowers/plans/2026-10-05-a3-configurable-seo.md), [A4 QA locale](docs/superpowers/plans/2026-10-05-a4-integrated-local-qa.md)
 - [Report di recupero A0](docs/qa/2026-10-05-a0-recovery.md)
+- [Accettazione QA locale A4](docs/qa/2026-10-05-a4-local-acceptance.md) · [checklist staging/release](docs/release/personal-release-checklist.md)
 - [Architettura Software + Photography](docs/superpowers/specs/2026-09-21-software-photography-portfolio-architecture-design.md)
 - [Implementazione M7: home Software e navigazione condivisa](docs/superpowers/plans/2026-10-01-personal-m7-software-home-integration.md)
 - [Punti di estensione del template](docs/superpowers/plans/2026-09-21-template-extension-points.md)

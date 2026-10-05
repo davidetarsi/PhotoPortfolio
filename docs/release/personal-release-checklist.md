@@ -1,0 +1,37 @@
+# Checklist staging e release — sito personale
+
+**Stato:** preparata; non eseguita. Nessun deploy è autorizzato da questa checklist.
+
+## Candidato locale
+
+- Commit codice A4: `a8c838fe48730fff454609a7339b54acf84e80c3` sul branch `codex/personal-autonomous-prep-2026-10-05`.
+- Report: [accettazione QA A4](../qa/2026-10-05-a4-local-acceptance.md).
+- Test e build locali: PASS. Browser matrix: PASS 69/69. Audit completo e runtime: 0 advisory nel risultato corrente.
+- Preflight production/staging: FAIL atteso finché bucket privato, Turnstile e rate limiter non risultano configurati e verificabili.
+- Baseline browser: fixture sintetiche in Vite dev; fotografia reale, font definitivi, QA manuale e Core Web Vitals live non verificati.
+
+## Gate e responsabilità
+
+| Gate | Owner | Dipendenze ed evidenza richiesta | Stato |
+| --- | --- | --- | --- |
+| C1 — design finale | Davide | Decisioni D01/D02: artwork e composizione Software, font distribuiti, teaser e shell About/galleria; approvazione visuale del build | OPEN |
+| C2 — contenuti | Davide | Testi, ruolo/risultati, CTA, progetti, immagini con diritti e About approvati; almeno due percorsi Software reali | OPEN |
+| C3 — SEO e rotte | Davide | Origine canonica HTTPS, `/fotografia` o `/photography`, manifest album e redirect decisi; anteprime social raggiungibili | OPEN |
+| C4 — sicurezza live R0 | Davide + owner infrastruttura | Bucket messaggi privato per ambiente; Turnstile, limiter e Access verificati; decisione sull'eventuale migrazione dei messaggi, con backup e lettura verificata prima di ogni rimozione | OPEN |
+| C5 — staging e promozione R6 | Davide | C1–C4, zoom/VoiceOver/telefono, flussi pubblici e admin in staging, stesso SHA testato e promosso, accettazione esplicita | OPEN |
+
+Prima di qualsiasi release va decisa anche la policy di privacy e retention del form: non introdurre copy legale o durate di conservazione per supposizione.
+
+## Sequenza staging → produzione
+
+1. Chiudere le decisioni C1–C4 e registrare dominio, percorsi, contenuti e configurazione d'ambiente approvati. Mantenere staging separato da produzione.
+2. Prima di modifiche a dati o configurazione, registrare lo stato corrente e predisporre backup verificabili. Per i messaggi, accertare se la migrazione serve; non rimuovere dati finché copia e lettura del backup non sono state verificate.
+3. Verificare che bucket e protezioni siano corretti per ogni ambiente e che `security:check` superi production e staging senza valori placeholder. Non includere valori segreti nei report.
+4. Costruire e distribuire in staging un commit identificato; annotare SHA, configurazione non sensibile e riferimento alla distribuzione. Eseguire smoke test di home, Software, Fotografia, About/contatti, galleria, URL profonde/404, SEO, CSP, accesso admin, invio controllato del form e gestione errori. Gli invii e i dati usati devono essere esplicitamente autorizzati e non confondersi con messaggi reali.
+5. Completare zoom al 200%, VoiceOver e telefono reale. Ricontrollare la home e gli spostamenti di layout con font, contenuti e immagini approvati. Conservare report, screenshot, log senza PII e decisione di accettazione.
+6. Prima della promozione, identificare la versione live corrente e quella precedente recuperabile, verificare dove si trova l'artefatto build e provare la procedura di rollback nell'ambiente di staging. Il metodo operativo effettivo dipende dal workflow scelto e va registrato; non assumere una CLI non verificata.
+7. Solo dopo accettazione esplicita, promuovere lo stesso SHA validato in staging. Eseguire smoke test post-promozione e monitorare errori e form. In caso di regressione, interrompere la promozione e applicare il rollback verificato alla versione precedente; registrare esito e dati preservati.
+
+## Condizioni di stop
+
+Fermare la release se il candidato differisce dallo SHA accettato, un gate C1–C5 non è chiuso, i backup/rollback non sono verificabili, il preflight non passa, i percorsi principali falliscono, i controlli manuali richiesti non sono stati eseguiti o la privacy/retention del form non è stata decisa. Le bozze e le fixture locali non diventano contenuti pubblici senza approvazione.
