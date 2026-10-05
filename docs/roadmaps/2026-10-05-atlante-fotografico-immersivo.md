@@ -73,7 +73,10 @@ equivale alla certificazione del telefono reale o alla release in staging.
 
 ## Fase 2 — Geografia reale e valutazione dell'interazione
 
-**Dipendenza:** Fase 1 verificata; nuova specifica geografica e piano esecutivo.
+**Dipendenza:** Fase 1 verificata; approvazione della nuova specifica geografica e
+dei piani esecutivi. [Indice F2, decisioni e cinque piani](2026-10-05-photography-f2-index.md)
+e [specifica proposta](../superpowers/specs/2026-10-05-photography-geography-phase-2-design.md)
+scritti il 2026-10-05: nessun agente F2 avviato e nessuna scelta aperta chiusa implicitamente.
 
 | Step | Risultato | Criterio di completamento |
 | --- | --- | --- |
@@ -112,7 +115,9 @@ rappresentativo: questa distinzione va dichiarata nel modello dati futuro.
 - [x] Piani esecutivi Fase 1 scritti e verificati: [coda e registro](../qa/2026-10-05-photography-f1-progress.md).
 - [x] Fase 1 implementata e revisionata: [registro e risultati](../qa/2026-10-05-photography-f1-progress.md). Nessun push o deploy.
 - [ ] Prova visiva Fase 1 e decisioni residue registrate.
-- [ ] Specifica/piano Fase 2, implementazione e QA.
+- [x] Spec proposta, indice decisioni e cinque piani Fase 2 scritti.
+- [ ] Decisioni geografiche/editoriali Fase 2 definite da Davide; spec/piani approvati.
+- [ ] Fase 2 implementata e revisionata con QA locale.
 
 I documenti vengono preparati dal coordinatore. Per la successiva implementazione
 si conserva il metodo concordato: un solo agente Luna alla volta, con handoff
