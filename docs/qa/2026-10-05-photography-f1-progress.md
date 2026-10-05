@@ -36,7 +36,7 @@ non devono essere dichiarati già conclusi.
 ## Avanzamento
 
 - [x] Piani scritti e dipendenze controllate.
-- [ ] F1.1 implementata / review.
+- [x] F1.1 implementata / review: APPROVED (specifica e qualità) dopo rimozione della bussola duplicata; root ha verificato 966 PASS, 3 skipped, build 122 moduli e diff check.
 - [ ] F1.2 implementata / review.
 - [ ] F1.3 implementata / review.
 - [ ] F1.4 implementata / review.
