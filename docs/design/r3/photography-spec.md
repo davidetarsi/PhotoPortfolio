@@ -1,5 +1,12 @@
 # R3A — Atlante fotografico: composizione e artwork
 
+> Aggiornamento di direzione del 2026-10-05: la [roadmap dell'atlante immersivo](../../roadmaps/2026-10-05-atlante-fotografico-immersivo.md)
+> e la [specifica fondativa Fase 1](../../superpowers/specs/2026-10-05-photography-immersive-phase-1-design.md)
+> prevedono cartiglio conservato, rimozione della sola barra superiore fotografica,
+> menu nella bussola, carta senza cornice e scheda aperta solo al click. La Fase 2
+> introduce geografia reale Adriatico/Marche. Sono documenti di evoluzione, non codice
+> già implementato: quanto segue descrive la baseline R3A precedente.
+
 ## Intento e autorità
 
 Portare il sito personale verso il concept desktop/mobile fornito da Davide, mantenendo album reali, navigazione e lettura utilizzabili. R1 ha approvato la direzione, R2 ha centralizzato i temi; Davide ora richiede piano → un solo Luna 6 → review Codex. Questa richiesta autorizza l'esecuzione senza ulteriori round di approvazione del piano. Non trasforma il nuovo SVG in artwork finale approvato.

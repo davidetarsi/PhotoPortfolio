@@ -1,0 +1,130 @@
+# Atlante fotografico immersivo — roadmap in due fasi
+
+**Data:** 2026-10-05. **Ambito:** sito personale `PhotoPortfolio`, area Fotografia.
+**Stato:** direzione concordata con Davide; documenti preparati, implementazione non avviata.
+**Baseline locale:** branch `codex/personal-autonomous-prep-2026-10-05`, commit `26a872c` prima di questi documenti.
+
+## Obiettivo
+
+Trasformare la schermata fotografica in una carta immersiva: identità nel cartiglio,
+navigazione riconoscibile nella bussola, serie esplorabili sulla mappa e scheda di
+dettaglio aperta solo su richiesta. In seguito rendere geograficamente coerenti costa,
+coordinate e posizioni, conservando lo stile illustrato.
+
+Questa roadmap dettaglia la parte fotografica di C1, non sostituisce le roadmap
+[qualità/release](2026-10-01-sito-personale-design-system-qualita-release.md) e
+[A0–A4/C1–C5](2026-10-05-indice-piani-autonomi.md). La preparazione tecnica locale
+A0–A4 è conclusa; il nuovo design e i gate di accettazione restano aperti.
+
+## Decisioni confermate
+
+- Conservare il cartiglio con nome e descrizione: è parte dell'identità visiva.
+- Togliere dalla schermata fotografica la barra nera superiore, non il cartiglio.
+- Integrare la navigazione nella bussola con etichetta permanente «Menu».
+- Estendere la carta fino ai bordi della finestra, senza cornice esterna da foglio.
+- All'ingresso non selezionare alcuna serie e non aprire il giornale di bordo.
+- Conservare le piccole fotografie/segnaposto delle serie sulla carta; il pannello
+  inferiore è l'anteprima che deve scomparire all'arrivo.
+- Aprire una scheda dal basso al click su una serie nella prima fase; rivalutarne la
+  resa dopo la prova, soprattutto su desktop.
+- Restare sul riferimento geografico Adriatico/Marche. Copertura di altre aree e
+  serie multi-località sono decisioni successive.
+- Software resta la home `/`; Fotografia resta autonoma. About include i contatti.
+- Conservare le rotte attuali; `/fotografia` oppure `/photography` è una decisione
+  aperta separata, non risolta da questo redesign.
+
+## Punto di partenza verificato
+
+`PhotoAtlas.jsx` seleziona già la prima serie e ripiega su di essa anche quando la
+selezione non corrisponde a un record. Il pannello è quindi aperto all'ingresso.
+`AtlasArtwork.jsx` contiene costa e pin illustrativi, non dati geografici reali.
+La bussola è decorativa. La navigazione personale è montata separatamente dalla
+pagina; sostituirla richiede coordinare shell e componente, non soltanto nascondere
+una barra via CSS.
+
+Le regole precedenti sono in [R3A](../design/r3/photography-spec.md). Questa roadmap
+le aggiorna per navigazione, cornice, selezione iniziale e futuro significato
+geografico; gli altri requisiti di robustezza e accessibilità restano validi.
+
+## Fase 1 — Composizione immersiva e interazioni
+
+**Dipendenza:** lettura e conferma della [specifica fondativa](../superpowers/specs/2026-10-05-photography-immersive-phase-1-design.md),
+poi piano esecutivo con task, test e file precisi.
+
+| Step | Risultato | Criterio di completamento |
+| --- | --- | --- |
+| F1.1 | Shell fotografica e menu nella bussola | Barra superiore assente solo qui; cartiglio conservato; Software, Fotografia, About e home raggiungibili anche durante caricamento/errore. |
+| F1.2 | Carta senza cornice, adattata alla finestra | Sfondo fino ai bordi, controlli con margini sicuri, nessun contenuto tagliato a schermi piccoli, landscape breve o testo ingrandito. |
+| F1.3 | Selezione esplicita e scheda dal basso | Nessuna serie selezionata all'arrivo; click apre una sola scheda; chiusura, tastiera e ritorno del focus verificati. |
+| F1.4 | Tutte le serie e stati robusti | Serie oltre le prime tre sempre raggiungibili; zero record, errori, titoli lunghi, immagini mancanti e aggiornamenti dati gestiti. |
+| F1.5 | Verifica integrata e confronto visivo | Test/build e browser sui percorsi reali; regressioni fuori Fotografia escluse; feedback estetico di Davide registrato. |
+
+Gli step sono blocchi di lavoro, non dichiarazioni di implementazione già eseguita.
+L'ordine suggerito limita le regressioni: navigazione prima della sua rimozione,
+layout prima della scheda, copertura completa prima dell'accettazione.
+
+**Fuori fase:** dati GIS, nuova libreria cartografica, zoom/pan, migrazione R2,
+redesign Software/About/album, nuovi slug, deploy e modifica infrastrutturale.
+L'artwork resta illustrativo dell'Adriatico/Marche; non presentare profondità o
+coordinate inventate come misurazioni.
+
+**Uscita:** la fase può essere approvata localmente dopo QA e prova visiva. Non
+equivale alla certificazione del telefono reale o alla release in staging.
+
+## Fase 2 — Geografia reale e valutazione dell'interazione
+
+**Dipendenza:** Fase 1 verificata; nuova specifica geografica e piano esecutivo.
+
+| Step | Risultato | Criterio di completamento |
+| --- | --- | --- |
+| F2.1 | Area e fonti definite | Estensione Adriatico/Marche, livello di dettaglio, proiezione, licenze e attribuzioni registrati; nessuna fonte scelta solo per somiglianza estetica. |
+| F2.2 | Costa reale stilizzata | SVG locale derivato dai dati scelti; costa e griglia usano la stessa proiezione; punti di riferimento verificati. |
+| F2.3 | Posizioni delle serie | Coordinate opzionali con significato esplicito; posizione corretta quando presente; elenco alternativo per serie senza punto unico o fuori area. |
+| F2.4 | Interazione rivalutata | Confronto bottom sheet/pannello laterale su desktop; scelta registrata dopo prova; mobile resta leggibile e raggiungibile. |
+| F2.5 | QA geografica e regressione | Coerenza geografica dopo resize, accessibilità, immagini e budget di prestazioni verificati; limiti della carta dichiarati. |
+
+**Approccio raccomandato, ancora da dettagliare:** SVG georeferenziato generato da
+dati reali, con stile editoriale e controlli HTML. Un motore con zoom/pan entra
+nel piano soltanto se emerge un bisogno di navigare la mappa, non per il solo
+posizionamento per coordinate.
+
+La carta serve a esplorare fotografie, non alla navigazione nautica. Batimetria,
+profondità e altri valori non si aggiungono senza fonti e significato verificati.
+Il dato geografico della serie non deve descrivere come «preciso» un punto
+rappresentativo: questa distinzione va dichiarata nel modello dati futuro.
+
+## Decisioni che restano aperte
+
+| ID | Decisione | Quando affrontarla |
+| --- | --- | --- |
+| G01 | Estensione esatta e scala della carta Adriatico/Marche | Prima di F2.1; l'area generale è già confermata. |
+| G02 | Fonte della costa e precisione necessaria | F2.1; dipende dall'area e dallo zoom richiesto. |
+| G03 | Serie multi-località, senza coordinate o fuori area | Prima del modello dati F2.3; nessuna posizione inventata nella Fase 1. |
+| G04 | Bottom sheet oppure pannello laterale su desktop | Dopo la prova F1.5, decisione in F2.4. |
+| G05 | Necessità effettiva di zoom/pan | Fase 2; non previsto nella Fase 1. |
+| G06 | Estensione della navigazione integrata alle altre pagine | Lavoro futuro separato; per ora conservare la navigazione esistente fuori Fotografia. |
+
+## Avanzamento e responsabilità
+
+- [x] Direzione e area geografica generale concordate.
+- [x] Roadmap e documento fondativo Fase 1 scritti.
+- [ ] Documento fondativo letto e confermato da Davide.
+- [ ] Piano esecutivo Fase 1 scritto e verificato.
+- [ ] Fase 1 implementata e revisionata.
+- [ ] Prova visiva Fase 1 e decisioni residue registrate.
+- [ ] Specifica/piano Fase 2, implementazione e QA.
+
+I documenti vengono preparati dal coordinatore. Per la successiva implementazione
+si conserva il metodo concordato: un solo agente Luna alla volta, con handoff
+ristretto e review finale del coordinatore. Questa richiesta autorizza la
+documentazione, non avvia automaticamente implementazione, push o deploy.
+
+**Gate invariati:** bucket privati reali; protezioni configurate; eventuale
+migrazione messaggi; verifica completa in staging. Restano inoltre aperti contenuti
+pubblicabili, origine canonica/rotta fotografica, accettazione manuale e release.
+
+## Fonti cartografiche da valutare nella Fase 2
+
+- [Natural Earth — coastline](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-coastline/): possibile base per viste ampie, non approvata per dettaglio locale.
+- [Natural Earth — condizioni d'uso](https://www.naturalearthdata.com/about/terms-of-use/): dati di pubblico dominio.
+- [Leaflet](https://leafletjs.com/): alternativa da valutare soltanto se serviranno zoom/pan; non è una nuova dipendenza approvata.

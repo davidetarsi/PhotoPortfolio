@@ -80,6 +80,14 @@ Preparare checklist staging/release e rollback riferita al commit candidato. Con
 
 ## Piani condizionati da decisioni e dati
 
+Aggiornamento visivo del 2026-10-05: Davide ha definito la direzione fotografica di
+C1 nella [roadmap atlante immersivo](2026-10-05-atlante-fotografico-immersivo.md),
+con [specifica fondativa Fase 1](../superpowers/specs/2026-10-05-photography-immersive-phase-1-design.md).
+Cartiglio conservato, barra superiore rimossa solo in Fotografia, menu nella bussola,
+carta senza cornice, scheda chiusa all'ingresso e futura geografia Adriatico/Marche.
+D01 è quindi parzialmente definita per Fotografia; non si chiudono composizione
+Software, artwork finale, QA visuale o C1. L'implementazione non è avviata.
+
 Questi piani possono essere descritti nell'indice e predisposti quanto possibile, ma le parti che dipendono dagli input elencati non entrano nella coda autonoma iniziale.
 
 | ID | Piano | Dipendenze e input | Criterio di completamento |
