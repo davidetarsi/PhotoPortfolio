@@ -60,7 +60,7 @@ export function PersonalDialog({ id, title, onClose, returnFocusTo = null, fallb
         <header className="personal-dialog__header">
           <h2 id={`${id}-title`}>{title}</h2>
           <button className="personal-dialog__close personal-action personal-action--secondary"
-            type="button" onClick={() => closeHandlerRef.current?.()}>Chiudi</button>
+            type="button" data-dialog-close onClick={() => closeHandlerRef.current?.()}>Chiudi</button>
         </header>
         <div className="personal-dialog__content">{children}</div>
       </div>

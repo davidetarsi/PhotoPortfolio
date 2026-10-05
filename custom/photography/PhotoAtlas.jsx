@@ -1,8 +1,8 @@
 import './photo-atlas.css';
 import { useRef, useState } from 'react';
 import { ActionLink } from '../ui/ActionLink.jsx';
-import { EditorialPanel } from '../ui/EditorialPanel.jsx';
 import { StatusMessage } from '../ui/StatusMessage.jsx';
+import { AlbumSheet } from './AlbumSheet.jsx';
 import { AlbumPrint } from './AlbumPrint.jsx';
 import { AtlasArtwork } from './AtlasArtwork.jsx';
 import { CompassMenu } from './CompassMenu.jsx';
@@ -12,19 +12,24 @@ import { personalLinks, normalizedPath } from '../navigation/personal-links.js';
 export function PhotoAtlas({ site, cards, albumsError, loading = false }) {
   const visibleCards = cards?.slice(0, 3) ?? [];
   const remainingCards = cards?.slice(3) ?? [];
-  const [selectedSlug, setSelectedSlug] = useState(cards?.[0]?.slug ?? null);
-  const [failedPreview, setFailedPreview] = useState(null);
   const [overlay, setOverlay] = useState(null);
   const compassRef = useRef(null);
-  const selectedCard = cards?.find(card => card.slug === selectedSlug) ?? cards?.[0] ?? null;
+  const selectedCard = overlay?.type === 'album'
+    ? cards?.find(card => card.slug === overlay.slug) ?? null
+    : null;
   const selectedIndex = selectedCard ? cards.findIndex(card => card.slug === selectedCard.slug) : -1;
-  const previewKey = selectedCard ? `${selectedCard.slug}:${selectedCard.coverUrl ?? ''}` : null;
-  if (failedPreview !== null && failedPreview !== previewKey) {
-    // Discard failure state from the previous asset before committing this render.
-    setFailedPreview(null);
+  if (overlay?.type === 'album' && !selectedCard) setOverlay(null);
+
+  function openAlbum(card, event) {
+    setOverlay({ type: 'album', slug: card.slug, returnFocusTo: event.currentTarget });
   }
-  const previewFailed = failedPreview === previewKey;
-  const previewUrl = selectedCard?.coverUrl && !previewFailed ? selectedCard.coverUrl : null;
+
+  function nextAlbum() {
+    const nextIndex = (selectedIndex + 1) % cards.length;
+    setOverlay(current => current?.type === 'album'
+      ? { ...current, slug: cards[nextIndex].slug }
+      : current);
+  }
 
   return (
     <div className="photo-atlas personal-theme" data-personal-theme="photography">
@@ -41,7 +46,7 @@ export function PhotoAtlas({ site, cards, albumsError, loading = false }) {
         </div>
 
         <nav aria-label="Serie fotografiche sulla carta" className="photo-atlas__routes">
-          {visibleCards.map(card => <AlbumPrint key={`${card.slug}:${card.coverUrl ?? ''}`} card={card} selected={selectedCard?.slug === card.slug} onSelect={() => setSelectedSlug(card.slug)} />)}
+          {visibleCards.map(card => <AlbumPrint key={`${card.slug}:${card.coverUrl ?? ''}`} card={card} selected={selectedCard?.slug === card.slug} onSelect={event => openAlbum(card, event)} />)}
         </nav>
         <div className="photo-atlas__chart-decoration-space photo-atlas__compass-controls">
           <CompassMenu buttonRef={compassRef} expanded={overlay?.type === 'menu'}
@@ -63,33 +68,10 @@ export function PhotoAtlas({ site, cards, albumsError, loading = false }) {
       )}
 
       {selectedCard && (
-        <EditorialPanel
-          className={`photo-atlas__panel${previewUrl ? '' : ' photo-atlas__panel--without-image'}`}
-          id="photo-atlas-series-panel"
-          labelledBy="photo-atlas-series-title"
-        >
-          {previewUrl && (
-            <img className="photo-atlas__panel-image" src={previewUrl} alt={`Anteprima della serie ${selectedCard.title}`} onError={() => setFailedPreview(previewKey)} />
-          )}
-          <div className="photo-atlas__panel-copy">
-            <p className="photo-atlas__panel-eyebrow">Giornale di bordo · Serie {String(selectedIndex + 1).padStart(2, '0')}</p>
-            <h2 id="photo-atlas-series-title">{selectedCard.title}</h2>
-            <p className="photo-atlas__panel-description">
-              {selectedCard.description || "Apri l'album per vedere le fotografie della serie."}
-            </p>
-            {!previewUrl && <p className="photo-atlas__preview-fallback">Copertina non disponibile</p>}
-            <div className="photo-atlas__panel-actions">
-              <ActionLink className="photo-atlas__panel-cta" variant="primary" href={`/${selectedCard.slug}`}>Apri l'album</ActionLink>
-              {cards.length > 1 && (
-                <button className="photo-atlas__next personal-action personal-action--secondary" type="button"
-                  onClick={() => setSelectedSlug(cards[(selectedIndex + 1) % cards.length].slug)}>
-                  Prossima serie →
-                </button>
-              )}
-            </div>
-          </div>
-          <span className="photo-atlas__logbook-stamp" aria-hidden="true">{String(selectedIndex + 1).padStart(2, '0')}</span>
-        </EditorialPanel>
+        <PersonalDialog id="photo-atlas-album-sheet" title={selectedCard.title} onClose={() => setOverlay(null)}
+          returnFocusTo={overlay.returnFocusTo} fallbackFocusRef={compassRef}>
+          <AlbumSheet card={selectedCard} index={selectedIndex} count={cards.length} onNext={nextAlbum} />
+        </PersonalDialog>
       )}
 
       {loading ? (
@@ -109,7 +91,7 @@ export function PhotoAtlas({ site, cards, albumsError, loading = false }) {
       ) : remainingCards.length > 0 ? (
         <section className="photo-atlas__more" aria-label="Altre serie fotografiche">
           <h2>Altre serie</h2>
-          <ul>{remainingCards.map(card => <li key={card.slug}><AlbumPrint key={`${card.slug}:${card.coverUrl ?? ''}`} card={card} selected={selectedCard?.slug === card.slug} onSelect={() => setSelectedSlug(card.slug)} /></li>)}</ul>
+          <ul>{remainingCards.map(card => <li key={card.slug}><AlbumPrint key={`${card.slug}:${card.coverUrl ?? ''}`} card={card} selected={selectedCard?.slug === card.slug} onSelect={event => openAlbum(card, event)} /></li>)}</ul>
         </section>
       ) : null}
     </div>

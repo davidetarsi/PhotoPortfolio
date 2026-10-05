@@ -20,4 +20,16 @@ describe('PhotoAtlas responsive CSS guards', () => {
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
     expect(css).toMatch(/\.photo-atlas__more ul\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s);
   });
+
+  it('keeps the album dialog close control visible with long titles and short viewport height', () => {
+    expect(css).toMatch(/\.personal-dialog#photo-atlas-album-sheet\s*\{[^}]*max-height:\s*min\(85vh,\s*48rem\);[^}]*max-height:\s*min\(85dvh,\s*48rem\);[^}]*overflow-y:\s*auto/s);
+    expect(css).toMatch(/\.personal-dialog#photo-atlas-album-sheet \.personal-dialog__header\s*\{[^}]*position:\s*sticky;[^}]*top:\s*0/s);
+    expect(css).toMatch(/\.personal-dialog#photo-atlas-album-sheet \.personal-dialog__header h2\s*\{[^}]*min-width:\s*0;[^}]*overflow-wrap:\s*anywhere/s);
+    expect(css).toMatch(/\.personal-dialog#photo-atlas-album-sheet \.personal-dialog__close\s*\{[^}]*flex:\s*0 0 auto;[^}]*white-space:\s*nowrap/s);
+  });
+
+  it('scopes atlas color aliases, text wrapping and reduced-motion rules to the portaled sheet', () => {
+    expect(css).toMatch(/\.personal-dialog#photo-atlas-album-sheet\s*\{[^}]*--atlas-paper-light:\s*var\(--personal-surface\);[^}]*--atlas-ink:\s*var\(--personal-text\);[^}]*--atlas-accent:\s*var\(--personal-accent\);[^}]*overflow-wrap:\s*anywhere/s);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*\.personal-dialog#photo-atlas-album-sheet \.photo-atlas__panel-image[\s\S]*\.personal-dialog#photo-atlas-album-sheet \.photo-atlas__logbook-stamp/);
+  });
 });

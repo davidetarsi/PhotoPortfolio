@@ -6,7 +6,7 @@ Specifica vincolante: [Atlante fotografico R3A](./photography-spec.md). Piano es
 
 ## Struttura e responsabili
 
-`PhotoAtlas` mantiene la selezione per slug e l'azione Prossima serie. `AlbumPrint` rende ogni stampa con selettore nativo e link diretto; il suo stato locale registra solo il fallimento visuale della cover e viene rimontato quando cambia slug o URL. `OpeningPhoto` possiede lo stato dell'hero e viene rimontato sul cambio URL. L'anteprima riprova al cambio slug/URL e al ritorno a una serie già fallita. `AtlasArtwork` è un SVG decorativo senza contenuto interattivo o dati geografici; la bussola è un SVG separato nella riserva in flusso sotto le stampe. La scheda del giornale precede sempre le serie successive.
+`PhotoAtlas` apre la scheda solo su richiesta e conserva lo slug nel solo stato overlay; `Prossima serie` cambia contenuto senza riaprire il dialogo o spostare il focus. `AlbumPrint` rende ogni stampa con pulsante dialogo e link diretto; il suo stato locale registra il fallimento visuale della cover. La scheda editoriale è in un portal modale dal basso, con contenuto scorrevole e chiusura persistente; le serie aggiuntive restano nel normale flusso della pagina. `AtlasArtwork` è un SVG decorativo senza contenuto interattivo o dati geografici; la bussola è un SVG separato nella riserva in flusso sotto le stampe.
 
 | Modalità | Regola CSS prevista | Verifica browser |
 | --- | --- | --- |
@@ -16,7 +16,7 @@ Specifica vincolante: [Atlante fotografico R3A](./photography-spec.md). Piano es
 | Portrait o altezza ≤520px | Stampe in una colonna | Pass locale768×1024,1024×1366 e844×390 |
 | Riduzione movimento attiva | Rotazioni, transizioni e animazioni rimosse | Pending nel browser |
 
-I test CSS coprono queste regole come guardie strutturali; non provano geometria, overflow o intersezioni. La preview consente di selezionare 0/1/3/8 serie, titolo/identità/bio con parole senza spazi, copertina assente/fallita, hero normale/assente/fallito e dati in errore. Usa una sola istanza reale di `PhotoAtlas`, illustrazioni SVG `data:` sintetiche e link locali dimostrativi. Il fixture è solo documentazione e non è incluso nel bundle di prodotto.
+I test CSS coprono le regole di impaginazione della carta come guardie strutturali; non provano geometria, overflow o intersezioni del sheet. La preview consente di selezionare 0/1/3/8 serie, titolo/identità/bio con parole senza spazi, copertina assente/fallita, hero normale/assente/fallito e dati in errore. Usa una sola istanza reale di `PhotoAtlas`, illustrazioni SVG `data:` sintetiche e link locali dimostrativi. Per ispezionare la scheda, aprire una stampa. Il fixture è solo documentazione e non è incluso nel bundle di prodotto.
 
 ## Corrispondenze col concept e scelte
 

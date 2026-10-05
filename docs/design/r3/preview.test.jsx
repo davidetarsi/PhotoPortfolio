@@ -1,14 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 
+let originalShowModal;
+let originalClose;
+
 beforeEach(() => {
   vi.resetModules();
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  originalShowModal = HTMLDialogElement.prototype.showModal;
+  originalClose = HTMLDialogElement.prototype.close;
+  HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };
+  HTMLDialogElement.prototype.close = function close() { this.removeAttribute('open'); };
   document.body.innerHTML = '<header id="r3-preview-nav"></header><main id="r3-preview-root"></main>';
 });
 
 afterEach(async () => {
   await act(async () => window.dispatchEvent(new Event('pagehide')));
+  HTMLDialogElement.prototype.showModal = originalShowModal;
+  HTMLDialogElement.prototype.close = originalClose;
   document.body.replaceChildren();
   delete globalThis.IS_REACT_ACT_ENVIRONMENT;
 });
@@ -38,6 +47,19 @@ describe('R3A local preview', () => {
     expect(document.querySelectorAll('.photo-atlas')).toHaveLength(1);
   });
 
+  it('opens the album sheet only after choosing a print and cycles without closing it', async () => {
+    await act(async () => { await import('./preview.jsx'); });
+    expect(document.querySelector('#photo-atlas-series-title')).toBeNull();
+    await act(async () => document.querySelectorAll('.photo-atlas__select')[1].click());
+    expect(document.querySelector('.photo-atlas__panel-cta')?.getAttribute('href')).toBe('/demo-album-2');
+    const dialog = document.querySelector('#photo-atlas-album-sheet');
+    await act(async () => document.querySelector('.photo-atlas__next').click());
+    expect(document.querySelector('#photo-atlas-album-sheet')).toBe(dialog);
+    expect(document.querySelector('.photo-atlas__panel-cta')?.getAttribute('href')).toBe('/demo-album-3');
+    await act(async () => document.querySelector('[data-dialog-close]').click());
+    expect(document.querySelector('#photo-atlas-series-title')).toBeNull();
+  });
+
   it('exposes unbroken identity text and omits the configured opening hero', async () => {
     await act(async () => { await import('./preview.jsx'); });
     const selects = [...document.querySelectorAll('.r3-preview__controls select')];
@@ -46,5 +68,9 @@ describe('R3A local preview', () => {
     expect(document.querySelector('.photo-atlas__bio').textContent).toContain('BioInteraSenzaSpazi');
     expect(document.querySelector('.photo-atlas__opening-photo')).toBeNull();
     expect(document.querySelectorAll('.photo-atlas__routes .photo-atlas__select')).toHaveLength(3);
+    await act(async () => document.querySelector('.photo-atlas__select').click());
+    expect(document.querySelector('#photo-atlas-album-sheet .personal-dialog__header h2').textContent).toContain('TitoloSenzaSpazi');
+    expect(document.querySelector('#photo-atlas-album-sheet [data-dialog-close]')?.textContent).toBe('Chiudi');
+    expect(document.querySelector('.photo-atlas__panel-cta')?.getAttribute('href')).toBe('/demo-album-1');
   });
 });

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { ActionLink } from '../ui/ActionLink.jsx';
-import { SelectionButton } from '../ui/SelectionButton.jsx';
 
 export function AlbumPrint({ card, selected, onSelect }) {
   const [failedUrl, setFailedUrl] = useState(null);
@@ -8,11 +7,13 @@ export function AlbumPrint({ card, selected, onSelect }) {
 
   return (
     <article className="photo-atlas__marker photo-atlas__card">
-      <SelectionButton
-        className="photo-atlas__select"
-        controls="photo-atlas-series-panel"
-        selected={selected}
-        onSelect={onSelect}
+      <button
+        className="personal-selection photo-atlas__select"
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={selected}
+        aria-controls={selected ? 'photo-atlas-series-panel' : undefined}
+        onClick={onSelect}
       >
         {visibleUrl ? (
           <img
@@ -27,7 +28,7 @@ export function AlbumPrint({ card, selected, onSelect }) {
         )}
         <span className="photo-atlas__album-title">{card.title}</span>
         {card.description && <span className="photo-atlas__album-description">{card.description}</span>}
-      </SelectionButton>
+      </button>
       <ActionLink className="photo-atlas__album" variant="text" href={`/${card.slug}`} aria-label={`Apri album ${card.title}`}>
         Apri album →
       </ActionLink>

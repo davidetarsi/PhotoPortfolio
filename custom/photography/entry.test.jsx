@@ -24,10 +24,17 @@ const pagehide = persisted => {
   window.dispatchEvent(event);
 };
 
+let originalShowModal;
+let originalClose;
+
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   vi.resetModules();
   vi.clearAllMocks();
+  originalShowModal = HTMLDialogElement.prototype.showModal;
+  originalClose = HTMLDialogElement.prototype.close;
+  HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };
+  HTMLDialogElement.prototype.close = function close() { this.removeAttribute('open'); };
   document.body.innerHTML = '<header id="site-nav"></header><main id="photography-root"></main><footer id="site-footer"></footer>';
   api.fetchSite.mockResolvedValue({ ok: false, error: 'NOT_FOUND' });
   api.fetchAlbums.mockResolvedValue({ ok: true, data: [
@@ -40,6 +47,8 @@ beforeEach(() => {
 
 afterEach(async () => {
   await act(async () => pagehide(false));
+  HTMLDialogElement.prototype.showModal = originalShowModal;
+  HTMLDialogElement.prototype.close = originalClose;
   document.body.replaceChildren();
   delete globalThis.IS_REACT_ACT_ENVIRONMENT;
 });
@@ -66,8 +75,9 @@ describe('photography entry', () => {
 
   it('mounts the same atlas and footer chrome, then cleans up on a real leave', async () => {
     await act(async () => { await import('./entry.jsx'); });
-    expect(document.querySelector('#photo-atlas-series-title')?.textContent).toBe('Sport');
+    expect(document.querySelector('#photo-atlas-series-title')).toBeNull();
     await act(async () => document.querySelectorAll('.photo-atlas__select')[1].click());
+    expect(document.querySelector('#photo-atlas-series-title')?.textContent).toBe('Around the world');
     expect(document.querySelector('.photo-atlas__panel-cta')?.getAttribute('href')).toBe('/around-the-world');
     expect(document.querySelector('a.photo-atlas__album[href="/sport"]')).not.toBeNull();
     expect(api.slot.mock.calls.map(call => call[0])).toEqual(['footer']);

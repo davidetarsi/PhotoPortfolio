@@ -42,6 +42,7 @@ describe('PersonalDialog', () => {
     expect(dialog?.getAttribute('aria-labelledby')).toBe('menu-title');
     expect(dialog?.classList.contains('personal-theme')).toBe(true);
     expect(dialog?.dataset.personalTheme).toBe('photography');
+    expect(dialog?.querySelector('[data-dialog-close]')).not.toBeNull();
     const onClose = vi.fn();
     await render({ onClose });
     document.querySelector('dialog').dispatchEvent(new Event('cancel', { cancelable: true }));
