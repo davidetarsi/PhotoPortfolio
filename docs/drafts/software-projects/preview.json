@@ -2,7 +2,7 @@
   {
     "title": "PackLog",
     "slug": "packlog",
-    "summary": "App mobile multipiattaforma per organizzare gli oggetti tra più abitazioni e preparare i viaggi con inventario e checklist.",
+    "summary": "App mobile per gestire l'inventario di più case e preparare i viaggi con checklist, modelli e stati degli oggetti.",
     "technologies": ["Flutter", "Dart", "Riverpod", "Drift", "SQLite", "GoRouter", "Freezed", "Geoapify"],
     "repositoryUrl": "https://github.com/davidetarsi/PackLog",
     "coverFile": "packlog-draft-cover.svg"
@@ -10,7 +10,7 @@
   {
     "title": "Photo Portfolio Template",
     "slug": "photo-portfolio-template",
-    "summary": "Template open source per un portfolio fotografico aggiornabile dalla dashboard: album e foto si gestiscono senza intervenire sul codice a ogni modifica.",
+    "summary": "Template open source per un portfolio fotografico: gestisci album, foto e copertine da una dashboard protetta, senza modificare il codice per ogni aggiornamento.",
     "technologies": ["JavaScript", "Vite", "Cloudflare Workers", "Cloudflare R2", "Terraform"],
     "repositoryUrl": "https://github.com/davidetarsi/PhotoPortfolioTemplate",
     "coverFile": "photo-portfolio-template-draft-cover.svg"

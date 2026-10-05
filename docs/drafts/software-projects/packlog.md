@@ -1,11 +1,11 @@
 # PackLog — bozza non pubblicabile
 
-> **Bozza locale ricavata dal README pubblico.** Non spostare in `content/projects/` né pubblicare senza revisione e approvazione di Davide. La cover associata è un placeholder grafico, non uno screenshot del prodotto.
+> **Bozza locale ricavata dal README pubblico** (`main` a `d502974285a388019ceccc5a93f81181588b351c`). Non spostare in `content/projects/` né pubblicare senza revisione e approvazione di Davide. La cover associata è un placeholder grafico, non uno screenshot del prodotto.
 
 ## Dati provvisori
 
 - Titolo e slug proposti: PackLog (`packlog`).
-- Riepilogo proposto: app mobile multipiattaforma per organizzare gli oggetti tra più abitazioni e preparare i viaggi con inventario e checklist.
+- Riepilogo proposto per la card: app mobile per gestire l'inventario di più case e preparare i viaggi con checklist, modelli e stati degli oggetti.
 - Tecnologie citate nel README: Flutter, Dart, Riverpod, Drift, SQLite, GoRouter, Freezed, Geoapify.
 - Link pubblico: [repository GitHub](https://github.com/davidetarsi/PackLog).
 - Ruolo personale, stato attuale delle funzionalità, risultato da evidenziare e `status` editoriale: da confermare.
@@ -18,7 +18,7 @@ Il README descrive la difficoltà di tenere aggiornato l'inventario degli oggett
 
 ## Soluzione
 
-PackLog è presentata come un'app iOS e Android che organizza abitazioni, oggetti e viaggi. Include modelli di inventario per velocizzare la configurazione, stati degli oggetti come “disponibile” e “in viaggio” e checklist di preparazione legate al viaggio.
+PackLog è presentata come un'app iOS e Android per gestire case, oggetti e viaggi. Include modelli di inventario per velocizzare la configurazione, stati degli oggetti come “disponibile” e “in viaggio”, e checklist di preparazione legate al viaggio. Il README documenta anche backup e ripristino del database, con copia di sicurezza prima dell'importazione e rollback se la verifica dello schema non riesce.
 
 Il README documenta un'architettura feature-first basata su principi di Clean Architecture. Per i dati usa Drift e SQLite; per conservare lo stato degli oggetti com'era al momento della partenza, il progetto crea snapshot degli oggetti associati al viaggio invece di affidarsi solo ai record correnti dell'inventario.
 
