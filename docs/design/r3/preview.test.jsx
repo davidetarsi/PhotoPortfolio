@@ -30,7 +30,7 @@ describe('R3A local preview', () => {
     expect([...document.querySelectorAll('.r3-preview__controls option')].map(option => option.value)).toEqual([
       '0', '1', '3', '8', 'normal', 'long', 'missing', 'broken', 'ready', 'network',
     ]);
-    expect(document.querySelector('.r3-preview').textContent).toContain('R3A local atlas fixture');
+    expect(document.querySelector('.r3-preview').textContent).toContain('Preview locale F1');
   });
 
   it('changes the real atlas count, missing and broken covers, and data error state', async () => {

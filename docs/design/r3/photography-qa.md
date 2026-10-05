@@ -16,7 +16,7 @@ Specifica vincolante: [Atlante fotografico R3A](./photography-spec.md). Piano es
 | Portrait o altezza ≤520px | Stampe in una colonna | Pass locale768×1024,1024×1366 e844×390 |
 | Riduzione movimento attiva | Rotazioni, transizioni e animazioni rimosse | Pending nel browser |
 
-I test CSS coprono le regole di impaginazione della carta come guardie strutturali; non provano geometria, overflow o intersezioni del sheet. La preview consente di selezionare 0/1/3/8 serie, titolo/identità/bio con parole senza spazi, copertina assente/fallita, hero normale/assente/fallito e dati in errore. Usa una sola istanza reale di `PhotoAtlas`, illustrazioni SVG `data:` sintetiche e link locali dimostrativi. Per ispezionare la scheda, aprire una stampa. Il fixture è solo documentazione e non è incluso nel bundle di prodotto.
+I test CSS coprono le regole di impaginazione della carta come guardie strutturali; non provano geometria, overflow o intersezioni del sheet. La preview consente di selezionare 0/1/3/8 serie, titolo/identità/bio con parole senza spazi, copertina assente/fallita, hero normale/assente/fallito e dati in errore. Usa una sola istanza reale di `PhotoAtlas`, illustrazioni SVG `data:` sintetiche e link locali dimostrativi. L'ingresso F1 parte con gli overlay chiusi; Menu, Tutte le serie e le stampe aprono i dialoghi reali. Il fixture è solo documentazione e non è incluso nel bundle di prodotto.
 
 ## Corrispondenze col concept e scelte
 

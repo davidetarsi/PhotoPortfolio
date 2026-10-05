@@ -128,10 +128,11 @@ describe('projects draft preview isolation', () => {
     });
 
     it('serves both projects, their covers, noindex headers and unknown-resource 404s', async () => {
-      const server = await createProjectsPreviewServer({ root: repoRoot });
+      const server = await createProjectsPreviewServer({ root: repoRoot, port: 0 });
       try {
         await server.listen();
-        const base = 'http://127.0.0.1:4175';
+        const local = server.resolvedUrls.local;
+        const base = new URL(Array.isArray(local) ? local[0] : local).origin;
         const indexResponse = await fetch(`${base}/generated/software/projects-index.json`);
         expect(indexResponse.status).toBe(200);
         expect(indexResponse.headers.get('x-robots-tag')).toBe('noindex, nofollow');

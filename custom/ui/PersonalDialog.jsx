@@ -18,17 +18,40 @@ export function PersonalDialog({ id, title, onClose, returnFocusTo = null, fallb
     const body = document.body;
     const oldOverflow = body.style.overflow;
     const oldPaddingRight = body.style.paddingRight;
+    const oldScrollPosition = { left: window.scrollX, top: window.scrollY };
     const scrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
     const computedPadding = Number.parseFloat(window.getComputedStyle(body).paddingRight) || 0;
     body.style.overflow = 'hidden';
     if (scrollbarWidth > 0) body.style.paddingRight = `${computedPadding + scrollbarWidth}px`;
 
     if (!dialog.open) dialog.showModal();
-    dialog.querySelector('.personal-dialog__close')?.focus();
+    dialog.querySelector('.personal-dialog__close')?.focus({ preventScroll: true });
 
     const handleCancel = event => {
       event.preventDefault();
       closeHandlerRef.current?.();
+    };
+    const handleTab = event => {
+      if (event.key !== 'Tab') return;
+      const controls = [...dialog.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+        .filter(control => !control.closest('[hidden], [inert], [aria-hidden="true"]')
+          && getComputedStyle(control).display !== 'none'
+          && getComputedStyle(control).visibility !== 'hidden');
+      if (controls.length === 0) {
+        event.preventDefault();
+        dialog.focus({ preventScroll: true });
+        return;
+      }
+      const first = controls[0];
+      const last = controls.at(-1);
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || !dialog.contains(active))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !dialog.contains(active))) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     const handleBackdrop = event => {
       if (event.target !== dialog) return;
@@ -38,10 +61,12 @@ export function PersonalDialog({ id, title, onClose, returnFocusTo = null, fallb
       if (!inside) closeHandlerRef.current?.();
     };
     dialog.addEventListener('cancel', handleCancel);
+    dialog.addEventListener('keydown', handleTab);
     dialog.addEventListener('click', handleBackdrop);
 
     return () => {
       dialog.removeEventListener('cancel', handleCancel);
+      dialog.removeEventListener('keydown', handleTab);
       dialog.removeEventListener('click', handleBackdrop);
       if (dialog.open) dialog.close();
       body.style.overflow = oldOverflow;
@@ -49,7 +74,8 @@ export function PersonalDialog({ id, title, onClose, returnFocusTo = null, fallb
       const opener = returnFocusRef.current;
       const fallback = fallbackRef.current?.current;
       const target = opener?.isConnected ? opener : fallback?.isConnected ? fallback : null;
-      target?.focus();
+      target?.focus({ preventScroll: true });
+      window.scrollTo({ ...oldScrollPosition, behavior: 'instant' });
     };
   }, [id]);
 

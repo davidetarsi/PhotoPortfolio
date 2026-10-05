@@ -36,12 +36,12 @@ function PreviewApp() {
     name: longIdentity ? 'NomeSenzaSpaziPerVerificareIlRitornoACapoSenzaSovrapposizioni' : 'Portfolio demo',
     bio: longIdentity
       ? 'BioInteraSenzaSpaziPerVerificareIlFlussoNormaleEIlRitornoACapoAncheConIdentitaMoltoLunga'
-      : 'R3A local atlas fixture — contenuti sintetici, senza località o fotografie reali.',
+      : 'Fixture F1 locale — contenuti sintetici, senza località o fotografie reali.',
   };
 
   return (
     <div className="r3-preview personal-theme" data-personal-theme="photography">
-      <p className="r3-preview__notice">R3A local atlas fixture — demo locale, un solo atlante reale.</p>
+      <p className="r3-preview__notice">Preview locale F1: la carta parte senza overlay aperti. Usa Menu o Tutte le serie per provare i dialoghi; nessun dato o asset reale viene mostrato.</p>
       <div className="r3-preview__controls" aria-label="Controlli della preview locale">
         <label>Numero di serie
           <select value={count} onChange={event => setCount(event.target.value)}>

@@ -47,7 +47,7 @@ C3; non inserire hostname di preview o valori d'esempio in `wrangler.json`.
 
 ## Documentazione del sito personale
 
-- [Nuova roadmap: atlante fotografico immersivo in due fasi](docs/roadmaps/2026-10-05-atlante-fotografico-immersivo.md) · [documento fondativo Fase 1](docs/superpowers/specs/2026-10-05-photography-immersive-phase-1-design.md) — direzione concordata, implementazione non avviata.
+- [Roadmap: atlante fotografico immersivo in due fasi](docs/roadmaps/2026-10-05-atlante-fotografico-immersivo.md) · [documento fondativo Fase 1](docs/superpowers/specs/2026-10-05-photography-immersive-phase-1-design.md) — F1.1–F1.4 approvate; QA tecnica locale F1.5 completata, review coordinatore e confronto visivo umano ancora aperti.
 - [Coda e registro Fase 1 fotografica](docs/qa/2026-10-05-photography-f1-progress.md): piani F1.1–F1.5, un implementatore Luna 6 alla volta e review Codex.
 - [Roadmap attuale: design system, responsive, sicurezza e release](docs/roadmaps/2026-10-01-sito-personale-design-system-qualita-release.md)
 - [Baseline di sicurezza R0 e gate di rollout](docs/security/r0-baseline.md)
@@ -56,8 +56,8 @@ C3; non inserire hostname di preview o valori d'esempio in `wrangler.json`.
 - Avvio preview: `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`, poi `http://127.0.0.1:5173/docs/design/r1/preview.html`. Se la porta è occupata, usare `--port 5174` e la URL corrispondente.
 - [Design system personale R2](docs/design/r2/design-system.md) · [preview locale con componenti reali](docs/design/r2/preview.html) · [piano R2](docs/superpowers/plans/2026-10-01-personal-r2-design-system.md)
 - Avvio preview R2: `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`, poi `http://127.0.0.1:5173/docs/design/r2/preview.html`.
-- [Specifica R3A Photography](docs/design/r3/photography-spec.md) · [QA R3A](docs/design/r3/photography-qa.md) · [preview locale R3A](docs/design/r3/preview.html) · [piano R3](docs/superpowers/plans/2026-10-01-personal-r3-photography.md)
-- Avvio preview R3A: `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`, poi `http://127.0.0.1:5173/docs/design/r3/preview.html`.
+- [Specifica R3A Photography](docs/design/r3/photography-spec.md) · [QA storica R3A e note F1.5](docs/design/r3/photography-qa.md) · [report QA integrata F1.5](docs/qa/2026-10-05-photography-immersive-phase-1.md) · [preview locale F1](docs/design/r3/preview.html) · [piano R3A](docs/superpowers/plans/2026-10-01-personal-r3-photography.md)
+- Avvio preview fotografica locale: `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`, poi `http://127.0.0.1:5173/docs/design/r3/preview.html`.
 - [Specifica R3B Software](docs/design/r3/software-spec.md) · [QA locale R3B](docs/design/r3b/software-qa.md) · [preview locale R3B](docs/design/r3b/preview.html) · [piano R3B](docs/superpowers/plans/2026-10-02-personal-r3-software.md)
 - Avvio preview R3B: `npm run dev -- --host 127.0.0.1 --port 5174 --strictPort`, poi `http://127.0.0.1:5174/docs/design/r3b/preview.html`.
 - [Pagine e contenuti Software](docs/software-content.md)

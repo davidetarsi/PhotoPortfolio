@@ -7,9 +7,22 @@ let container;
 let root;
 let originalShowModal;
 let originalClose;
+let scrollPosition;
+let originalScrollX;
+let originalScrollY;
+let originalScrollTo;
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  scrollPosition = { x: 0, y: 0 };
+  originalScrollX = Object.getOwnPropertyDescriptor(window, 'scrollX');
+  originalScrollY = Object.getOwnPropertyDescriptor(window, 'scrollY');
+  originalScrollTo = Object.getOwnPropertyDescriptor(window, 'scrollTo');
+  window.scrollTo = vi.fn();
+  Object.defineProperties(window, {
+    scrollX: { configurable: true, get: () => scrollPosition.x },
+    scrollY: { configurable: true, get: () => scrollPosition.y },
+  });
   originalShowModal = HTMLDialogElement.prototype.showModal;
   originalClose = HTMLDialogElement.prototype.close;
   HTMLDialogElement.prototype.showModal = function showModal() {
@@ -27,6 +40,12 @@ afterEach(async () => {
   container.remove();
   HTMLDialogElement.prototype.showModal = originalShowModal;
   HTMLDialogElement.prototype.close = originalClose;
+  if (originalScrollX) Object.defineProperty(window, 'scrollX', originalScrollX);
+  else delete window.scrollX;
+  if (originalScrollY) Object.defineProperty(window, 'scrollY', originalScrollY);
+  else delete window.scrollY;
+  if (originalScrollTo) Object.defineProperty(window, 'scrollTo', originalScrollTo);
+  else delete window.scrollTo;
   document.body.style.overflow = '';
   document.body.style.paddingRight = '';
   delete globalThis.IS_REACT_ACT_ENVIRONMENT;
@@ -96,5 +115,48 @@ describe('PersonalDialog', () => {
     await act(async () => root.unmount());
     expect(document.activeElement).toBe(fallback);
     fallback.remove();
+  });
+
+  it('restores the pre-dialog scroll position and focuses the opener without scrolling', async () => {
+    const trigger = document.createElement('button');
+    const fallback = document.createElement('button');
+    document.body.append(trigger, fallback);
+    scrollPosition = { x: 12, y: 321 };
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation((x, y) => {
+      if (typeof x === 'object') scrollPosition = { x: x.left ?? 0, y: x.top ?? 0 };
+      else scrollPosition = { x, y };
+    });
+    const focus = vi.spyOn(trigger, 'focus');
+    await act(async () => root.render(<PersonalDialog id="menu" title="Menu" onClose={vi.fn()}
+      returnFocusTo={trigger} fallbackFocusRef={{ current: fallback }}><p>Destinazioni</p></PersonalDialog>));
+    scrollPosition.y = 0;
+    await act(async () => root.unmount());
+    expect(scrollTo).toHaveBeenCalledWith({ left: 12, top: 321, behavior: 'instant' });
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(scrollPosition).toEqual({ x: 12, y: 321 });
+    trigger.remove();
+    fallback.remove();
+  });
+
+  it('wraps forward and reverse Tab navigation inside the modal', async () => {
+    await act(async () => root.render(<PersonalDialog id="menu" title="Menu" onClose={vi.fn()}>
+      <button type="button" data-first>Primo</button><button type="button" data-last>Ultimo</button>
+    </PersonalDialog>));
+    const dialog = document.querySelector('dialog');
+    const close = dialog.querySelector('[data-dialog-close]');
+    const last = dialog.querySelector('[data-last]');
+    const closeFocus = vi.spyOn(close, 'focus');
+    const lastFocus = vi.spyOn(last, 'focus');
+    last.focus();
+    const forward = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    dialog.dispatchEvent(forward);
+    expect(forward.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(close);
+    expect(closeFocus).toHaveBeenLastCalledWith();
+    const reverse = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true });
+    dialog.dispatchEvent(reverse);
+    expect(reverse.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(last);
+    expect(lastFocus).toHaveBeenLastCalledWith();
   });
 });

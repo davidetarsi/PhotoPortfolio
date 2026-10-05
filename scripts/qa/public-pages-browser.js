@@ -8,11 +8,13 @@ import { browserFixtures } from './browser-fixtures.js';
 import { classifyConsoleErrors } from './browser-assertions.js';
 import { imageLoadFailures } from './image-status.js';
 import { performanceMetrics } from './performance-metrics.js';
+import { inspectPhotographyOverlays, waitForPhotographyTheme } from './photography-overlays.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const defaultOutputDir = path.join(repoRoot, '.superpowers/qa/photography-f1');
 const routes = [
   { path: '/', selector: '#software-home-title', readySelector: '[data-project-select]' },
-  { path: '/fotografia', selector: 'h1', readySelector: '.photo-atlas__select' },
+  { path: '/fotografia', selector: 'h1', readySelector: '.photo-atlas__routes .photo-atlas__select' },
   { path: '/software', selector: '#software-index-title', readySelector: '[data-project-card]' },
   { path: '/software/packlog', selector: '#software-project-title' },
   { path: '/software/photo-portfolio-template', selector: '#software-project-title' },
@@ -113,6 +115,18 @@ async function inspectPage(page, routeInfo, viewport, outputDir, report, scenari
   if (scenario.apiMode === 'slow') {
     await page.getByText(/Caricamento/i).first().waitFor({ state: 'visible', timeout: 5000 });
     loadingStateObserved = true;
+    if (routeInfo.path === '/fotografia') {
+      const menu = page.locator('[data-compass-menu]');
+      await menu.waitFor({ state: 'visible' });
+      await menu.focus();
+      await page.keyboard.press('Enter');
+      const dialog = page.locator('dialog#photo-atlas-overlay[open]');
+      await dialog.waitFor({ state: 'visible' });
+      const loadingLinks = await dialog.locator('nav[aria-label="Navigazione principale"] a').count();
+      if (loadingLinks !== 3) throw new Error(`Photography menu unavailable during slow load: expected 3 links, found ${loadingLinks}`);
+      await page.keyboard.press('Escape');
+      if (!await menu.evaluate(el => el === document.activeElement)) throw new Error('Compass focus not restored during slow load');
+    }
     releaseSlow();
   }
   await page.locator(routeInfo.readySelector ?? routeInfo.selector).first().waitFor({ state: 'visible', timeout: 15000 });
@@ -147,7 +161,10 @@ async function inspectPage(page, routeInfo, viewport, outputDir, report, scenari
   });
   const consoleClassification = classifyConsoleErrors(consoleErrors, new Set([...report.blockedExternalRequests, ...report.interceptedExternalStylesheets]));
   const unclassifiedConsoleErrors = consoleClassification.unexpected;
+  const photographyTheme = routeInfo.path === '/fotografia' ? await waitForPhotographyTheme(page) : null;
   const axe = await new AxeBuilder({ page }).analyze();
+  if (routeInfo.path === '/fotografia') await page.locator('.photo-atlas__brand').focus();
+  else await page.evaluate(() => document.activeElement?.blur());
   await page.keyboard.press('Tab');
   const keyboard = await page.evaluate(() => {
     const el = document.activeElement;
@@ -199,6 +216,7 @@ async function inspectPage(page, routeInfo, viewport, outputDir, report, scenari
     targets: interaction.targets,
     smallPrimaryTargets,
     reducedMotionViolations,
+    ...(photographyTheme ? { photographyTheme } : {}),
     screenshot,
     durationMs: Date.now() - startedAt,
     loadingStateObserved,
@@ -207,7 +225,7 @@ async function inspectPage(page, routeInfo, viewport, outputDir, report, scenari
   return item;
 }
 
-export async function runPublicPagesQa({ outputDir = path.join(repoRoot, '.superpowers/qa/browser'), strictA11y = false, matrix = false } = {}) {
+export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11y = false, matrix = false } = {}) {
   const server = await createProjectsPreviewServer({ root: repoRoot, port: 0 });
   let browser;
   const report = { generatedAt: new Date().toISOString(), origin: null, browser: null, pages: [], blockedExternalOrigins: [], blockedExternalRequests: [], interceptedExternalStylesheets: [], errors: [] };
@@ -233,7 +251,8 @@ export async function runPublicPagesQa({ outputDir = path.join(repoRoot, '.super
         { name: 'detail-cover-broken-390', route: '/software/packlog', viewport: { width: 390, height: 844 }, scenario: { projectCount: 2, projectCover: 'broken' } },
         { name: 'projects-slow-390', route: '/software', viewport: { width: 390, height: 844 }, scenario: { apiMode: 'slow', projectCount: 2 } },
         { name: 'projects-error-390', route: '/software', viewport: { width: 390, height: 844 }, scenario: { apiMode: 'error', projectCount: 2 } },
-        ...[0, 1, 4, 8].map(albumCount => ({ name: `albums-${albumCount}`, route: '/fotografia', scenario: { albumCount } })),
+        ...[0, 1, 3, 4, 8].map(albumCount => ({ name: `albums-${albumCount}`, route: '/fotografia', scenario: { albumCount } })),
+        ...[703, 704, 1023, 1024].map(width => ({ name: `atlas-threshold-${width}`, route: '/fotografia', viewport: { width, height: 700 }, scenario: { albumCount: 3 } })),
         { name: 'albums-long-title-320', route: '/fotografia', viewport: { width: 320, height: 740 }, scenario: { albumCount: 1, longAlbumTitles: true } },
         { name: 'albums-cover-missing-390', route: '/fotografia', viewport: { width: 390, height: 844 }, scenario: { albumCount: 1, albumCover: 'missing' } },
         { name: 'albums-cover-broken-390', route: '/fotografia', viewport: { width: 390, height: 844 }, scenario: { albumCount: 1, albumCover: 'broken' } },
@@ -272,7 +291,7 @@ export async function runPublicPagesQa({ outputDir = path.join(repoRoot, '.super
           if (intentionallyBroken) {
             const fallbackSelectors = scenario.projectCover
               ? ['.software-project__cover [data-cover-fallback]']
-              : ['.photo-atlas__preview-fallback', '.photo-atlas__select .photo-atlas__cover-fallback'];
+              : ['.photo-atlas__select .photo-atlas__cover-fallback'];
             item.coverFallback = [];
             for (const selector of fallbackSelectors) {
               const fallback = page.locator(selector);
@@ -323,6 +342,18 @@ export async function runPublicPagesQa({ outputDir = path.join(repoRoot, '.super
             const afterSpace = await chips.first().getAttribute('aria-pressed');
             item.keyboardSelection = { afterEnter, afterSpace };
             if (afterEnter !== 'true' || afterSpace !== 'true') report.errors.push(`Keyboard selection failed: ${scenarioName}`);
+          }
+          if (routeInfo.path === '/fotografia') {
+            const photoQa = await inspectPhotographyOverlays(page, {
+              albumCount: scenario.albumCount ?? 1,
+              outputDir,
+              screenshotPrefix: `fotografia-${viewport.width}x${viewport.height}${scenarioName === 'baseline' ? '' : `-${scenarioName}`}`,
+              expectCoverFallback: ['broken', 'missing'].includes(scenario.albumCover),
+              dataState: scenario.apiMode === 'error' ? 'error' : 'ready',
+            });
+            photoQa.loadingMenuObserved = item.loadingStateObserved && scenario.apiMode === 'slow';
+            item.photography = photoQa;
+            item.axeViolations.push(...Object.values(photoQa.overlays).flatMap(overlay => overlay.axeViolations ?? []));
           }
           if (routeInfo.path === '/' && viewport.width === 390 && scenarioName === 'baseline') {
             await page.locator('[data-project-select]').nth(1).click();
@@ -377,7 +408,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const strictA11y = process.argv.includes('--strict-a11y');
   const matrix = process.argv.includes('--matrix');
   runPublicPagesQa({ strictA11y, matrix }).then((report) => {
-    process.stdout.write(`${JSON.stringify({ result: report.result, browser: report.browser, pages: report.pages.length, errors: report.errors.length, a11y: report.a11y, outputDir: path.join(repoRoot, '.superpowers/qa/browser') }, null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify({ result: report.result, browser: report.browser, pages: report.pages.length, errors: report.errors.length, a11y: report.a11y, outputDir: defaultOutputDir }, null, 2)}\n`);
     if (report.result !== 'PASS') process.exitCode = 1;
   }).catch((error) => {
     process.stderr.write(`${error.stack ?? error.message}\n`);
