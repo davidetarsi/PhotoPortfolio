@@ -7,6 +7,7 @@ import { createProjectsPreviewServer } from '../projects-preview-server.js';
 import { browserFixtures } from './browser-fixtures.js';
 import { classifyConsoleErrors } from './browser-assertions.js';
 import { imageLoadFailures } from './image-status.js';
+import { performanceMetrics } from './performance-metrics.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const routes = [
@@ -125,6 +126,19 @@ async function inspectPage(page, routeInfo, viewport, outputDir, report, scenari
     heading: document.querySelector('h1')?.textContent?.trim() ?? '',
     imageChecks: [...document.images].filter((image) => image.getAttribute('src')).map((image) => ({ src: image.currentSrc || image.src, complete: image.complete, naturalWidth: image.naturalWidth })),
   }));
+  const performance = await page.evaluate(() => {
+    const navigation = performance.getEntriesByType('navigation')[0];
+    return {
+      navigation: navigation ? {
+        startTime: navigation.startTime,
+        domContentLoadedEventEnd: navigation.domContentLoadedEventEnd,
+        loadEventEnd: navigation.loadEventEnd,
+        transferSize: navigation.transferSize,
+      } : { startTime: 0, domContentLoadedEventEnd: 0, loadEventEnd: 0, transferSize: 0 },
+      resources: performance.getEntriesByType('resource').map(({ initiatorType, transferSize }) => ({ initiatorType, transferSize })),
+      layoutShiftScore: window.__qaLayoutShiftScore?.() ?? 0,
+    };
+  });
   const imageFailures = imageLoadFailures(measurements.imageChecks);
   const expectedExternalRequests = new Set([...report.blockedExternalRequests, ...report.interceptedExternalStylesheets]);
   const unexpectedRequestFailures = requestFailures.filter(({ url }) => {
@@ -168,6 +182,7 @@ async function inspectPage(page, routeInfo, viewport, outputDir, report, scenari
       unexpectedRequestFailures.length === 0 && unclassifiedConsoleErrors.length === 0,
     overflow: measurements.scrollWidth > measurements.clientWidth,
     imageChecks: measurements.imageChecks,
+    performance: performanceMetrics(performance),
     imageFailures,
     imageWaitError,
     pageErrors,
@@ -231,6 +246,20 @@ export async function runPublicPagesQa({ outputDir = path.join(repoRoot, '.super
         const context = await browser.newContext({ viewport });
         let releaseSlow = () => {};
         try {
+          await context.addInitScript(() => {
+            let score = 0;
+            let observer;
+            if (typeof PerformanceObserver !== 'undefined' && PerformanceObserver.supportedEntryTypes?.includes('layout-shift')) {
+              observer = new PerformanceObserver((list) => {
+                for (const entry of list.getEntries()) if (!entry.hadRecentInput) score += entry.value;
+              });
+              observer.observe({ type: 'layout-shift', buffered: true });
+            }
+            window.__qaLayoutShiftScore = () => {
+              for (const entry of observer?.takeRecords() ?? []) if (!entry.hadRecentInput) score += entry.value;
+              return score;
+            };
+          });
           const fixtureControl = await installFixtures(context, report.origin, report.blockedExternalOrigins, report.blockedExternalRequests, report.interceptedExternalStylesheets, scenario);
           releaseSlow = fixtureControl.releaseSlow;
           const page = await context.newPage();
