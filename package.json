@@ -16,6 +16,7 @@
     "test:watch": "vitest",
     "qa:browser": "node scripts/qa/public-pages-browser.js",
     "projects:preview": "node scripts/preview-projects.js",
+    "photography:preview": "node scripts/preview-photography.js",
     "atlas:source": "node scripts/maps/fetch-source.js",
     "atlas:build": "node scripts/maps/build-atlas.js",
     "atlas:check": "node scripts/maps/build-atlas.js --check",

@@ -1,5 +1,6 @@
 import { validateAlbumsShape, validateManifestShape, validateSiteShape } from '../../src/shared/content-rules.js';
 import { validateProjectMeta } from '../../custom/software/project-schema.js';
+import { makePhotographyFixtures } from './photography-fixtures.js';
 
 const site = { name: 'Davide Tarsi', bio: 'Portfolio locale di prova.', hero: null, social: {} };
 const albums = { albums: [{ slug: 'qa-gallery', title: 'Galleria di prova', description: 'Immagini sintetiche locali.', coverName: 'cover.webp' }] };
@@ -70,4 +71,5 @@ export const browserFixtures = Object.freeze({
   config: (baseUrl) => ({ r2PublicUrl: `${baseUrl}/__qa-images` }),
   makeProjectFixtures,
   makeAlbumFixtures,
+  makePhotographyFixtures,
 });

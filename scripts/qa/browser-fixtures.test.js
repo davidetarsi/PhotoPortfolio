@@ -17,6 +17,12 @@ describe('browser QA fixtures', () => {
     expect(browserFixtures.config('http://127.0.0.1:1234').r2PublicUrl).toBe('http://127.0.0.1:1234/__qa-images');
   });
 
+  it('exposes the independent photography fixture factory to browser QA', () => {
+    const fixtures = browserFixtures.makePhotographyFixtures(1);
+    expect(fixtures.albums.albums[0].slug).toBe('qa-photo-1');
+    expect(fixtures.manifests.get('qa-photo-1')).toHaveLength(2);
+  });
+
   it('creates validated project and album fixtures for the supported matrix counts', () => {
     for (const count of [0, 1, 4, 8]) {
       const projects = makeProjectFixtures(count, { longTitles: true });

@@ -7,6 +7,7 @@ import { mountPreview } from '../r2/preview-mount.js';
 import { PhotoAtlas } from '../../../custom/photography/PhotoAtlas.jsx';
 import navigation from '../../../custom/navigation/nav-slot.js';
 import './preview.css';
+import { makePhotographyFixtures } from '../../../scripts/qa/photography-fixtures.js';
 
 const previewSite = { name: 'Portfolio demo' };
 
@@ -30,6 +31,11 @@ function PreviewApp() {
   const [count, setCount] = useState('3');
   const [coverMode, setCoverMode] = useState('normal');
   const [status, setStatus] = useState('ready');
+  const demo = makePhotographyFixtures(Number(count), {
+    longTitles: coverMode === 'long',
+    coverMode: coverMode === 'normal' ? 'mixed' : coverMode,
+    manifestMode: 'ready',
+  });
   const cards = makeCards(Number(count), coverMode);
   const longIdentity = coverMode === 'long';
   const site = {
@@ -41,7 +47,6 @@ function PreviewApp() {
 
   return (
     <div className="r3-preview personal-theme" data-personal-theme="photography">
-      <p className="r3-preview__notice">Preview locale F1: la carta parte senza overlay aperti. Usa Menu o Tutte le serie per provare i dialoghi; nessun dato o asset reale viene mostrato.</p>
       <div className="r3-preview__controls" aria-label="Controlli della preview locale">
         <label>Numero di serie
           <select value={count} onChange={event => setCount(event.target.value)}>
@@ -61,7 +66,8 @@ function PreviewApp() {
           </select>
         </label>
       </div>
-      <PhotoAtlas site={site} cards={status === 'network' ? null : cards} albumsError={status === 'network' ? 'NETWORK' : null} />
+      <PhotoAtlas site={site} albumSource={status === 'network' ? { ok: false, error: 'NETWORK' } : { ok: true, data: demo.albums.albums }}
+        r2PublicUrl="/__demo-images" cards={status === 'network' ? null : cards} albumsError={status === 'network' ? 'NETWORK' : null} />
     </div>
   );
 }

@@ -149,7 +149,7 @@ export function createDraftPreviewPlugin(catalog) {
 }
 
 /** Construct a Vite dev server with the isolated draft overlay; does not listen. */
-export async function createProjectsPreviewServer({ root, port = 4175, createServerImpl = createServer } = {}) {
+export async function createProjectsPreviewServer({ root, port = 4175, createServerImpl = createServer, extraPlugins = [] } = {}) {
   if (typeof root !== 'string' || !root.trim()) throw new TypeError('root must be a non-empty path');
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new TypeError('port must be an integer from 0 to 65535');
   const serverPort = port === 0 ? await availableLoopbackPort() : port;
@@ -158,7 +158,7 @@ export async function createProjectsPreviewServer({ root, port = 4175, createSer
   return createServerImpl({
     root: projectRoot,
     configFile: path.join(projectRoot, 'vite.config.js'),
-    plugins: [createDraftPreviewPlugin(catalog)],
+    plugins: [createDraftPreviewPlugin(catalog), ...extraPlugins],
     server: {
       host: '127.0.0.1',
       port: serverPort,
