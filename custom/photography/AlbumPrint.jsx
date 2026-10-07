@@ -1,20 +1,13 @@
 import { useState } from 'react';
-import { ActionLink } from '../ui/ActionLink.jsx';
 
-export function AlbumPrint({ card, selected, onSelect }) {
+export function AlbumPrint({ card, probe = false, style }) {
   const [failedUrl, setFailedUrl] = useState(null);
   const visibleUrl = card.coverUrl && card.coverUrl !== failedUrl ? card.coverUrl : null;
 
   return (
-    <article className="photo-atlas__marker photo-atlas__card">
-      <button
-        className="personal-selection photo-atlas__select"
-        type="button"
-        aria-haspopup="dialog"
-        aria-expanded={selected}
-        aria-controls={selected ? 'photo-atlas-series-panel' : undefined}
-        onClick={onSelect}
-      >
+    <article className="photo-atlas__marker photo-atlas__card" data-layout-probe={probe ? card.slug : undefined}
+      data-atlas-print={probe ? undefined : card.slug} style={style}>
+      <a className="photo-atlas__print-link" href={`/${card.slug}`} aria-label={`Apri album ${card.title}`}>
         {visibleUrl ? (
           <img
             className="photo-atlas__cover"
@@ -28,10 +21,8 @@ export function AlbumPrint({ card, selected, onSelect }) {
         )}
         <span className="photo-atlas__album-title">{card.title}</span>
         {card.description && <span className="photo-atlas__album-description">{card.description}</span>}
-      </button>
-      <ActionLink className="photo-atlas__album" variant="text" href={`/${card.slug}`} aria-label={`Apri album ${card.title}`}>
-        Apri album →
-      </ActionLink>
+        <span className="photo-atlas__album-cta">Apri album →</span>
+      </a>
     </article>
   );
 }

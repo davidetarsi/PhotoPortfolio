@@ -54,7 +54,7 @@ afterEach(async () => {
 });
 
 describe('photography entry', () => {
-  it('keeps the menu and identity available while the photography APIs are pending', async () => {
+  it('keeps the menu, identity, and catalogue state available while the APIs are pending', async () => {
     let resolveSite;
     api.fetchSite.mockReturnValue(new Promise(resolve => { resolveSite = resolve; }));
     const boot = import('./entry.jsx');
@@ -65,6 +65,7 @@ describe('photography entry', () => {
         expect(initialText).toMatch(/caricamento/i);
         expect(document.querySelector('[data-compass-menu]')?.textContent).toContain('Menu');
         expect(document.querySelector('.photo-atlas__brand')?.textContent).toBe('Davide Tarsi');
+        expect(document.querySelector('#photo-albums [role="status"]')).not.toBeNull();
       }, { timeout: 1000 });
     } finally {
       resolveSite({ ok: false, error: 'NOT_FOUND' });
@@ -73,13 +74,12 @@ describe('photography entry', () => {
     expect(initialText).toMatch(/caricamento/i);
   });
 
-  it('mounts the same atlas and footer chrome, then cleans up on a real leave', async () => {
+  it('mounts the atlas and footer chrome, then cleans up on a real leave', async () => {
     await act(async () => { await import('./entry.jsx'); });
-    expect(document.querySelector('#photo-atlas-series-title')).toBeNull();
-    await act(async () => document.querySelectorAll('.photo-atlas__select')[1].click());
-    expect(document.querySelector('#photo-atlas-series-title')?.textContent).toBe('Around the world');
-    expect(document.querySelector('.photo-atlas__panel-cta')?.getAttribute('href')).toBe('/around-the-world');
-    expect(document.querySelector('a.photo-atlas__album[href="/sport"]')).not.toBeNull();
+    expect(document.querySelector('#photo-albums')).not.toBeNull();
+    expect(document.querySelector('dialog[open]')).toBeNull();
+    expect([...document.querySelectorAll('#photo-albums .photo-atlas__print-link')].map(link => link.getAttribute('href')))
+      .toEqual(['/sport', '/around-the-world']);
     expect(api.slot.mock.calls.map(call => call[0])).toEqual(['footer']);
     pagehide(true);
     expect(api.destroy).not.toHaveBeenCalled();
@@ -93,14 +93,14 @@ describe('photography entry', () => {
     await act(async () => { await import('./entry.jsx'); });
     expect(document.querySelector('[data-compass-menu]')?.textContent).toContain('Menu');
     expect(document.querySelector('.photo-atlas__brand')?.textContent).toBe('Davide Tarsi');
-    expect(document.body.textContent).toContain('Impossibile caricare le serie fotografiche.');
+    expect(document.querySelector('#photo-albums')?.textContent).toContain('Impossibile caricare le serie fotografiche.');
   });
 
   it('keeps identity and chrome when album data is unavailable', async () => {
     api.fetchAlbums.mockResolvedValue({ ok: false, error: 'NETWORK' });
     await act(async () => { await import('./entry.jsx'); });
     expect(document.body.textContent).toContain('Davide Tarsi');
-    expect(document.body.textContent).toContain('Impossibile caricare le serie fotografiche.');
+    expect(document.querySelector('#photo-albums')?.textContent).toContain('Impossibile caricare le serie fotografiche.');
     expect(api.slot).toHaveBeenCalledTimes(1);
   });
 });

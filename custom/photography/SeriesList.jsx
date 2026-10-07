@@ -2,9 +2,13 @@ import { ActionLink } from '../ui/ActionLink.jsx';
 import { StatusMessage } from '../ui/StatusMessage.jsx';
 import { AlbumPrint } from './AlbumPrint.jsx';
 
-export function SeriesList({ cards, loading, albumsError, onSelect }) {
+export function SeriesList({ cards, loading, albumsError }) {
   return (
-    <section className="photo-atlas__series-list" aria-label="Tutte le serie" data-series-list>
+    <section className="photo-atlas__catalog" id="photo-albums" aria-labelledby="photo-albums-title">
+      <header className="photo-atlas__catalog-heading">
+        <p className="photo-atlas__eyebrow">Archivio fotografico</p>
+        <h2 id="photo-albums-title" tabIndex={-1}>Tutte le serie</h2>
+      </header>
       {loading ? (
         <StatusMessage role="status" title="Caricamento delle serie fotografiche">
           <p>Sto caricando il portfolio fotografico.</p>
@@ -20,10 +24,10 @@ export function SeriesList({ cards, loading, albumsError, onSelect }) {
           <ActionLink className="photo-atlas__message-action" variant="text" href="/">Torna alla home</ActionLink>
         </StatusMessage>
       ) : (
-        <ul>
-          {cards.map(card => (
+        <ul className="photo-atlas__catalog-list">
+          {cards.map((card) => (
             <li key={`${card.slug}:${card.coverUrl ?? ''}`}>
-              <AlbumPrint card={card} selected={false} onSelect={onSelect(card)} />
+              <AlbumPrint card={card} />
             </li>
           ))}
         </ul>
