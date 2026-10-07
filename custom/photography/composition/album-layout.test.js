@@ -44,6 +44,18 @@ describe('layoutAlbumPrints', () => {
     expect(out.unplaced).toEqual(cards.map(({ slug }) => slug));
   });
 
+  it('fails closed for null slot entries and treats null measurements as missing', () => {
+    expect(layoutAlbumPrints(cards.slice(0, 1), { width: 390, height: 844 }, sizes, {
+      maxVisible: 1,
+      slots: [null],
+      gap: 8,
+      focusMargin: 4,
+    })).toEqual({ placed: [], unplaced: ['qa-1'] });
+
+    expect(layoutAlbumPrints(cards.slice(0, 1), { width: 1200, height: 900 }, [null], composition))
+      .toEqual({ placed: [], unplaced: ['qa-1'] });
+  });
+
   it('avoids reserved regions, adjacent placements, and focus-margin collisions', () => {
     const out = layoutAlbumPrints(cards.slice(0, 3), { width: 800, height: 600 }, sizes, {
       maxVisible: 3,

@@ -29,8 +29,9 @@ function validComposition(composition) {
     && composition.maxVisible <= 3
     && Array.isArray(composition.slots)
     && composition.slots.length >= composition.maxVisible
-    && composition.slots.every(({ x, y } = {}) => Number.isFinite(x)
-      && Number.isFinite(y) && x >= 0 && x <= 1 && y >= 0 && y <= 1)
+    && composition.slots.every((slot) => slot && typeof slot === 'object'
+      && Number.isFinite(slot.x) && Number.isFinite(slot.y)
+      && slot.x >= 0 && slot.x <= 1 && slot.y >= 0 && slot.y <= 1)
     && finiteNonNegative(composition.gap)
     && finiteNonNegative(composition.focusMargin);
 }
@@ -44,7 +45,9 @@ export function layoutAlbumPrints(cards, stageSize, printRects, composition, { r
     return { placed: [], unplaced };
   }
 
-  const sizesBySlug = new Map(printRects.map((rect) => [rect.slug, rect]));
+  const sizesBySlug = new Map(printRects
+    .filter((rect) => rect && typeof rect === 'object' && typeof rect.slug === 'string')
+    .map((rect) => [rect.slug, rect]));
   const placed = [];
   const occupied = reservedRects.map((rect) => expanded(rect, composition.focusMargin));
   const padding = composition.focusMargin;
