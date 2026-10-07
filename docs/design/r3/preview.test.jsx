@@ -28,9 +28,9 @@ describe('R3A local preview', () => {
     expect(document.querySelectorAll('.photo-atlas')).toHaveLength(1);
     expect(document.querySelector('label')?.textContent).toContain('Numero di serie');
     expect([...document.querySelectorAll('.r3-preview__controls option')].map(option => option.value)).toEqual([
-      '0', '1', '3', '8', 'normal', 'long', 'missing', 'broken', 'ready', 'network',
+      '0', '1', '3', '8', '30', 'normal', 'long', 'missing', 'broken', 'ready', 'network',
     ]);
-    expect(document.querySelector('.r3-preview').textContent).toContain('Preview locale F1');
+    expect(document.querySelector('.r3-preview').textContent).toContain('Preview locale F2.5');
   });
 
   it('changes the real atlas count, missing and broken covers, and data error state', async () => {
@@ -39,6 +39,7 @@ describe('R3A local preview', () => {
     await act(async () => { selects[0].value = '8'; selects[0].dispatchEvent(new Event('change', { bubbles: true })); });
     expect(document.querySelectorAll('[data-layout-probe]')).toHaveLength(3);
     expect(document.querySelectorAll('#photo-albums .photo-atlas__print-link')).toHaveLength(8);
+    expect([...document.querySelectorAll('#photo-albums .photo-atlas__print-link')].at(-1)?.getAttribute('href')).toBe('/qa-photo-8');
     await act(async () => { selects[1].value = 'missing'; selects[1].dispatchEvent(new Event('change', { bubbles: true })); });
     expect(document.querySelectorAll('.photo-atlas__cover')).toHaveLength(0);
     await act(async () => { selects[1].value = 'broken'; selects[1].dispatchEvent(new Event('change', { bubbles: true })); });
@@ -60,6 +61,7 @@ describe('R3A local preview', () => {
     await act(async () => { await import('./preview.jsx'); });
     const selects = [...document.querySelectorAll('.r3-preview__controls select')];
     await act(async () => { selects[1].value = 'long'; selects[1].dispatchEvent(new Event('change', { bubbles: true })); });
+    expect(document.querySelectorAll('.photo-atlas')).toHaveLength(1);
     expect(document.querySelector('#photo-atlas-title').textContent).toContain('SenzaSpazi');
     expect(document.querySelector('.photo-atlas__bio').textContent).toContain('BioInteraSenzaSpazi');
     expect(document.querySelector('.photo-atlas__opening-photo')).toBeNull();

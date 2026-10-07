@@ -8,18 +8,21 @@ import { browserFixtures } from './browser-fixtures.js';
 import { classifyConsoleErrors } from './browser-assertions.js';
 import { imageLoadFailures } from './image-status.js';
 import { performanceMetrics } from './performance-metrics.js';
-import { inspectPhotographyOverlays, waitForPhotographyTheme } from './photography-overlays.js';
+import { inspectPhotographyAtlas, waitForPhotographyTheme } from './photography-overlays.js';
+import { inspectPhotographyGeography } from './photography-geography.js';
+import { makeCompositionFixtures } from './composition-fixtures.js';
+import { atlasMapConfig } from '../../custom/data/atlas-map.config.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const defaultOutputDir = path.join(repoRoot, '.superpowers/qa/photography-f1');
+const defaultOutputDir = path.join(repoRoot, '.superpowers/qa/photography-f2');
 const routes = [
   { path: '/', selector: '#software-home-title', readySelector: '[data-project-select]' },
-  { path: '/fotografia', selector: 'h1', readySelector: '.photo-atlas__routes .photo-atlas__select' },
+  { path: '/fotografia', selector: 'h1', readySelector: '.photo-atlas__chart + #photo-albums, [data-atlas-stage]' },
   { path: '/software', selector: '#software-index-title', readySelector: '[data-project-card]' },
   { path: '/software/packlog', selector: '#software-project-title' },
   { path: '/software/photo-portfolio-template', selector: '#software-project-title' },
   { path: '/about', selector: '#about-heading' },
-  { path: '/qa-gallery', selector: '#album-title', readySelector: '.photo-grid__item img' },
+  { path: '/qa-photo-1', selector: '#album-title', readySelector: '.photo-grid__item img' },
 ];
 function fixtureResponse(route, body, contentType = 'application/json; charset=utf-8', status = 200) {
   return route.fulfill({ status, contentType, body: typeof body === 'string' ? body : JSON.stringify(body) });
@@ -32,15 +35,17 @@ async function installFixtures(context, baseUrl, blockedExternal, blockedRequest
     title: scenario.longDetailTitle && project.slug === 'packlog' ? `PackLog — ${'Titolo esteso per verificare il layout responsivo '.repeat(4)}` : project.title,
     bodyHtml: '<p>Contenuto sintetico locale per la verifica browser.</p>',
   }]));
-  const gallery = browserFixtures.makeAlbumFixtures(scenario.albumCount ?? 1, {
+  const gallery = browserFixtures.makePhotographyFixtures(scenario.albumCount ?? 1, {
     longTitles: scenario.longAlbumTitles ?? false,
-    cover: scenario.albumCover ?? 'valid',
+    coverMode: scenario.albumCover === 'missing' ? 'missing' : scenario.albumCover === 'broken' ? 'broken' : 'mixed',
+    manifestMode: scenario.manifestMode ?? 'ready',
   });
+  const fixtureHits = { composition: 0, manifests: {}, images: {} };
   const expectedScenarioResourceUrls = new Set();
   if (scenario.projectCover) expectedScenarioResourceUrls.add(new URL('/projects/packlog/qa-cover.svg', baseUrl).href);
   if (scenario.albumCover) {
     for (const album of gallery.albums.albums.slice(0, 3)) {
-      if (album.coverName) expectedScenarioResourceUrls.add(new URL(`/__qa-images/${album.slug}/${album.coverName}`, baseUrl).href);
+      if (album.coverName) expectedScenarioResourceUrls.add(new URL(`/__demo-images/${album.slug}/${album.coverName}`, baseUrl).href);
     }
   }
   if (scenario.apiMode === 'error') {
@@ -51,6 +56,8 @@ async function installFixtures(context, baseUrl, blockedExternal, blockedRequest
   }
   let releaseSlow;
   const slowGate = scenario.apiMode === 'slow' ? new Promise(resolve => { releaseSlow = resolve; }) : Promise.resolve();
+  let releaseSlowManifest;
+  const slowManifestGate = scenario.manifestMode === 'slow-a-b' ? new Promise(resolve => { releaseSlowManifest = resolve; }) : Promise.resolve();
   await context.route('**/*', async (route) => {
     const requestUrl = new URL(route.request().url());
     const pathName = requestUrl.pathname;
@@ -66,14 +73,20 @@ async function installFixtures(context, baseUrl, blockedExternal, blockedRequest
       return;
     }
     if (pathName.startsWith('/api/data/')) {
-      if (pathName === '/api/data/site') return fixtureResponse(route, browserFixtures.site);
+      if (pathName === '/api/data/site') return fixtureResponse(route, gallery.site);
       if (pathName === '/api/data/albums') {
         if (scenario.apiMode === 'error') return fixtureResponse(route, { error: 'QA fixture error' }, 'application/json; charset=utf-8', 503);
         if (scenario.apiMode === 'slow') await slowGate;
         return fixtureResponse(route, gallery.albums);
       }
-      if (pathName === '/api/data/config') return fixtureResponse(route, browserFixtures.config(baseUrl));
-      if (pathName.startsWith('/api/data/albums/') && pathName.endsWith('/manifest')) return fixtureResponse(route, gallery.manifest);
+      if (pathName === '/api/data/config') return fixtureResponse(route, { ...gallery.config, r2PublicUrl: scenario.noImageUrl ? null : `${baseUrl}/__demo-images` });
+      const manifestMatch = pathName.match(/^\/api\/data\/albums\/([a-z0-9-]+)\/manifest$/);
+      if (manifestMatch) {
+        fixtureHits.manifests[manifestMatch[1]] = (fixtureHits.manifests[manifestMatch[1]] ?? 0) + 1;
+        if (scenario.manifestMode === 'slow-a-b' && manifestMatch[1] === 'qa-photo-1') await slowManifestGate;
+        const manifest = gallery.manifests.get(manifestMatch[1]);
+        return manifest === null ? fixtureResponse(route, { error: 'Manifest unavailable' }, 'application/json; charset=utf-8', 503) : fixtureResponse(route, manifest ?? { error: 'Fixture manifest not found' }, 'application/json; charset=utf-8', manifest ? 200 : 404);
+      }
       return fixtureResponse(route, { error: 'Fixture API not found' });
     }
     if (pathName === '/generated/software/projects-index.json') {
@@ -88,6 +101,20 @@ async function installFixtures(context, baseUrl, blockedExternal, blockedRequest
       await route.fulfill({ status: 200, contentType: 'image/svg+xml', body: browserFixtures.imageSvg });
       return;
     }
+    if (pathName.startsWith('/__demo-images/')) {
+      const image = gallery.images.get(pathName);
+      fixtureHits.images[pathName] = (fixtureHits.images[pathName] ?? 0) + 1;
+      if (!image || (scenario.albumCover === 'broken' && /\/cover-[^/]+\.webp$/.test(pathName))) { await route.abort(); return; }
+      await route.fulfill({ status: 200, contentType: image.contentType, body: image.bytes });
+      return;
+    }
+    if (scenario.compositionMode && pathName.endsWith('/photography-layout.config.js')) {
+      fixtureHits.composition += 1;
+      return route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: `export const albumComposition = ${JSON.stringify(makeCompositionFixtures(scenario.compositionMode))};` });
+    }
+    if (scenario.galleryMountFail && pathName.endsWith('/src/components/AlbumGallery.js')) {
+      return route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: 'export function mountAlbumGallery(){ return Promise.reject(new Error("local QA gallery mount failure")); }' });
+    }
     if (pathName.startsWith('/projects/')) {
       if (scenario.projectCover === 'missing' && pathName === '/projects/packlog/qa-cover.svg') return fixtureResponse(route, '', 'image/svg+xml', 404);
       if (scenario.projectCover === 'broken' && pathName === '/projects/packlog/qa-cover.svg') { await route.abort(); return; }
@@ -96,7 +123,7 @@ async function installFixtures(context, baseUrl, blockedExternal, blockedRequest
     }
     await route.continue();
   });
-  return { releaseSlow: releaseSlow ?? (() => {}), expectedScenarioResourceUrls };
+  return { releaseSlow: releaseSlow ?? (() => {}), releaseSlowManifest: releaseSlowManifest ?? (() => {}), expectedScenarioResourceUrls, fixtureHits, gallery };
 }
 
 async function inspectPage(page, routeInfo, viewport, outputDir, report, scenarioName, scenario, releaseSlow) {
@@ -120,7 +147,7 @@ async function inspectPage(page, routeInfo, viewport, outputDir, report, scenari
       await menu.waitFor({ state: 'visible' });
       await menu.focus();
       await page.keyboard.press('Enter');
-      const dialog = page.locator('dialog#photo-atlas-overlay[open]');
+      const dialog = page.locator('dialog#photo-atlas-menu[open]');
       await dialog.waitFor({ state: 'visible' });
       const loadingLinks = await dialog.locator('nav[aria-label="Navigazione principale"] a').count();
       if (loadingLinks !== 3) throw new Error(`Photography menu unavailable during slow load: expected 3 links, found ${loadingLinks}`);
@@ -130,9 +157,19 @@ async function inspectPage(page, routeInfo, viewport, outputDir, report, scenari
     releaseSlow();
   }
   await page.locator(routeInfo.readySelector ?? routeInfo.selector).first().waitFor({ state: 'visible', timeout: 15000 });
+  if (routeInfo.path === '/fotografia') await page.waitForFunction(() => {
+    const statusTitle = document.querySelector('#photo-albums .personal-status h2')?.textContent?.trim() ?? '';
+    return Boolean(document.querySelector('#photo-albums .photo-atlas__print-link')) || (Boolean(statusTitle) && !/Caricamento delle serie/i.test(statusTitle));
+  }, null, { timeout: 10000 });
   await page.locator('img').evaluateAll((images) => images.forEach((image) => { image.loading = 'eager'; }));
   let imageWaitError = null;
-  await page.waitForFunction(() => [...document.images].filter((image) => image.getAttribute('src')).every((image) => image.complete), null, { timeout: 5000 })
+  await page.waitForFunction(() => {
+    const images = [...document.images].filter((image) => image.getAttribute('src'));
+    const signature = images.map((image) => image.currentSrc || image.src).join('\n');
+    if (window.__qaImageSignature !== signature) { window.__qaImageSignature = signature; window.__qaImageStableFrames = 0; }
+    else window.__qaImageStableFrames = (window.__qaImageStableFrames ?? 0) + 1;
+    return window.__qaImageStableFrames >= 4 && images.every((image) => image.complete && image.naturalWidth > 0);
+  }, null, { timeout: 10000 })
     .catch((error) => { imageWaitError = error.message; });
   const measurements = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
@@ -225,7 +262,33 @@ async function inspectPage(page, routeInfo, viewport, outputDir, report, scenari
   return item;
 }
 
-export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11y = false, matrix = false } = {}) {
+async function inspectR3PreviewGallery(page, scenarioName, fixtureControl, outputDir) {
+  const count = scenarioName === 'r3-preview-30-long' ? '30' : '8';
+  const selectors = page.locator('.r3-preview__controls select');
+  await selectors.nth(0).selectOption(count);
+  if (scenarioName === 'r3-preview-30-long') await selectors.nth(1).selectOption('long');
+  const links = page.locator('#photo-albums .photo-atlas__print-link');
+  await page.waitForFunction(expected => document.querySelectorAll('#photo-albums .photo-atlas__print-link').length === expected, Number(count));
+  const slug = `qa-photo-${count}`;
+  const last = links.last();
+  if (await last.getAttribute('href') !== `/${slug}`) throw new Error(`R3 preview catalogue slug is not aligned with albumSource: ${await last.getAttribute('href')}`);
+  await last.click();
+  const dialog = page.locator('#photo-atlas-album[open]');
+  await dialog.waitFor({ state: 'visible', timeout: 5000 });
+  const firstPhoto = dialog.locator('.photo-grid__item img').first();
+  await firstPhoto.waitFor({ state: 'visible', timeout: 5000 });
+  await page.waitForFunction(() => {
+    const image = document.querySelector('#photo-atlas-album .photo-grid__item img');
+    return image?.complete && image.naturalWidth > 0;
+  }, null, { timeout: 5000 });
+  const hits = fixtureControl.fixtureHits.manifests[slug] ?? 0;
+  if (hits === 0) throw new Error(`R3 gallery never requested its matching manifest for ${slug}`);
+  const screenshot = `r3-preview-${count}${scenarioName === 'r3-preview-30-long' ? '-long' : ''}-album-open.png`;
+  await page.screenshot({ path: path.join(outputDir, screenshot) });
+  return { slug, title: await dialog.locator('h2').first().textContent(), ready: true, manifestHits: hits, screenshot };
+}
+
+export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11y = false, matrix = false, only = null } = {}) {
   const server = await createProjectsPreviewServer({ root: repoRoot, port: 0 });
   let browser;
   const report = { generatedAt: new Date().toISOString(), origin: null, browser: null, pages: [], blockedExternalOrigins: [], blockedExternalRequests: [], interceptedExternalStylesheets: [], errors: [] };
@@ -238,7 +301,7 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
     report.browser = channel ?? 'playwright-chromium';
     await mkdir(outputDir, { recursive: true });
 
-    const viewports = matrix ? [{ width: 320, height: 740 }, { width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1024, height: 768 }, { width: 1440, height: 900 }, { width: 900, height: 900 }, { width: 844, height: 390 }] : [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
+    const viewports = matrix ? [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1024, height: 768 }, { width: 1440, height: 900 }, { width: 844, height: 390 }] : [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
     const cases = [];
     for (const viewport of viewports) for (const routeInfo of routes) cases.push({ viewport, routeInfo, scenarioName: 'baseline', scenario: {} });
     if (matrix) {
@@ -251,17 +314,28 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
         { name: 'detail-cover-broken-390', route: '/software/packlog', viewport: { width: 390, height: 844 }, scenario: { projectCount: 2, projectCover: 'broken' } },
         { name: 'projects-slow-390', route: '/software', viewport: { width: 390, height: 844 }, scenario: { apiMode: 'slow', projectCount: 2 } },
         { name: 'projects-error-390', route: '/software', viewport: { width: 390, height: 844 }, scenario: { apiMode: 'error', projectCount: 2 } },
-        ...[0, 1, 3, 4, 8].map(albumCount => ({ name: `albums-${albumCount}`, route: '/fotografia', scenario: { albumCount } })),
-        ...[703, 704, 1023, 1024].map(width => ({ name: `atlas-threshold-${width}`, route: '/fotografia', viewport: { width, height: 700 }, scenario: { albumCount: 3 } })),
-        { name: 'albums-long-title-320', route: '/fotografia', viewport: { width: 320, height: 740 }, scenario: { albumCount: 1, longAlbumTitles: true } },
+        ...[0, 1, 3, 8, 30].map(albumCount => ({ name: `albums-${albumCount}`, route: '/fotografia', scenario: { albumCount } })),
+        ...[599, 600, 601, 639, 640, 703, 704, 1023, 1024].map(width => ({ name: `atlas-threshold-${width}`, route: '/fotografia', viewport: { width, height: 700 }, scenario: { albumCount: 3 } })),
+        ...['collision', 'edge', 'invalid'].map(compositionMode => ({ name: `composition-${compositionMode}`, route: '/fotografia', scenario: { albumCount: 8, compositionMode } })),
+        { name: 'albums-long-title-320', route: '/fotografia', viewport: { width: 320, height: 568 }, scenario: { albumCount: 1, longAlbumTitles: true } },
         { name: 'albums-cover-missing-390', route: '/fotografia', viewport: { width: 390, height: 844 }, scenario: { albumCount: 1, albumCover: 'missing' } },
         { name: 'albums-cover-broken-390', route: '/fotografia', viewport: { width: 390, height: 844 }, scenario: { albumCount: 1, albumCover: 'broken' } },
         { name: 'albums-slow-390', route: '/fotografia', viewport: { width: 390, height: 844 }, scenario: { apiMode: 'slow', albumCount: 1 } },
         { name: 'albums-error-390', route: '/fotografia', viewport: { width: 390, height: 844 }, scenario: { apiMode: 'error', albumCount: 1 } },
+        { name: 'albums-no-image-url', route: '/fotografia', scenario: { albumCount: 1, noImageUrl: true } },
+        { name: 'albums-gallery-mount-fail', route: '/fotografia', scenario: { albumCount: 1, galleryMountFail: true } },
+        ...['empty', 'error', 'malformed'].map(manifestMode => ({ name: `manifest-${manifestMode}`, route: '/fotografia', scenario: { albumCount: 3, manifestMode } })),
+        { name: 'manifest-ab-stale-response', route: '/fotografia', scenario: { albumCount: 3, manifestMode: 'slow-a-b' } },
       ];
       for (const item of scenarios) cases.push({ viewport: item.viewport ?? { width: 390, height: 844 }, routeInfo: routes.find(route => route.path === item.route), scenarioName: item.name, scenario: item.scenario });
     }
-    for (const { viewport, routeInfo, scenarioName, scenario } of cases) {
+    const r3PreviewRoute = { path: '/docs/design/r3/preview.html', selector: '.photo-atlas__bio', readySelector: '.photo-atlas__bio' };
+    cases.push(
+      { viewport: { width: 390, height: 844 }, routeInfo: r3PreviewRoute, scenarioName: 'r3-preview-8', scenario: { albumCount: 8, r3Preview: true } },
+      { viewport: { width: 390, height: 844 }, routeInfo: r3PreviewRoute, scenarioName: 'r3-preview-30-long', scenario: { albumCount: 30, longAlbumTitles: true, r3Preview: true } },
+    );
+    const selectedCases = only ? cases.filter(({ scenarioName }) => only.includes(scenarioName)) : cases;
+    for (const { viewport, routeInfo, scenarioName, scenario } of selectedCases) {
         const context = await browser.newContext({ viewport });
         let releaseSlow = () => {};
         try {
@@ -284,14 +358,19 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
           const page = await context.newPage();
           await page.emulateMedia({ reducedMotion: 'reduce' });
           const caseRoute = { ...routeInfo };
-          if (scenario.projectCount === 0 || scenario.albumCount === 0 || scenario.apiMode === 'error') caseRoute.readySelector = caseRoute.selector;
+          if (scenario.projectCount === 0 || scenario.albumCount === 0) caseRoute.readySelector = caseRoute.selector;
+          if (scenario.apiMode === 'error') caseRoute.readySelector = routeInfo.path === '/fotografia' ? '.photo-atlas__catalog .personal-status' : '[role="alert"]';
           const item = await inspectPage(page, caseRoute, viewport, outputDir, report, scenarioName, scenario, releaseSlow);
           item.scenario = scenarioName;
+          if (scenario.r3Preview) {
+            item.r3PreviewGallery = await inspectR3PreviewGallery(page, scenarioName, fixtureControl, outputDir);
+            if (item.pageErrors.length) report.errors.push(`R3 preview browser errors before/after gallery open: ${item.pageErrors.join('; ')}`);
+          }
           const intentionallyBroken = ['broken', 'missing'].includes(scenario.projectCover) || ['broken', 'missing'].includes(scenario.albumCover);
           if (intentionallyBroken) {
             const fallbackSelectors = scenario.projectCover
               ? ['.software-project__cover [data-cover-fallback]']
-              : ['.photo-atlas__select .photo-atlas__cover-fallback'];
+              : ['.photo-atlas__routes .photo-atlas__marker .photo-atlas__cover-fallback'];
             item.coverFallback = [];
             for (const selector of fallbackSelectors) {
               const fallback = page.locator(selector);
@@ -316,7 +395,7 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
           item.unclassifiedConsoleErrors = consoleClassification.unexpected;
           if (scenario.apiMode === 'error') {
             const text = routeInfo.path === '/fotografia'
-              ? await page.locator('.photo-atlas__message').textContent().catch(() => '')
+              ? await page.locator('.photo-atlas__catalog .personal-status').innerText().catch(() => '')
               : await page.locator('[role="alert"]').textContent().catch(() => '');
             const staleContent = routeInfo.path === '/fotografia'
               ? await page.locator('.photo-atlas__routes .photo-atlas__marker').count()
@@ -344,16 +423,27 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
             if (afterEnter !== 'true' || afterSpace !== 'true') report.errors.push(`Keyboard selection failed: ${scenarioName}`);
           }
           if (routeInfo.path === '/fotografia') {
-            const photoQa = await inspectPhotographyOverlays(page, {
-              albumCount: scenario.albumCount ?? 1,
+            const expectedSlugs = scenario.apiMode === 'error' ? [] : fixtureControl.gallery.albums.albums.map(album => album.slug);
+            const geography = await inspectPhotographyGeography(page, { bounds: atlasMapConfig.bounds, expectedSlugs, maxVisible: 3 });
+            item.geography = geography;
+            item.fixtureHits = fixtureControl.fixtureHits;
+            if (Math.abs(geography.chartHeightPx - viewport.height) > 2 || geography.stage?.top !== 0) report.errors.push(`Atlas first viewport does not match viewport geometry: ${scenarioName} (${geography.chartHeightPx}px high; stage top=${geography.stage?.top})`);
+            if (geography.geographicAlignmentErrorPx === null || geography.geographicAlignmentErrorPx > 1 || geography.svgStageAlignmentErrorPx === null || geography.svgStageAlignmentErrorPx > 1) report.errors.push(`Geographic alignment exceeds 1px: ${scenarioName} (${geography.geographicAlignmentErrorPx}; SVG origin=${geography.svgStageAlignmentErrorPx})`);
+            if (geography.printCollisions.length || !geography.printCountWithinLimit || !geography.catalogueMatchesExpected || geography.mapNetworkRequests.length) report.errors.push(`Atlas composition/catalogue/network assertion failed: ${scenarioName}`);
+            const photoQa = await inspectPhotographyAtlas(page, {
+              albumCount: scenario.apiMode === 'error' ? 0 : scenario.albumCount ?? 1,
+              expectedSlugs,
+              manifestMode: scenario.manifestMode ?? 'ready',
+              releaseSlowManifest: fixtureControl.releaseSlowManifest,
+              noImageUrl: scenario.noImageUrl,
+              galleryMountFail: scenario.galleryMountFail,
               outputDir,
               screenshotPrefix: `fotografia-${viewport.width}x${viewport.height}${scenarioName === 'baseline' ? '' : `-${scenarioName}`}`,
-              expectCoverFallback: ['broken', 'missing'].includes(scenario.albumCover),
-              dataState: scenario.apiMode === 'error' ? 'error' : 'ready',
             });
             photoQa.loadingMenuObserved = item.loadingStateObserved && scenario.apiMode === 'slow';
             item.photography = photoQa;
-            item.axeViolations.push(...Object.values(photoQa.overlays).flatMap(overlay => overlay.axeViolations ?? []));
+            if (scenario.compositionMode && fixtureControl.fixtureHits.composition === 0) report.errors.push(`Composition config fixture was not requested: ${scenarioName}`);
+            item.axeViolations.push(...Object.values(photoQa.overlays ?? {}).flatMap(overlay => overlay.axeViolations ?? []));
           }
           if (routeInfo.path === '/' && viewport.width === 390 && scenarioName === 'baseline') {
             await page.locator('[data-project-select]').nth(1).click();
@@ -377,7 +467,7 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
             report.navigation = 'tastiera Enter: indice → dettaglio → reload → ritorno OK';
           }
         } catch (error) {
-          report.errors.push(`${routeInfo.path} at ${viewport.width}x${viewport.height}: ${error.message}`);
+          report.errors.push(`${routeInfo.path} at ${viewport.width}x${viewport.height} (${scenarioName}): ${error.message}`);
         } finally {
           await context.close();
         }
@@ -390,7 +480,7 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
     const axeFindings = report.pages.flatMap((page) => page.axeViolations);
     report.result = report.errors.length === 0 && (!strictA11y || axeFindings.length === 0) ? 'PASS' : 'FAIL';
     report.a11y = { violations: axeFindings.length, seriousOrCritical: seriousAxe.length, byImpact: Object.fromEntries(['critical', 'serious', 'moderate', 'minor'].map(impact => [impact, axeFindings.filter(item => item.impact === impact).length])) };
-    report.matrix = matrix ? { cases: cases.map(({ viewport, routeInfo, scenarioName }) => ({ route: routeInfo.path, viewport, scenario: scenarioName })), total: cases.length } : null;
+    report.matrix = matrix ? { cases: selectedCases.map(({ viewport, routeInfo, scenarioName }) => ({ route: routeInfo.path, viewport, scenario: scenarioName })), total: selectedCases.length } : null;
   } catch (error) {
     report.result = 'FAIL';
     report.errors.push(error.stack ?? error.message);
@@ -407,8 +497,12 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const strictA11y = process.argv.includes('--strict-a11y');
   const matrix = process.argv.includes('--matrix');
-  runPublicPagesQa({ strictA11y, matrix }).then((report) => {
-    process.stdout.write(`${JSON.stringify({ result: report.result, browser: report.browser, pages: report.pages.length, errors: report.errors.length, a11y: report.a11y, outputDir: defaultOutputDir }, null, 2)}\n`);
+  const onlyIndex = process.argv.indexOf('--only');
+  const only = onlyIndex < 0 ? null : process.argv.slice(onlyIndex + 1).filter(value => !value.startsWith('--'));
+  const outIndex = process.argv.indexOf('--out');
+  const outputDir = outIndex < 0 ? defaultOutputDir : path.resolve(process.argv[outIndex + 1]);
+  runPublicPagesQa({ strictA11y, matrix, only, outputDir }).then((report) => {
+    process.stdout.write(`${JSON.stringify({ result: report.result, browser: report.browser, pages: report.pages.length, errors: report.errors.length, a11y: report.a11y, outputDir }, null, 2)}\n`);
     if (report.result !== 'PASS') process.exitCode = 1;
   }).catch((error) => {
     process.stderr.write(`${error.stack ?? error.message}\n`);

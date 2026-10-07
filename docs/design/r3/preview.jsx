@@ -7,7 +7,6 @@ import { mountPreview } from '../r2/preview-mount.js';
 import { PhotoAtlas } from '../../../custom/photography/PhotoAtlas.jsx';
 import navigation from '../../../custom/navigation/nav-slot.js';
 import './preview.css';
-import { makePhotographyFixtures } from '../../../scripts/qa/photography-fixtures.js';
 
 const previewSite = { name: 'Portfolio demo' };
 
@@ -16,7 +15,7 @@ const demoImage = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http:/
 function makeCards(count, coverMode) {
   if (count === 0) return [];
   return Array.from({ length: count }, (_, index) => ({
-    slug: `demo-album-${index + 1}`,
+    slug: `qa-photo-${index + 1}`,
     title: coverMode === 'long'
       ? `Serie dimostrativa ${index + 1} TitoloSenzaSpaziCheDeveAndareACapoPerVerificareIlFlussoSenzaSovrapposizioni`
       : `Serie demo ${index + 1}`,
@@ -31,18 +30,17 @@ function PreviewApp() {
   const [count, setCount] = useState('3');
   const [coverMode, setCoverMode] = useState('normal');
   const [status, setStatus] = useState('ready');
-  const demo = makePhotographyFixtures(Number(count), {
-    longTitles: coverMode === 'long',
-    coverMode: coverMode === 'normal' ? 'mixed' : coverMode,
-    manifestMode: 'ready',
-  });
   const cards = makeCards(Number(count), coverMode);
+  const albums = cards.map(({ slug, title, description }, index) => ({
+    slug, title, description,
+    coverName: coverMode === 'missing' ? null : `cover-${index + 1}.webp`,
+  }));
   const longIdentity = coverMode === 'long';
   const site = {
     name: longIdentity ? 'NomeSenzaSpaziPerVerificareIlRitornoACapoSenzaSovrapposizioni' : 'Portfolio demo',
     bio: longIdentity
       ? 'BioInteraSenzaSpaziPerVerificareIlFlussoNormaleEIlRitornoACapoAncheConIdentitaMoltoLunga'
-      : 'Fixture F1 locale — contenuti sintetici, senza località o fotografie reali.',
+      : 'Preview locale F2.5 — contenuti sintetici, senza località o fotografie reali.',
   };
 
   return (
@@ -52,6 +50,7 @@ function PreviewApp() {
           <select value={count} onChange={event => setCount(event.target.value)}>
             <option value="0">0 serie</option><option value="1">1 serie</option>
             <option value="3">3 serie</option><option value="8">8 serie</option>
+            <option value="30">30 serie</option>
           </select>
         </label>
         <label>Copertina
@@ -66,7 +65,7 @@ function PreviewApp() {
           </select>
         </label>
       </div>
-      <PhotoAtlas site={site} albumSource={status === 'network' ? { ok: false, error: 'NETWORK' } : { ok: true, data: demo.albums.albums }}
+      <PhotoAtlas site={site} albumSource={status === 'network' ? { ok: false, error: 'NETWORK' } : { ok: true, data: albums }}
         r2PublicUrl="/__demo-images" cards={status === 'network' ? null : cards} albumsError={status === 'network' ? 'NETWORK' : null} />
     </div>
   );

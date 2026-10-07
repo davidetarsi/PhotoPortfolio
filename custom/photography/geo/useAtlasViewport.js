@@ -22,10 +22,20 @@ export function useAtlasViewport(ref, frame) {
     const observer = typeof ResizeObserver === 'function'
       ? new ResizeObserver((entries) => {
         const entry = entries.find(({ target }) => target === element);
-        if (entry) measure(entry.contentRect.width, entry.contentRect.height);
+        if (!entry) return;
+        const borderBox = Array.isArray(entry.borderBoxSize) ? entry.borderBoxSize[0] : entry.borderBoxSize;
+        if (borderBox && Number.isFinite(borderBox.inlineSize) && Number.isFinite(borderBox.blockSize)) {
+          measure(borderBox.inlineSize, borderBox.blockSize);
+        } else {
+          const rect = element.getBoundingClientRect();
+          measure(rect.width, rect.height);
+        }
       })
       : null;
-    observer?.observe(element);
+    if (observer) {
+      try { observer.observe(element, { box: 'border-box' }); }
+      catch { observer.observe(element); }
+    }
     if (!observer) window.addEventListener('resize', measureElement);
 
     const fonts = typeof document !== 'undefined' ? document.fonts : null;

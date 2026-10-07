@@ -4,33 +4,33 @@
 **Baseline:** `297cae5`, branch `codex/personal-autonomous-prep-2026-10-05`.
 **Repository:** `PhotoPortfolio`, non `PhotoPortfolioTemplate`.
 **Indice e decisioni:** [registro Fase 2](../../roadmaps/2026-10-05-photography-f2-index.md).
-**Aggiornamento 2026-10-07:** G01 e G02 confermate da Davide: Adriatico centrale
+**Stato 2026-10-07:** Davide ha approvato la specifica e il ciclo locale F2.
+F2.1–F2.4 sono state implementate e revisionate; F2.5 ha QA locale completa,
+con review finale Codex pendente. Consultare il [report QA](../../qa/2026-10-07-photography-f2-local.md)
+per misure ed espliciti limiti manuali/live.
+G01 e G02 confermate da Davide: Adriatico centrale
 con le Marche, costa panoramica regionale senza dettaglio di porti o spiagge.
 G03 confermata con **cambio di direzione**: posizione degli album puramente visiva,
 senza legame con luoghi reali delle foto. Questa scelta sostituisce i precedenti
-punti geografici rappresentativi degli album; non approva le altre proposte o l'esecuzione.
+punti geografici rappresentativi degli album; la successiva approvazione completa è
+riportata nell'indice F2.
 G04 confermata: album diretto con griglia attuale, senza scheda intermedia obbligatoria;
 sovrapposto su desktop, quasi fullscreen e foto in sequenza verticale su mobile.
 Il vecchio F2.4 non è più eseguibile; il nuovo piano album diretto e F2.3/F2.5
-sono allineati al nuovo flusso, ancora da approvare complessivamente.
+sono allineati al nuovo flusso e inclusi nel ciclo approvato.
 G05 confermata: carta illustrata fissa, senza zoom/pan. «Non deve essere una mappa
 vera» è interpretato come esclusione di un'esperienza cartografica navigabile,
 non come revoca implicita della costa Adriatico/Marche reale concordata in G01/G02.
 Un'eventuale costa di fantasia richiederebbe conferma del cambio di direzione.
 G07 confermata: niente pin decorativi, isobate da dati reali e fasce leggere,
 bussola mantenuta, fari/boe rimandati. Ampliamento rispetto al piano senza
-batimetria: F2.1/F2.2/F2.5 sono riallineati, ancora da approvare per esecuzione.
+batimetria: F2.1/F2.2/F2.5 sono riallineati e approvati per esecuzione.
 G08 confermata: massimo tre stampe sulla mappa, prima schermata a tutto viewport
 su desktop/mobile ed elenco completo sotto, raggiungibile con scroll normale.
 Questa scelta supera il fallback che faceva crescere la carta con stampe in flusso;
 F2.3/F2.5 sono riallineati. Album di prova solo come fixture locali.
 Pacchetto riallineato il 2026-10-07: cinque piani attivi nell'indice, nuovo F2.4
 diretto; i vecchi F2.3 geografico e F2.4 sheet/side restano solo storico.
-
-Davide ha richiesto la preparazione dei piani e delle decisioni prima di autorizzare
-il ciclo Luna 6 → review Codex. Questo documento e i cinque piani descrivono una
-soluzione concreta **condizionata all'approvazione**; le proposte non diventano
-decisioni per il solo fatto di essere scritte. Nessuna implementazione è iniziata.
 
 ## 1. Intento, alternative e confini
 
@@ -59,15 +59,15 @@ Worker, CSP, manifest R2, dashboard, secret, migrazioni o deployment.
 G04 conserva le rotte/slug ma richiede un'integrazione della navigazione dell'album
 (URL, cronologia, accesso diretto), da specificare nel nuovo piano e approvare
 prima del codice. Non è autorizzazione a cambiare il router/template generale.
-Proposta tecnica del nuovo F2.4: sole estensioni core additive per esporre il
+Scelta tecnica approvata per il nuovo F2.4: sole estensioni core additive per esporre il
 resolver esistente e condividere il montaggio della galleria, con container
-lightbox opzionale. Mantengono default standalone e slot, senza React in src/,
-e sono incluse nell'approvazione del pacchetto, non già autorizzate dalla stesura.
+lightbox opzionale. Mantengono default standalone e slot, senza React in src/.
 
-## 2. Proposte editoriali soggette a Davide
+## 2. Decisioni editoriali confermate e limiti tecnici
 
 G01–G05, G07 e G08 sono confermate.
-Le proposte tecniche e l'esecuzione complessiva restano aperte:
+Le scelte editoriali sono confermate; i risultati QA e ciò che rimane aperto
+sono riportati nell'indice F2 e nel report locale.
 
 - G01 confermata il 2026-10-07: Adriatico centrale con le Marche. Limiti tecnici
   candidati `[11.5, 42.0, 16.0, 45.0]` in ordine ovest/sud/est/nord, da verificare

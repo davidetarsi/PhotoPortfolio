@@ -47,7 +47,7 @@ export function AtlasArtwork({ geometry, viewport, labelExclusions = EMPTY_EXCLU
   const transform = `translate(${offsetX} ${offsetY}) scale(${scale})`;
 
   return (
-    <svg ref={svgRef} className="photo-atlas__cartography" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <svg ref={svgRef} className="photo-atlas__cartography" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
       <defs>
         <clipPath id={clipId} clipPathUnits="userSpaceOnUse">
           <path d={geometry.validWaterPaths.join('')} clipRule="evenodd" />

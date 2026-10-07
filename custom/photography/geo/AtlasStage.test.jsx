@@ -19,7 +19,13 @@ class MockResizeObserver {
   constructor(callback) { this.callback = callback; observers.push(this); }
   observe(target) { this.target = target; }
   disconnect() {}
-  trigger(width, height) { this.callback([{ target: this.target, contentRect: { width, height } }]); }
+  trigger(width, height) {
+    this.callback([{
+      target: this.target,
+      contentRect: { width, height },
+      borderBoxSize: [{ inlineSize: width, blockSize: height }],
+    }]);
+  }
 }
 
 async function mount(element) {

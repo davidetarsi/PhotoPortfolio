@@ -17,7 +17,7 @@ function svgFor(index, width, height) {
 export function makePhotographyFixtures(count = 8, { longTitles = false, coverMode = 'mixed', manifestMode = 'ready' } = {}) {
   if (!Number.isInteger(count) || count < 0 || count > 30) throw new RangeError('count must be an integer from 0 to 30');
   if (!['mixed', 'missing', 'broken'].includes(coverMode)) throw new TypeError('coverMode must be mixed, missing, or broken');
-  if (!['ready', 'empty', 'error', 'slow', 'malformed'].includes(manifestMode)) throw new TypeError('manifestMode is invalid');
+  if (!['ready', 'empty', 'error', 'slow', 'slow-a-b', 'malformed'].includes(manifestMode)) throw new TypeError('manifestMode is invalid');
   const albums = { albums: [] };
   const manifests = new Map();
   const images = new Map();

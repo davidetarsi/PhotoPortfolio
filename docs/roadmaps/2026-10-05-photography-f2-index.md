@@ -1,6 +1,6 @@
 # Fase 2 fotografica — indice, decisioni e coda Luna → Codex
 
-**Data:** 2026-10-05. **Stato corrente 2026-10-07:** Davide ha approvato spec, cinque piani, T01–T04 ed esecuzione locale sequenziale Luna 6 → Codex. F2.1–F2.4 implementate e APPROVED dopo correzioni; F2.5 avviata. Le note di mancata approvazione sotto sono storico della stesura e superate da questa autorizzazione, non dai risultati tecnici ancora da verificare.
+**Data:** 2026-10-05. **Stato corrente 2026-10-07:** Davide ha approvato spec, cinque piani, T01–T04 e l'intero ciclo locale F2. F2.1–F2.4 APPROVED; F2.5 implementata con QA locale riportata in [report integrato](../qa/2026-10-07-photography-f2-local.md), review finale Codex pendente. Le note storiche di mancata approvazione sotto sono superate dall'autorizzazione e dai risultati tecnici documentati.
 Checkpoint documentale `2b8d95a`; baseline prestazioni F1 `297cae5` in
 `/Users/davide/.codex/worktrees/personal-autonomous-prep/PhotoPortfolio`.
 **Aggiornamento 2026-10-07:** Davide conferma G01, Adriatico centrale con le Marche,
@@ -21,14 +21,13 @@ non approvati automaticamente con la scelta visiva.
 G08 confermata: massimo tre stampe, prima schermata con mappa a tutto viewport
 e catalogo completo sotto tramite scroll normale su desktop/mobile. Superato
 il fallback che allungava la carta; F2.3/F2.5 riallineati, demo solo locali.
-Le scelte editoriali sono definite; proposte tecniche, approvazione complessiva
-ed esecuzione restano aperte.
+Le scelte editoriali e le proposte tecniche T01–T04 sono approvate; l'esecuzione
+locale F2.1–F2.5 è conclusa, con review finale Codex ancora pendente.
 
 Questo è il punto di ingresso della Fase 2. Leggere prima la
-[specifica proposta](../superpowers/specs/2026-10-05-photography-geography-phase-2-design.md).
+[specifica](../superpowers/specs/2026-10-05-photography-geography-phase-2-design.md).
 La [roadmap generale](2026-10-05-atlante-fotografico-immersivo.md) resta valida;
-qui se ne rendono eseguibili i cinque step, senza approvare al posto di Davide
-le decisioni ancora aperte. La richiesta attuale autorizza i documenti, non gli agenti.
+qui sono tracciati i cinque step locali e i gate distinti di accettazione/staging.
 
 ## Coda, dipendenze e completamento
 
@@ -40,9 +39,10 @@ le decisioni ancora aperte. La richiesta attuale autorizza i documenti, non gli 
 | [F2.4 — album completo sovrapposto](../superpowers/plans/2026-10-07-photography-f2-4-direct-album.md) | F2.3 APPROVED | Griglia esistente riusata tramite API additive; history canonica, focus/scroll e visualizzatore nello stesso top-layer. |
 | [F2.5 — demo, QA integrata e consegna](../superpowers/plans/2026-10-05-photography-f2-5-integrated-qa.md) | F2.1–F2.4 APPROVED | Preview8 demo locali, browser rotta/bundle, oracle indipendenti e budget misurati; screenshot/report e accettazione manuale/live distinti. |
 
-Tutte le righe sono **ALLINEATE / DA APPROVARE**, nessuna implementata. Il nuovo
-F2.4 prevede una piccola estensione core additiva, non una migrazione del template:
-resolver e mount galleria pubblici, container lightbox opzionale; default invariati.
+Le decisioni di prodotto e tecniche sono approvate. F2.1–F2.5 sono implementate
+localmente; resta la review finale del diff da parte del coordinatore. Il nuovo
+F2.4 usa un'estensione core additiva, non una migrazione del template: resolver
+e mount galleria pubblici, container lightbox opzionale; default invariati.
 
 ## Decisioni che spettano a Davide
 
@@ -55,12 +55,12 @@ da verificare nella composizione, non coordinate approvate esplicitamente da Dav
 | ID | Cosa decidere | Raccomandazione da confermare | Alternativa / conseguenza | Blocca |
 | --- | --- | --- | --- | --- |
 | G01 — CONFERMATA 2026-10-07 | Inquadratura geografica | Adriatico centrale con le Marche e contesto circostante, scelto da Davide. Rettangolo tecnico candidato 11.5–16°E / 42–45°N | Verificare il ritaglio mantenendo quest'area; non restringere alle sole Marche o estendere ad altre aree senza nuova scelta. | Area definita; limiti tecnici da verificare in F2.1/F2.2 |
-| G02 — CONFERMATA 2026-10-07 | Quanto deve essere riconoscibile la costa | Panorama regionale illustrato, scelto da Davide; niente dettaglio di singoli porti, baie o spiagge | La fonte tecnica resta T01 da approvare/verificare; non introdurre dettaglio locale o precisione nautica implicitamente. | Livello di dettaglio definito; fonte da verificare in F2.1 |
+| G02 — CONFERMATA 2026-10-07 | Quanto deve essere riconoscibile la costa | Panorama regionale illustrato, scelto da Davide; niente dettaglio di singoli porti, baie o spiagge | Natural Earth regionale, generalizzato; nessun claim di precisione locale/nautica. | Scelta e fonte registrate in F2.1; limiti nel report QA. |
 | G03 — CONFERMATA 2026-10-07 | Significato della disposizione degli album | Puramente visiva/editoriale, scelto da Davide; nessun collegamento con luogo di scatto o progetto | Sostituisce la proposta di punti rappresentativi: eliminati sidecar geografico, EXIF, join/filtro per luogo e gruppi geografici. Base della carta reale invariata. | Semantica definita; implementazione compositiva in F2.3 |
-| G04 — CONFERMATA 2026-10-07 | Apertura e presentazione dell'album | Album diretto sopra la mappa oscurata, margini desktop e quasi fullscreen mobile; conservare griglia attuale e sequenza verticale mobile | Supera sheet breve/laterale breve. Superficie carta; dettagli decorativi separati. Nuovo F2.4 include riuso core/history/lightbox, non solo CSS. | Scelta definita; pacchetto tecnico da approvare |
+| G04 — CONFERMATA 2026-10-07 | Apertura e presentazione dell'album | Album diretto sopra la mappa oscurata, margini desktop e quasi fullscreen mobile; conservare griglia attuale e sequenza verticale mobile | Supera sheet breve/laterale breve. Superficie carta; dettagli decorativi separati. Nuovo F2.4 include riuso core/history/lightbox, non solo CSS. | Implementato e revisionato in F2.4; estetica resta separata. |
 | G05 — CONFERMATA 2026-10-07 | Carta fissa o navigabile | Carta illustrata fissa, senza zoom/trascinamento o funzioni di navigazione cartografica | Area Adriatico/Marche invariata; scelta non equivale automaticamente a inventare la costa. Nessun motore mappa runtime. | Comportamento definito; approvazione tecnica/esecutiva resta aperta |
 | G07 — CONFERMATA 2026-10-07 | Dettagli nautici | Isobate da dati reali, fasce leggere e bussola; niente pin decorativi; fari/boe rimandati | Fonte/datum/interpolazione e QA nei piani riallineati. Intervalli da verificare, nessuna precisione nautica dichiarata. | Scelta definita; T04/candidato da verificare |
-| G08 — CONFERMATA 2026-10-07 | Compromesso stampe/affollamento e scoperta catalogo | Massimo tre stampe; mappa nel primo viewport su desktop/mobile, elenco completo inline sotto con scroll normale. Demo solo locali | Se manca spazio, meno stampe sulla carta, tutte accessibili sotto. Superati flow dentro carta e lista solo modale; leggibilità/reflow prevalgono a zoom200%. | Scelta definita; pacchetto tecnico da approvare |
+| G08 — CONFERMATA 2026-10-07 | Compromesso stampe/affollamento e scoperta catalogo | Massimo tre stampe; mappa nel primo viewport su desktop/mobile, elenco completo inline sotto con scroll normale. Demo solo locali | Se manca spazio, meno stampe sulla carta, tutte accessibili sotto. Superati flow dentro carta e lista solo modale; leggibilità/reflow prevalgono a zoom200%. | QA automatica locale PASS; zoom reale 200% resta UNVERIFIED. |
 
 G06 (menu nella bussola sulle altre pagine) resta **rimandata, fuori Fase 2**.
 Non bisogna risponderle per avviare questa coda. G03 non richiede più un fallback
@@ -129,7 +129,7 @@ riporta le eventuali scelte diverse in spec/piani e verifica tutti i contratti.
 - [x] F2.2 implementata / review APPROVED: checkpoint ead0ec0, 1015 test pass/3 skip e build; Codex ripete 52 test e atlas:check. Asset locale separato dal JS: 200647 B, gzip level9 65824 B. Landscape con scroll ancora da chiudere in F2.3; QA complessiva e budget JS restano F2.5.
 - [x] F2.3 implementata / review APPROVED: checkpoint 443d0d9, 1003 test pass/3 skip e build; Codex ripete 13 regressioni e ispeziona screenshot390/1440. Chrome verifica focus/hash da carta e menu e Cmd-click nativo. Primo viewport misurato390/1440/844/320; zero stampe su schermi senza spazio resta fallback conforme, catalogo completo sotto.
 - [x] F2.4 implementata / review APPROVED: checkpoint4cbc043, suite1045 pass/3 skip e build; Codex ripete11 file/93 test e riproduce conservazione dello stato history estraneo. Chrome dev server verifica apertura mappa/catalogo, unico dialogo nativo+viewer contenuto, focus settled, Escape/Back/Forward/Meta-click e standalone639/640. Bundle distribuibile e matrice completa restano F2.5; scelta estetica distinta dalla review tecnica.
-- [ ] F2.5 implementata / review.
+- [x] F2.5 implementata; QA integrata locale completata, report e limiti in `docs/qa/2026-10-07-photography-f2-local.md`; review finale Codex pendente.
 - [ ] Accettazione visuale finale, telefono, zoom reale 200% e VoiceOver.
 
 **Storico:** il [vecchio F2.3 geografico](../superpowers/plans/2026-10-05-photography-f2-3-series-locations.md)
