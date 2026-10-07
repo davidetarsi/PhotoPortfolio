@@ -308,9 +308,17 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
       viewport: { width: 320, height: 568 }, routeInfo: routes.find(route => route.path === '/fotografia'),
       scenarioName: 'photography-320x568', scenario: { albumCount: 8, longAlbumTitles: true },
     });
+    if (only?.includes('photography-390x844-eight')) cases.push({
+      viewport: { width: 390, height: 844 }, routeInfo: routes.find(route => route.path === '/fotografia'),
+      scenarioName: 'photography-390x844-eight', scenario: { albumCount: 8 },
+    });
     if (only?.includes('photography-844x390')) cases.push({
       viewport: { width: 844, height: 390 }, routeInfo: routes.find(route => route.path === '/fotografia'),
       scenarioName: 'photography-844x390', scenario: { albumCount: 8 },
+    });
+    if (only?.includes('photography-1440x900-eight')) cases.push({
+      viewport: { width: 1440, height: 900 }, routeInfo: routes.find(route => route.path === '/fotografia'),
+      scenarioName: 'photography-1440x900-eight', scenario: { albumCount: 8 },
     });
     if (matrix) {
       const scenarios = [

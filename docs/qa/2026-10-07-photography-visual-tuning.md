@@ -22,7 +22,9 @@ Completato in locale su `codex/personal-autonomous-prep-2026-10-05`.
 - `npm test`: 135 file, 1067 passati, 3 skipped.
 - `npm run build`: PASS; `atlas:check` conferma geometria deterministica, 200647 byte.
 - QA Playwright Chrome standard 390×844 e 1440×900: 14 pagine, zero errori/overflow, zero violazioni axe. QA focalizzato 320×568 e 844×390: 2 pagine, zero errori/overflow, zero violazioni axe. Verificati menu aperto, fonti aperte, catalogo, album e visualizzatore foto; allineamento geografico massimo <0.00005px, nessuna collisione tra stampe.
-- Screenshot e report ignorati: `.superpowers/qa/photography-visual-tuning/standard/` e `reflow/`.
+- Follow-up review: cartiglio limitato a 20rem su mobile, titolo proporzionato e bio visibile; screenshot 390×844 e 320×568 verificati. Primo screenshot catturato prima del focus da tastiera. QA con 8 serie: 2 stampe su 1440×900 senza collisioni, 0 stampe a 390×844 perché i tre slot non rispettano gli spazi minimi con quei contenuti/controlli; tutte le 8 restano nel catalogo.
+- Il preview 61646 non era attivo; preview demo riavviato su 54277, catturato dopo font pronti e copertine delle stampe caricate: 2 stampe desktop, zero errori, zero overflow. L'attribuzione visibile “Scala cartografica 1:10m” è la descrizione della fonte Natural Earth, non una scala dichiarata per il rendering 2×.
+- Screenshot e report ignorati: `.superpowers/qa/photography-visual-tuning/standard/`, `reflow/`, `review-fix/` e `live-eight/`; preview live in `live-54277-1440x900.png`.
 
 Non verificati: VoiceOver, telefono reale, zoom browser 200% e accettazione estetica finale.
 

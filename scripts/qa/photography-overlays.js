@@ -156,6 +156,7 @@ export async function inspectPhotographyAtlas(page, { albumCount, outputDir, scr
       printCount: document.querySelectorAll('.photo-atlas__routes [data-atlas-print]').length };
   });
   if (!initial.stageReady || initial.scrollY !== 0 || Math.abs(initial.chart?.top ?? Infinity) > 2 || Math.abs(initial.chart?.height - page.viewportSize().height) > 2) throw new Error(`Atlas first viewport did not settle at the viewport origin/height: ${JSON.stringify(initial)}`);
+  await page.evaluate(() => document.activeElement?.blur());
   await page.screenshot({ path: path.join(outputDir, `${screenshotPrefix}-first-viewport.png`) });
   result.screenshots.push(`${screenshotPrefix}-first-viewport.png`);
   const sources = page.locator('.photo-atlas__attribution');

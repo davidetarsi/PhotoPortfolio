@@ -333,6 +333,8 @@
 
 @media (max-width: 43.999rem) {
   .photo-atlas__intro { gap: var(--personal-space-4); }
+  .photo-atlas__chart-heading { width: min(100%, 20rem); padding: var(--personal-space-3); }
+  .photo-atlas__chart-heading h1 { font-size: clamp(1.65rem, 7vw, 2rem); }
   .photo-atlas__print-link { padding: var(--personal-space-2); }
   .photo-atlas__album-title { font-size: 1rem; }
   .photo-atlas__panel,
