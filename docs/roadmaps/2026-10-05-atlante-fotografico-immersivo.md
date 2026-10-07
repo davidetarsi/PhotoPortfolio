@@ -101,7 +101,7 @@ rappresentativo: questa distinzione va dichiarata nel modello dati futuro.
 | ID | Decisione | Quando affrontarla |
 | --- | --- | --- |
 | G01 | Adriatico centrale con le Marche, confermato da Davide il 2026-10-07; limiti numerici candidati da verificare | Area scelta; ritaglio tecnico in F2.1/F2.2, senza cambiare territorio implicitamente. |
-| G02 | Fonte della costa e precisione necessaria | F2.1; dipende dall'area e dallo zoom richiesto. |
+| G02 | Dettaglio panoramico regionale confermato da Davide il 2026-10-07, senza porti/spiagge; fonte tecnica T01 ancora proposta | Livello di dettaglio scelto; valutazione della fonte in F2.1. |
 | G03 | Serie multi-località, senza coordinate o fuori area | Prima del modello dati F2.3; nessuna posizione inventata nella Fase 1. |
 | G04 | Bottom sheet oppure pannello laterale su desktop | Dopo la prova F1.5, decisione in F2.4. |
 | G05 | Necessità effettiva di zoom/pan | Fase 2; non previsto nella Fase 1. |

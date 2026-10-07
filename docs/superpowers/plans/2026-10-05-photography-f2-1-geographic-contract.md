@@ -9,8 +9,8 @@ input geografici locali e provenienza verificata. Il prodotto mantiene l'artwork
 `d3-geo@3.1.1` devDependency esatta proposta.
 **Spec:** [Fase 2](../specs/2026-10-05-photography-geography-phase-2-design.md), §§2–5/8.
 **Stato:** NON ESEGUIRE prima di approvazione spec/piani, G01/G02/G05 e T01–T03.
-G01 confermata il 2026-10-07 (Adriatico centrale con le Marche); G02/G05,
-proposte tecniche e approvazione complessiva restano aperte.
+G01/G02 confermate il 2026-10-07 (Adriatico centrale con le Marche, costa panoramica
+regionale); G05, proposte tecniche e approvazione complessiva restano aperte.
 
 ## Global Constraints
 
