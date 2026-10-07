@@ -4,6 +4,8 @@
 **Baseline:** `297cae5`, branch `codex/personal-autonomous-prep-2026-10-05`.
 **Repository:** `PhotoPortfolio`, non `PhotoPortfolioTemplate`.
 **Indice e decisioni:** [registro Fase 2](../../roadmaps/2026-10-05-photography-f2-index.md).
+**Aggiornamento 2026-10-07:** G01 confermata da Davide: Adriatico centrale con le
+Marche. Non è approvazione delle altre proposte o autorizzazione all'implementazione.
 
 Davide ha richiesto la preparazione dei piani e delle decisioni prima di autorizzare
 il ciclo Luna 6 → review Codex. Questo documento e i cinque piani descrivono una
@@ -35,10 +37,13 @@ Worker, CSP, manifest R2, dashboard, secret, migrazioni o deployment.
 
 ## 2. Proposte editoriali soggette a Davide
 
-I gate G01–G05/G07/G08 nel registro hanno una raccomandazione concreta:
+G01 è confermata; i restanti gate G02–G05/G07/G08 nel registro hanno una
+raccomandazione concreta da approvare:
 
-- G01: Adriatico centrale con Marche, entro `[11.5, 42.0, 16.0, 45.0]` in ordine
-  ovest/sud/est/nord. È un'inquadratura proposta, non un dato dei luoghi degli album.
+- G01 confermata il 2026-10-07: Adriatico centrale con le Marche. Limiti tecnici
+  candidati `[11.5, 42.0, 16.0, 45.0]` in ordine ovest/sud/est/nord, da verificare
+  mantenendo l'area scelta. Non sono un dato dei luoghi degli album né valori
+  numerici esplicitamente approvati da Davide.
 - G02: dettaglio panoramico, costa riconoscibile a scala regionale, non urbana.
 - G03: punto rappresentativo pubblico facoltativo per serie; nessuna lettura EXIF.
   Serie multi-località senza punto approvato, prive di coordinate o fuori area

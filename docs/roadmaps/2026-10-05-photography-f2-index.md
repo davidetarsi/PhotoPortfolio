@@ -3,6 +3,8 @@
 **Data:** 2026-10-05. **Stato:** cinque piani scritti, proposta da approvare;
 nessuna implementazione F2 avviata. Baseline `297cae5` in
 `/Users/davide/.codex/worktrees/personal-autonomous-prep/PhotoPortfolio`.
+**Aggiornamento 2026-10-07:** Davide conferma G01, Adriatico centrale con le Marche.
+Le altre decisioni, l'approvazione complessiva e l'esecuzione restano aperte.
 
 Questo è il punto di ingresso della Fase 2. Leggere prima la
 [specifica proposta](../superpowers/specs/2026-10-05-photography-geography-phase-2-design.md).
@@ -24,11 +26,13 @@ le decisioni ancora aperte. La richiesta attuale autorizza i documenti, non gli 
 
 Non occorre che Davide scelga formule, librerie o formati tecnici. Occorre invece
 decidere cosa racconta la mappa, cosa deve mostrare e quale compromesso visivo è accettabile.
-Tutte le righe sono **APERTE**, non implicite approvazioni della raccomandazione.
+G01 è **CONFERMATA** il 2026-10-07; le altre righe sono **APERTE**, non implicite
+approvazioni della raccomandazione. I limiti numerici sono una proposta tecnica
+da verificare nella composizione, non coordinate approvate esplicitamente da Davide.
 
 | ID | Cosa decidere | Raccomandazione da confermare | Alternativa / conseguenza | Blocca |
 | --- | --- | --- | --- | --- |
-| G01 | Inquadratura geografica | Adriatico centrale con Marche e contesto circostante; rettangolo proposto 11.5–16°E / 42–45°N | Solo Marche: carta più ravvicinata, fonte/dettaglio da rivalutare. Altre regioni: cambiare rettangolo prima di generare asset. Basta scegliere l'area a parole: Codex propone i limiti. | F2.1 |
+| G01 — CONFERMATA 2026-10-07 | Inquadratura geografica | Adriatico centrale con le Marche e contesto circostante, scelto da Davide. Rettangolo tecnico candidato 11.5–16°E / 42–45°N | Verificare il ritaglio mantenendo quest'area; non restringere alle sole Marche o estendere ad altre aree senza nuova scelta. | Area definita; limiti tecnici da verificare in F2.1/F2.2 |
 | G02 | Quanto deve essere riconoscibile la costa | Panorama regionale illustrato; non cercare singoli porti, baie o spiagge | Dettaglio locale: Natural Earth potrebbe non bastare; nuova valutazione di dati regionali/OSM e licenza prima della pipeline. | F2.1 |
 | G03 | Significato/pubblicità della posizione e casi senza punto | Punto rappresentativo pubblico facoltativo, scelto manualmente; nessuna posizione per raccolte generiche/multi-località senza luogo approvato, tutte comunque nell'elenco | Luoghi precisi, più punti o percorsi per serie richiedono altro modello e review privacy. Una coord pubblicata nel file è visibile anche se nascosta nell'UI. | F2.3 |
 | G04 | Metodo di scelta dell'overlay desktop | Preparare confronto sheet/laterale modale; mantenere sheet sul sito finché Davide non sceglie | Scegliere subito laterale evita confronto, ma va aggiornato F2.4. Un pannello non-modale è un cambio architetturale, non solo CSS. | Avvio F2.4; scelta finale non blocca QA se resta sheet |
@@ -83,7 +87,8 @@ riporta le eventuali scelte diverse in spec/piani e verifica tutti i contratti.
 
 - [x] Spec proposta e cinque piani scritti; collegati dal README.
 - [x] Contratti e link controllati dal coordinatore sul pacchetto documentale.
-- [ ] Davide definisce/approva G01–G05/G07/G08 e T01–T03.
+- [x] G01: Davide sceglie Adriatico centrale con le Marche (2026-10-07).
+- [ ] Davide definisce/approva G02–G05/G07/G08 e T01–T03.
 - [ ] Spec e piani aggiornati alle scelte, approvati; esecuzione locale autorizzata.
 - [ ] F2.1 implementata / review.
 - [ ] F2.2 implementata / review.

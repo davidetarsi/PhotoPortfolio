@@ -9,12 +9,15 @@ input geografici locali e provenienza verificata. Il prodotto mantiene l'artwork
 `d3-geo@3.1.1` devDependency esatta proposta.
 **Spec:** [Fase 2](../specs/2026-10-05-photography-geography-phase-2-design.md), §§2–5/8.
 **Stato:** NON ESEGUIRE prima di approvazione spec/piani, G01/G02/G05 e T01–T03.
+G01 confermata il 2026-10-07 (Adriatico centrale con le Marche); G02/G05,
+proposte tecniche e approvazione complessiva restano aperte.
 
 ## Global Constraints
 
 - Solo `PhotoPortfolio`, checkout isolato `codex/personal-autonomous-prep-2026-10-05`.
 - WGS84 `[longitude, latitude]`; Mercator nord in alto, nessuna rotazione/zoom/pan.
-- Bounds proposti `[11.5,42.0,16.0,45.0]`; applicare la scelta G01 prima del RED.
+- Area G01 confermata: Adriatico centrale con le Marche. Bounds tecnici candidati
+  `[11.5,42.0,16.0,45.0]`; verificarli mantenendo l'area scelta prima del RED.
 - Fonte locale con URL/revisione/SHA-256/licenza; mai rete in build ordinaria.
 - Nessuna modifica a `src/`, manifest R2, dashboard, rotte, Cloudflare o template.
 - Nessun punto di album reale senza Davide; niente push/merge/deploy.

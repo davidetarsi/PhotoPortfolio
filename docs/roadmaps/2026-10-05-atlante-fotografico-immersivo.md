@@ -100,7 +100,7 @@ rappresentativo: questa distinzione va dichiarata nel modello dati futuro.
 
 | ID | Decisione | Quando affrontarla |
 | --- | --- | --- |
-| G01 | Estensione esatta e scala della carta Adriatico/Marche | Prima di F2.1; l'area generale è già confermata. |
+| G01 | Adriatico centrale con le Marche, confermato da Davide il 2026-10-07; limiti numerici candidati da verificare | Area scelta; ritaglio tecnico in F2.1/F2.2, senza cambiare territorio implicitamente. |
 | G02 | Fonte della costa e precisione necessaria | F2.1; dipende dall'area e dallo zoom richiesto. |
 | G03 | Serie multi-località, senza coordinate o fuori area | Prima del modello dati F2.3; nessuna posizione inventata nella Fase 1. |
 | G04 | Bottom sheet oppure pannello laterale su desktop | Dopo la prova F1.5, decisione in F2.4. |
