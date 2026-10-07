@@ -159,4 +159,36 @@ describe('PersonalDialog', () => {
     expect(document.activeElement).toBe(last);
     expect(lastFocus).toHaveBeenLastCalledWith();
   });
+
+  it('makes the header inert in photo mode and routes Escape to the active layer', async () => {
+    const onEscape = vi.fn();
+    const onClose = vi.fn();
+    await act(async () => root.render(<PersonalDialog id="album" title="Album" onClose={onClose}
+      onEscape={onEscape} viewerActive><button data-gallery-control>Foto</button></PersonalDialog>));
+    const dialog = document.querySelector('dialog');
+    const header = dialog.querySelector('.personal-dialog__header');
+    expect(header.hasAttribute('inert')).toBe(true);
+    expect(header.getAttribute('aria-hidden')).toBe('true');
+    const galleryControl = dialog.querySelector('[data-gallery-control]');
+    galleryControl.focus();
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    dialog.dispatchEvent(tab);
+    expect(tab.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(galleryControl);
+    const cancel = new Event('cancel', { cancelable: true });
+    dialog.dispatchEvent(cancel);
+    expect(cancel.defaultPrevented).toBe(true);
+    expect(onEscape).toHaveBeenCalledOnce();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('manda il click fuori dal dialogo al livello attivo', async () => {
+    const onEscape = vi.fn();
+    await act(async () => root.render(<PersonalDialog id="album" title="Album" onClose={vi.fn()}
+      onEscape={onEscape} viewerActive><p>Foto</p></PersonalDialog>));
+    const dialog = document.querySelector('dialog');
+    dialog.getBoundingClientRect = () => ({ left: 10, top: 20, right: 210, bottom: 120 });
+    dialog.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 5, clientY: 5 }));
+    expect(onEscape).toHaveBeenCalledOnce();
+  });
 });

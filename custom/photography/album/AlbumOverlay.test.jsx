@@ -1,0 +1,80 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+
+const mocks = vi.hoisted(() => ({ useAlbumContent: vi.fn(), bridgeProps: null }));
+vi.mock('./useAlbumContent.js', () => ({ useAlbumContent: mocks.useAlbumContent }));
+vi.mock('./AlbumGalleryBridge.jsx', () => ({ AlbumGalleryBridge: props => { mocks.bridgeProps = props; return <div data-gallery-bridge />; } }));
+
+import { AlbumOverlay } from './AlbumOverlay.jsx';
+
+let host;
+let root;
+let close;
+let showModal;
+let closeDialog;
+let originalScrollTo;
+
+beforeEach(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  showModal = HTMLDialogElement.prototype.showModal;
+  closeDialog = HTMLDialogElement.prototype.close;
+  originalScrollTo = window.scrollTo;
+  window.scrollTo = vi.fn();
+  HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };
+  HTMLDialogElement.prototype.close = function close() { this.removeAttribute('open'); };
+  host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+  close = vi.fn();
+  mocks.bridgeProps = null;
+  mocks.useAlbumContent.mockReturnValue({ status: 'ready', album: { slug: 'qa-a', title: 'Album A', description: '<img>' }, photos: [{ name: 'one.webp' }], retry: vi.fn() });
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  HTMLDialogElement.prototype.showModal = showModal;
+  HTMLDialogElement.prototype.close = closeDialog;
+  window.scrollTo = originalScrollTo;
+  host.remove();
+  delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+});
+
+function render() {
+  return act(async () => root.render(<AlbumOverlay slug="qa-a" albumSource={{ ok: true, data: [] }} r2PublicUrl="https://images.example.test" onClose={close} />));
+}
+
+describe('AlbumOverlay', () => {
+  it('mantiene un unico dialogo, testo non HTML e chiude prima il viewer con Escape', async () => {
+    await render();
+    const dialog = document.querySelector('dialog#photo-atlas-album');
+    const viewer = vi.fn();
+    mocks.bridgeProps.viewerRef.current = { closeViewer: viewer };
+    await act(async () => mocks.bridgeProps.onViewerChange(true));
+    expect(document.querySelectorAll('dialog[open]')).toHaveLength(1);
+    expect(dialog.querySelector('.personal-dialog__header').hasAttribute('inert')).toBe(true);
+    expect(dialog.dataset.viewerActive).toBe('true');
+    expect(mocks.bridgeProps.viewerActive).toBe(true);
+    expect(dialog.querySelector('.album-overlay__page-content').hasAttribute('inert')).toBe(true);
+    expect(dialog.querySelector('img')).toBeNull();
+    expect(dialog.querySelector('[data-gallery-bridge]')).not.toBeNull();
+
+    dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    expect(viewer).toHaveBeenCalledOnce();
+    expect(close).not.toHaveBeenCalled();
+    await act(async () => mocks.bridgeProps.onViewerChange(false));
+    dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it.each(['loading', 'empty', 'not_found', 'error', 'no_image_url'])('mantiene chiusura e link canonico nello stato %s', async status => {
+    mocks.useAlbumContent.mockReturnValue({
+      status, album: { slug: 'qa-a', title: 'Album A', description: '' }, photos: [], error: 'network', retry: vi.fn(),
+    });
+    await render();
+    const dialog = document.querySelector('dialog#photo-atlas-album');
+    expect(dialog.querySelector('[data-dialog-close]')).not.toBeNull();
+    expect(dialog.querySelector('a[href="/qa-a"]')).not.toBeNull();
+    if (status === 'error') expect(dialog.querySelector('button[data-retry]')).not.toBeNull();
+  });
+});

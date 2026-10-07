@@ -3,7 +3,7 @@ import { act } from 'react';
 
 const api = vi.hoisted(() => ({
   fetchSite: vi.fn(), fetchAlbums: vi.fn(), fetchConfig: vi.fn(),
-  slot: vi.fn(), destroy: vi.fn(),
+  slot: vi.fn(), destroy: vi.fn(), atlasProps: null,
 }));
 
 vi.mock('/src/api/index.js', () => ({
@@ -17,6 +17,16 @@ vi.mock('/src/api/index.js', () => ({
   siteConfig: { name: 'Davide Tarsi', bio: 'Fotografo', heroUrl: null, r2PublicUrl: 'https://photos.example.test' },
   texts: {},
 }));
+vi.mock('./PhotoAtlas.jsx', async importOriginal => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    PhotoAtlas: props => {
+      api.atlasProps = props;
+      return actual.PhotoAtlas(props);
+    },
+  };
+});
 
 const pagehide = persisted => {
   const event = new Event('pagehide');
@@ -31,6 +41,7 @@ beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   vi.resetModules();
   vi.clearAllMocks();
+  api.atlasProps = null;
   originalShowModal = HTMLDialogElement.prototype.showModal;
   originalClose = HTMLDialogElement.prototype.close;
   HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };
@@ -81,6 +92,10 @@ describe('photography entry', () => {
     expect([...document.querySelectorAll('#photo-albums .photo-atlas__print-link')].map(link => link.getAttribute('href')))
       .toEqual(['/sport', '/around-the-world']);
     expect(api.slot.mock.calls.map(call => call[0])).toEqual(['footer']);
+    expect(api.atlasProps).toEqual(expect.objectContaining({
+      albumSource: { ok: true, data: expect.arrayContaining([expect.objectContaining({ slug: 'sport' })]) },
+      r2PublicUrl: 'https://photos.example.test',
+    }));
     pagehide(true);
     expect(api.destroy).not.toHaveBeenCalled();
     await act(async () => pagehide(false));

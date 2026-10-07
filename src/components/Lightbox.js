@@ -54,7 +54,7 @@ export function createLightbox(photos, { onClose, container = document.body } = 
     el.classList.remove('lightbox--open');
     el.setAttribute('aria-hidden', 'true');
     imgEl.src = '';
-    if (_triggerEl) { _triggerEl.focus(); _triggerEl = null; }
+    if (_triggerEl) { _triggerEl.focus({ preventScroll: true }); _triggerEl = null; }
     if (wasOpen) onClose?.(current);
   }
 

@@ -2,12 +2,14 @@ import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import './personal-dialog.css';
 
-export function PersonalDialog({ id, title, onClose, returnFocusTo = null, fallbackFocusRef, children }) {
+export function PersonalDialog({ id, title, onClose, onEscape, viewerActive = false, returnFocusTo = null, fallbackFocusRef, children }) {
   const dialogRef = useRef(null);
   const closeHandlerRef = useRef(onClose);
+  const escapeHandlerRef = useRef(onEscape);
   const returnFocusRef = useRef(returnFocusTo);
   const fallbackRef = useRef(fallbackFocusRef);
   closeHandlerRef.current = onClose;
+  escapeHandlerRef.current = onEscape;
   returnFocusRef.current = returnFocusTo;
   fallbackRef.current = fallbackFocusRef;
 
@@ -25,11 +27,12 @@ export function PersonalDialog({ id, title, onClose, returnFocusTo = null, fallb
     if (scrollbarWidth > 0) body.style.paddingRight = `${computedPadding + scrollbarWidth}px`;
 
     if (!dialog.open) dialog.showModal();
-    dialog.querySelector('.personal-dialog__close')?.focus({ preventScroll: true });
+    const initialFocus = dialog.querySelector('[data-dialog-initial-focus]') ?? dialog.querySelector('.personal-dialog__close');
+    initialFocus?.focus({ preventScroll: true });
 
     const handleCancel = event => {
       event.preventDefault();
-      closeHandlerRef.current?.();
+      (escapeHandlerRef.current ?? closeHandlerRef.current)?.();
     };
     const handleTab = event => {
       if (event.key !== 'Tab') return;
@@ -58,7 +61,7 @@ export function PersonalDialog({ id, title, onClose, returnFocusTo = null, fallb
       const bounds = dialog.getBoundingClientRect();
       const inside = event.clientX >= bounds.left && event.clientX <= bounds.right
         && event.clientY >= bounds.top && event.clientY <= bounds.bottom;
-      if (!inside) closeHandlerRef.current?.();
+      if (!inside) (escapeHandlerRef.current ?? closeHandlerRef.current)?.();
     };
     dialog.addEventListener('cancel', handleCancel);
     dialog.addEventListener('keydown', handleTab);
@@ -81,9 +84,10 @@ export function PersonalDialog({ id, title, onClose, returnFocusTo = null, fallb
 
   return createPortal(
     <dialog ref={dialogRef} id={id} className="personal-dialog personal-theme"
-      data-personal-theme="photography" aria-labelledby={`${id}-title`}>
+      data-personal-theme="photography" data-viewer-active={viewerActive ? 'true' : undefined}
+      aria-labelledby={`${id}-title`}>
       <div className="personal-dialog__surface">
-        <header className="personal-dialog__header">
+        <header className="personal-dialog__header" inert={viewerActive} aria-hidden={viewerActive || undefined}>
           <h2 id={`${id}-title`}>{title}</h2>
           <button className="personal-dialog__close personal-action personal-action--secondary"
             type="button" data-dialog-close onClick={() => closeHandlerRef.current?.()}>Chiudi</button>

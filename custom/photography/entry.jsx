@@ -34,11 +34,13 @@ async function boot() {
     const r2PublicUrl = configRes.ok ? configRes.data.r2PublicUrl : siteConfig.r2PublicUrl;
     const site = resolveSiteContent(siteRes, { ...siteConfig, r2PublicUrl });
     const albums = resolveAlbums(albumsRes, seedAlbums);
+    const albumSource = albums === null ? { ok: false, error: albumsRes.error } : { ok: true, data: albums };
     const implementation = await slot('footer');
     const handles = [implementation.mount(document.getElementById('site-footer'), { site, texts })];
     if (disposed) { destroyHandles(handles); return; }
     chromeHandles = handles;
-    root.render(<PhotoAtlas site={site} cards={albums === null ? null : albumsToCards(albums, r2PublicUrl)}
+    root.render(<PhotoAtlas site={site} albumSource={albumSource} r2PublicUrl={r2PublicUrl}
+      cards={albums === null ? null : albumsToCards(albums, r2PublicUrl)}
       albumsError={albums === null ? albumsRes.error : null} loading={false} />);
   } catch {
     if (disposed) return;
@@ -48,7 +50,8 @@ async function boot() {
       if (disposed) handle?.destroy?.();
       else chromeHandles = [handle];
     } catch { /* La navigazione della bussola resta disponibile anche senza chrome opzionale. */ }
-    if (!disposed) root.render(<PhotoAtlas site={siteConfig} cards={null} albumsError="UNKNOWN" loading={false} />);
+    if (!disposed) root.render(<PhotoAtlas site={siteConfig} albumSource={{ ok: false, error: 'UNKNOWN' }}
+      r2PublicUrl={siteConfig.r2PublicUrl} cards={null} albumsError="UNKNOWN" loading={false} />);
   }
 }
 
