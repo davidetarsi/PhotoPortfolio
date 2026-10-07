@@ -1,5 +1,12 @@
 # F2.3 — Composizione visiva degli album — Implementation Plan
 
+> **DA ALLINEARE — NON ESEGUIRE (2026-10-07).** G04 richiede apertura diretta
+> della galleria e G08 primo viewport mappa con elenco completo inline sotto.
+> Il corpo conserva fallback in flusso dentro carta e scheda breve F1: non sono
+> più contratti validi. Riscrivere composizione, fallback, elenco e test secondo
+> la [spec aggiornata](../specs/2026-10-05-photography-geography-phase-2-design.md)
+> prima dell'approvazione esecutiva; demo esclusivamente locali.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans per l'implementatore; superpowers:subagent-driven-development per il coordinatore. Steps use checkbox syntax. Un Luna 6 per piano, poi review Codex. Non creare altri agenti.
 
 **Goal:** disporre le stampe sulla carta per ordine visivo, senza localizzare gli album.
@@ -8,14 +15,16 @@ misure ResizeObserver e fallback in flusso. Base geografica e layout album sono
 responsabilità separate; overlay/elenco completo F1 vengono riutilizzati.
 **Tech Stack:** React/CSS, JavaScript ESM, Vitest; nessuna nuova dipendenza.
 **Spec:** [Fase 2 aggiornata](../specs/2026-10-05-photography-geography-phase-2-design.md), §§5–8.
-**Stato:** G03 CONFERMATA 2026-10-07; NON ESEGUIRE prima di F2.2 APPROVED,
-G08 e approvazione complessiva. Sostituisce integralmente il vecchio piano locations.
+**Stato:** G03/G08 CONFERMATE 2026-10-07; corpo da riallineare G04/G08.
+NON ESEGUIRE prima di F2.2 APPROVED e approvazione del piano aggiornato.
+Sostituisce integralmente il vecchio piano locations.
 
 ## Global Constraints
 
 - Nessuna latitudine/longitudine, EXIF, luogo o filtro territoriale per gli album.
 - Carta reale Adriatico/Marche; stampe editoriali, non pin GPS o punti rappresentativi.
-- Proposta G08: massimo tre stampe, tutte le serie nell'elenco; valore da confermare.
+- G08 confermata: massimo tre stampe nel primo viewport; tutte le serie nell'elenco
+  inline sotto. Vecchie task flow/elenco modale da sostituire, non implementare.
 - Ordine/slug/cover/CTA `/${slug}` e Next dell'API restano invariati.
 - Gap8px, focus margin4px, azioni almeno44×44 CSS px, niente overflow orizzontale.
 - No modifica src/API/seed/manifest/dashboard, storage, history, router o deploy.

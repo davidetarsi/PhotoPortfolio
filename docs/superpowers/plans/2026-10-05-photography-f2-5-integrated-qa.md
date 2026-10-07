@@ -1,8 +1,9 @@
 # F2.5 — QA geografica integrata, budget e consegna — Implementation Plan
 
 > **DA ALLINEARE — NON ESEGUIRE (2026-10-07).** G04 richiede QA dell'album diretto
-> e G07 QA di isobate/fasce reali: il corpo sotto non copre ancora navigazione
-> URL/Indietro né le verifiche batimetriche della
+> e G07 QA di isobate/fasce reali; G08 richiede primo viewport mappa, scroll verso
+> elenco inline completo e fixture demo locali. Il corpo sotto non copre ancora
+> questi requisiti, navigazione URL/Indietro né le verifiche batimetriche della
 > [spec aggiornata](../specs/2026-10-05-photography-geography-phase-2-design.md).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans per l'implementatore; superpowers:subagent-driven-development per il coordinatore. Steps use checkbox syntax. Un Luna 6 per piano, review finale Codex. Non creare altri agenti.

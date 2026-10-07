@@ -20,6 +20,10 @@ Un'eventuale costa di fantasia richiederebbe conferma del cambio di direzione.
 G07 confermata: niente pin decorativi, isobate da dati reali e fasce leggere,
 bussola mantenuta, fari/boe rimandati. Ampliamento rispetto al piano senza
 batimetria: F2.1/F2.2/F2.5 devono essere allineati prima dell'esecuzione.
+G08 confermata: massimo tre stampe sulla mappa, prima schermata a tutto viewport
+su desktop/mobile ed elenco completo sotto, raggiungibile con scroll normale.
+Questa scelta supera il fallback che faceva crescere la carta con stampe in flusso;
+F2.3/F2.5 devono essere allineati. Album di prova solo come fixture locali.
 
 Davide ha richiesto la preparazione dei piani e delle decisioni prima di autorizzare
 il ciclo Luna 6 → review Codex. Questo documento e i cinque piani descrivono una
@@ -56,7 +60,7 @@ prima del codice. Non è autorizzazione a cambiare il router/template generale.
 
 ## 2. Proposte editoriali soggette a Davide
 
-G01–G05 e G07 sono confermate; G08 resta da approvare.
+G01–G05, G07 e G08 sono confermate.
 Le proposte tecniche e l'esecuzione complessiva restano aperte:
 
 - G01 confermata il 2026-10-07: Adriatico centrale con le Marche. Limiti tecnici
@@ -80,9 +84,13 @@ Le proposte tecniche e l'esecuzione complessiva restano aperte:
   niente pin decorativi; fari/boe rimandati. Supera il precedente divieto generale
   di batimetria; resta vietato inventare profondità/rotte tra album. Intervalli e
   densità da verificare sul ritaglio, poche coordinate marginali/griglia discreta.
-- G08 proposta aggiornata: fino a tre piccole stampe nella composizione, tutte le
-  serie nell'elenco completo. Se le stampe non entrano senza sovrapporsi, usarle
-  in flusso leggibile. Numero/densità restano da approvare; nessun pin di geolocalizzazione.
+- G08 confermata il 2026-10-07: fino a tre piccole stampe nella composizione;
+  prima schermata con mappa a tutto viewport su desktop e mobile, cartiglio e
+  bussola inclusi. Scorrendo si raggiunge l'elenco completo degli album nella
+  pagina, non una seconda lista modale. Se le stampe non entrano senza collisioni,
+  mostrarne meno sulla carta: tutti gli album rimangono nell'elenco sottostante.
+  Superato il precedente fallback di stampe in flusso che allungava la carta.
+  Album demo per confronto visivo solo locali, senza scritture nel catalogo reale.
 
 Le scelte alternative che cambiano questi comportamenti impongono aggiornamento
 della specifica e dei piani interessati prima del primo agente.
@@ -159,11 +167,19 @@ usano rettangoli CSS nello stage, con posizioni relative di composizione, non
 `projectPosition`. Non bisogna collegare un album a un punto geografico. Fit della
 carta sempre uniforme; layout delle stampe può adattarsi indipendentemente al viewport.
 
-Il fondo della carta resta edge-to-edge. Cartiglio e comandi restano in flusso
-fuori dallo stage geografico; stage misurato via ResizeObserver con altezza minima
-leggibile. Il territorio approvato viene mostrato intero, non ritagliato silenziosamente
-in portrait. Gli spazi residui sono carta neutra, non falsa continuità cartografica.
-Le stampe sono a dimensione leggibile, non scalate insieme al disegno fino a sparire.
+Il fondo della carta resta edge-to-edge. In condizioni normali la sezione iniziale
+occupa un viewport visibile del browser, con cartiglio e comandi nella stessa
+composizione: non è la Fullscreen API e non nasconde l'interfaccia del browser.
+Lo stage geografico è misurato via ResizeObserver nello spazio disponibile;
+cartiglio/comandi hanno aree riservate, senza coprire stampe o testi.
+Il territorio approvato viene mostrato intero, non ritagliato silenziosamente in
+portrait. Gli spazi residui sono carta neutra, non falsa continuità cartografica.
+Le stampe sono leggibili, non scalate col disegno fino a sparire. In viewport
+piccoli/landscape si riducono le stampe visibili, non i target dei comandi.
+A zoom reale 200% e con reflow prevale la leggibilità: la sezione può crescere
+se necessario per evitare tagli ai comandi, senza forzare un'altezza rigida.
+L'elenco completo segue la carta nel normale flusso della pagina su entrambi i
+formati. Nessuno scroll hijacking, scorrimento annidato della home o snap obbligatorio.
 
 ## 5. Dati degli album e configurazione compositiva
 
@@ -175,26 +191,33 @@ geografico, classificazione located/outside o input di coordinate da chiedere a 
 Proposta tecnica di layout: `custom/data/photography-layout.config.js` esporta
 `albumComposition={maxVisible:3,slots:[{x:0.22,y:0.35},{x:0.72,y:0.22},{x:0.62,y:0.72}],gap:8,focusMargin:4}`.
 Slots sono frazioni dello spazio CSS dello stage, tra 0 e 1, **non coordinate**.
-Il maxVisible e la densità dipendono da G08, ancora aperta. La configurazione
+Il limite massimo tre è confermato in G08; slot e misure sono proposte tecniche. La configurazione
 non associa località a slug e non cambia manifest/seed/dashboard.
 
 `layoutAlbumPrints(cards,stageSize,printRects,composition)` restituisce
 `{placed,flow,hidden}`. Placed: `{slug,rect:{left,top,width,height}}`; flow e hidden
 sono array di slug in ordine originale. I primi maxVisible album sono candidati:
-se manca una misura valida o non entrano nello stage, passano a flow, non spariscono.
+se manca una misura valida o non entrano nello stage, non si mostrano sulla carta
+e restano raggiungibili nell'elenco sottostante, senza sparire dal catalogo.
+Il contratto provvisorio `flow` va riallineato in F2.3: non autorizza un secondo
+renderer di stampe che allunghi la carta o duplichi l'elenco completo.
 Gli altri sono hidden solo sulla composizione, mai nell'elenco completo.
 Ordine/card originali non mutati; stesso input produce lo stesso layout.
 
 ## 6. Stampe e fallback editoriali
 
 La carta ospita stampe cliccabili con finalità visiva. Nessuna selezione all'ingresso;
-click apre l'album secondo G04. Tutte le serie include ogni album indipendentemente
-dal luogo delle fotografie, e Next attraversa tutti gli album, non solo i visibili.
+click apre l'album secondo G04, anche dall'elenco sottostante. L'elenco include
+ogni album indipendentemente dal luogo delle fotografie; Next attraversa tutti
+gli album, non solo i visibili. «Tutte le serie» diventa un link all'elenco nella
+pagina, non un catalogo modale duplicato. Prevedere un'indicazione discreta dello
+scroll; il catalogo deve essere scopribile anche senza conoscere la bussola.
 
 Dimensioni delle stampe misurate, non scalate col disegno geografico. Provare gli
 slot compositivi e piccoli offset discreti per evitare collisioni: gap 8px,
 focus margin 4px, target delle azioni almeno 44×44 CSS px. Se manca spazio,
-layout in flusso leggibile, senza overflow orizzontale né titoli tagliati.
+meno stampe sulla carta; accesso a tutte nell'elenco sotto. Niente overflow
+orizzontale, titoli tagliati o crescita della carta per aggiungere stampe.
 Ricalcolare dopo resize, caricamento font e cambio dei contenuti; cleanup observer.
 
 Niente pin GPS, etichette di luogo o linee che sembrino legare un album a una
@@ -249,7 +272,7 @@ F2.5 deve aggiungere controlli su segno/unità/datum, NoData/maschera mare, sogl
 condivise curve/fasce, allineamento costa e semplificazione. Oracle su campo
 sintetico con curve note e confronto campioni sorgente/output; due renderer del
 medesimo path non bastano. Label leggibili senza collisioni con album/controlli.
-Separatamente testare layout editoriale, slot errati, collisioni e fallback flow;
+Separatamente testare layout editoriale, slot errati, collisioni e fallback nell'elenco;
 nessuna verifica album-punto geografico. Due build offline devono
 generare byte identici; nessun timestamp corrente negli output deterministici.
 
@@ -264,6 +287,16 @@ Matrice reale: 320×568, 390×844, 768×1024, 1024×768, 1440×900, 844×390,
 dopo resize; stampe senza collisioni/overflow e tutti gli album raggiungibili.
 Scenari 0/1/3/8/30, slot collidenti/sul bordo/invalidi, misure mancanti,
 error/slow e cover fallite. Album senza geo funzionano normalmente, non come fallback.
+
+Verificare primo viewport su desktop/mobile, incluso landscape e variazione della
+barra del browser: carta senza anteprima album aperta o catalogo visibile prima
+dello scroll in condizioni normali; cartiglio/bussola leggibili e nessun ritaglio
+del territorio. Eccezione di reflow/zoom esplicita, senza tagliare controlli.
+Scroll normale verso l'elenco, link «Tutte le serie», ritorno da album a stampa
+o voce dell'elenco con focus e posizione conservati. Testare 8 album demo oltre
+agli scenari 0/1/3/30: cover con proporzioni diverse, titoli lunghi e cover fallite.
+Fixture esclusivamente nel harness/preview locale, marcate demo; nessuna modifica
+a manifest, seed, R2 o dashboard, nessun contenuto fittizio pubblicato.
 
 QA automatica non chiude accettazione estetica, VoiceOver, zoom reale 200%, telefono
 o staging. Registrare PASS/FAIL/UNVERIFIED/N/A con motivo; nessun certificato di
