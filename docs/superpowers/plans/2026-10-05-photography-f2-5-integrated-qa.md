@@ -6,7 +6,7 @@
 **Architecture:** fixture condivise validate, server preview loopback separato, harness browser su rotta reale e bundle; oracle geografico/batimetrico indipendente, budget misurati contro baseline F1.
 **Tech Stack:** Node/ESM/Vitest, Vite, Playwright/axe esistenti; gzip/crypto, nessuna nuova dipendenza runtime.
 **Spec:** [Fase 2 aggiornata](../specs/2026-10-05-photography-geography-phase-2-design.md), §§8–9.
-**Stato:** QA locale completata 2026-10-07; review finale Codex pendente. Davide ha autorizzato l'intero ciclo locale F2.
+**Stato:** IMPLEMENTATA / review Codex APPROVED 2026-10-07 sul commit `4c914ed`, con verifica indipendente di suite, HTTP preview, build/atlas:check, budget e Chrome sul bundle. Davide ha autorizzato l'intero ciclo locale F2; gate manuali e remoti aperti, risultati nel [report QA](../../qa/2026-10-07-photography-f2-local.md).
 
 ## Global Constraints
 

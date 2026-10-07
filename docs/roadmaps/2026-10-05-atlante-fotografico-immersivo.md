@@ -4,6 +4,8 @@
 **Stato:** F1.1–F1.5 implementate e revisionate, QA tecnica locale verde. Il 2026-10-07 Davide approva spec, cinque piani e scelte T01–T04 della Fase 2, autorizzando il ciclo locale Luna 6 → Codex; stato corrente nell'indice F2. Le note di mancata approvazione sotto sono storico della stesura. Confronto visivo finale, verifiche manuali su device e staging ancora aperti.
 **Baseline locale:** branch `codex/personal-autonomous-prep-2026-10-05`, commit `26a872c` prima di questi documenti.
 
+**Chiusura tecnica locale F2 (2026-10-07):** F2.1–F2.5 implementate e revisionate; verifica finale indipendente Codex sul commit `4c914ed` verde. [Report QA](../qa/2026-10-07-photography-f2-local.md). Nessun push/deploy; accettazione estetica, dispositivo, zoom reale, VoiceOver e staging rimangono aperti.
+
 ## Obiettivo
 
 Trasformare la schermata fotografica in una carta immersiva: identità nel cartiglio,
@@ -142,8 +144,8 @@ merge o deploy è incluso. Avanzamento nel registro collegato sopra.
 migrazione messaggi; verifica completa in staging. Restano inoltre aperti contenuti
 pubblicabili, origine canonica/rotta fotografica, accettazione manuale e release.
 
-## Fonti cartografiche da valutare nella Fase 2
+## Fonti cartografiche e stato Fase 2
 
-- [Natural Earth — coastline](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-coastline/): possibile base per viste ampie, non approvata per dettaglio locale.
+- [Natural Earth — coastline](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-coastline/): scelta T01 approvata e implementata per la costa panoramica regionale; non per il dettaglio di porti/spiagge o navigazione.
 - [Natural Earth — condizioni d'uso](https://www.naturalearthdata.com/about/terms-of-use/): dati di pubblico dominio.
 - [Leaflet](https://leafletjs.com/): alternativa da valutare soltanto se serviranno zoom/pan; non è una nuova dipendenza approvata.

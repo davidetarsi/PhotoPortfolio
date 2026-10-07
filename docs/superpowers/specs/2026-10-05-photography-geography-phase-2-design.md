@@ -5,8 +5,8 @@
 **Repository:** `PhotoPortfolio`, non `PhotoPortfolioTemplate`.
 **Indice e decisioni:** [registro Fase 2](../../roadmaps/2026-10-05-photography-f2-index.md).
 **Stato 2026-10-07:** Davide ha approvato la specifica e il ciclo locale F2.
-F2.1–F2.4 sono state implementate e revisionate; F2.5 ha QA locale completa,
-con review finale Codex pendente. Consultare il [report QA](../../qa/2026-10-07-photography-f2-local.md)
+F2.1–F2.5 sono state implementate, verificate localmente e revisionate da Codex.
+Accettazione manuale e staging rimangono aperti. Consultare il [report QA](../../qa/2026-10-07-photography-f2-local.md)
 per misure ed espliciti limiti manuali/live.
 G01 e G02 confermate da Davide: Adriatico centrale
 con le Marche, costa panoramica regionale senza dettaglio di porti o spiagge.

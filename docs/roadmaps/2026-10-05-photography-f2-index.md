@@ -1,6 +1,6 @@
 # Fase 2 fotografica — indice, decisioni e coda Luna → Codex
 
-**Data:** 2026-10-05. **Stato corrente 2026-10-07:** Davide ha approvato spec, cinque piani, T01–T04 e l'intero ciclo locale F2. F2.1–F2.4 APPROVED; F2.5 implementata con QA locale riportata in [report integrato](../qa/2026-10-07-photography-f2-local.md), review finale Codex pendente. Le note storiche di mancata approvazione sotto sono superate dall'autorizzazione e dai risultati tecnici documentati.
+**Data:** 2026-10-05. **Stato corrente 2026-10-07:** F2.1–F2.5 implementate e APPROVED da Codex per il perimetro locale autorizzato da Davide. Review finale sul commit `4c914ed`, suite indipendente 1062 pass/3 skip, build/atlas:check, budget e Chrome sul bundle verdi. Evidenze e limiti nel [report integrato](../qa/2026-10-07-photography-f2-local.md). Le note storiche sotto non riaprono le approvazioni; accettazione manuale e gate remoti restano aperti.
 Checkpoint documentale `2b8d95a`; baseline prestazioni F1 `297cae5` in
 `/Users/davide/.codex/worktrees/personal-autonomous-prep/PhotoPortfolio`.
 **Aggiornamento 2026-10-07:** Davide conferma G01, Adriatico centrale con le Marche,
@@ -40,7 +40,7 @@ qui sono tracciati i cinque step locali e i gate distinti di accettazione/stagin
 | [F2.5 — demo, QA integrata e consegna](../superpowers/plans/2026-10-05-photography-f2-5-integrated-qa.md) | F2.1–F2.4 APPROVED | Preview8 demo locali, browser rotta/bundle, oracle indipendenti e budget misurati; screenshot/report e accettazione manuale/live distinti. |
 
 Le decisioni di prodotto e tecniche sono approvate. F2.1–F2.5 sono implementate
-localmente; resta la review finale del diff da parte del coordinatore. Il nuovo
+localmente e revisionate dal coordinatore. Il nuovo
 F2.4 usa un'estensione core additiva, non una migrazione del template: resolver
 e mount galleria pubblici, container lightbox opzionale; default invariati.
 
@@ -58,7 +58,7 @@ da verificare nella composizione, non coordinate approvate esplicitamente da Dav
 | G02 — CONFERMATA 2026-10-07 | Quanto deve essere riconoscibile la costa | Panorama regionale illustrato, scelto da Davide; niente dettaglio di singoli porti, baie o spiagge | Natural Earth regionale, generalizzato; nessun claim di precisione locale/nautica. | Scelta e fonte registrate in F2.1; limiti nel report QA. |
 | G03 — CONFERMATA 2026-10-07 | Significato della disposizione degli album | Puramente visiva/editoriale, scelto da Davide; nessun collegamento con luogo di scatto o progetto | Sostituisce la proposta di punti rappresentativi: eliminati sidecar geografico, EXIF, join/filtro per luogo e gruppi geografici. Base della carta reale invariata. | Semantica definita; implementazione compositiva in F2.3 |
 | G04 — CONFERMATA 2026-10-07 | Apertura e presentazione dell'album | Album diretto sopra la mappa oscurata, margini desktop e quasi fullscreen mobile; conservare griglia attuale e sequenza verticale mobile | Supera sheet breve/laterale breve. Superficie carta; dettagli decorativi separati. Nuovo F2.4 include riuso core/history/lightbox, non solo CSS. | Implementato e revisionato in F2.4; estetica resta separata. |
-| G05 — CONFERMATA 2026-10-07 | Carta fissa o navigabile | Carta illustrata fissa, senza zoom/trascinamento o funzioni di navigazione cartografica | Area Adriatico/Marche invariata; scelta non equivale automaticamente a inventare la costa. Nessun motore mappa runtime. | Comportamento definito; approvazione tecnica/esecutiva resta aperta |
+| G05 — CONFERMATA 2026-10-07 | Carta fissa o navigabile | Carta illustrata fissa, senza zoom/trascinamento o funzioni di navigazione cartografica | Area Adriatico/Marche invariata; scelta non equivale automaticamente a inventare la costa. Nessun motore mappa runtime. | Implementata e revisionata localmente; accettazione estetica aperta |
 | G07 — CONFERMATA 2026-10-07 | Dettagli nautici | Isobate da dati reali, fasce leggere e bussola; niente pin decorativi; fari/boe rimandati | Fonte/datum/interpolazione e QA nei piani riallineati. Intervalli da verificare, nessuna precisione nautica dichiarata. | Scelta definita; T04/candidato da verificare |
 | G08 — CONFERMATA 2026-10-07 | Compromesso stampe/affollamento e scoperta catalogo | Massimo tre stampe; mappa nel primo viewport su desktop/mobile, elenco completo inline sotto con scroll normale. Demo solo locali | Se manca spazio, meno stampe sulla carta, tutte accessibili sotto. Superati flow dentro carta e lista solo modale; leggibilità/reflow prevalgono a zoom200%. | QA automatica locale PASS; zoom reale 200% resta UNVERIFIED. |
 
@@ -129,7 +129,7 @@ riporta le eventuali scelte diverse in spec/piani e verifica tutti i contratti.
 - [x] F2.2 implementata / review APPROVED: checkpoint ead0ec0, 1015 test pass/3 skip e build; Codex ripete 52 test e atlas:check. Asset locale separato dal JS: 200647 B, gzip level9 65824 B. Landscape con scroll ancora da chiudere in F2.3; QA complessiva e budget JS restano F2.5.
 - [x] F2.3 implementata / review APPROVED: checkpoint 443d0d9, 1003 test pass/3 skip e build; Codex ripete 13 regressioni e ispeziona screenshot390/1440. Chrome verifica focus/hash da carta e menu e Cmd-click nativo. Primo viewport misurato390/1440/844/320; zero stampe su schermi senza spazio resta fallback conforme, catalogo completo sotto.
 - [x] F2.4 implementata / review APPROVED: checkpoint4cbc043, suite1045 pass/3 skip e build; Codex ripete11 file/93 test e riproduce conservazione dello stato history estraneo. Chrome dev server verifica apertura mappa/catalogo, unico dialogo nativo+viewer contenuto, focus settled, Escape/Back/Forward/Meta-click e standalone639/640. Bundle distribuibile e matrice completa restano F2.5; scelta estetica distinta dalla review tecnica.
-- [x] F2.5 implementata; QA integrata locale completata, report e limiti in `docs/qa/2026-10-07-photography-f2-local.md`; review finale Codex pendente.
+- [x] F2.5 implementata / review APPROVED: checkpoint `4c914ed`; Codex ripete 135 file/1062 pass/3 skip, HTTP preview5/5, build con atlas:check, budget e Chrome sul bundle con 5 cold+5 reused-context per build. Geometria gzip65824B e delta JS+7219B entro i budget. Report e limiti in `docs/qa/2026-10-07-photography-f2-local.md`.
 - [ ] Accettazione visuale finale, telefono, zoom reale 200% e VoiceOver.
 
 **Storico:** il [vecchio F2.3 geografico](../superpowers/plans/2026-10-05-photography-f2-3-series-locations.md)
