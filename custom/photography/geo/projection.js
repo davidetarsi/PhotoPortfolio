@@ -23,14 +23,15 @@ function validateBounds(bounds, width) {
 }
 
 function validateFrame(frame) {
-  if (!frame || !Array.isArray(frame.bounds) || frame.bounds.length !== 4
-      || !isFiniteNumber(frame.width) || frame.width <= 0
-      || !isFiniteNumber(frame.height) || frame.height <= 0
-      || !isFiniteNumber(frame.westRad)
-      || !isFiniteNumber(frame.northMercator)
-      || !isFiniteNumber(frame.scale) || frame.scale <= 0) {
+  if (!frame) {
     throw new TypeError('frame is invalid');
   }
+  validateBounds(frame.bounds, frame.width);
+  const [west, south, east, north] = frame.bounds;
+  const expectedScale = frame.width / rad(east - west);
+  if (!isFiniteNumber(frame.height) || frame.height !== (mercator(north) - mercator(south)) * expectedScale
+      || frame.westRad !== rad(west) || frame.northMercator !== mercator(north)
+      || frame.scale !== expectedScale) throw new TypeError('frame is invalid');
 }
 
 export function createAtlasFrame(bounds, width = 1200) {
@@ -67,13 +68,11 @@ export function fitAtlasViewport(viewport, frame) {
   if (!viewport || !isFiniteNumber(viewport.width) || !isFiniteNumber(viewport.height)
       || viewport.width <= 0 || viewport.height <= 0) return null;
   const scale = Math.min(viewport.width / frame.width, viewport.height / frame.height);
-  const width = frame.width * scale;
-  const height = frame.height * scale;
   return {
-    width,
-    height,
+    width: viewport.width,
+    height: viewport.height,
     scale,
-    offsetX: (viewport.width - width) / 2,
-    offsetY: (viewport.height - height) / 2,
+    offsetX: (viewport.width - frame.width * scale) / 2,
+    offsetY: (viewport.height - frame.height * scale) / 2,
   };
 }

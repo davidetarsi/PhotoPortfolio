@@ -11,6 +11,8 @@ it('mantiene Mercator e una scala uniforme', () => {
   );
   expect(projectPosition([43.5, 13.5], frame)).toBeNull();
   const viewport = fitAtlasViewport({ width: 390, height: 600 }, frame);
+  expect(viewport.width).toBe(390);
+  expect(viewport.height).toBe(600);
   expect(viewport.scale).toBe(Math.min(390 / frame.width, 600 / frame.height));
   expect(viewport.offsetX).toBeCloseTo((390 - frame.width * viewport.scale) / 2);
   expect(() => createAtlasFrame([15, 42, 12, 45])).toThrow(TypeError);
@@ -33,6 +35,13 @@ it('include i confini geografici e rifiuta coordinate non valide o fuori area', 
   expect(projectPosition([16, 45], frame)).not.toBeNull();
   for (const position of [null, [], [12], ['12', 43], [NaN, 43], [12, Infinity], [10, 43], [12, 46], [181, 43], [12, 86]]) {
     expect(projectPosition(position, frame)).toBeNull();
+  }
+});
+
+it('rifiuta frame costruiti con bounds malformati', () => {
+  const frame = createAtlasFrame([11.5, 42, 16, 45]);
+  for (const bounds of [[NaN, 42, 16, 45], ['11.5', 42, 16, 45], [16, 42, 11.5, 45]]) {
+    expect(() => projectPosition([12, 43], { ...frame, bounds })).toThrow(TypeError);
   }
 });
 
