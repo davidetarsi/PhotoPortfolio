@@ -1,6 +1,6 @@
 # Fase 2 fotografica — indice, decisioni e coda Luna → Codex
 
-**Data:** 2026-10-05. **Stato corrente 2026-10-07:** Davide ha approvato spec, cinque piani, T01–T04 ed esecuzione locale sequenziale Luna 6 → Codex. F2.1 implementata e APPROVED dopo correzioni (`a78d583`, `d83a90e`); F2.2 avviata, F2.3–F2.5 in coda. Le note di mancata approvazione sotto sono storico della stesura e superate da questa autorizzazione, non dai risultati tecnici ancora da verificare.
+**Data:** 2026-10-05. **Stato corrente 2026-10-07:** Davide ha approvato spec, cinque piani, T01–T04 ed esecuzione locale sequenziale Luna 6 → Codex. F2.1 e F2.2 implementate e APPROVED dopo correzioni; F2.3 avviata, F2.4–F2.5 in coda. Le note di mancata approvazione sotto sono storico della stesura e superate da questa autorizzazione, non dai risultati tecnici ancora da verificare.
 Checkpoint documentale `2b8d95a`; baseline prestazioni F1 `297cae5` in
 `/Users/davide/.codex/worktrees/personal-autonomous-prep/PhotoPortfolio`.
 **Aggiornamento 2026-10-07:** Davide conferma G01, Adriatico centrale con le Marche,
@@ -126,7 +126,7 @@ riporta le eventuali scelte diverse in spec/piani e verifica tutti i contratti.
 - [x] Davide approva le proposte tecniche T01–T04 (2026-10-07).
 - [x] Spec e piani aggiornati alle scelte, approvati; esecuzione locale autorizzata (2026-10-07).
 - [x] F2.1 implementata / review APPROVED: 998 test pass, 3 skip, build verde; Codex ripete 20 test mirati e verifica 5 hash/estensione dei 196.204 campioni.
-- [ ] F2.2 implementata / review.
+- [x] F2.2 implementata / review APPROVED: checkpoint ead0ec0, 1015 test pass/3 skip e build; Codex ripete 52 test e atlas:check. Asset locale separato dal JS: 200647 B, gzip level9 65824 B. Landscape con scroll ancora da chiudere in F2.3; QA complessiva e budget JS restano F2.5.
 - [ ] F2.3 implementata / review.
 - [ ] F2.4 implementata / review; scelta estetica distinta dalla review tecnica.
 - [ ] F2.5 implementata / review.

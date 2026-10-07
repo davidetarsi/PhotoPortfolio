@@ -6,7 +6,7 @@
 **Architecture:** generazione offline separata per costa, bathymetry e griglia; JSON di path sicuri, trasformazione geografica unica. HTML non scalato; aree di cartiglio/controlli riservate al successivo F2.3.
 **Tech Stack:** Node ESM, d3-geo/d3-contour solo pipeline autore; React/CSS/Vitest e ResizeObserver esistenti.
 **Spec:** [Fase 2 aggiornata](../specs/2026-10-05-photography-geography-phase-2-design.md), §§3–4/6–8.
-**Stato:** APPROVATO PER ESECUZIONE LOCALE 2026-10-07 da Davide; in coda, eseguire solo dopo review F2.1 APPROVED.
+**Stato:** IMPLEMENTATO / REVIEW CODEX APPROVED 2026-10-07, checkpoint ead0ec0; evidenza e limiti nell'indice F2. Il primo viewport landscape resta responsabilità F2.3.
 
 ## Global Constraints
 
