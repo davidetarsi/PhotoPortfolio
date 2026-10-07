@@ -32,6 +32,13 @@
   border: 0;
 }
 
+.photo-atlas__chart-stage {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: min(760px, calc(100svh - 3rem));
+}
+
 .photo-atlas__cartography {
   position: absolute;
   z-index: -1;
@@ -44,11 +51,20 @@
 }
 
 .photo-atlas__sea { fill: transparent; }
-.photo-atlas__coast { fill: #e9ddbd; stroke: #a99467; stroke-width: 2; vector-effect: non-scaling-stroke; }
-.photo-atlas__contour { stroke: #829da0; stroke-width: 1.25; opacity: .48; vector-effect: non-scaling-stroke; }
-.photo-atlas__route { fill: none; stroke: var(--atlas-accent); stroke-width: 2; stroke-dasharray: 8 9; opacity: .8; vector-effect: non-scaling-stroke; }
-.photo-atlas__pin path { fill: var(--atlas-accent); stroke: var(--atlas-paper-light); stroke-width: 2; vector-effect: non-scaling-stroke; }
-.photo-atlas__pin circle { fill: var(--atlas-paper-light); }
+.photo-atlas__land path { fill: #e9ddbd; stroke: none; }
+.photo-atlas__coast { fill: none; stroke: #a99467; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.photo-atlas__contour { fill: none; stroke: #829da0; stroke-width: 1; opacity: .58; vector-effect: non-scaling-stroke; }
+.photo-atlas__depth-band { stroke: none; }
+.photo-atlas__depth-band--20 { fill: rgb(155 194 199 / 38%); }
+.photo-atlas__depth-band--50 { fill: rgb(132 177 186 / 32%); }
+.photo-atlas__depth-band--100 { fill: rgb(103 151 166 / 26%); }
+.photo-atlas__depth-band--200 { fill: rgb(77 128 146 / 22%); }
+.photo-atlas__grid { fill: none; stroke: rgb(63 92 99 / 24%); stroke-width: .55; vector-effect: non-scaling-stroke; }
+.photo-atlas__grid-labels text { fill: #425b61; font: 400 10px var(--personal-font-mono); }
+.photo-atlas__depth-labels text { fill: #36565e; font: 500 11px var(--personal-font-mono); paint-order: stroke; stroke: #eaf0ec; stroke-width: 3px; stroke-linejoin: round; }
+.photo-atlas__attribution { position: relative; z-index: 2; width: fit-content; max-width: min(100%, 38rem); margin: var(--personal-space-4) 0 0 auto; padding: var(--personal-space-2) var(--personal-space-3); border: 1px solid rgb(84 107 112 / 45%); background: rgb(255 250 240 / 84%); font-size: var(--personal-font-size-caption); }
+.photo-atlas__attribution summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-family: var(--personal-font-mono); text-decoration: underline; text-underline-offset: 3px; }
+.photo-atlas__attribution p { max-width: 64ch; margin: var(--personal-space-2) 0; }
 .photo-atlas__compass-ring,
 .photo-atlas__compass-inner,
 .photo-atlas__compass-cross { fill: rgb(255 250 240 / 62%); stroke: #546b70; stroke-width: 1.5; vector-effect: non-scaling-stroke; }

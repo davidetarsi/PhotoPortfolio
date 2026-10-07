@@ -188,14 +188,27 @@ export function buildBathymetryLayers({ grid, frame, thresholds, isLand = () => 
     for (let column = 0; column < grid.columns - 1; column += 1) {
       const vertices = [getVertex(column, row), getVertex(column + 1, row), getVertex(column + 1, row + 1), getVertex(column, row + 1)];
       if (vertices.some((vertex) => !vertex)) continue;
-      const xy = vertices.map(({ x, y }) => [x, y]);
       for (const threshold of depths) {
         const crossings = [];
         for (let edge = 0; edge < vertices.length; edge += 1) {
           const point = interpolate(vertices[edge], vertices[(edge + 1) % vertices.length], threshold, frame);
-          if (point && !crossings.some(([x, y]) => Math.hypot(point[0] - x, point[1] - y) < 1e-7)) crossings.push(point);
+          if (point) crossings.push({ edge, point });
         }
-        if (crossings.length === 2) isobates.find((line) => line.depth === threshold).paths.push(segmentPath(crossings[0], crossings[1]));
+        const add = (first, second) => {
+          if (first && second && Math.hypot(first[0] - second[0], first[1] - second[1]) >= 1e-7) {
+            isobates.find((line) => line.depth === threshold).paths.push(segmentPath(first, second));
+          }
+        };
+        if (crossings.length === 2) add(crossings[0].point, crossings[1].point);
+        else if (crossings.length === 4) {
+          // Asymptotic decider for alternating high/low corners. Exact ties are
+          // resolved by a fixed edge pairing, independent of traversal order.
+          const offsets = vertices.map(({ depth }) => depth - threshold);
+          const determinant = offsets[0] * offsets[2] - offsets[1] * offsets[3];
+          const byEdge = new Map(crossings.map(({ edge, point }) => [edge, point]));
+          const pairs = determinant >= 0 ? [[0, 1], [2, 3]] : [[0, 3], [1, 2]];
+          for (const [first, second] of pairs) add(byEdge.get(first), byEdge.get(second));
+        }
       }
     }
   }

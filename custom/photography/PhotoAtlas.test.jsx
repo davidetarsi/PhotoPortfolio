@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PhotoAtlas } from './PhotoAtlas.jsx';
+import { createAtlasFrame } from './geo/projection.js';
 
 const roots = [];
 const originalUrl = window.location.href;
@@ -10,6 +11,16 @@ const cards = [
   { slug: 'sport', title: 'Sport', description: 'Foto sportive', coverUrl: '/sport.webp' },
   { slug: 'around-the-world', title: 'Around the world', description: 'Viaggio', coverUrl: '/travel.webp' },
 ];
+const geometry = {
+  schemaVersion: 1,
+  frame: createAtlasFrame([11.5, 42, 16, 45]),
+  landPaths: ['M1,1L2,1L2,2Z'], coastPaths: ['M1,1L2,1'], gridPaths: ['M1,0L1,2'],
+  gridLabels: [{ text: '12.0°E', x: 10, y: 20 }],
+  isobates: [{ depth: 20, paths: ['M1,1L2,2'] }, { depth: 50, paths: ['M1,2L2,3'] }],
+  depthBands: [{ minDepth: 20, paths: ['M0,0L4,0L4,4Z'] }], validWaterPaths: ['M0,0L4,0L4,4Z'],
+  depthLabels: [{ depth: 20, x: 30, y: 30, text: '20 m' }],
+  attribution: { land: 'Natural Earth', bathymetry: 'EMODnet LAT; modello interpolato, non per navigazione.', stride: 8 }, sourceHashes: {},
+};
 
 async function renderWithRoot(props = {}) {
   const container = document.createElement('div');
@@ -28,11 +39,13 @@ async function openAlbum(el, index = 0) {
 
 let originalShowModal;
 let originalClose;
+let originalRect;
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   window.history.replaceState({}, '', '/fotografia');
   originalShowModal = HTMLDialogElement.prototype.showModal;
   originalClose = HTMLDialogElement.prototype.close;
+  originalRect = HTMLElement.prototype.getBoundingClientRect;
   HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };
   HTMLDialogElement.prototype.close = function close() { this.removeAttribute('open'); };
 });
@@ -43,6 +56,7 @@ afterEach(async () => {
   }
   HTMLDialogElement.prototype.showModal = originalShowModal;
   HTMLDialogElement.prototype.close = originalClose;
+  HTMLElement.prototype.getBoundingClientRect = originalRect;
   window.history.replaceState({}, '', originalUrl);
   delete globalThis.IS_REACT_ACT_ENVIRONMENT;
 });
@@ -351,15 +365,20 @@ describe('PhotoAtlas', () => {
     expect(document.querySelector('.photo-atlas__panel-image')?.getAttribute('src')).toBe('/sport.webp');
   });
 
-  it('keeps coast, contours, route and compass inside a non-interactive decorative SVG', async () => {
-    const el = await render();
+  it('keeps real geographic layers and compass in a non-interactive SVG without invented routes or pins', async () => {
+    HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
+      return { left: 0, top: 0, right: 390, bottom: 844, width: 390, height: 844 };
+    };
+    const el = await render({ geometry });
     const artwork = el.querySelector('.photo-atlas__cartography');
     expect(artwork?.getAttribute('aria-hidden')).toBe('true');
     expect(artwork?.getAttribute('focusable')).toBe('false');
-    expect(artwork?.getAttribute('preserveAspectRatio')).toBe('xMinYMax meet');
+    expect(artwork?.getAttribute('viewBox')).toBeTruthy();
     expect(artwork?.querySelector('.photo-atlas__coast')).not.toBeNull();
-    expect(artwork?.querySelectorAll('.photo-atlas__contour').length).toBeGreaterThanOrEqual(2);
-    expect(artwork?.querySelector('.photo-atlas__route')).not.toBeNull();
+    expect(artwork?.querySelectorAll('.photo-atlas__contour').length).toBe(2);
+    expect(artwork?.querySelector('.photo-atlas__grid')).not.toBeNull();
+    expect(artwork?.querySelector('.photo-atlas__route')).toBeNull();
+    expect(artwork?.querySelector('.photo-atlas__pin')).toBeNull();
     expect(artwork?.querySelector('a, button, input, select, textarea, [tabindex]')).toBeNull();
     const compass = el.querySelector('.photo-atlas__compass-artwork');
     expect(compass?.getAttribute('aria-hidden')).toBe('true');

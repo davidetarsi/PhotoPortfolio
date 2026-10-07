@@ -1,24 +1,79 @@
-export function AtlasArtwork() {
+import { useId, useLayoutEffect, useRef, useState } from 'react';
+
+function overlaps(a, b) {
+  const left = b.left;
+  const top = b.top;
+  const right = b.right ?? left + b.width;
+  const bottom = b.bottom ?? top + b.height;
+  return a.left < right && a.right > left && a.top < bottom && a.bottom > top;
+}
+
+const EMPTY_EXCLUSIONS = Object.freeze([]);
+
+export function AtlasArtwork({ geometry, viewport, labelExclusions = EMPTY_EXCLUSIONS }) {
+  const uniqueId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const clipId = `atlas-water-${uniqueId}`;
+  const oceanMaskId = `atlas-ocean-${uniqueId}`;
+  const svgRef = useRef(null);
+  const [hiddenLabels, setHiddenLabels] = useState([]);
+
+  useLayoutEffect(() => {
+    let active = true;
+    const updateLabels = () => {
+      if (!active) return;
+      const stage = svgRef.current?.closest('[data-atlas-stage]');
+      const stageRect = stage?.getBoundingClientRect();
+      if (!stageRect) return;
+      const labels = [...stage.querySelectorAll('[data-depth-label]')];
+      const next = labels.map((label) => {
+        const rect = label.getBoundingClientRect();
+        const local = { left: rect.left - stageRect.left, top: rect.top - stageRect.top, right: rect.right - stageRect.left, bottom: rect.bottom - stageRect.top };
+        return labelExclusions.some((excluded) => overlaps(local, excluded));
+      });
+      setHiddenLabels((previous) => previous.length === next.length && previous.every((value, index) => value === next[index]) ? previous : next);
+    };
+    updateLabels();
+    const fonts = typeof document !== 'undefined' ? document.fonts : null;
+    fonts?.ready?.then(updateLabels);
+    fonts?.addEventListener?.('loadingdone', updateLabels);
+    return () => {
+      active = false;
+      fonts?.removeEventListener?.('loadingdone', updateLabels);
+    };
+  }, [geometry, labelExclusions, viewport?.width, viewport?.height]);
+
+  if (!geometry || !viewport) return null;
+  const { width, height, scale, offsetX, offsetY } = viewport;
+  const transform = `translate(${offsetX} ${offsetY}) scale(${scale})`;
+
   return (
-    <svg
-      className="photo-atlas__cartography"
-      viewBox="0 0 1200 760"
-      aria-hidden="true"
-      focusable="false"
-      preserveAspectRatio="xMinYMax meet"
-    >
-      <path className="photo-atlas__sea" d="M0 0h1200v760H0z" />
-      <path className="photo-atlas__coast" d="M0 400c71-18 132-7 176 35 43 40 54 100 109 124 53 22 98 9 145 53 35 32 66 89 127 148H0z" />
-      <path className="photo-atlas__contour" d="M-20 447c95-28 157-4 202 42s59 99 112 119 98 12 147 61 72 91 126 112" />
-      <path className="photo-atlas__contour" d="M-20 490c99-25 163-2 208 42s64 92 116 111 101 18 151 63 73 80 122 102" />
-      <path className="photo-atlas__contour" d="M-20 535c104-22 170 1 217 43s69 85 122 104 104 24 155 66 75 69 119 91" />
-      <path className="photo-atlas__route" d="M84 327c143-79 208 36 340-17s197-100 307-35 168 5 278-70" />
-      {[{ x: 255, y: 305 }, { x: 641, y: 284 }, { x: 1009, y: 205 }].map(({ x, y }) => (
-        <g className="photo-atlas__pin" key={`${x}-${y}`} transform={`translate(${x} ${y})`}>
-          <path d="M0 18C-3 11-12 3-12-5a12 12 0 1 1 24 0c0 8-9 16-12 23z" />
-          <circle cy="-5" r="3.5" />
+    <svg ref={svgRef} className="photo-atlas__cartography" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <defs>
+        <clipPath id={clipId} clipPathUnits="userSpaceOnUse">
+          <path d={geometry.validWaterPaths.join('')} clipRule="evenodd" />
+        </clipPath>
+        <mask id={oceanMaskId} maskUnits="userSpaceOnUse" x="0" y="0" width={geometry.frame.width} height={geometry.frame.height}>
+          <rect x="0" y="0" width={geometry.frame.width} height={geometry.frame.height} fill="white" />
+          <path d={geometry.landPaths.join('')} fill="black" fillRule="evenodd" />
+        </mask>
+      </defs>
+      <g data-geographic-layer transform={transform}>
+        <g clipPath={`url(#${clipId})`} mask={`url(#${oceanMaskId})`}>
+          {geometry.depthBands.map((band) => <path className={`photo-atlas__depth-band photo-atlas__depth-band--${band.minDepth}`} key={`band-${band.minDepth}`} d={band.paths.join('')} />)}
+          {geometry.isobates.map((line) => <path className="photo-atlas__contour" key={`depth-${line.depth}`} d={line.paths.join('')} />)}
         </g>
-      ))}
+        <path className="photo-atlas__grid" d={geometry.gridPaths.join('')} />
+        <g className="photo-atlas__land" fillRule="evenodd">
+          {geometry.landPaths.map((path, index) => <path key={`land-${index}`} d={path} />)}
+        </g>
+        <path className="photo-atlas__coast" d={geometry.coastPaths.join('')} />
+        <g className="photo-atlas__grid-labels">
+          {geometry.gridLabels.map((label, index) => <text key={`grid-label-${index}`} x={label.x} y={label.y}>{label.text}</text>)}
+        </g>
+        <g className="photo-atlas__depth-labels">
+          {geometry.depthLabels.map((label, index) => <text data-depth-label x={label.x} y={label.y} visibility={hiddenLabels[index] ? 'hidden' : undefined} key={`depth-label-${label.depth}-${index}`}>{label.text}</text>)}
+        </g>
+      </g>
     </svg>
   );
 }

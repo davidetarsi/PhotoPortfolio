@@ -53,6 +53,21 @@ it('interpola la soglia in latitudine prima di applicare Mercator', () => {
   expect(pairs.map((point) => point[1])).toEqual([expectedY, expectedY].map((value) => Number(value.toFixed(3))));
 });
 
+it('risolve deterministicamente una cella saddle con quattro intersezioni', () => {
+  const grid = { columns: 2, rows: 2, longitudes: [12, 13], latitudes: [44, 43], elevation: [-10, -30, -30, -10], datum: 'LAT', units: 'm' };
+  const out = buildBathymetryLayers({ grid, frame, thresholds: [20] });
+  expect(out.isobates[0].paths).toHaveLength(2);
+  expect(out.isobates[0].paths.every((path) => path.startsWith('M') && path.includes('L'))).toBe(true);
+  expect(JSON.stringify(out)).not.toMatch(/NaN|Infinity/);
+});
+
+it('gestisce campioni uguali alla soglia senza duplicati degeneri', () => {
+  const grid = { columns: 2, rows: 2, longitudes: [12, 13], latitudes: [44, 43], elevation: [-20, -10, -10, -20], datum: 'LAT', units: 'm' };
+  const out = buildBathymetryLayers({ grid, frame, thresholds: [20] });
+  expect((out.isobates[0]?.paths ?? []).every((path) => path.match(/L/g)?.length === 1)).toBe(true);
+  expect(JSON.stringify(out)).not.toMatch(/NaN|Infinity/);
+});
+
 it('non inventa linee in un raster costante e rifiuta soglie non valide', () => {
   const grid = plane(Array(9).fill(-25));
   const out = buildBathymetryLayers({ grid, frame, thresholds: [20, 40] });

@@ -1,16 +1,35 @@
 import './photo-atlas.css';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActionLink } from '../ui/ActionLink.jsx';
 import { StatusMessage } from '../ui/StatusMessage.jsx';
 import { AlbumSheet } from './AlbumSheet.jsx';
 import { AlbumPrint } from './AlbumPrint.jsx';
-import { AtlasArtwork } from './AtlasArtwork.jsx';
+import { AtlasStage } from './geo/AtlasStage.jsx';
+import atlasGeometryUrl from './geo/generated/atlas-geometry.json?url';
 import { CompassMenu } from './CompassMenu.jsx';
 import { PersonalDialog } from '../ui/PersonalDialog.jsx';
 import { personalLinks, normalizedPath } from '../navigation/personal-links.js';
 import { SeriesList } from './SeriesList.jsx';
 
-export function PhotoAtlas({ site, cards, albumsError, loading = false }) {
+export function PhotoAtlas({ site, cards, albumsError, loading = false, geometry: suppliedGeometry = null }) {
+  const [geometry, setGeometry] = useState(suppliedGeometry);
+  const [geometryError, setGeometryError] = useState(false);
+  useEffect(() => {
+    if (suppliedGeometry) {
+      setGeometry(suppliedGeometry);
+      return undefined;
+    }
+    if (typeof fetch !== 'function') return undefined;
+    let active = true;
+    const controller = new AbortController();
+    fetch(atlasGeometryUrl, { signal: controller.signal }).then(response => {
+      if (!response.ok) throw new Error(`atlas geometry request failed (${response.status})`);
+      return response.json();
+    }).then(value => { if (active) setGeometry(value); }).catch(error => {
+      if (active && error?.name !== 'AbortError') setGeometryError(true);
+    });
+    return () => { active = false; controller.abort(); };
+  }, [suppliedGeometry]);
   const availableCards = loading || cards === null || albumsError ? [] : cards ?? [];
   const visibleCards = availableCards.slice(0, 3);
   const [overlay, setOverlay] = useState(null);
@@ -49,26 +68,26 @@ export function PhotoAtlas({ site, cards, albumsError, loading = false }) {
   return (
     <div className="photo-atlas personal-theme" data-personal-theme="photography">
       <section className="photo-atlas__chart" aria-labelledby="photo-atlas-title">
-        <AtlasArtwork />
-
-        <div className="photo-atlas__intro">
-          <div className="photo-atlas__chart-heading">
-            <p className="photo-atlas__eyebrow">Atlante fotografico · Carta n. 01</p>
-            <h1 id="photo-atlas-title"><a className="photo-atlas__brand" href="/">{site.name}</a></h1>
-            <p className="photo-atlas__bio">{site.bio}</p>
-          </div>
-
-        </div>
-
-        <nav aria-label="Serie fotografiche sulla carta" className="photo-atlas__routes">
-          {visibleCards.map(card => <AlbumPrint key={`${card.slug}:${card.coverUrl ?? ''}`} card={card} selected={selectedCard?.slug === card.slug} onSelect={selectSeries(card)} />)}
-        </nav>
-        <div className="photo-atlas__chart-decoration-space photo-atlas__compass-controls">
-          <button className="photo-atlas__all-series personal-action personal-action--secondary"
-            type="button" data-all-series aria-haspopup="dialog" onClick={openSeries}>Tutte le serie</button>
-          <CompassMenu buttonRef={compassRef} expanded={overlay?.type === 'menu'}
-            onOpen={event => setOverlay({ type: 'menu', returnFocusTo: event.currentTarget })} />
-        </div>
+        <AtlasStage geometry={geometry} geometryError={geometryError} renderSeries={() => (
+          <>
+            <div className="photo-atlas__intro">
+              <div className="photo-atlas__chart-heading">
+                <p className="photo-atlas__eyebrow">Atlante fotografico · Carta n. 01</p>
+                <h1 id="photo-atlas-title"><a className="photo-atlas__brand" href="/">{site.name}</a></h1>
+                <p className="photo-atlas__bio">{site.bio}</p>
+              </div>
+            </div>
+            <nav aria-label="Serie fotografiche sulla carta" className="photo-atlas__routes">
+              {visibleCards.map(card => <AlbumPrint key={`${card.slug}:${card.coverUrl ?? ''}`} card={card} selected={selectedCard?.slug === card.slug} onSelect={selectSeries(card)} />)}
+            </nav>
+            <div className="photo-atlas__chart-decoration-space photo-atlas__compass-controls">
+              <button className="photo-atlas__all-series personal-action personal-action--secondary"
+                type="button" data-all-series aria-haspopup="dialog" onClick={openSeries}>Tutte le serie</button>
+              <CompassMenu buttonRef={compassRef} expanded={overlay?.type === 'menu'}
+                onOpen={event => setOverlay({ type: 'menu', returnFocusTo: event.currentTarget })} />
+            </div>
+          </>
+        )} />
       </section>
 
       {overlay && (
