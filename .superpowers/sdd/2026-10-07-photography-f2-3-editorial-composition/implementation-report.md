@@ -1,5 +1,7 @@
 # F2.3 implementation report
 
+Implementation commit: `9a43fa5` (`feat: compose editorial atlas prints in viewport`).
+
 ## Outcome
 
 Implemented viewport-bound editorial album composition and the complete inline `#photo-albums` catalogue. Album prints use a single native canonical anchor; the map menu remains the only dialog. Responsive sizing is applied to map prints and their inert measurement probes together (17rem desktop cap, 12rem cap through 600px). Composition slots and the candidate limit remain unchanged. Empty chart space remains available to fit the heading, controls, and attribution disclosure.
@@ -30,4 +32,3 @@ Menu-to-catalogue interaction: the menu closed, focus moved to `h2#photo-albums-
 ## Boundaries
 
 No real-device test, 200% zoom/reflow assessment, production API or bucket request, staging, deploy, Cloudflare write, push, or main-checkout mutation was performed. F2.5 remains responsible for the broader QA matrix. No external data routes or album backend contracts changed.
-

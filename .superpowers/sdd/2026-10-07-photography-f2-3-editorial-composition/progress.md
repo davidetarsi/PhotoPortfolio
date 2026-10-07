@@ -12,5 +12,4 @@ Preflight: pure layout Task1 feeds measured composition Task2. Keep all albums i
 
 External gates remain: real private buckets, configured protections, possible message migration, complete staging verification.
 Task 1: complete (commits c42e599..b906020, tests: npx vitest run custom/photography/composition/album-layout.test.js →    Duration  708ms (transform 21ms, setup 0ms, import 31ms, tests 4ms, environment 534ms))
-
-Task 2 complete: focused photography suite 31/31; full suite 995 passed / 3 skipped; atlas geometry deterministic (200647 bytes); production build green. Browser QA via local synthetic fixture only; see `implementation-report.md` for viewport rectangles and limitations. Task 2 commit recorded in report after review.
+Task 2: complete (commits b906020..9a43fa5, tests: npx vitest run custom/photography →    Duration  1.83s (transform 643ms, setup 0ms, import 1.01s, tests 569ms, environment 7.31s))
