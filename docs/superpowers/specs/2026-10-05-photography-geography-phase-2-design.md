@@ -11,19 +11,21 @@ senza legame con luoghi reali delle foto. Questa scelta sostituisce i precedenti
 punti geografici rappresentativi degli album; non approva le altre proposte o l'esecuzione.
 G04 confermata: album diretto con griglia attuale, senza scheda intermedia obbligatoria;
 sovrapposto su desktop, quasi fullscreen e foto in sequenza verticale su mobile.
-Il vecchio F2.4 non è più eseguibile; F2.3/F2.5 devono essere allineati al nuovo
-flusso prima dell'approvazione complessiva.
+Il vecchio F2.4 non è più eseguibile; il nuovo piano album diretto e F2.3/F2.5
+sono allineati al nuovo flusso, ancora da approvare complessivamente.
 G05 confermata: carta illustrata fissa, senza zoom/pan. «Non deve essere una mappa
 vera» è interpretato come esclusione di un'esperienza cartografica navigabile,
 non come revoca implicita della costa Adriatico/Marche reale concordata in G01/G02.
 Un'eventuale costa di fantasia richiederebbe conferma del cambio di direzione.
 G07 confermata: niente pin decorativi, isobate da dati reali e fasce leggere,
 bussola mantenuta, fari/boe rimandati. Ampliamento rispetto al piano senza
-batimetria: F2.1/F2.2/F2.5 devono essere allineati prima dell'esecuzione.
+batimetria: F2.1/F2.2/F2.5 sono riallineati, ancora da approvare per esecuzione.
 G08 confermata: massimo tre stampe sulla mappa, prima schermata a tutto viewport
 su desktop/mobile ed elenco completo sotto, raggiungibile con scroll normale.
 Questa scelta supera il fallback che faceva crescere la carta con stampe in flusso;
-F2.3/F2.5 devono essere allineati. Album di prova solo come fixture locali.
+F2.3/F2.5 sono riallineati. Album di prova solo come fixture locali.
+Pacchetto riallineato il 2026-10-07: cinque piani attivi nell'indice, nuovo F2.4
+diretto; i vecchi F2.3 geografico e F2.4 sheet/side restano solo storico.
 
 Davide ha richiesto la preparazione dei piani e delle decisioni prima di autorizzare
 il ciclo Luna 6 → review Codex. Questo documento e i cinque piani descrivono una
@@ -52,11 +54,15 @@ Alternative non incluse nei piani:
   Natural Earth non viene presentato come equivalente di questi dati.
 
 Questa è una modifica architetturale limitata alla personalizzazione fotografica.
-Software resta home `/`; About include i contatti. Non cambiare rotte, template,
+Software resta home `/`; About include i contatti. Non cambiare rotte o architettura generale del template,
 Worker, CSP, manifest R2, dashboard, secret, migrazioni o deployment.
 G04 conserva le rotte/slug ma richiede un'integrazione della navigazione dell'album
 (URL, cronologia, accesso diretto), da specificare nel nuovo piano e approvare
 prima del codice. Non è autorizzazione a cambiare il router/template generale.
+Proposta tecnica del nuovo F2.4: sole estensioni core additive per esporre il
+resolver esistente e condividere il montaggio della galleria, con container
+lightbox opzionale. Mantengono default standalone e slot, senza React in src/,
+e sono incluse nell'approvazione del pacchetto, non già autorizzate dalla stesura.
 
 ## 2. Proposte editoriali soggette a Davide
 
@@ -142,12 +148,17 @@ Nota «Carta illustrata — non per navigazione», attribuzione consultabile. Bu
 come controllo del sito, non declinazione magnetica nautica inventata; niente fari,
 boe, pericoli o fondali puntuali privi di fonte verificata.
 
-Proposta tecnica T02: `d3-geo` come **devDependency esatta**, non tutto D3, per
-proiezione/clipping/generazione delle geometrie durante la preparazione. La versione
-3.1.1 è quella verificata nel package upstream; all'esecuzione verificarne ancora
-disponibilità e bloccarla nel lockfile. Nessun import d3 nel bundle del sito.
+Proposta tecnica T02: `d3-geo@3.1.1` e `d3-contour@4.0.2` come **devDependency
+esatte**, non tutto D3, per proiezione/clipping e curve/fasce durante la preparazione.
+Versioni consultate nei package upstream il 2026-10-07; all'esecuzione verificarne
+disponibilità e bloccarle nel lockfile. Nessun import d3 nel bundle del sito.
 Conversione e normalizzazione del winding sono testate: D3 ha una convenzione
 per i poligoni diversa da RFC 7946. Non invertire tutti gli anelli alla cieca.
+D3 contour restituisce poligoni di aree sopra soglia, non solo isobate: i bordi
+del raster/NoData non devono diventare false linee di profondità.
+F2.1 propone CSV ERDDAP regionale con halo minimo e stride dichiarato, massimo
+250.000 campioni/50 MiB decompressi per input. Nessun campione ancora acquisito;
+risoluzione visuale e compatibilità coast/fondali da verificare nel candidato.
 
 ## 4. Unico spazio geografico e viewport
 
@@ -194,14 +205,16 @@ Slots sono frazioni dello spazio CSS dello stage, tra 0 e 1, **non coordinate**.
 Il limite massimo tre è confermato in G08; slot e misure sono proposte tecniche. La configurazione
 non associa località a slug e non cambia manifest/seed/dashboard.
 
-`layoutAlbumPrints(cards,stageSize,printRects,composition)` restituisce
-`{placed,flow,hidden}`. Placed: `{slug,rect:{left,top,width,height}}`; flow e hidden
-sono array di slug in ordine originale. I primi maxVisible album sono candidati:
+`layoutAlbumPrints(cards,stageSize,printRects,composition,{reservedRects=[]}={})`
+restituisce `{placed,unplaced}`. Placed: `{slug,rect:{left,top,width,height}}`;
+unplaced contiene tutti gli slug non sulla carta, in ordine originale.
+I primi maxVisible album sono candidati:
 se manca una misura valida o non entrano nello stage, non si mostrano sulla carta
 e restano raggiungibili nell'elenco sottostante, senza sparire dal catalogo.
-Il contratto provvisorio `flow` va riallineato in F2.3: non autorizza un secondo
-renderer di stampe che allunghi la carta o duplichi l'elenco completo.
-Gli altri sono hidden solo sulla composizione, mai nell'elenco completo.
+Contratto definitivo del piano sostituisce `flow/hidden`: nessun secondo renderer
+di stampe che allunghi la carta o duplichi l'elenco completo.
+Il catalogo riceve tutti i cards, non soltanto unplaced. Aree riservate di
+cartiglio/bussola/comandi e ingombri focus/rotazione partecipano alle collisioni.
 Ordine/card originali non mutati; stesso input produce lo stesso layout.
 
 ## 6. Stampe e fallback editoriali
@@ -247,7 +260,13 @@ caratterizzare il layout attuale anche intorno639/640px nel nuovo contenitore.
 **URL e accesso diretto:** ogni album conserva `/${slug}` condivisibile. Dalla
 mappa può apparire sovrapposto; link diretto/reload devono funzionare senza una
 mappa precedente. Indietro, chiusura e ritorno al punto di scroll sono requisiti
-da dettagliare nel nuovo F2.4, non copiare una pagina intera dentro iframe.
+descritti nel nuovo F2.4, non copiare una pagina intera dentro iframe.
+Il checkpoint F2.3 usa link standalone funzionanti senza scheda breve; F2.4
+intercetta il solo click primario senza modifier per l'overlay. Next sostituisce
+la stessa entry album, Back/Chiudi tornano all'origine, Forward può riaprire.
+Reload dell'URL canonico usa la pagina album autonoma. Il visualizzatore foto è
+contenuto nel dialogo nativo per non finire inert sotto il suo top-layer; Escape
+chiude prima la foto, poi l'album. Nessun elemento DOM in history.state.
 
 **Aspetto separato dal layout:** superficie carta coerente col tema fotografico,
 ombra sobria e decorazione opzionale. Bordo preciso/texture/nastro sono dettagli
@@ -333,3 +352,6 @@ pubblicabili e release sono separati dalla geografia.
   copertura, attribuzione, datum, interpolazione e limite non per navigazione.
 - [NOAA Chart No. 1](https://www.nauticalcharts.noaa.gov/publications/us-chart-1.html):
   riferimento per i simboli, non fonte di posizioni nell'Adriatico.
+- [D3 contour](https://d3js.org/d3-contour/contour) e
+  [package](https://github.com/d3/d3-contour/blob/main/package.json):
+  curve da raster offline, convenzione cell-center e versione candidata4.0.2.

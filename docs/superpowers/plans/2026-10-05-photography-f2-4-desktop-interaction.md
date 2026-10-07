@@ -3,8 +3,9 @@
 > **SUPERATO — NON ESEGUIRE (2026-10-07).** G04 approvata: album diretto sopra
 > la mappa desktop/quasi fullscreen mobile, senza scheda breve obbligatoria;
 > griglia attuale conservata. Questo vecchio confronto resta soltanto storico.
-> Il nuovo piano va scritto dopo la revisione della [spec aggiornata](../specs/2026-10-05-photography-geography-phase-2-design.md#7-overlay-e-accessibilità);
-> allineare anche F2.3/F2.5 prima dell'esecuzione. Nessun nuovo piano ancora scritto.
+> Sostituito dal [nuovo F2.4 album diretto](2026-10-07-photography-f2-4-direct-album.md),
+> scritto e allineato il 2026-10-07, ancora da approvare per esecuzione.
+> F2.3/F2.5 sono riallineati; non implementare questo corpo storico.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans per l'implementatore; superpowers:subagent-driven-development per il coordinatore. Steps use checkbox syntax. Un Luna 6, poi review Codex. Non creare altri agenti.
 

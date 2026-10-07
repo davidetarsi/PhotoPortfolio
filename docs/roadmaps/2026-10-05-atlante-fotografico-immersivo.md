@@ -78,15 +78,16 @@ equivale alla certificazione del telefono reale o alla release in staging.
 **Dipendenza:** Fase 1 verificata; approvazione della nuova specifica geografica e
 dei piani esecutivi. [Indice F2, decisioni e cinque piani](2026-10-05-photography-f2-index.md)
 e [specifica proposta](../superpowers/specs/2026-10-05-photography-geography-phase-2-design.md)
-scritti il 2026-10-05: nessun agente F2 avviato e nessuna scelta aperta chiusa implicitamente.
+scritti il 2026-10-05 e riallineati il 2026-10-07, con nuovo F2.4 album diretto:
+nessun agente F2 avviato, pacchetto da approvare per esecuzione.
 
 | Step | Risultato | Criterio di completamento |
 | --- | --- | --- |
 | F2.1 | Area e fonti definite | Estensione Adriatico/Marche, livello di dettaglio, proiezione, licenze e attribuzioni registrati; nessuna fonte scelta solo per somiglianza estetica. |
-| F2.2 | Costa e batimetria reali stilizzate | G07 aggiornata: SVG locale con isobate/fasce leggere; costa, fondale e griglia nello stesso frame, senza pin decorativi. Piano da allineare prima dell'esecuzione. |
-| F2.3 | Composizione visiva delle serie | G08: primo viewport mappa/cartiglio/bussola, massimo tre stampe; catalogo completo sotto con scroll normale desktop/mobile. Demo locali, nessun legame con luoghi reali; piano da allineare. |
-| F2.4 | Album diretto | G04 aggiornata: album sopra mappa oscurata con margini desktop/quasi fullscreen mobile; griglia attuale e sequenza verticale mobile conservate, URL/chiusura/Indietro coerenti. Vecchio piano da sostituire prima dell'esecuzione. |
-| F2.5 | QA geografica e regressione | Coerenza geografica dopo resize, accessibilità, immagini e budget di prestazioni verificati; limiti della carta dichiarati. |
+| F2.2 | Costa e batimetria reali stilizzate | SVG locale con isobate/fasce/maschere verificate nello stesso frame; generazione offline senza pin. Piano riallineato, da approvare. |
+| F2.3 | Primo viewport e catalogo | Mappa/cartiglio/bussola, massimo tre stampe; elenco completo sotto, scroll naturale. Link standalone funzionanti fino a overlay F2.4; nessun legame con luoghi reali. |
+| F2.4 | Album diretto | [Nuovo piano](../superpowers/plans/2026-10-07-photography-f2-4-direct-album.md): galleria sovrapposta, griglia attuale riusata, URL/history/focus/scroll, visualizzatore nello stesso dialogo; API core additive limitate. |
+| F2.5 | Demo, QA e regressione | Preview8 album locali, coerenza geografica/bath, browser/immagini/accessibilità e budget misurati; manuale/live separati. |
 
 **Approccio raccomandato, ancora da dettagliare:** SVG georeferenziato generato da
 dati reali, con stile editoriale e controlli HTML. Un motore con zoom/pan entra
@@ -107,10 +108,10 @@ di scatto o punti rappresentativi. Questa scelta supera la proposta iniziale.
 | G01 | Adriatico centrale con le Marche, confermato da Davide il 2026-10-07; limiti numerici candidati da verificare | Area scelta; ritaglio tecnico in F2.1/F2.2, senza cambiare territorio implicitamente. |
 | G02 | Dettaglio panoramico regionale confermato da Davide il 2026-10-07, senza porti/spiagge; fonte tecnica T01 ancora proposta | Livello di dettaglio scelto; valutazione della fonte in F2.1. |
 | G03 | Posizionamento album esclusivamente visivo, confermato da Davide il 2026-10-07 | Semantica definita; nessun EXIF, coordinate, filtro territoriale o sidecar geografico per album. |
-| G04 | Album diretto sovrapposto, senza scheda breve obbligatoria; griglia attuale mantenuta, confermato da Davide il 2026-10-07 | Nuovo F2.4 da scrivere; dettaglio decorativo della carta da rifinire separatamente. |
+| G04 | Album diretto sovrapposto, senza scheda breve obbligatoria; griglia attuale mantenuta, confermato da Davide il 2026-10-07 | Nuovo F2.4 scritto; pacchetto da approvare, dettaglio decorativo della carta da rifinire separatamente. |
 | G05 | Carta illustrata fissa senza zoom/pan, confermata da Davide il 2026-10-07 | Non è un'app cartografica; costa concordata invariata salvo nuova scelta esplicita. |
-| G07 | Isobate reali e fasce leggere, bussola; niente pin decorativi; fari/boe rimandati, confermato il 2026-10-07 | Aggiornare fonti, pipeline e QA F2.1/F2.2/F2.5; non eseguire vecchi piani privi di batimetria. |
-| G08 | Massimo tre stampe, primo viewport con mappa e catalogo completo sotto tramite scroll desktop/mobile, confermato il 2026-10-07 | Allineare F2.3/F2.5; meno stampe se manca spazio, nessun allungamento carta per stampe. Album di prova solo locali. |
+| G07 | Isobate reali e fasce leggere, bussola; niente pin decorativi; fari/boe rimandati, confermato il 2026-10-07 | Fonti/pipeline/QA riallineati; verificare input/candidato senza affermare precisione nautica. |
+| G08 | Massimo tre stampe, primo viewport con mappa e catalogo completo sotto tramite scroll desktop/mobile, confermato il 2026-10-07 | F2.3/F2.5 riallineati; meno stampe se manca spazio. Album di prova solo locali. |
 | G06 | Estensione della navigazione integrata alle altre pagine | Lavoro futuro separato; per ora conservare la navigazione esistente fuori Fotografia. |
 
 ## Avanzamento e responsabilità
@@ -123,7 +124,8 @@ di scatto o punti rappresentativi. Questa scelta supera la proposta iniziale.
 - [ ] Prova visiva Fase 1 e decisioni residue registrate.
 - [x] Spec proposta, indice decisioni e cinque piani Fase 2 scritti.
 - [x] Decisioni geografiche/editoriali G01–G05/G07/G08 definite da Davide.
-- [ ] Spec/piani riallineati e approvati; proposte tecniche ed esecuzione autorizzate.
+- [x] Spec/cinque piani riallineati alle scelte G04/G07/G08; storico superato distinto.
+- [ ] Spec/piani approvati; proposte tecniche ed esecuzione autorizzate.
 - [ ] Fase 2 implementata e revisionata con QA locale.
 
 I documenti vengono preparati dal coordinatore. Per la successiva implementazione

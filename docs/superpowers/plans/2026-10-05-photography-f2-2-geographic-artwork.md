@@ -1,108 +1,112 @@
-# F2.2 — Costa reale, griglia e stage responsive — Implementation Plan
+# F2.2 — Costa, isobate e fasce reali nello stage condiviso — Implementation Plan
 
-> **DA ALLINEARE — NON ESEGUIRE (2026-10-07).** G07 aggiunge isobate e fasce reali:
-> generazione offline, segno/unità/datum/NoData, maschera mare, coerenza soglie/costa
-> e budget da definire. Il corpo sotto non copre ancora la
-> [spec aggiornata](../specs/2026-10-05-photography-geography-phase-2-design.md).
+> **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans per l'implementatore, superpowers:subagent-driven-development per il coordinatore. Steps use checkbox syntax. Un Luna 6 per l'intero piano, poi review Codex; nessun agente aggiuntivo.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans per l'implementatore; superpowers:subagent-driven-development per il coordinatore. Steps use checkbox syntax. Un Luna 6 per piano, poi review Codex. Non creare altri agenti.
-
-**Goal:** sostituire l'artwork inventato con carta locale derivata da dati geografici.
-**Architecture:** generatore offline per land/coast/grid, output JSON con path;
-stage React con un'unica trasformazione viewport per il solo artwork; F2.3 usa
-le misure CSS dello stage per la composizione visiva, non la proiezione geografica.
-**Tech Stack:** React/CSS/Vitest, Node ESM, d3-geo solo nella pipeline autore.
-**Spec:** [Fase 2](../specs/2026-10-05-photography-geography-phase-2-design.md), §§3–4/6–8.
-**Stato:** NON ESEGUIRE prima di F2.1 APPROVED e decisione G07.
+**Goal:** sostituire costa/fondali inventati con geometria locale verificabile e preparare lo stage della composizione.
+**Architecture:** generazione offline separata per costa, bathymetry e griglia; JSON di path sicuri, trasformazione geografica unica. HTML non scalato; aree di cartiglio/controlli riservate al successivo F2.3.
+**Tech Stack:** Node ESM, d3-geo/d3-contour solo pipeline autore; React/CSS/Vitest e ResizeObserver esistenti.
+**Spec:** [Fase 2 aggiornata](../specs/2026-10-05-photography-geography-phase-2-design.md), §§3–4/6–8.
+**Stato:** ALLINEATO 2026-10-07, DA APPROVARE; F2.1 APPROVED e approvazione del pacchetto prima dell'esecuzione.
 
 ## Global Constraints
 
-- Consuma config/frame e input bloccati F2.1; non cambia area/fonte senza consenso.
-- Background edge-to-edge; territorio approvato intero, scala uniforme, nord in alto.
-- Nessuna profondità/rotta/pin decorativo presentato come dato; nessun servizio remoto.
-- Nessun d3 nel browser; nessun SVG esterno montato come markup.
-- Rotte, template, R2/dashboard e primitive modali restano invariati.
+- Input/frame/provenienza F2.1; nessuna acquisizione di rete durante rigenerazione o build.
+- Costa, isobate, fasce, coordinate nello stesso Mercator; territorio intero, scala uniforme.
+- Niente pin, route tra album, fondali inventati, fari/boe o claim nautici.
+- Geometria totale incluse maschere ≤150 KiB gzip; precisione path 3 decimali, semplificazione dichiarata.
+- Le stampe sono CSS indipendente, mai associate a coordinate o scalate col SVG.
+- Nessun input raster globale nel dist, innerHTML di SVG remoto o import d3 runtime.
+- Nessuna modifica a rotte, Worker, manifest R2, dashboard o template generale; niente push/deploy.
 
 ## Review Focus
 
-1. Land con buchi/anelli invertiti: mare non riempito e isole non cancellate.
-2. Ritaglio: niente bordo/seam land disegnato come linea costiera.
-3. Portrait/landscape: perdita del territorio o scale X/Y diverse vietate.
-4. Font/resize/container zero: niente geometria NaN o observer non smontati.
-5. Dati corrotti o budget superato: fail-fast, non costa disegnata a mano come fallback.
+1. Winding/fori/isole: terra e mare non invertiti, niente seam di ritaglio trattato come costa.
+2. NoData/zero/terra: nessuna falsa isobata lungo buchi, costa o bordo del raster.
+3. Soglie fuori range: nessuna curva/label inventata o colore non coerente con l'isobata.
+4. Resize/font/stage zero: nessun NaN, deformazione o observer rimasto attivo.
+5. Mismatch coast/raster o geometria troppo pesante: STOP, non correzioni manuali invisibili.
 
-### Task 1 — Geometria generata riproducibile
+### Task 1 — Layer batimetrici e generatore deterministico
 
-**Files:** Create `scripts/maps/build-atlas.js`, `scripts/maps/build-atlas.test.js`,
-`custom/photography/geo/generated/atlas-geometry.json`; Modify `package.json`,
-`docs/design/geography/source.md`.
-**Interfaces:** `buildAtlasGeometry({land,coastline,config,provenance}) → geometry`;
-`geometry={frame,landPaths,coastPaths,gridPaths,gridLabels,attribution,sourceHashes}`.
-Ogni path è stringa di coordinate, le etichette `{position:[lon,lat],text}`.
-`npm run atlas:build` rigenera da input locali; `npm run atlas:check` confronta
-l'output in memoria con il committato ed esce nonzero se diverso, senza scrivere.
+**Files:** Create `scripts/maps/build-bathymetry.js`, `build-bathymetry.test.js`, `build-atlas.js`, `build-atlas.test.js`, `custom/photography/geo/generated/atlas-geometry.json`; Modify package.json e `docs/design/geography/source.md`.
+**Interfaces:**
+- `buildBathymetryLayers({grid,frame,thresholds}) → {isobates,depthBands,validWaterPaths,depthLabels}`.
+- isobates `{depth,paths:string[]}`, depthBands `{minDepth,paths:string[]}`, labels `{depth,x,y,text}`, validWaterPaths string[].
+- `buildAtlasGeometry({land,coastline,bathymetry,config,provenance}) → geometry`.
+- geometry `{schemaVersion:1,frame,landPaths,coastPaths,gridPaths,gridLabels,isobates,depthBands,validWaterPaths,depthLabels,attribution,sourceHashes}`.
+- `atlas:build` scrive output locale; `atlas:check` rigenera in memoria/confronta byte, non scrive.
 
-- [ ] **Step 1 — RED.** Testare Polygon rettangolare con buco, MultiPolygon con due
-isole, LineString costa e punto di griglia noto. Due build producono gli stessi byte:
+- [ ] **RED:** test con piano batimetrico sintetico noto, non due rendering dello stesso path.
 
 ```js
-const a = buildAtlasGeometry({land,coastline,config,provenance});
-const b = buildAtlasGeometry({land,coastline,config,provenance});
-expect(JSON.stringify(a)).toBe(JSON.stringify(b));
-expect(a.frame).toEqual(createAtlasFrame(config.bounds,config.width));
-expect(a.landPaths.length).toBeGreaterThan(0);
-expect(a.coastPaths.length).toBeGreaterThan(0);
-expect(a.landPaths.join('')).not.toMatch(/NaN|Infinity/);
+import { expect, it } from 'vitest';
+import { createAtlasFrame } from '../../custom/photography/geo/projection.js';
+import { buildBathymetryLayers } from './build-bathymetry.js';
+it('deriva soglie soltanto dove esistono dati', () => {
+  const grid = {columns:3,rows:3,longitudes:[12,13,14],latitudes:[44,43,42],
+    elevation:[-10,-30,-50,-10,-30,-50,-10,-30,-50],datum:'LAT',units:'m'};
+  const out = buildBathymetryLayers({grid,frame:createAtlasFrame([12,42,14,44]),thresholds:[20,40,100]});
+  expect(out.isobates.map(x=>x.depth)).toEqual([20,40]);
+  expect(out.depthBands.every(x=>[20,40].includes(x.minDepth))).toBe(true);
+  expect(JSON.stringify(out)).not.toMatch(/NaN|Infinity/);
+});
 ```
 
-Fixture con costa attraversante il limite deve essere clipped, non chiusa con un
-segmento lungo il bordo. Winding RFC e D3 normalizzati danno stessa terra/mare;
-verificare anelli/fori per ruolo e geoArea, non reverse indiscriminato. GeoJSON
-invalido/mismatch input/frame senza area → throw. Verificare griglia su meridiani
-e paralleli esatti con formule projection; no etichette inventate.
-- [ ] **Step 2 — Verificare RED.** `npx vitest run scripts/maps/build-atlas.test.js`.
-- [ ] **Step 3 — Implementare.** Creare geoMercator con scala/traslazione equivalenti
-a F2.1, clipExtent `[0,0]–[width,height]`, geoPath con output a 3 decimali.
+Aggiungere test numerico della soglia 20 a longitude12.5, conversione cell-center corretta, latitudine north→south, null centrale, cella terrestre, raster costante e halo. Nessuna linea di soglia nel campo costante, nessun collegamento attraverso NoData. Fixture Polygon con buco/MultiPolygon, coastline attraversante bbox senza chiusura artificiale, soglie duplicate/negative/non finite rifiutate.
+- [ ] **Verificare RED:** `npx vitest run scripts/maps/build-bathymetry.test.js scripts/maps/build-atlas.test.js`.
+- [ ] **Implementare contour:** usare d3-contour sul depth positivo, conservando separatamente validità della griglia. Il centro campione corrisponde a `[i+.5,j+.5]`; conversione prima in WGS84, poi nel frame unico.
 
 ```js
+import { contours } from 'd3-contour';
+const values = grid.elevation.map(e => e === null || e >= 0 ? NaN : -e);
+const polygons = contours().size([grid.columns,grid.rows]).thresholds(thresholds)(values);
+const lon = x => grid.longitudes[0]+(x-.5)*(grid.longitudes[1]-grid.longitudes[0]);
+const lat = y => grid.latitudes[0]+(y-.5)*(grid.latitudes[1]-grid.latitudes[0]);
+```
+
+Questi poligoni includono chiusure del dominio: **non strokarli interamente come isobate**.
+Per ogni segmento candidato conservare solo intersezioni di soglia dentro celle con
+quattro campioni marini validi e valori che attraversano la soglia. Spezzare alle
+celle invalide/bordo; non chiudere le polilinee spezzate. Test indipendente sul piano
+conferma longitude attesa e nessuna linea periferica. L'halo serve solo alla
+generazione, output ritagliato al bbox. Fasce come riempimenti sovrapposti ordinati
+per minDepth con stessa tabella colori/soglie, non contorni strokkati.
+Generare footprint delle sole celle con quattro vertici validi; maschera mare
+combina footprint e esclusione land. Applicarla a fasce/isobate nel medesimo frame:
+terra disegnata sopra da sola non è prova sufficiente di assenza di fondali su terra.
+
+- [ ] **Implementare coast/grid:** normalizzare winding RFC/D3 per ruolo degli anelli, non reverse indiscriminato; land fill senza stroke, coast separata. Griglia ogni .5°, label effettive ai margini, poche label depth su segmenti sufficientemente lunghi. Usare clipping geografico, non null→0 per punti halo.
+
+```js
+import { geoMercator, geoPath } from 'd3-geo';
 const projection = geoMercator().scale(frame.scale).translate([
-  -frame.westRad*frame.scale, frame.northMercator*frame.scale,
+  -frame.westRad*frame.scale,frame.northMercator*frame.scale,
 ]).clipExtent([[0,0],[frame.width,frame.height]]);
 const path = geoPath(projection).digits(3);
 ```
 
-Normalizzare geometrie sorgenti con test dei fori; land fill senza stroke,
-coastPaths separati senza chiusure artificiali. Griglia ogni 0.5° se G07 approvata,
-etichette sobrie evitando duplicati sui bordi; metadata da provenance senza Date.now.
-Misurare gzip output con Node zlib: budget geometry totale 150 KiB. Nessuna
-semplificazione che aggiusta costa/punti manualmente per farli sembrare allineati.
+Semplificazione deterministica in coordinate proiettate con deviazione massima
+.5 unità SVG, preservando segmenti/maschera/buchi; ridurre label/curve molto corte
+senza sostituirle a mano. Se il budget non basta o coast/modello non si allineano
+in modo credibile, STOP con campioni e screenshot, nessun cambio fonte/area autonomo.
+Attribution include datum, modello interpolato/non per navigazione, stride/hash.
 
 ```json
 { "atlas:build":"node scripts/maps/build-atlas.js", "atlas:check":"node scripts/maps/build-atlas.js --check" }
 ```
 
-Build ordinaria usa output committato; aggiungere atlas:check al flusso prebuild
-dopo content:build, senza rete. Se manca output/input o differisce, messaggio con
-`npm run atlas:build` e uscita nonzero. Documentare aggiornamento solo esplicito.
-- [ ] **Step 4 — GREEN.** Test mirati, `npm run atlas:build`, `npm run atlas:check`;
-seconda rigenerazione senza diff. Hash/byte e layer land/coast registrati.
-- [ ] **Step 5 — Checkpoint.** `feat: generate reproducible adriatic atlas geometry`.
+Aggiungere atlas:check al prebuild preservando content:build; mai atlas:source.
+Output ordinato stabile, nessuna data corrente; test mutazione/hash fail-fast.
+- [ ] **GREEN:** suite mirata, due atlas:build offline byte identiche, atlas:check, gzip totale ≤150 KiB.
+- [ ] **Checkpoint:** `feat: generate real coastline and bathymetry atlas layers`.
 
-### Task 2 — Stage reale senza nuove posizioni degli album
+### Task 2 — Stage React condiviso
 
-**Files:** Create `custom/photography/geo/AtlasStage.jsx`, `AtlasStage.test.jsx`,
-`useAtlasViewport.js`, `useAtlasViewport.test.jsx`; Modify `AtlasArtwork.jsx`,
-`PhotoAtlas.jsx`, `photo-atlas.css`, relativi test e `docs/design/r3/preview.jsx`.
-**Interfaces:** `AtlasStage({frame,geometry,renderSeries})` crea stage con ref e
-chiama `renderSeries({width,height})` per il layout compositivo; misura nulla/zero
-gestita dal fallback flow F2.3. `useAtlasViewport(ref,frame)`
-produce viewport fit F2.1, cleanup ResizeObserver/document.fonts listener.
-`AtlasArtwork({geometry,viewport})` usa offset/scale soltanto per costa/griglia/etichette.
+**Files:** Create `custom/photography/geo/AtlasStage.jsx`, `AtlasStage.test.jsx`, `useAtlasViewport.js`, `useAtlasViewport.test.jsx`; Modify `custom/photography/AtlasArtwork.jsx`, `PhotoAtlas.jsx`, `photo-atlas.css` e relativi test.
+**Interfaces:** `AtlasStage({geometry,renderSeries,labelExclusions=[]})` espone `[data-atlas-stage]` con classe `photo-atlas__chart-stage`, chiama `renderSeries({width,height})`; `useAtlasViewport(ref,frame)` produce fit|null; `AtlasArtwork({geometry,viewport,labelExclusions=[]})` monta path e gruppo geografico unico. labelExclusions sono rettangoli CSS nello stage, non coordinate WGS84.
+Chart conserva composizione utilizzabile F1 in questo checkpoint; F2.3 completa altezza iniziale/catalogo e rimuove i comportamenti album superati.
 
-- [ ] **Step 1 — RED.** Mock controllato ResizeObserver: 390×600 → 1440×600;
-attendere effetti, verificare offset/scale geografici condivisi, zero-size → nessun NaN,
-unmount → disconnect. Test componente rimuove pin/route/contour inventati e conserva
-CompassArtwork. Menu/cartiglio/serie/loading/errore restano usabili.
+- [ ] **RED:** ResizeObserver mockato 390×600→1440×600→zero→ripristino, document.fonts, cleanup; nessun SVG NaN, nessun marker/route inventato, bussola rimane.
 
 ```jsx
 expect(el.querySelector('.photo-atlas__route')).toBeNull();
@@ -111,19 +115,20 @@ expect(el.querySelector('[data-atlas-stage]')).not.toBeNull();
 expect(el.textContent).toContain('non per navigazione');
 ```
 
-- [ ] **Step 2 — Verificare RED.**
-`npx vitest run custom/photography/geo custom/photography/PhotoAtlas.test.jsx`.
-- [ ] **Step 3 — Implementare.** Cartiglio/stage/controlli in flusso, fondo carta
-intero. `AtlasArtwork` monta path React dal JSON e un gruppo con
-`translate(offsetX offsetY) scale(scale)`, SVG viewport width/height reali senza
-ulteriore preserveAspectRatio implicita. UI/stampe HTML non scalate col gruppo.
-Etichette decorative SVG con attributi sicuri; nota/attribuzione HTML raggiungibili.
-Stampe attuali in zona non geografica «Serie da esplorare» fino a F2.3; non collegate
-a costa o coordinate. Identificare `[data-atlas-stage]` per QA reale.
-Aggiornare solo aspettative CSS non più valide, non eliminare i casi F1.
-- [ ] **Step 4 — GREEN/browser.** Test mirati, build e diff check. Aprire pagina
-reale a 390×844, 1440×900 e 844×390, controllare territorio intero e cartiglio/Menu
-leggibili; confronto visivo coastline/land nell'area con la fonte, senza claim
-precisione portuale. Registrare screenshot e possibile fonte insufficiente.
-- [ ] **Step 5 — Commit/report.** `feat: render geographic atlas with a shared viewport`;
-review Codex su projection/path/viewport. Nessuna localizzazione album già dichiarata.
+Usare helper render/act già presenti in PhotoAtlas.test.jsx; aggiungere test maschera condivisa e ID SVG unici se due preview montate.
+- [ ] **Verificare RED:** `npx vitest run custom/photography/geo custom/photography/PhotoAtlas.test.jsx`.
+- [ ] **Implementare:** SVG nel rettangolo CSS misurato, `translate(offsetX offsetY) scale(scale)` condiviso da land/coast/bath/grid/labels. Nessuna seconda scala implicita. Maschere con ID React univoci e coordinate userSpaceOnUse. SVG decorativo aria-hidden, nota/attribution HTML consultabili via tastiera e touch, testi mai innerHTML remoto.
+UI e stampe fuori dalla trasformazione; hook scollega observer/listener, zero-size non crea NaN.
+Le depth label che collidono con UI/stampe vanno omesse, non spostate su fondali diversi:
+misurare label SVG con getBBox dopo font settled, trasformare bounding rect nel
+medesimo stage CSS e confrontarlo con labelExclusions. Test collisione e resize;
+nessun riposizionamento del dato. In F2.3 le esclusioni includono reservedRects e placed.
+F2.3 consumer misura i rettangoli riservati di cartiglio/controlli sullo stesso stage CSS.
+- [ ] **GREEN/browser:** suite mirata, build/diff check; 390×844,1440×900,844×390 con territorio intero e comandi leggibili. Confrontare coast/land/modello congelati, registrare mismatch e limiti senza claim portuali.
+- [ ] **Report/commit:** `feat: render geographic atlas with a shared viewport`; screenshot ignorati, versioni/hash/output/budget reali. Review Codex prima di F2.3.
+
+## Riferimento per contour
+
+[D3 contour](https://d3js.org/d3-contour/contour), consultato il 2026-10-07:
+output planare a centri di cella, poligoni delle aree sopra soglia; non isobate
+pronte da strokkare con bordi/NoData. Nessun pacchetto è stato installato in questa fase documentale.

@@ -1,145 +1,169 @@
-# F2.5 — QA geografica integrata, budget e consegna — Implementation Plan
+# F2.5 — Preview demo, QA integrata e consegna — Implementation Plan
 
-> **DA ALLINEARE — NON ESEGUIRE (2026-10-07).** G04 richiede QA dell'album diretto
-> e G07 QA di isobate/fasce reali; G08 richiede primo viewport mappa, scroll verso
-> elenco inline completo e fixture demo locali. Il corpo sotto non copre ancora
-> questi requisiti, navigazione URL/Indietro né le verifiche batimetriche della
-> [spec aggiornata](../specs/2026-10-05-photography-geography-phase-2-design.md).
+> **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans per l'implementatore, superpowers:subagent-driven-development per il coordinatore. Steps use checkbox syntax. Un solo Luna 6 per l'intero piano, poi review finale Codex; nessun agente aggiuntivo.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans per l'implementatore; superpowers:subagent-driven-development per il coordinatore. Steps use checkbox syntax. Un Luna 6 per piano, review finale Codex. Non creare altri agenti.
-
-**Goal:** verificare il candidato geografico e consegnare evidenze senza chiudere gate manuali/live.
-**Architecture:** estendere il harness locale con fixture di composizione isolate e
-oracle geografico indipendente per la sola carta; verificare separatamente il layout
-editoriale degli album, browser Vite, build distribuibile e acceptance umana.
-**Tech Stack:** Vitest, Playwright/axe, Node gzip/crypto, React/Vite esistenti.
-**Spec:** [Fase 2](../specs/2026-10-05-photography-geography-phase-2-design.md), §§8–9.
-**Stato:** NON ESEGUIRE prima di review APPROVED F2.1–F2.4.
+**Goal:** permettere il confronto visivo con album locali di prova e verificare carta, catalogo e album senza dichiarare chiusi i gate reali.
+**Architecture:** fixture condivise validate, server preview loopback separato, harness browser su rotta reale e bundle; oracle geografico/batimetrico indipendente, budget misurati contro baseline F1.
+**Tech Stack:** Node/ESM/Vitest, Vite, Playwright/axe esistenti; gzip/crypto, nessuna nuova dipendenza runtime.
+**Spec:** [Fase 2 aggiornata](../specs/2026-10-05-photography-geography-phase-2-design.md), §§8–9.
+**Stato:** ALLINEATO 2026-10-07, DA APPROVARE; non eseguire prima di F2.1–F2.4 APPROVED e autorizzazione del pacchetto.
 
 ## Global Constraints
 
-- Matrice 320×568,390×844,768×1024,1024×768,1440×900,844×390; soglie 703/704,
-  1023/1024 se conservate; nessuna emulazione di zoom dichiarata zoom browser reale.
-- Scenari 0/1/3/8/30, slot collidenti, bordi, slot invalidi e misure card mancanti,
-  API slow/error, cover missing/broken, testi lunghi e movimento ridotto.
-- Budget 150 KiB gzip geometria, +15 KiB gzip JS runtime fotografia, zero richieste
-  cartografiche esterne; CLS≤0.1 e ≤baseline+0.02 con fixture ripetibili.
-- Nessuna geolocalizzazione album (G03), cataloghi fixture non pubblicati, sorgenti
-  geografici globali non nel build, no dati live/secret.
-- Nessun push/merge/deploy/migrazione; gate privacy/infrastruttura invariati.
+- Matrice320×568,390×844,768×1024,1024×768,1440×900,844×390; soglie703/704,1023/1024 se conservate e griglia639/640.
+- Primo viewport carta/cartiglio/bussola, massimo3 stampe; scroll naturale verso catalogo completo, album diretto.
+- Scenari0/1/3/8/30, slot collidenti/invalidi, stage zero, misure mancanti, API slow/error e manifest A/B fuori ordine.
+- Cover mixed-ratio/missing/broken, titoli lunghi, reduced-motion; mock locali non pubblicati.
+- Geometria incluse maschere ≤150 KiB gzip; aumento closure JS fotografia ≤15 KiB gzip; zero richieste cartografiche esterne.
+- CLS locale≤0.1 e ≤baseline+0.02; timings5 run, mediana/p95, no claim Core Web Vitals Internet.
+- Nessuna geolocalizzazione degli album, foto reali necessarie, nuova rotta pubblica o API debug nel prodotto.
+- Niente push/merge/deploy/storage; VoiceOver, telefono reale, zoom reale200%, accettazione estetica e staging restano gate distinti.
 
 ## Review Focus
 
-1. Confrontare due funzioni che condividono lo stesso errore non verifica la carta.
-2. La rotta reale deve esercitare composizione default, override e fallback in flow.
-3. Trasformazione geografica e rettangoli delle stampe hanno controlli indipendenti.
-4. Mock sintetici non certificano contenuti reali, font distribuiti o performance R2;
-   nessuna prova o dichiarazione di geolocalizzazione degli album.
-5. Artefatti riferiti a commit precedente: report deve specificare candidato esatto.
+1. Oracle che usa lo stesso codice di generazione: non prova posizione, segno o profondità.
+2. Mock non attivato e dataset precedente: contare intercettazioni/slugs, non supporre fixture caricata.
+3. Reload canonico album o visualizzatore sopra top-layer: browser reale obbligatorio.
+4. Card off-map o ultima della lista: catalogo completo e focus/scroll ripristinati.
+5. Artefatti/hash/baseline mancanti: INCOMPLETE, non PASS ottenuto alzando budget.
 
-### Task 1 — Harness geografico e isolamento fixture
+### Task 1 — Album demo e preview loopback isolata
 
-**Files:** Create `scripts/qa/photography-geography.js`, `photography-geography.test.js`,
-`scripts/qa/composition-fixtures.js`, `composition-fixtures.test.js`;
-Modify `scripts/qa/public-pages-browser.js`, `browser-fixtures.js`,
-`browser-fixtures.test.js`, `photography-overlays.js` e test interessati.
-**Interfaces:** `makeCompositionFixtures(mode,cards) → composition`;
-`inspectPhotographyGeography(page,{bounds,expectedSlugs,maxVisible}) → observations`
-con throw su requisito violato; report include geographicAlignmentErrorPx,
-printCollisions, visibleSlugs, flowSlugs, allListSlugs, sourceHashes,
-attributionVisible e mapNetworkRequests.
+**Files:** Create `scripts/qa/photography-fixtures.js`, `photography-fixtures.test.js`, `scripts/photography-preview-server.js`, `photography-preview-server.test.js`, `scripts/preview-photography.js`; Modify `scripts/qa/browser-fixtures.js`, `browser-fixtures.test.js`, `docs/design/r3/preview.jsx`, package.json; Create `docs/design/geography/preview.md`.
+**Interfaces:**
+- `makePhotographyFixtures(count=8,{longTitles=false,coverMode='mixed',manifestMode='ready'}={}) → {site,albums,config,manifests,images}`.
+- albums risultato wrapper esistente, manifests Map slug→manifest response; images Map path→{bytes,contentType}, fixture con almeno portrait/landscape/panorama.
+- `createPhotographyFixturePlugin(fixtures)` serve solo API /api/data e immagini /__demo-images nel server locale, no scritture su disco pubblico.
+- `createPhotographyPreviewServer({root,port=0,count=8}) → Promise<ViteServer>`, non auto-listen, host127.0.0.1.
+- CLI `npm run photography:preview -- --count 8` ascolta e stampa URL reale `/fotografia`, chiusura pulita SIGINT.
 
-- [ ] **Step 1 — RED/characterization.** Aggiungere oracle di Mercator in helper QA
-indipendente dal modulo runtime; test numerico con dati attesi calcolati separatamente.
-La fixture Vite della rotta reale intercetta **solo nel browser QA** il modulo
-`/custom/data/photography-layout.config.js`, con export ESM da JSON.stringify
-di input sintetici validati. Nessun endpoint/override nel codice prodotto.
+- [ ] **RED:** validateSiteShape/validateAlbumsShape/validateManifestShape su ciascun dataset; per0/1/3/8/30 slugs unici e manifest associati alla propria serie, non lo stesso manifesto globale. Fixture non mutabili tra scenari. Test server non bind0.0.0.0, no API reali/no upload, noindex/no-store, unknown resources404.
 
 ```js
-// Nel context.route del harness, prima del fallback route.continue:
+import { expect, it } from 'vitest';
+import { makePhotographyFixtures } from './photography-fixtures.js';
+it('rende otto album solo come fixture locali', () => {
+  const f = makePhotographyFixtures(8);
+  expect(f.albums.albums).toHaveLength(8);
+  expect(new Set(f.albums.albums.map(a=>a.slug)).size).toBe(8);
+  expect(f.manifests.size).toBe(8);
+  expect(f.site.bio).toContain('demo');
+});
+```
+
+- [ ] **Verificare RED:** `npx vitest run scripts/qa/photography-fixtures.test.js scripts/photography-preview-server.test.js`.
+- [ ] **Implementare:** SVG generati in memoria come immagini con ratio diverse, bytes/data deterministici, nomi manifest validi .webp ma MIME image/svg+xml esplicito per stub; non fotografie o contenuti falsamente personali. Covers failure mode solo mock, mai replace manifest/R2/config reale. Dataset error/empty/slow separati.
+Riutilizzare createProjectsPreviewServer e il suo createServerImpl injection per
+aggiungere il plugin fixture via configureServer, senza aggiungere middleware
+dopo i fallback Vite. Port0 usa la riserva loopback esistente, nessuna preview già
+attiva terminata. CLI count validato, nessuna credenziale/env file necessario.
+Demo identificabile nel cartiglio/bio e in documentazione, niente banner alto
+prima della carta che falsifichi il primo viewport. R3 preview aggiornata per
+catalogo inline e nessun riferimento ai vecchi dialoghi lista/sheet.
+
+```json
+{ "photography:preview":"node scripts/preview-photography.js" }
+```
+
+- [ ] **GREEN/preview:** test server/unitari, aprire8 album su390/1440: mappa un viewport, scroll catalogo, ultimo album e visualizzatore funzionanti. Salvare screenshot viewport iniziale e catalogo scrolled, non soltanto fullPage.
+- [ ] **Checkpoint:** `feat: add isolated photography demo preview`.
+
+### Task 2 — QA geografica, viewport, catalogo e navigazione
+
+**Files:** Create `scripts/qa/photography-geography.js`, `photography-geography.test.js`, `composition-fixtures.js`, `composition-fixtures.test.js`; Modify `scripts/qa/public-pages-browser.js`, `photography-overlays.js`, `browser-fixtures.js` e rispettivi test; Create `docs/qa/2026-10-07-photography-f2-local.md`.
+**Interfaces:**
+- `makeCompositionFixtures(mode) → albumComposition`, mode `default|collision|edge|invalid`.
+- `inspectPhotographyGeography(page,{bounds,expectedSlugs,maxVisible}) → observations`.
+- observations `{chartHeightPx,viewportHeightPx,geographicAlignmentErrorPx,printCollisions,placedSlugs,catalogueSlugs,sourceHashes,mapNetworkRequests}`.
+- Report contiene anche history/scroll/focus/top-layer, datum/thresholds/source version e stati manuali.
+- Harness output `.superpowers/qa/photography-f2/`, CLI default aggiornata, non dati pubblici.
+
+- [ ] **RED/characterization:** test oracle Mercator indipendente, errore noto con assi/offset mutati; pure fixture composition validated. Vite scenario intercetta modulo config solo harness e conta hits, non flag query prodotto:
+
+```js
 if (pathName === '/custom/data/photography-layout.config.js' && scenario.compositionMode) {
+  fixtureHits.composition++;
   return route.fulfill({status:200,contentType:'text/javascript',
     body:`export const albumComposition = ${JSON.stringify(composition)};`});
 }
 ```
 
-Testare che il request del modulo sia effettivamente intercettato (counter e
-assert stampe posizionate/in flow), non assumere che il mock abbia funzionato.
-Build normale non è il server Vite: provare separatamente la composizione default.
-Ready selector Fotografia aggiornato per stampa posizionata/in flow o stato vuoto, non soltanto
-vecchio `.photo-atlas__routes .photo-atlas__select`. Slow: menu disponibile prima
-del gate dati; geometria locale non attende la risposta degli album.
-- [ ] **Step 2 — Verificare RED.** Test fixture/helper e prima esecuzione reale del
-nuovo scenario; se prodotto già passa, registrare characterization PASS, non
-inventare un RED. Test dell'oracle deve fallire con offset/assi alterati nella fixture.
-- [ ] **Step 3 — Implementare controlli.** Misurare stage e trasformazione SVG
-dopo fontsettled/ResizeObserversettled: allineamento costa/griglia verificato con
-oracle indipendente, errore≤1 CSS px. Non confrontare stampe e costa: le stampe
-sono editoriali e possono riposizionarsi al resize. Verificare separatamente
-rettangoli delle card, target minimi44px, margine focus e collisioni con i controlli.
-Slot senza spazio/misure producono flow normale senza overflow orizzontale;
-nessun candidato sparisce e tutti gli album restano nella lista. Ridurre/ingrandire
-viewport della stessa page più volte. Nessun pin GPS o linea di localizzazione album.
-Layer coastline e griglia visivamente coerenti con input, almeno tre landmark
-indipendenti nell'area approvata con fonti/coordinate documentate: non usare
-approssimazioni di città come «punto della linea costiera» né inventare tolleranze
-di metri per Natural Earth. Verificare anche terra vs mare con fixture topologiche.
-- [ ] **Step 4 — GREEN.** Suite helper/fixture e browser matrix --strict-a11y.
-Per 30 serie, i primi maxVisible sono posizionati oppure in flow; tutti e 30
-sono presenti in Tutte le serie,
-ultimo album apribile; mouse/tastiera/Tabreverse/Escape/scrollrestore reali.
-Recordare errori/networkfail, token tema nel portal e nessuna barra nera fotografica.
-- [ ] **Step 5 — Checkpoint.** `test: verify geographic atlas interactions in browser`.
+Test puntuali validità della bathymetry: piano con soglie analitiche, null mask,
+terra vs mare, soglie/label assenti dal range e fonte campioni congelata.
+Nuovo scenario deve fallire su vecchio codice F1; se requisito già passa,
+registrare characterization PASS invece di inventare RED.
+- [ ] **Verificare RED:** `npx vitest run scripts/qa/photography-geography.test.js scripts/qa/composition-fixtures.test.js`.
+- [ ] **Implementare controlli numerici:** settle font/ResizeObservers, un solo scale
+SVG, frame/griglia vs oracle errore≤1 CSS px dopo resize. Separatamente stamp rect:
+max3, gap/margini/aree riservate, zero overflow; catalogo contiene esattamente
+tutti gli expectedSlugs in ordine. No confronto album-punto geografico.
+Tre coordinate campione della costa prese dall'input congelato, proiettate con
+oracle indipendente e fonte/hash riportati; sono controllo conversione, non
+certificazione della costa reale. Confronto visivo fonte/ritaglio/terra-mare separato.
+Bathymetry: campioni originali vs normalizzati, segno/unità/LAT, quattro-corner
+mask e segmenti attraversanti threshold; renderer duplicato non è oracle.
+- [ ] **Implementare flussi browser:** carta iniziale top0 e altezza viewport entro2CSSpx in condizioni normali, menu/cartiglio dentro viewport, nessun catalogo/album preview aperto.
+L'eccezione reflow è esplicita: testi leggibili, no tagli, meno stampe, list reachable.
+Scroll verso catalogo completo; link Tutte le serie sposta focus al titolo anche dal menu.
+Per8/30 aprire ultimo album da elenco, eseguire Next, Back, Forward, Chiudi,
+Escape foto→album→mappa, trigger/focus/scroll preservati e cleanup. Verificare
+target44px, tab/reverse-tab, sfondo inert, nessuna doppia trap o viewer sotto
+dialogo nativo. Test639/640 senza crop o cambio griglia, resize durante apertura.
+Manifest A/B tardivo, empty/notfound/network/malformed, cover assente/rotta e
+gallery errors espliciti senza perdita della possibilità di chiudere.
+Non cancellare test F1 validi: sostituire solo aspettative obsolete lista modale,
+scheda breve e classi dei button diventati anchor.
+- [ ] **GREEN:** browser matrice e strict-a11y; token nei portal, reduced-motion,
+Software/About/standalone non alterati. Distinguere font esterni bloccati dal
+harness da eventuali richieste cartografiche: zero richieste mappa misurate.
+- [ ] **Checkpoint:** `test: verify atlas catalogue and direct album navigation`.
 
-### Task 2 — Build pubblica, misure, documentazione e review finale
+### Task 3 — Budget, output distribuibile e consegna finale
 
-**Files:** Create `scripts/maps/check-atlas-budget.js`, `check-atlas-budget.test.js`,
-`docs/qa/2026-10-05-photography-geography-phase-2.md`;
-Modify README.md, indice F2/roadmap, spec soltanto per stato effettivo,
-`docs/design/geography/source.md`, `authoring.md`, preview R3/interaction-review.
-**Interfaces:** budget check legge output candidato e baseline F1 generata nello
-stesso ambiente/worktree separato non distruttivo. Confronta JS della pagina
-Fotografia + relativi chunk condivisi per closure import, non tutti i file dist
-né solo il nome entry. Gzip uguale procedura; tutte le soglie riportate.
+**Files:** Create `scripts/maps/check-atlas-budget.js`, `check-atlas-budget.test.js`; Modify report QA precedente, README/indice/roadmap/source/authoring/preview solo con risultati effettivi.
+**Interfaces:** checker con argomenti `--baseline` e `--candidate` obbligatori; baseline297cae5, stesso Node/npm/compressione.
+Closure JS della pagina Fotografia incluse importazioni dinamiche album/grid/lightbox
+e chunk condivisi contati una sola volta, non solo entry o somma di tutto dist.
+Entry e grafo import build ottenuti da manifest Vite locale generato in entrambi
+i build con la stessa opzione; se assente grafo, INCOMPLETE. Geometria misurata
+anche separatamente per evitare doppio conteggio o omissione del JSON bundlato.
 
-- [ ] **Step 1 — RED.** Test del checker con fixture ≤/oltre150KiB e delta≤/oltre15KiB;
-baseline assente → INCOMPLETE non PASS. Artifacts missing/hash diverso → FAIL.
-Per JS chunk condiviso contare una volta; dipendenza d3 transitiva runtime → FAIL.
-- [ ] **Step 2 — Verificare RED.** `npx vitest run scripts/maps/check-atlas-budget.test.js`.
-- [ ] **Step 3 — Implementare checker e misure.** `node scripts/maps/check-atlas-budget.js`
-su candidate/baseline espliciti, nessun cambio automatico delle soglie. Due
-atlas:build offline byteidentiche, atlas:check verde; checksum input/output conservati.
-Build baseline F1 da `297cae5` in worktree temporaneo separato senza toccare checkout
-principale; niente reset del worktree corrente e niente rimozione prima del report.
-Se ambiente non permette baseline, registrare INCOMPLETE e non chiudere budget.
-Misurare CLS con stessi dati; 5 run warm/cold esplicitamente separati, riportare
-mediana/p95 locali, non prestazioni Internet o certificazione Core Web Vitals.
+- [ ] **RED:** fixture geometry150KiB+1/deltaJS15KiB+1 falliscono, baseline assente
+INCOMPLETE, input/hash/artifact mismatch FAIL, shared chunk contato una volta,
+d3-geo/d3-contour importati runtime FAIL. Aggiungere chunk dinamico sfuggente
+per provare che il budget non ignora la galleria lazy.
+- [ ] **Verificare RED:** `npx vitest run scripts/maps/check-atlas-budget.test.js`.
+- [ ] **Implementare misure:** creare baseline F1 in checkout separato non distruttivo
+da297cae5, stesso ambiente. Nessun reset del corrente o della copia staging;
+conservare artefatti fino al report. Due atlas:build offline byte identiche;
+atlas:check non scrive. JS/geometry gzip reali, CLS con stessa fixture e5run
+warm/cold separati, mediana/p95 locali. Non modificare soglie per dichiarare PASS.
 
 ```bash
 npm run atlas:build
 npm run atlas:check
 npm test
-npm run build
+npm run build -- --manifest
 RUN_PROJECTS_PREVIEW_HTTP=1 npx vitest run scripts/projects-preview.integration.test.js
 QA_BROWSER_CHANNEL=chrome npm run qa:browser -- --matrix --strict-a11y
-node scripts/maps/check-atlas-budget.js --baseline BASELINE_DIST --candidate dist
 git diff --check
 ```
 
-`BASELINE_DIST` è un parametro di percorso prodotto dal worktree baseline, non una
-directory da cancellare/copiarci dentro dati personali. Registrare il percorso reale
-nel report e usare il comando con quel path quotato. Non modificare i default del
-server live; porte loopback effimere preservano preview già attive.
-
-- [ ] **Step 4 — Smoke build reale e documenti.** Avviare vite preview loopback
-dell'output candidato su porta libera, usare stub API locali autorizzati ma nessuna
-intercettazione modulo Vite sul bundle. Verificare deep link/reload Fotografia,
-About, Software e un album; nessun file geografico sorgente globale/bozza software
-nel build. Screenshot init/menu/list/flow/sheet in path ignorato
-`.superpowers/qa/photography-f2/`, non assets demo pubblici. Report SHA, comandi/exit,
-font/browser, matrice, budgetnumeri, fonti dei landmark, limiti e gate aperti.
-- [ ] **Step 5 — Checkpoint e consegna review.** Commit `docs: record geographic atlas local QA`.
-Codex revisiona diff complessivo F2, ripete npm test/build/atlas:check e controlli
-browser pertinenti; registra APPROVED solo con prove. Davide decide estetica,
-manual/device e release. Sito personale non «pronto in produzione» per il solo QA
-locale. Nessun agente successivo senza review né aggiornamento delle decisioni.
+La baseline usa `npm run build -- --manifest` come candidato. Nel report indicare
+path baseline reale e comando budget con quel path quotato; ambiente incapace
+di produrla → INCOMPLETE, non approvazione del budget.
+- [ ] **Smoke bundle:** Vite preview loopback del candidato più middleware locale
+di fallback sulle rotte esistenti se necessario: /fotografia→shell fotografia,
+/qa-gallery→album.html; testare il resolver attuale e non modificare Worker.
+Stub API/immagini autorizzati solo nel browser; nessuna intercettazione modulo
+Vite per bundle. Reload/deep link fotografia/album/Software/About, click
+normale vs Ctrl/Meta, error states, zero raster/GeoJSON/fixture/bozza nel dist.
+Artifact screenshot init/menu/catalogue/album/photo e report hash HEAD/build/input.
+Nuovo `photography:preview` non deve entrare negli input build pubblici.
+- [ ] **Report:** PASS/FAIL/UNVERIFIED/N/A e motivo per ogni criterio; piano QA
+navigazione/accessibilità coperto, VoiceOver/zoom200%/device/estetica aperti se non
+eseguiti davvero. Non usare setViewportSize come prova di zoom browser reale.
+- [ ] **Commit/review:** `docs: record photography phase two local QA`; Codex
+review complessiva e ripetizione test/build/atlas:check + casi browser pertinenti.
+Nessun gate live chiuso da prove locali: bucket privati reali, protezioni
+configurate, eventuale migrazione messaggi e verifica completa in staging.
