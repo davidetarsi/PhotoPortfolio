@@ -6,7 +6,7 @@
 **Architecture:** fixture condivise validate, server preview loopback separato, harness browser su rotta reale e bundle; oracle geografico/batimetrico indipendente, budget misurati contro baseline F1.
 **Tech Stack:** Node/ESM/Vitest, Vite, Playwright/axe esistenti; gzip/crypto, nessuna nuova dipendenza runtime.
 **Spec:** [Fase 2 aggiornata](../specs/2026-10-05-photography-geography-phase-2-design.md), §§8–9.
-**Stato:** ALLINEATO 2026-10-07, DA APPROVARE; non eseguire prima di F2.1–F2.4 APPROVED e autorizzazione del pacchetto.
+**Stato:** APPROVATO PER ESECUZIONE LOCALE 2026-10-07 da Davide; in coda, eseguire solo dopo review F2.1–F2.4 APPROVED.
 
 ## Global Constraints
 

@@ -6,7 +6,7 @@
 **Architecture:** proiezione pura runtime/build, acquisizione esplicita costiera e raster batimetrico normalizzato offline. Input e metadati congelati fuori dal sito pubblico; nessun dato geografico degli album.
 **Tech Stack:** Node ≥22.12.0, ESM, Vitest, gzip/crypto nativi; proposte devDependency esatte `d3-geo@3.1.1` e `d3-contour@4.0.2`, mai import runtime.
 **Spec:** [Fase 2 aggiornata](../specs/2026-10-05-photography-geography-phase-2-design.md), §§2–5/8.
-**Stato:** ALLINEATO 2026-10-07, DA APPROVARE; non eseguire prima di approvazione spec/piani, T01–T04 ed esplicita autorizzazione del ciclo.
+**Stato:** APPROVATO PER ESECUZIONE LOCALE 2026-10-07 da Davide, incluse T01–T04; implementazione avviata con Luna 6, review Codex ancora da svolgere.
 
 ## Global Constraints
 

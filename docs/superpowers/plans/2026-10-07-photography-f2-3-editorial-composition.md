@@ -6,7 +6,7 @@
 **Architecture:** configurazione compositiva centralizzata, layout puro di rettangoli CSS con aree riservate, misure effettive e catalogo inline. In questo checkpoint le stampe sono link diretti alla pagina album; F2.4 aggiunge l'intercettazione overlay senza scheda breve.
 **Tech Stack:** React/CSS, ESM, Vitest, ResizeObserver; nessuna dipendenza aggiuntiva.
 **Spec:** [Fase 2 aggiornata](../specs/2026-10-05-photography-geography-phase-2-design.md), §§4–8.
-**Stato:** ALLINEATO 2026-10-07, DA APPROVARE; eseguire solo dopo F2.2 APPROVED e autorizzazione del pacchetto. Sostituisce il vecchio piano geografico F2.3, che resta storico.
+**Stato:** APPROVATO PER ESECUZIONE LOCALE 2026-10-07 da Davide; in coda, eseguire solo dopo review F2.2 APPROVED. Sostituisce il vecchio piano geografico F2.3, che resta storico.
 
 ## Global Constraints
 

@@ -1,7 +1,7 @@
 # Fase 2 fotografica — indice, decisioni e coda Luna → Codex
 
-**Data:** 2026-10-05. **Stato:** cinque piani attivi riallineati il 2026-10-07, da approvare;
-nessuna implementazione F2 avviata. Baseline `297cae5` in
+**Data:** 2026-10-05. **Stato corrente 2026-10-07:** Davide ha approvato spec, cinque piani, T01–T04 ed esecuzione locale sequenziale Luna 6 → Codex. F2.1 avviata; F2.2–F2.5 in coda, subordinate alla review precedente. Le note di mancata approvazione sotto sono storico della stesura e superate da questa autorizzazione, non dai risultati tecnici ancora da verificare.
+Checkpoint documentale `2b8d95a`; baseline prestazioni F1 `297cae5` in
 `/Users/davide/.codex/worktrees/personal-autonomous-prep/PhotoPortfolio`.
 **Aggiornamento 2026-10-07:** Davide conferma G01, Adriatico centrale con le Marche,
 e G02, costa panoramica regionale senza dettaglio di singoli porti o spiagge.
@@ -123,8 +123,8 @@ riporta le eventuali scelte diverse in spec/piani e verifica tutti i contratti.
 - [x] Nuovo F2.4 scritto, F2.3/F2.5 allineati alla nuova apertura album.
 - [x] F2.1/F2.2/F2.5 allineati alla batimetria reale G07.
 - [x] F2.3/F2.5 allineati al primo viewport e catalogo inline G08.
-- [ ] Davide approva le proposte tecniche T01–T04.
-- [ ] Spec e piani aggiornati alle scelte, approvati; esecuzione locale autorizzata.
+- [x] Davide approva le proposte tecniche T01–T04 (2026-10-07).
+- [x] Spec e piani aggiornati alle scelte, approvati; esecuzione locale autorizzata (2026-10-07).
 - [ ] F2.1 implementata / review.
 - [ ] F2.2 implementata / review.
 - [ ] F2.3 implementata / review.

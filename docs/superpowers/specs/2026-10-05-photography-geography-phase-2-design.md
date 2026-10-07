@@ -1,6 +1,6 @@
 # Atlante fotografico — specifica proposta della Fase 2
 
-**Data:** 2026-10-05. **Stato:** proposta documentale, non approvata per esecuzione.
+**Data:** 2026-10-05. **Stato:** APPROVATA PER ESECUZIONE LOCALE da Davide il 2026-10-07, incluse T01–T04 e le estensioni additive F2.4. Le note di mancata autorizzazione sotto descrivono la stesura precedente e sono superate da questa approvazione; non i gate manuali o remoti.
 **Baseline:** `297cae5`, branch `codex/personal-autonomous-prep-2026-10-05`.
 **Repository:** `PhotoPortfolio`, non `PhotoPortfolioTemplate`.
 **Indice e decisioni:** [registro Fase 2](../../roadmaps/2026-10-05-photography-f2-index.md).
