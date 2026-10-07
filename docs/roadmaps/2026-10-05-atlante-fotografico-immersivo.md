@@ -1,7 +1,7 @@
 # Atlante fotografico immersivo — roadmap in due fasi
 
 **Data:** 2026-10-05. **Ambito:** sito personale `PhotoPortfolio`, area Fotografia.
-**Stato:** F1.1–F1.5 implementate e revisionate, QA tecnica locale verde. Confronto visivo con Davide, verifiche manuali su device e staging ancora aperti.
+**Stato:** F1.1–F1.5 implementate e revisionate, QA tecnica locale verde. Il 2026-10-07 Davide approva spec, cinque piani e scelte T01–T04 della Fase 2, autorizzando il ciclo locale Luna 6 → Codex; stato corrente nell'indice F2. Le note di mancata approvazione sotto sono storico della stesura. Confronto visivo finale, verifiche manuali su device e staging ancora aperti.
 **Baseline locale:** branch `codex/personal-autonomous-prep-2026-10-05`, commit `26a872c` prima di questi documenti.
 
 ## Obiettivo
