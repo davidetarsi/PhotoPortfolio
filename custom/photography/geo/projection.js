@@ -1,0 +1,79 @@
+const MAX_MERCATOR_LATITUDE = 85;
+const rad = (degrees) => degrees * Math.PI / 180;
+const mercator = (latitude) => Math.log(Math.tan(Math.PI / 4 + rad(latitude) / 2));
+
+function isFiniteNumber(value) {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function validateBounds(bounds, width) {
+  if (!Array.isArray(bounds) || bounds.length !== 4 || !bounds.every(isFiniteNumber)) {
+    throw new TypeError('bounds must contain four finite numbers');
+  }
+  const [west, south, east, north] = bounds;
+  if (west < -180 || east > 180 || west >= east || east - west >= 180) {
+    throw new TypeError('bounds must be ordered and must not cross the antimeridian');
+  }
+  if (south <= -MAX_MERCATOR_LATITUDE || north >= MAX_MERCATOR_LATITUDE || south >= north) {
+    throw new TypeError('bounds must be ordered and inside the supported Mercator latitude range');
+  }
+  if (!isFiniteNumber(width) || width <= 0) {
+    throw new TypeError('width must be a positive finite number');
+  }
+}
+
+function validateFrame(frame) {
+  if (!frame || !Array.isArray(frame.bounds) || frame.bounds.length !== 4
+      || !isFiniteNumber(frame.width) || frame.width <= 0
+      || !isFiniteNumber(frame.height) || frame.height <= 0
+      || !isFiniteNumber(frame.westRad)
+      || !isFiniteNumber(frame.northMercator)
+      || !isFiniteNumber(frame.scale) || frame.scale <= 0) {
+    throw new TypeError('frame is invalid');
+  }
+}
+
+export function createAtlasFrame(bounds, width = 1200) {
+  validateBounds(bounds, width);
+  const [west, south, east, north] = bounds;
+  const scale = width / rad(east - west);
+  const height = (mercator(north) - mercator(south)) * scale;
+  const frame = {
+    bounds: Object.freeze([...bounds]),
+    width,
+    height,
+    westRad: rad(west),
+    northMercator: mercator(north),
+    scale,
+  };
+  return Object.freeze(frame);
+}
+
+export function projectPosition(position, frame) {
+  validateFrame(frame);
+  if (!Array.isArray(position) || position.length !== 2 || !position.every(isFiniteNumber)) return null;
+  const [longitude, latitude] = position;
+  const [west, south, east, north] = frame.bounds;
+  if (longitude < west || longitude > east || latitude < south || latitude > north) return null;
+
+  return {
+    x: (rad(longitude) - frame.westRad) * frame.scale,
+    y: (frame.northMercator - mercator(latitude)) * frame.scale,
+  };
+}
+
+export function fitAtlasViewport(viewport, frame) {
+  validateFrame(frame);
+  if (!viewport || !isFiniteNumber(viewport.width) || !isFiniteNumber(viewport.height)
+      || viewport.width <= 0 || viewport.height <= 0) return null;
+  const scale = Math.min(viewport.width / frame.width, viewport.height / frame.height);
+  const width = frame.width * scale;
+  const height = frame.height * scale;
+  return {
+    width,
+    height,
+    scale,
+    offsetX: (viewport.width - width) / 2,
+    offsetY: (viewport.height - height) / 2,
+  };
+}
