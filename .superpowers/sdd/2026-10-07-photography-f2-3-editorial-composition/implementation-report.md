@@ -32,3 +32,17 @@ Menu-to-catalogue interaction: the menu closed, focus moved to `h2#photo-albums-
 ## Boundaries
 
 No real-device test, 200% zoom/reflow assessment, production API or bucket request, staging, deploy, Cloudflare write, push, or main-checkout mutation was performed. F2.5 remains responsible for the broader QA matrix. No external data routes or album backend contracts changed.
+
+## Review follow-up
+
+- Native fragment activation runs after the click handler; a microtask focus attempt was overwritten by that default action in Chrome. Both the map CTA and menu CTA now share post-default focus/scroll behavior without cancelling the anchor. The menu closes before focus returns to the catalogue heading. Chrome 154 confirmed normal clicks yield `hash=#photo-albums`, `activeElement=h2#photo-albums-title`, and a closed dialog.
+- Cmd-click in Chrome opened a second tab at `/fotografia#photo-albums`; the original tab stayed at `/fotografia` with its focus on the link. The handler also exits for modified clicks and already-cancelled events.
+- Map print and inert probe keys now include both slug and cover URL. Regression A (image error) → B → A showed RED on slug-only key and GREEN with `slug:coverUrl` for both print and probe.
+- Restored focused regressions for geometry HTTP 503, malformed geometry, abort/late response, hero omission, menu Escape/focus return, and broken-cover recovery. `npx vitest run custom/photography/PhotoAtlas.test.jsx`: 13/13. Full suite: 1003 passed, 3 skipped. `npm run build`: passed; atlas check deterministic.
+
+Updated first-viewport screenshots (Chrome 154, local synthetic fixture):
+
+- [390×844](screenshots/f2.3-390x844.png)
+- [1440×900](screenshots/f2.3-1440x900.png)
+- [844×390](screenshots/f2.3-844x390.png)
+- [320×568](screenshots/f2.3-320x568.png)

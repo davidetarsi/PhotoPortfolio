@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PhotoAtlas } from './PhotoAtlas.jsx';
@@ -38,6 +38,7 @@ let originalShowModal;
 let originalClose;
 let originalRect;
 let originalScrollTo;
+let originalFetch;
 let stageSize;
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -46,6 +47,7 @@ beforeEach(() => {
   originalClose = HTMLDialogElement.prototype.close;
   originalRect = HTMLElement.prototype.getBoundingClientRect;
   originalScrollTo = window.scrollTo;
+  originalFetch = globalThis.fetch;
   stageSize = { width: 1200, height: 900 };
   HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };
   HTMLDialogElement.prototype.close = function close() { this.removeAttribute('open'); };
@@ -70,11 +72,107 @@ afterEach(async () => {
   HTMLDialogElement.prototype.close = originalClose;
   HTMLElement.prototype.getBoundingClientRect = originalRect;
   window.scrollTo = originalScrollTo;
+  if (originalFetch === undefined) delete globalThis.fetch;
+  else globalThis.fetch = originalFetch;
   window.history.replaceState({}, '', originalUrl);
   delete globalThis.IS_REACT_ACT_ENVIRONMENT;
 });
 
 describe('PhotoAtlas', () => {
+  it('keeps the chart, identity, controls, and attribution when geometry fetch returns HTTP 503', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({ ok: false, status: 503 });
+    const { el } = await render({ geometry: null });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+
+    expect(el.querySelector('.photo-atlas__chart-stage')).not.toBeNull();
+    expect(el.querySelector('.photo-atlas__brand')?.textContent).toBe(site.name);
+    expect(el.querySelector('[data-all-series]')).not.toBeNull();
+    expect(el.querySelector('.photo-atlas__attribution')?.textContent).toContain('non è disponibile temporaneamente');
+    expect(el.querySelector('.photo-atlas__cartography')).toBeNull();
+  });
+
+  it('rejects malformed geometry JSON while keeping photography navigation available', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({}) });
+    const { el } = await render({ geometry: null });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+
+    expect(el.querySelector('.photo-atlas__chart-stage')).not.toBeNull();
+    expect(el.querySelector('[data-compass-menu]')).not.toBeNull();
+    expect(el.querySelector('.photo-atlas__attribution')?.textContent).toContain('non è disponibile temporaneamente');
+    expect(el.querySelector('.photo-atlas__cartography')).toBeNull();
+  });
+
+  it('aborts geometry fetch on unmount and ignores a late response', async () => {
+    let resolveResponse;
+    let signal;
+    globalThis.fetch = vi.fn((_url, options) => {
+      signal = options.signal;
+      return new Promise((resolve) => { resolveResponse = resolve; });
+    });
+    const { el, root } = await render({ geometry: null });
+    expect(globalThis.fetch).toHaveBeenCalledOnce();
+    await act(async () => root.unmount());
+    roots.splice(roots.findIndex(([candidate]) => candidate === root), 1);
+    el.remove();
+    expect(signal.aborted).toBe(true);
+    await act(async () => {
+      resolveResponse({ ok: true, json: async () => geometry });
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(el.querySelector('.photo-atlas__cartography')).toBeNull();
+  });
+
+  it('keeps the configured hero out of the chart while preserving canonical album links and covers', async () => {
+    const fixtureCards = [{ ...cards[0], coverUrl: '/sport.webp' }];
+    const { el } = await render({ cards: fixtureCards });
+    expect(el.querySelector('.photo-atlas__opening-photo')).toBeNull();
+    expect(el.querySelector('.photo-atlas__brand')?.textContent).toBe(site.name);
+    expect(el.querySelector('.photo-atlas__routes a[href="/qa-1"]')).not.toBeNull();
+    expect(el.querySelector('.photo-atlas__routes img')?.getAttribute('src')).toBe('/sport.webp');
+  });
+
+  it('closes the compass menu on Escape and restores focus to its opener', async () => {
+    const { el } = await render();
+    const compass = el.querySelector('[data-compass-menu]');
+    await act(async () => compass.click());
+    const dialog = document.querySelector('dialog[open]');
+    expect(dialog).not.toBeNull();
+
+    await act(async () => dialog.dispatchEvent(new Event('cancel', { cancelable: true })));
+
+    expect(document.querySelector('dialog[open]')).toBeNull();
+    expect(document.activeElement).toBe(compass);
+  });
+
+  it('focuses the catalogue heading after a normal map link click and keeps native fragment navigation', async () => {
+    const { el } = await render();
+    const link = el.querySelector('.photo-atlas__chart [data-all-series]');
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+    await act(async () => {
+      link.dispatchEvent(click);
+      await new Promise((resolve) => window.setTimeout(resolve, 0));
+    });
+
+    expect(click.defaultPrevented).toBe(false);
+    expect(link.getAttribute('href')).toBe('#photo-albums');
+    expect(document.activeElement).toBe(el.querySelector('#photo-albums-title'));
+  });
+
+  it('keeps modified map clicks native without focusing or changing the current document', async () => {
+    const { el } = await render();
+    const link = el.querySelector('.photo-atlas__chart [data-all-series]');
+    link.focus();
+    const previousFocus = document.activeElement;
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true, button: 0 });
+
+    await act(async () => link.dispatchEvent(click));
+
+    expect(click.defaultPrevented).toBe(false);
+    expect(window.location.hash).toBe('');
+    expect(document.activeElement).toBe(previousFocus);
+  });
+
   it('starts with a full viewport chart and a complete inline catalogue without an open dialog', async () => {
     const { el } = await render();
     const chart = el.querySelector('.photo-atlas__chart');
@@ -121,10 +219,36 @@ describe('PhotoAtlas', () => {
     await act(async () => el.querySelector('[data-compass-menu]').click());
     const menuDialog = document.querySelector('dialog[open]');
     const catalogueLink = menuDialog.querySelector('[data-all-series]');
-    await act(async () => catalogueLink.click());
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+    await act(async () => {
+      catalogueLink.dispatchEvent(click);
+      await new Promise((resolve) => window.setTimeout(resolve, 0));
+    });
 
+    expect(click.defaultPrevented).toBe(false);
+    expect(catalogueLink.getAttribute('href')).toBe('#photo-albums');
     expect(document.querySelector('dialog[open]')).toBeNull();
+    expect(window.location.hash).toBe('#photo-albums');
     expect(document.activeElement).toBe(el.querySelector('[id="photo-albums"] h2'));
+  });
+
+  it('resets a map print when its cover URL changes, including A→B→A', async () => {
+    const { el, root } = await render({ cards: [{ ...cards[0], coverUrl: '/a.webp' }] });
+    const mapImage = () => el.querySelector('.photo-atlas__routes img');
+    const probeImage = () => el.querySelector('[data-layout-probe="qa-1"] img');
+
+    await act(async () => {
+      mapImage().dispatchEvent(new Event('error'));
+      probeImage().dispatchEvent(new Event('error'));
+    });
+    expect(mapImage()).toBeNull();
+    expect(probeImage()).toBeNull();
+    await act(async () => root.render(<PhotoAtlas site={site} cards={[{ ...cards[0], coverUrl: '/b.webp' }]} geometry={geometry} />));
+    expect(mapImage()?.getAttribute('src')).toBe('/b.webp');
+    expect(probeImage()?.getAttribute('src')).toBe('/b.webp');
+    await act(async () => root.render(<PhotoAtlas site={site} cards={[{ ...cards[0], coverUrl: '/a.webp' }]} geometry={geometry} />));
+    expect(mapImage()?.getAttribute('src')).toBe('/a.webp');
+    expect(probeImage()?.getAttribute('src')).toBe('/a.webp');
   });
 
   it('keeps the geographical drawing decorative and the attribution available', async () => {

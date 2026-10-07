@@ -79,13 +79,13 @@ export function AlbumComposition({
         {layout.placed.map(({ slug, rect }) => {
           const card = cardsBySlug.get(slug);
           if (!card) return null;
-          return <AlbumPrint key={slug} card={card} selected={selectedSlug === slug}
+          return <AlbumPrint key={`${slug}:${card.coverUrl ?? ''}`} card={card} selected={selectedSlug === slug}
             onSelect={onSelect} dialogId={dialogId}
             style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height }} />;
         })}
       </nav>
       <div className="photo-atlas__layout-probes" data-layout-probes aria-hidden="true" inert ref={probesRef}>
-        {candidates.map((card) => <AlbumPrint key={card.slug} card={card} probe />)}
+        {candidates.map((card) => <AlbumPrint key={`${card.slug}:${card.coverUrl ?? ''}`} card={card} probe />)}
       </div>
     </>
   );
