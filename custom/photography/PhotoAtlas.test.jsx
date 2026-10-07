@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PhotoAtlas } from './PhotoAtlas.jsx';
@@ -40,12 +40,14 @@ async function openAlbum(el, index = 0) {
 let originalShowModal;
 let originalClose;
 let originalRect;
+let originalFetch;
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   window.history.replaceState({}, '', '/fotografia');
   originalShowModal = HTMLDialogElement.prototype.showModal;
   originalClose = HTMLDialogElement.prototype.close;
   originalRect = HTMLElement.prototype.getBoundingClientRect;
+  originalFetch = globalThis.fetch;
   HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };
   HTMLDialogElement.prototype.close = function close() { this.removeAttribute('open'); };
 });
@@ -57,11 +59,57 @@ afterEach(async () => {
   HTMLDialogElement.prototype.showModal = originalShowModal;
   HTMLDialogElement.prototype.close = originalClose;
   HTMLElement.prototype.getBoundingClientRect = originalRect;
+  if (originalFetch === undefined) delete globalThis.fetch;
+  else globalThis.fetch = originalFetch;
   window.history.replaceState({}, '', originalUrl);
   delete globalThis.IS_REACT_ACT_ENVIRONMENT;
 });
 
 describe('PhotoAtlas', () => {
+  it('mantiene stage e comandi quando la geometria locale risponde HTTP error', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({ ok: false, status: 503 });
+    const el = await render({ geometry: null });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(el.querySelector('.photo-atlas__chart-stage')).not.toBeNull();
+    expect(el.querySelector('.photo-atlas__brand')?.textContent).toBe(site.name);
+    expect(el.querySelector('[data-all-series]')).not.toBeNull();
+    expect(el.querySelector('.photo-atlas__attribution')?.textContent).toContain('non è disponibile temporaneamente');
+    expect(el.querySelector('.photo-atlas__cartography')).toBeNull();
+  });
+
+  it('rifiuta shape JSON malformate senza smontare la UI fotografica', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({}) });
+    const el = await render({ geometry: null });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(el.querySelector('.photo-atlas__chart-stage')).not.toBeNull();
+    expect(el.querySelector('.photo-atlas__brand')?.textContent).toBe(site.name);
+    expect(el.querySelector('[data-compass-menu]')).not.toBeNull();
+    expect(el.querySelector('.photo-atlas__attribution')?.textContent).toContain('non è disponibile temporaneamente');
+    expect(el.querySelector('.photo-atlas__cartography')).toBeNull();
+  });
+
+  it('annulla il fetch al dismount e ignora una risposta arrivata tardi', async () => {
+    let resolveResponse;
+    let signal;
+    globalThis.fetch = vi.fn((_url, options) => {
+      signal = options.signal;
+      return new Promise(resolve => { resolveResponse = resolve; });
+    });
+    const { el, root } = await renderWithRoot({ geometry: null });
+    expect(globalThis.fetch).toHaveBeenCalledOnce();
+    expect(el.querySelector('.photo-atlas__chart-stage')).not.toBeNull();
+    await act(async () => root.unmount());
+    roots.splice(roots.findIndex(([candidate]) => candidate === root), 1);
+    el.remove();
+    expect(signal.aborted).toBe(true);
+    await act(async () => {
+      resolveResponse({ ok: true, json: async () => geometry });
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(el.querySelector('.photo-atlas__cartography')).toBeNull();
+  });
+
   it('keeps the configured hero out of the chart while retaining album covers', async () => {
     const el = await render();
     expect(el.querySelector('.photo-atlas.personal-theme')?.dataset.personalTheme).toBe('photography');

@@ -10,13 +10,51 @@ import { CompassMenu } from './CompassMenu.jsx';
 import { PersonalDialog } from '../ui/PersonalDialog.jsx';
 import { personalLinks, normalizedPath } from '../navigation/personal-links.js';
 import { SeriesList } from './SeriesList.jsx';
+import { createAtlasFrame } from './geo/projection.js';
+
+function isPathList(value) {
+  return Array.isArray(value) && value.every(path => typeof path === 'string');
+}
+
+function isLabelList(value) {
+  return Array.isArray(value) && value.every(label => label && Number.isFinite(label.x) && Number.isFinite(label.y)
+    && Number.isFinite(label.depth) && label.depth > 0 && typeof label.text === 'string');
+}
+
+function isAtlasGeometry(value) {
+  if (!value || value.schemaVersion !== 1 || typeof value !== 'object') return false;
+  try {
+    const expectedFrame = createAtlasFrame(value.frame.bounds, value.frame.width);
+    if (value.frame.height !== expectedFrame.height || value.frame.westRad !== expectedFrame.westRad
+        || value.frame.northMercator !== expectedFrame.northMercator || value.frame.scale !== expectedFrame.scale) return false;
+  } catch {
+    return false;
+  }
+  const layersValid = ['landPaths', 'coastPaths', 'gridPaths', 'validWaterPaths'].every(key => isPathList(value[key]))
+    && Array.isArray(value.isobates) && value.isobates.every(layer => layer && Number.isFinite(layer.depth)
+      && layer.depth > 0 && isPathList(layer.paths))
+    && Array.isArray(value.depthBands) && value.depthBands.every(layer => layer && Number.isFinite(layer.minDepth)
+      && layer.minDepth > 0 && isPathList(layer.paths));
+  const labelsValid = Array.isArray(value.gridLabels) && value.gridLabels.every(label => label
+    && Number.isFinite(label.x) && Number.isFinite(label.y) && typeof label.text === 'string')
+    && isLabelList(value.depthLabels);
+  const attributionValid = value.attribution && typeof value.attribution.land === 'string'
+    && typeof value.attribution.bathymetry === 'string' && Number.isFinite(value.attribution.stride);
+  return layersValid && labelsValid && attributionValid;
+}
 
 export function PhotoAtlas({ site, cards, albumsError, loading = false, geometry: suppliedGeometry = null }) {
   const [geometry, setGeometry] = useState(suppliedGeometry);
   const [geometryError, setGeometryError] = useState(false);
   useEffect(() => {
     if (suppliedGeometry) {
-      setGeometry(suppliedGeometry);
+      if (isAtlasGeometry(suppliedGeometry)) {
+        setGeometry(suppliedGeometry);
+        setGeometryError(false);
+      } else {
+        setGeometry(null);
+        setGeometryError(true);
+      }
       return undefined;
     }
     if (typeof fetch !== 'function') return undefined;
@@ -25,7 +63,13 @@ export function PhotoAtlas({ site, cards, albumsError, loading = false, geometry
     fetch(atlasGeometryUrl, { signal: controller.signal }).then(response => {
       if (!response.ok) throw new Error(`atlas geometry request failed (${response.status})`);
       return response.json();
-    }).then(value => { if (active) setGeometry(value); }).catch(error => {
+    }).then(value => {
+      if (!isAtlasGeometry(value)) throw new TypeError('atlas geometry has an invalid schema');
+      if (active) {
+        setGeometry(value);
+        setGeometryError(false);
+      }
+    }).catch(error => {
       if (active && error?.name !== 'AbortError') setGeometryError(true);
     });
     return () => { active = false; controller.abort(); };
