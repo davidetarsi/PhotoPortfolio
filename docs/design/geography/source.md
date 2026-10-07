@@ -5,6 +5,17 @@ Sono acquisiti solo con `npm run atlas:source`; `npm run build` non scarica né 
 questi file. Il manifest `source.json` congela URL effettivi, revisione, versioni,
 hash SHA-256 dei byte decompressi, data di acquisizione e attribuzione.
 
+`npm run atlas:build` rigenera offline `custom/photography/geo/generated/atlas-geometry.json`.
+La pipeline verifica gli hash congelati prima di leggere le fonti; `npm run atlas:check`
+ricalcola in memoria e confronta i byte senza scrivere. Il prebuild controlla
+l'output generato dopo la build dei contenuti. Nessun raster, GeoJSON sorgente o
+modulo D3 viene importato dal browser. Le curve batimetriche usano solo celle con
+quattro campioni validi e marini; i nodi NoData, a terra o fuori dal frame non
+chiudono isobate. Fasce e maschera condividono il footprint valido e la proiezione.
+I path generati sono arrotondati a tre decimali; la semplificazione di linee e
+maschere conserva una deviazione massima di 0,5 unità SVG. L'output è ordinato e
+non include timestamp correnti.
+
 Natural Earth ([catalogo 1:10m](https://www.naturalearthdata.com/downloads/10m-physical-vectors/), [termini](https://www.naturalearthdata.com/about/terms-of-use/)) fornisce due dataset distinti: Land 1:10m 5.1.1 per il riempimento
 e Coastline 1:10m 4.1.0 per il tratto costiero. Entrambi sono presi dalla revisione
 immutabile indicata nel manifest del repository `nvkelso/natural-earth-vector`.

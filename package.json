@@ -9,7 +9,7 @@
   "scripts": {
     "predev": "npm run content:build",
     "dev": "vite",
-    "prebuild": "npm run content:build",
+    "prebuild": "npm run content:build && npm run atlas:check",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run --passWithNoTests",
@@ -17,6 +17,8 @@
     "qa:browser": "node scripts/qa/public-pages-browser.js",
     "projects:preview": "node scripts/preview-projects.js",
     "atlas:source": "node scripts/maps/fetch-source.js",
+    "atlas:build": "node scripts/maps/build-atlas.js",
+    "atlas:check": "node scripts/maps/build-atlas.js --check",
     "compress": "node scripts/compress.js",
     "upload": "node --env-file=.env scripts/upload.js",
     "migrate": "node --env-file=.env scripts/migrate.js",
