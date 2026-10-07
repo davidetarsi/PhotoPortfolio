@@ -1,5 +1,11 @@
 # F2.4 — Confronto sheet e pannello laterale desktop — Implementation Plan
 
+> **SUPERATO — NON ESEGUIRE (2026-10-07).** G04 approvata: album diretto sopra
+> la mappa desktop/quasi fullscreen mobile, senza scheda breve obbligatoria;
+> griglia attuale conservata. Questo vecchio confronto resta soltanto storico.
+> Il nuovo piano va scritto dopo la revisione della [spec aggiornata](../specs/2026-10-05-photography-geography-phase-2-design.md#7-overlay-e-accessibilità);
+> allineare anche F2.3/F2.5 prima dell'esecuzione. Nessun nuovo piano ancora scritto.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans per l'implementatore; superpowers:subagent-driven-development per il coordinatore. Steps use checkbox syntax. Un Luna 6, poi review Codex. Non creare altri agenti.
 
 **Goal:** consentire una scelta visiva informata senza cambiare arbitrariamente il sito.

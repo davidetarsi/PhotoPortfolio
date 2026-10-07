@@ -9,6 +9,10 @@ con le Marche, costa panoramica regionale senza dettaglio di porti o spiagge.
 G03 confermata con **cambio di direzione**: posizione degli album puramente visiva,
 senza legame con luoghi reali delle foto. Questa scelta sostituisce i precedenti
 punti geografici rappresentativi degli album; non approva le altre proposte o l'esecuzione.
+G04 confermata: album diretto con griglia attuale, senza scheda intermedia obbligatoria;
+sovrapposto su desktop, quasi fullscreen e foto in sequenza verticale su mobile.
+Il vecchio F2.4 non è più eseguibile; F2.3/F2.5 devono essere allineati al nuovo
+flusso prima dell'approvazione complessiva.
 
 Davide ha richiesto la preparazione dei piani e delle decisioni prima di autorizzare
 il ciclo Luna 6 → review Codex. Questo documento e i cinque piani descrivono una
@@ -39,10 +43,13 @@ Alternative non incluse nei piani:
 Questa è una modifica architetturale limitata alla personalizzazione fotografica.
 Software resta home `/`; About include i contatti. Non cambiare rotte, template,
 Worker, CSP, manifest R2, dashboard, secret, migrazioni o deployment.
+G04 conserva le rotte/slug ma richiede un'integrazione della navigazione dell'album
+(URL, cronologia, accesso diretto), da specificare nel nuovo piano e approvare
+prima del codice. Non è autorizzazione a cambiare il router/template generale.
 
 ## 2. Proposte editoriali soggette a Davide
 
-G01, G02 e G03 sono confermate; i restanti gate G04/G05/G07/G08 nel registro hanno una
+G01–G04 sono confermate; i restanti gate G05/G07/G08 nel registro hanno una
 raccomandazione concreta da approvare:
 
 - G01 confermata il 2026-10-07: Adriatico centrale con le Marche. Limiti tecnici
@@ -55,8 +62,10 @@ raccomandazione concreta da approvare:
   Nessuna latitudine/longitudine, luogo rappresentativo, filtro territoriale o EXIF
   per album. Sport, viaggi e raccolte generiche hanno lo stesso diritto di comparire
   nella composizione; nessuna esclusione perché le foto sono fuori dall'Adriatico.
-- G04: bottom sheet conservata in produzione locale; confronto con pannello laterale
-  solo nella preview desktop. La scelta definitiva può restare aperta a fine lavoro.
+- G04 confermata il 2026-10-07: click sull'album apre direttamente la galleria.
+  Desktop: superficie ampia sopra la mappa oscurata con margini visibili. Mobile:
+  quasi fullscreen; griglia attuale e sequenza verticale conservate. Non aggiungere
+  sheet breve obbligatoria né sostituire la griglia con collage/carousel.
 - G05: nessuno zoom/pan; nessun altro menu nella bussola fuori Fotografia.
 - G07: griglia latitudine/longitudine reale, poche etichette, niente profondità,
   rotte o curve disegnate che sembrino misurazioni batimetriche.
@@ -143,7 +152,7 @@ Ordine/card originali non mutati; stesso input produce lo stesso layout.
 ## 6. Stampe e fallback editoriali
 
 La carta ospita stampe cliccabili con finalità visiva. Nessuna selezione all'ingresso;
-click apre la stessa sheet F1. Tutte le serie include ogni album indipendentemente
+click apre l'album secondo G04. Tutte le serie include ogni album indipendentemente
 dal luogo delle fotografie, e Next attraversa tutti gli album, non solo i visibili.
 
 Dimensioni delle stampe misurate, non scalate col disegno geografico. Provare gli
@@ -159,10 +168,34 @@ Adriatico e griglia mantengono invece riferimento geografico verificabile.
 
 ## 7. Overlay e accessibilità
 
-Riutilizzare `PersonalDialog`, `AlbumPrint`, `AlbumSheet`, `SeriesList` e i token
-personali. Il confronto laterale deve mantenere dialogo modale, sfondo inert,
-Escape/Chiudi, trap Tab/Shift+Tab, focus iniziale e ripristino scroll/focus F1.
-Un pannello non-modale non è una semplice variante CSS: richiede altra specifica.
+Riutilizzare `AlbumPrint`, `SeriesList`, i token personali e, ove compatibile con
+la navigazione dell'album, le primitive modali esistenti. `AlbumSheet` breve non
+è il contenuto finale: al click si apre titolo/introduzione e la galleria completa.
+Sfondo oscurato e non interagibile, Escape/Chiudi, focus contenuto e ripristino
+scroll/focus alla mappa; un solo scorrimento attivo. Visualizzatore foto senza
+accumulo di scheda breve + galleria + altro pannello visivamente concorrente.
+
+**Vincolo confermato sulla galleria:** mantenere la disposizione esistente,
+ordine e proporzioni delle foto, caricamento progressivo e visualizzatore. Alla
+baseline ispezionata `custom/slots.js` non sostituisce photoGrid; `PhotoGrid.js`
+e `photo-grid.css` implementano CSS multicolumn, una colonna sotto640px e due
+da640px, immagini height:auto senza crop. Questo è un riferimento di preservazione,
+non una nuova verifica visiva o autorizzazione a cambiare breakpoint.
+Su mobile una foto per riga in sequenza verticale, non carousel e non una sola
+foto visibile necessariamente per intera altezza della schermata. QA futuro deve
+caratterizzare il layout attuale anche intorno639/640px nel nuovo contenitore.
+
+**URL e accesso diretto:** ogni album conserva `/${slug}` condivisibile. Dalla
+mappa può apparire sovrapposto; link diretto/reload devono funzionare senza una
+mappa precedente. Indietro, chiusura e ritorno al punto di scroll sono requisiti
+da dettagliare nel nuovo F2.4, non copiare una pagina intera dentro iframe.
+
+**Aspetto separato dal layout:** superficie carta coerente col tema fotografico,
+ombra sobria e decorazione opzionale. Bordo preciso/texture/nastro sono dettagli
+visivi da rifinire, non asset già approvati. Decorazioni su layer separato da
+foto/controlli/focus, senza cambiare il funzionamento della griglia né ridurre
+inutilmente lo spazio fotografico su mobile. Non introdurre un sistema generico
+di skin o un nuovo motore galleria per il solo effetto carta.
 
 Tutte le azioni restano HTML, target 44×44 CSS px, focus visibile, nome accessibile
 con titolo della serie, mai un luogo dedotto dalla posizione. Stato selezionato non solo a colore.

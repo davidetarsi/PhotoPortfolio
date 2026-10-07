@@ -85,7 +85,7 @@ scritti il 2026-10-05: nessun agente F2 avviato e nessuna scelta aperta chiusa i
 | F2.1 | Area e fonti definite | Estensione Adriatico/Marche, livello di dettaglio, proiezione, licenze e attribuzioni registrati; nessuna fonte scelta solo per somiglianza estetica. |
 | F2.2 | Costa reale stilizzata | SVG locale derivato dai dati scelti; costa e griglia usano la stessa proiezione; punti di riferimento verificati. |
 | F2.3 | Composizione visiva delle serie | Posizioni editoriali, nessun legame con luoghi reali; layout responsive e elenco completo, senza dati geografici degli album. |
-| F2.4 | Interazione rivalutata | Confronto bottom sheet/pannello laterale su desktop; scelta registrata dopo prova; mobile resta leggibile e raggiungibile. |
+| F2.4 | Album diretto | G04 aggiornata: album sopra mappa oscurata con margini desktop/quasi fullscreen mobile; griglia attuale e sequenza verticale mobile conservate, URL/chiusura/Indietro coerenti. Vecchio piano da sostituire prima dell'esecuzione. |
 | F2.5 | QA geografica e regressione | Coerenza geografica dopo resize, accessibilità, immagini e budget di prestazioni verificati; limiti della carta dichiarati. |
 
 **Approccio raccomandato, ancora da dettagliare:** SVG georeferenziato generato da
@@ -105,7 +105,7 @@ di scatto o punti rappresentativi. Questa scelta supera la proposta iniziale.
 | G01 | Adriatico centrale con le Marche, confermato da Davide il 2026-10-07; limiti numerici candidati da verificare | Area scelta; ritaglio tecnico in F2.1/F2.2, senza cambiare territorio implicitamente. |
 | G02 | Dettaglio panoramico regionale confermato da Davide il 2026-10-07, senza porti/spiagge; fonte tecnica T01 ancora proposta | Livello di dettaglio scelto; valutazione della fonte in F2.1. |
 | G03 | Posizionamento album esclusivamente visivo, confermato da Davide il 2026-10-07 | Semantica definita; nessun EXIF, coordinate, filtro territoriale o sidecar geografico per album. |
-| G04 | Bottom sheet oppure pannello laterale su desktop | Dopo la prova F1.5, decisione in F2.4. |
+| G04 | Album diretto sovrapposto, senza scheda breve obbligatoria; griglia attuale mantenuta, confermato da Davide il 2026-10-07 | Nuovo F2.4 da scrivere; dettaglio decorativo della carta da rifinire separatamente. |
 | G05 | Necessità effettiva di zoom/pan | Fase 2; non previsto nella Fase 1. |
 | G06 | Estensione della navigazione integrata alle altre pagine | Lavoro futuro separato; per ora conservare la navigazione esistente fuori Fotografia. |
 

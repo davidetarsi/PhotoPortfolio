@@ -7,6 +7,10 @@ nessuna implementazione F2 avviata. Baseline `297cae5` in
 e G02, costa panoramica regionale senza dettaglio di singoli porti o spiagge.
 G03 confermata con nuova direzione: album disposti solo visivamente, senza legame
 geografico. Sostituisce i punti rappresentativi proposti in precedenza.
+G04 confermata: apertura diretta dell'album, sovrapposto su desktop e quasi a
+tutto schermo su mobile, senza scheda intermedia obbligatoria. Griglia attuale
+conservata; su mobile foto in sequenza verticale. F2.4 va riscritto e F2.3/F2.5
+allineati prima dell'approvazione esecutiva: il vecchio confronto non va implementato.
 Le altre decisioni, l'approvazione complessiva e l'esecuzione restano aperte.
 
 Questo è il punto di ingresso della Fase 2. Leggere prima la
@@ -22,14 +26,14 @@ le decisioni ancora aperte. La richiesta attuale autorizza i documenti, non gli 
 | [F2.1 — contratto geografico e fonte](../superpowers/plans/2026-10-05-photography-f2-1-geographic-contract.md) | Approvazione spec/piani; G01/G02/G05; proposte tecniche T01–T03 accettate | Config dell'area, proiezione pura testata, input locale con licenza/revisione/hash, build offline documentata; nessuna carta prodotto ancora cambiata. |
 | [F2.2 — costa e griglia SVG](../superpowers/plans/2026-10-05-photography-f2-2-geographic-artwork.md) | F2.1 APPROVED; G07 | Geometria deterministica, costa autentica/griglia allineate, resize senza deformazione; nessun pin decorativo presentato come reale. |
 | [F2.3 — composizione visiva degli album](../superpowers/plans/2026-10-07-photography-f2-3-editorial-composition.md) | F2.2 APPROVED; G03 confermata, G08 aperta | Stampe in layout editoriale responsive, fallback in flusso, tutti gli album nell'elenco; nessuna coordinata geografica degli album. |
-| [F2.4 — confronto desktop degli overlay](../superpowers/plans/2026-10-05-photography-f2-4-desktop-interaction.md) | F2.3 APPROVED; G04 conferma confronto | Preview comparabile sheet/laterale con identico contenuto, dialogo/accessibilità invariati; scelta visiva registrata o esplicitamente aperta, senza switch prodotto arbitrario. |
+| F2.4 — album diretto (nuovo piano da scrivere; [vecchio piano superato](../superpowers/plans/2026-10-05-photography-f2-4-desktop-interaction.md)) | F2.3 APPROVED; nuova spec e nuovo piano approvati | Album sovrapposto desktop/quasi fullscreen mobile, griglia attuale riusata; URL autonomi, chiusura/Indietro, focus e scroll coerenti, nessuna scheda intermedia obbligatoria. |
 | [F2.5 — QA integrata e consegna](../superpowers/plans/2026-10-05-photography-f2-5-integrated-qa.md) | F2.1–F2.4 APPROVED | Test/build/HTTP/browser, controlli geografici indipendenti e budget misurati, screenshot e report del candidato; accettazione manuale e gate live distinti. |
 
 ## Decisioni che spettano a Davide
 
 Non occorre che Davide scelga formule, librerie o formati tecnici. Occorre invece
 decidere cosa racconta la mappa, cosa deve mostrare e quale compromesso visivo è accettabile.
-G01, G02 e G03 sono **CONFERMATE** il 2026-10-07; le altre righe sono **APERTE**, non implicite
+G01–G04 sono **CONFERMATE** il 2026-10-07; le altre righe sono **APERTE**, non implicite
 approvazioni della raccomandazione. I limiti numerici sono una proposta tecnica
 da verificare nella composizione, non coordinate approvate esplicitamente da Davide.
 
@@ -38,7 +42,7 @@ da verificare nella composizione, non coordinate approvate esplicitamente da Dav
 | G01 — CONFERMATA 2026-10-07 | Inquadratura geografica | Adriatico centrale con le Marche e contesto circostante, scelto da Davide. Rettangolo tecnico candidato 11.5–16°E / 42–45°N | Verificare il ritaglio mantenendo quest'area; non restringere alle sole Marche o estendere ad altre aree senza nuova scelta. | Area definita; limiti tecnici da verificare in F2.1/F2.2 |
 | G02 — CONFERMATA 2026-10-07 | Quanto deve essere riconoscibile la costa | Panorama regionale illustrato, scelto da Davide; niente dettaglio di singoli porti, baie o spiagge | La fonte tecnica resta T01 da approvare/verificare; non introdurre dettaglio locale o precisione nautica implicitamente. | Livello di dettaglio definito; fonte da verificare in F2.1 |
 | G03 — CONFERMATA 2026-10-07 | Significato della disposizione degli album | Puramente visiva/editoriale, scelto da Davide; nessun collegamento con luogo di scatto o progetto | Sostituisce la proposta di punti rappresentativi: eliminati sidecar geografico, EXIF, join/filtro per luogo e gruppi geografici. Base della carta reale invariata. | Semantica definita; implementazione compositiva in F2.3 |
-| G04 | Metodo di scelta dell'overlay desktop | Preparare confronto sheet/laterale modale; mantenere sheet sul sito finché Davide non sceglie | Scegliere subito laterale evita confronto, ma va aggiornato F2.4. Un pannello non-modale è un cambio architetturale, non solo CSS. | Avvio F2.4; scelta finale non blocca QA se resta sheet |
+| G04 — CONFERMATA 2026-10-07 | Apertura e presentazione dell'album | Album diretto sopra la mappa oscurata, margini desktop e quasi fullscreen mobile; conservare griglia attuale e sequenza verticale mobile | Supera sheet breve/laterale breve. Aspetto carta condiviso col design system; dettagli decorativi da rifinire senza rifare la griglia. Integrazione navigazione da progettare, non semplice CSS. | Riscrittura F2.4 e allineamento F2.3/F2.5 prima degli agenti |
 | G05 | Carta fissa o navigabile | Carta fissa senza zoom/pan, area sempre intera | Mappa navigabile: cambiano librerie, interazioni, caricamento e piani; non entra come extra a fine task. | F2.1 |
 | G07 | Griglia e dettagli nautici | Coordinate della griglia reali e poche etichette; niente profondità/rotte inventate | Carta più pulita senza griglia: semplifica F2.2. Batimetria reale: nuova fonte e lavoro separato, non incluso. | F2.2 |
 | G08 | Compromesso stampe/affollamento | Proposta aggiornata: massimo tre stampe nella composizione; se non entrano, layout in flusso. Tutti gli album nell'elenco, nessun pin GPS | Numero maggiore o stampe sempre assolute anche mobile richiedono altra densità/spazio; scegliere prima di F2.3. | F2.3 |
@@ -55,8 +59,8 @@ nella composizione, che non le attribuisce alle Marche.
 - Foto definitive: copertine disponibili/fallback e fixture locali bastano per QA.
 - Dominio delle foto, cambio `/fotografia` → `/photography`, origine canonica e
   testi Software finali: gate separati, non prerequisiti geografici.
-- Scelta definitiva sheet/laterale: il confronto può essere consegnato mantenendo
-  la sheet attuale. Non dichiarare però approvazione estetica in sua assenza.
+- Disegno definitivo del bordo carta: rifinitura decorativa separata dalla griglia;
+  non blocca la stesura del nuovo piano album, non è un asset già approvato.
 
 ## Proposte tecniche del coordinatore
 
@@ -66,8 +70,9 @@ nella composizione, che non le attribuisce alle Marche.
 | T02 | Mercator nord in alto per la base SVG offline; `d3-geo` solo devDependency esatta, nessun motore nel browser | Frame condiviso tra costa/griglia/etichette. Stampe in layout CSS indipendente, non geolocalizzate. Winding/clipping testati; nessun import d3 runtime. |
 | T03 | ≤150 KiB gzip geometria, ≤15 KiB gzip JS runtime aggiuntivo, nessuna richiesta cartografica esterna | Budget proposti, non misure già raggiunte. Superamenti richiedono correzione o decisione esplicita; mai PASS alzando la soglia. |
 
-Confermare spec/piani con G01–G03 registrate e approvare G04/G05/G07/G08 e
-T01–T03 è sufficiente per autorizzare questa variante. Prima degli agenti Codex aggiorna lo stato delle righe,
+Prima dell'esecuzione riscrivere F2.4 e allineare F2.3/F2.5 alla nuova G04;
+poi Davide approva spec/piani aggiornati, G05/G07/G08 e T01–T03 e autorizza il ciclo.
+Prima degli agenti Codex aggiorna lo stato delle righe,
 riporta le eventuali scelte diverse in spec/piani e verifica tutti i contratti.
 
 ## Protocollo del ciclo autonomo (dopo autorizzazione)
@@ -94,7 +99,9 @@ riporta le eventuali scelte diverse in spec/piani e verifica tutti i contratti.
 - [x] G01: Davide sceglie Adriatico centrale con le Marche (2026-10-07).
 - [x] G02: Davide approva il dettaglio panoramico regionale (2026-10-07).
 - [x] G03: disposizione album puramente visiva, non geografica (2026-10-07).
-- [ ] Davide definisce/approva G04/G05/G07/G08 e T01–T03.
+- [x] G04: album diretto, griglia esistente conservata, verticale su mobile (2026-10-07).
+- [ ] Riscrivere F2.4 e allineare F2.3/F2.5 alla nuova apertura album.
+- [ ] Davide definisce/approva G05/G07/G08 e T01–T03.
 - [ ] Spec e piani aggiornati alle scelte, approvati; esecuzione locale autorizzata.
 - [ ] F2.1 implementata / review.
 - [ ] F2.2 implementata / review.
