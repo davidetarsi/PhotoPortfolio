@@ -19,8 +19,8 @@ describe('PhotoAtlas responsive CSS guards', () => {
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
   });
 
-  it('reserves space for attribution and keeps menu dialog controls usable at short heights', () => {
-    expect(css).toMatch(/\.photo-atlas__attribution\s*\{[^}]*grid-row:\s*4/s);
+  it('keeps the chart footer and menu dialog controls usable at short heights', () => {
+    expect(css).toMatch(/\.photo-atlas__chart-footer\s*\{[^}]*grid-row:\s*4/s);
     expect(css).toMatch(/\.photo-atlas__chart-decoration-space\s*\{[^}]*grid-row:\s*3;[^}]*min-height:\s*4\.5rem/s);
     expect(css).toMatch(/\.personal-dialog#photo-atlas-menu\s*\{[^}]*max-height:\s*min\(85vh,\s*48rem\);[^}]*max-height:\s*min\(85dvh,\s*48rem\);[^}]*overflow-y:\s*auto/s);
     expect(css).toMatch(/\.photo-atlas__print-link:focus-visible\s*\{[^}]*outline:\s*3px/s);

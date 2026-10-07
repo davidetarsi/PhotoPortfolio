@@ -42,9 +42,19 @@ export async function inspectPhotographyGeography(page, { bounds, expectedSlugs 
       const r = el.getBoundingClientRect();
       return { slug: el.getAttribute('href')?.slice(1), left: r.left - (stage?.left ?? 0), top: r.top - (stage?.top ?? 0), width: r.width, height: r.height };
     });
+    const boundsOf = selector => {
+      const rect = document.querySelector(selector)?.getBoundingClientRect();
+      return rect ? { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height } : null;
+    };
+    const footer = boundsOf('[data-atlas-footer]');
+    const catalogueLink = boundsOf('[data-atlas-footer] [data-all-series]');
+    const attribution = boundsOf('[data-atlas-footer] .photo-atlas__attribution summary');
+    const compass = boundsOf('.photo-atlas__compass-controls [data-compass-menu]');
+    const attributionOpen = document.querySelector('[data-atlas-footer] .photo-atlas__attribution')?.open ?? null;
     const catalogueSlugs = [...document.querySelectorAll('#photo-albums .photo-atlas__print-link[href^="/"]')].map((el) => el.getAttribute('href')?.slice(1)).filter(Boolean);
     return { chartHeightPx: chart?.height ?? 0, viewportHeightPx: innerHeight, stage: stage ? { left: stage.left, top: stage.top, width: stage.width, height: stage.height, padding,
       content: { left: stage.left + padding.left, top: stage.top + padding.top, width: stage.width - padding.left - padding.right, height: stage.height - padding.top - padding.bottom } } : null,
+      footer, catalogueLink, attribution, compass, attributionOpen,
       map: map ? { left: map.left, top: map.top, width: map.width, height: map.height,
         preserveAspectRatio: svg?.getAttribute('preserveAspectRatio'),
         transform: svg?.querySelector('[data-geographic-layer]')?.getAttribute('transform'),
@@ -58,7 +68,7 @@ export async function inspectPhotographyGeography(page, { bounds, expectedSlugs 
     overlap: a.left < b.left + b.width + 8 && a.left + a.width + 8 > b.left && a.top < b.top + b.height + 8 && a.top + a.height + 8 > b.top })));
   const atlasJson = JSON.parse(await readFile(new URL('../../custom/photography/geo/generated/atlas-geometry.json', import.meta.url), 'utf8'));
   const samples = [[15.995779, 43.503363], [15.973481, 43.503119], [15.966319, 43.51081]];
-  const focusOracle = oracleMercator([13.5, 43.62], bounds, atlasJson.frame.width);
+  const focusOracle = oracleMercator([13.7, 43.72], bounds, atlasJson.frame.width);
   const geographicAlignmentErrorPx = measured.map?.matrix ? Math.max(...samples.map((coordinate) => {
     const oracle = oracleMercator(coordinate, bounds, atlasJson.frame.width);
     const { a, b, c, d, e, f } = measured.map.matrix;
@@ -79,5 +89,10 @@ export async function inspectPhotographyGeography(page, { bounds, expectedSlugs 
     geometryHash: createHash('sha256').update(raw).digest('hex'), sampleCoordinates: samples,
     sampleSource: 'Natural Earth ne_10m_coastline.geojson.gz; samples frozen from source coordinates', expectedSlugs,
     catalogueMatchesExpected: JSON.stringify(measured.catalogueSlugs) === JSON.stringify(expectedSlugs),
+    footerLayoutValid: Boolean(measured.footer && measured.catalogueLink && measured.attribution && measured.compass
+      && measured.catalogueLink.height >= 44 && measured.attribution.height >= 44 && measured.compass.height >= 44
+      && Math.abs(measured.catalogueLink.top - measured.attribution.top) < 2
+      && measured.catalogueLink.right <= measured.attribution.left + 1
+      && measured.compass.top < measured.footer.top && measured.attributionOpen === false),
     printCountWithinLimit: measured.prints.length <= maxVisible };
 }

@@ -445,6 +445,7 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
             item.fixtureHits = fixtureControl.fixtureHits;
             if (Math.abs(geography.chartHeightPx - viewport.height) > 2 || geography.stage?.top !== 0) report.errors.push(`Atlas first viewport does not match viewport geometry: ${scenarioName} (${geography.chartHeightPx}px high; stage top=${geography.stage?.top})`);
             if (geography.geographicAlignmentErrorPx === null || geography.geographicAlignmentErrorPx > 1 || geography.svgStageAlignmentErrorPx === null || geography.svgStageAlignmentErrorPx > 1) report.errors.push(`Geographic alignment exceeds 1px: ${scenarioName} (${geography.geographicAlignmentErrorPx}; SVG origin=${geography.svgStageAlignmentErrorPx})`);
+            if (!geography.footerLayoutValid) report.errors.push(`Atlas footer alignment or 44px target assertion failed: ${scenarioName} (${JSON.stringify({ catalogueLink: geography.catalogueLink, attribution: geography.attribution, compass: geography.compass })})`);
             if (geography.printCollisions.length || !geography.printCountWithinLimit || !geography.catalogueMatchesExpected || geography.mapNetworkRequests.length) report.errors.push(`Atlas composition/catalogue/network assertion failed: ${scenarioName}`);
             const photoQa = await inspectPhotographyAtlas(page, {
               albumCount: scenario.apiMode === 'error' ? 0 : scenario.albumCount ?? 1,
@@ -458,6 +459,25 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
             });
             photoQa.loadingMenuObserved = item.loadingStateObserved && scenario.apiMode === 'slow';
             item.photography = photoQa;
+            if (scenarioName === 'photography-320x568') {
+              const details = page.locator('[data-atlas-footer] .photo-atlas__attribution');
+              const before = await details.boundingBox();
+              await details.locator('summary').click();
+              const after = await details.boundingBox();
+              const disclosure = await details.evaluate(element => ({
+                open: element.open,
+                paragraphCount: [...element.querySelectorAll('p')].filter(paragraph => getComputedStyle(paragraph).visibility !== 'hidden').length,
+                scrollWidth: element.scrollWidth,
+                clientWidth: element.clientWidth,
+              }));
+              item.geography.footerDisclosure = { beforeHeight: before?.height ?? 0, afterHeight: after?.height ?? 0,
+                afterWidth: after?.width ?? 0, afterRight: after ? after.x + after.width : Infinity, ...disclosure };
+              if (!disclosure.open || disclosure.paragraphCount < 2 || disclosure.scrollWidth > disclosure.clientWidth
+                || (after?.height ?? 0) <= (before?.height ?? 0) || (after?.width ?? 0) < 250
+                || (after ? after.x + after.width : Infinity) > viewport.width) {
+                report.errors.push(`Atlas attribution disclosure did not expand legibly: ${scenarioName} (${JSON.stringify(item.geography.footerDisclosure)})`);
+              }
+            }
             if (scenario.compositionMode && fixtureControl.fixtureHits.composition === 0) report.errors.push(`Composition config fixture was not requested: ${scenarioName}`);
             item.axeViolations.push(...Object.values(photoQa.overlays ?? {}).flatMap(overlay => overlay.axeViolations ?? []));
           }

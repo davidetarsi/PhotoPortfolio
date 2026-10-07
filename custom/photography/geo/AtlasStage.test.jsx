@@ -73,8 +73,8 @@ it('renderizza la costa Marche centrata a zoom uniforme doppio', async () => {
   const mercator = latitude => Math.log(Math.tan(Math.PI / 4 + latitude * radians / 2));
   const frameScale = 1200 / ((east - west) * radians);
   const focus = {
-    x: (13.5 - west) * radians * frameScale,
-    y: (mercator(north) - mercator(43.62)) * frameScale,
+    x: (13.7 - west) * radians * frameScale,
+    y: (mercator(north) - mercator(43.72)) * frameScale,
   };
   const frameHeight = (mercator(north) - mercator(south)) * frameScale;
   const fit = Math.min(390 / 1200, 600 / frameHeight);

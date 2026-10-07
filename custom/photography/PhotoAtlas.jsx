@@ -152,7 +152,13 @@ export function PhotoAtlas({ site, cards, albumsError, loading = false, geometry
     <div className="photo-atlas personal-theme" data-personal-theme="photography">
       <section className="photo-atlas__chart" aria-labelledby="photo-atlas-title">
         <AtlasStage geometry={geometry} geometryError={geometryError} stageElementRef={stageElementRef}
-          labelExclusions={labelExclusions} renderSeries={(size) => (
+          labelExclusions={labelExclusions} renderFooter={({ attribution }) => (
+            <div className="photo-atlas__chart-footer" data-atlas-footer>
+              <a className="photo-atlas__all-series" href="#photo-albums" aria-label="Tutte le serie, vai al catalogo"
+                data-all-series data-atlas-reserved="all-series" onClick={navigateToCatalogue}>Tutte le serie ↓</a>
+              {attribution}
+            </div>
+          )} renderSeries={(size) => (
           <>
             <div className="photo-atlas__intro">
               <div className="photo-atlas__chart-heading" data-atlas-reserved="intro">
@@ -165,8 +171,6 @@ export function PhotoAtlas({ site, cards, albumsError, loading = false, geometry
               onPlacementChange={handlePlacementChange} selectedSlug={selectedSlug}
               onSelect={openFromEvent} dialogId="photo-atlas-album" />
             <div className="photo-atlas__chart-decoration-space photo-atlas__compass-controls">
-              <a className="photo-atlas__all-series"
-                href="#photo-albums" aria-label="Tutte le serie, vai al catalogo" data-all-series data-atlas-reserved="all-series" onClick={navigateToCatalogue}>Tutte le serie ↓</a>
               <CompassMenu buttonRef={compassRef} expanded={overlayOpen} onOpen={openMenu} />
             </div>
           </>

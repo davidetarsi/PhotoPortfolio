@@ -89,6 +89,14 @@ afterEach(async () => {
 });
 
 describe('PhotoAtlas', () => {
+  it('colloca il link al catalogo e le fonti nella stessa riga inferiore della carta', async () => {
+    const { el } = await render();
+    const footer = el.querySelector('[data-atlas-footer]');
+    expect(footer).not.toBeNull();
+    expect(footer.querySelector('[data-all-series]')).not.toBeNull();
+    expect(footer.querySelector('.photo-atlas__attribution summary')?.textContent).toBe('Fonti e limiti');
+    expect(el.querySelector('.photo-atlas__compass-controls [data-all-series]')).toBeNull();
+  });
   it('presents Menu and catalogue as unboxed accessible controls', async () => {
     const { el } = await render();
     const menu = el.querySelector('[data-compass-menu]');

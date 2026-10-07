@@ -25,17 +25,23 @@ describe('independent photography geography oracle', () => {
   });
 
   it('centers the coastline focus at the viewport midpoint with a uniform doubled scale', () => {
-    const focus = oracleMercator([13.5, 43.62], bounds);
+    const focus = oracleMercator([13.7, 43.72], bounds);
+    const previousFocus = oracleMercator([13.5, 43.62], bounds);
     const port = oracleMercator([13.75, 43.7], bounds);
     const fit = Math.min(390 / focus.width, 600 / focus.height);
     const scale = fit * 2;
     const focusPixel = { x: 195, y: 300 };
+    const previousPortPixel = {
+      x: focusPixel.x + (port.x - previousFocus.x) * scale,
+      y: focusPixel.y + (port.y - previousFocus.y) * scale,
+    };
     const portPixel = {
       x: focusPixel.x + (port.x - focus.x) * scale,
       y: focusPixel.y + (port.y - focus.y) * scale,
     };
-    expect(focusPixel).toEqual({ x: 195, y: 300 });
     expect(portPixel.x).toBeGreaterThan(195);
-    expect(portPixel.y).toBeLessThan(300);
+    expect(portPixel.y).toBeGreaterThan(300);
+    expect(portPixel.x).toBeLessThan(previousPortPixel.x);
+    expect(portPixel.y).toBeGreaterThan(previousPortPixel.y);
   });
 });
