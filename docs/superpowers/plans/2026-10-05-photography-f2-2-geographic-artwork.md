@@ -4,7 +4,8 @@
 
 **Goal:** sostituire l'artwork inventato con carta locale derivata da dati geografici.
 **Architecture:** generatore offline per land/coast/grid, output JSON con path;
-stage React con un'unica trasformazione viewport, condivisibile con i pin di F2.3.
+stage React con un'unica trasformazione viewport per il solo artwork; F2.3 usa
+le misure CSS dello stage per la composizione visiva, non la proiezione geografica.
 **Tech Stack:** React/CSS/Vitest, Node ESM, d3-geo solo nella pipeline autore.
 **Spec:** [Fase 2](../specs/2026-10-05-photography-geography-phase-2-design.md), §§3–4/6–8.
 **Stato:** NON ESEGUIRE prima di F2.1 APPROVED e decisione G07.
@@ -22,7 +23,7 @@ stage React con un'unica trasformazione viewport, condivisibile con i pin di F2.
 1. Land con buchi/anelli invertiti: mare non riempito e isole non cancellate.
 2. Ritaglio: niente bordo/seam land disegnato come linea costiera.
 3. Portrait/landscape: perdita del territorio o scale X/Y diverse vietate.
-4. Font/resize/container zero: niente pin/coordinate NaN o observer non smontati.
+4. Font/resize/container zero: niente geometria NaN o observer non smontati.
 5. Dati corrotti o budget superato: fail-fast, non costa disegnata a mano come fallback.
 
 ### Task 1 — Geometria generata riproducibile
@@ -87,13 +88,14 @@ seconda rigenerazione senza diff. Hash/byte e layer land/coast registrati.
 **Files:** Create `custom/photography/geo/AtlasStage.jsx`, `AtlasStage.test.jsx`,
 `useAtlasViewport.js`, `useAtlasViewport.test.jsx`; Modify `AtlasArtwork.jsx`,
 `PhotoAtlas.jsx`, `photo-atlas.css`, relativi test e `docs/design/r3/preview.jsx`.
-**Interfaces:** `AtlasStage({frame,geometry,renderMarkers})` crea stage con ref e
-chiama `renderMarkers(viewport)` solo se misura valida; `useAtlasViewport(ref,frame)`
+**Interfaces:** `AtlasStage({frame,geometry,renderSeries})` crea stage con ref e
+chiama `renderSeries({width,height})` per il layout compositivo; misura nulla/zero
+gestita dal fallback flow F2.3. `useAtlasViewport(ref,frame)`
 produce viewport fit F2.1, cleanup ResizeObserver/document.fonts listener.
-`AtlasArtwork({geometry,viewport})` usa gli stessi offset/scale dei futuri marker.
+`AtlasArtwork({geometry,viewport})` usa offset/scale soltanto per costa/griglia/etichette.
 
 - [ ] **Step 1 — RED.** Mock controllato ResizeObserver: 390×600 → 1440×600;
-attendere effetti, verificare offset/scale condivisi, zero-size → marker non montati,
+attendere effetti, verificare offset/scale geografici condivisi, zero-size → nessun NaN,
 unmount → disconnect. Test componente rimuove pin/route/contour inventati e conserva
 CompassArtwork. Menu/cartiglio/serie/loading/errore restano usabili.
 
@@ -109,7 +111,7 @@ expect(el.textContent).toContain('non per navigazione');
 - [ ] **Step 3 — Implementare.** Cartiglio/stage/controlli in flusso, fondo carta
 intero. `AtlasArtwork` monta path React dal JSON e un gruppo con
 `translate(offsetX offsetY) scale(scale)`, SVG viewport width/height reali senza
-ulteriore preserveAspectRatio implicita. UI/marker HTML non scalati col gruppo.
+ulteriore preserveAspectRatio implicita. UI/stampe HTML non scalate col gruppo.
 Etichette decorative SVG con attributi sicuri; nota/attribuzione HTML raggiungibili.
 Stampe attuali in zona non geografica «Serie da esplorare» fino a F2.3; non collegate
 a costa o coordinate. Identificare `[data-atlas-stage]` per QA reale.

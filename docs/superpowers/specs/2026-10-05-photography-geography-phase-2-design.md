@@ -6,7 +6,9 @@
 **Indice e decisioni:** [registro Fase 2](../../roadmaps/2026-10-05-photography-f2-index.md).
 **Aggiornamento 2026-10-07:** G01 e G02 confermate da Davide: Adriatico centrale
 con le Marche, costa panoramica regionale senza dettaglio di porti o spiagge.
-Non è approvazione delle altre proposte o autorizzazione all'implementazione.
+G03 confermata con **cambio di direzione**: posizione degli album puramente visiva,
+senza legame con luoghi reali delle foto. Questa scelta sostituisce i precedenti
+punti geografici rappresentativi degli album; non approva le altre proposte o l'esecuzione.
 
 Davide ha richiesto la preparazione dei piani e delle decisioni prima di autorizzare
 il ciclo Luna 6 → review Codex. Questo documento e i cinque piani descrivono una
@@ -15,13 +17,15 @@ decisioni per il solo fatto di essere scritte. Nessuna implementazione è inizia
 
 ## 1. Intento, alternative e confini
 
-La carta deve conservare lo stile editoriale dell'Adriatico/Marche, ma costa,
-griglia e punti devono avere un riferimento geografico coerente. È un'esperienza
+La carta deve conservare lo stile editoriale dell'Adriatico/Marche: costa e griglia
+devono avere un riferimento geografico coerente, **le stampe degli album no**.
+La loro disposizione è editoriale, non una localizzazione degli scatti. È un'esperienza
 per scoprire fotografie, non una carta nautica utilizzabile per navigare.
 
 Approccio raccomandato: geometria reale convertita una volta in SVG, proiezione
-condivisa, controlli HTML sopra la carta, coordinate pubbliche opzionali in un
-file personale. React governa composizione e stato; non occorre uno store globale.
+condivisa per il solo artwork, controlli HTML e stampe con layout compositivo
+responsive separato. Nessun dato geografico associato agli album. React governa
+composizione e stato; non occorre uno store globale.
 
 Alternative non incluse nei piani:
 
@@ -38,7 +42,7 @@ Worker, CSP, manifest R2, dashboard, secret, migrazioni o deployment.
 
 ## 2. Proposte editoriali soggette a Davide
 
-G01 e G02 sono confermate; i restanti gate G03–G05/G07/G08 nel registro hanno una
+G01, G02 e G03 sono confermate; i restanti gate G04/G05/G07/G08 nel registro hanno una
 raccomandazione concreta da approvare:
 
 - G01 confermata il 2026-10-07: Adriatico centrale con le Marche. Limiti tecnici
@@ -47,17 +51,18 @@ raccomandazione concreta da approvare:
   numerici esplicitamente approvati da Davide.
 - G02 confermata il 2026-10-07: dettaglio panoramico, costa riconoscibile a scala
   regionale, non urbana; nessun dettaglio di singoli porti, baie o spiagge.
-- G03: punto rappresentativo pubblico facoltativo per serie; nessuna lettura EXIF.
-  Serie multi-località senza punto approvato, prive di coordinate o fuori area
-  restano nell'elenco completo; niente punti inventati o spostati sul bordo.
+- G03 confermata il 2026-10-07: album posizionati solo per ordine/direzione visiva.
+  Nessuna latitudine/longitudine, luogo rappresentativo, filtro territoriale o EXIF
+  per album. Sport, viaggi e raccolte generiche hanno lo stesso diritto di comparire
+  nella composizione; nessuna esclusione perché le foto sono fuori dall'Adriatico.
 - G04: bottom sheet conservata in produzione locale; confronto con pannello laterale
   solo nella preview desktop. La scelta definitiva può restare aperta a fine lavoro.
 - G05: nessuno zoom/pan; nessun altro menu nella bussola fuori Fotografia.
 - G07: griglia latitudine/longitudine reale, poche etichette, niente profondità,
   rotte o curve disegnate che sembrino misurazioni batimetriche.
-- G08: punti accessibili per tutte le serie localizzate; fino a tre piccole stampe
-  quando c'è spazio, collegate al punto reale. In caso di affollamento rimane il
-  punto o il gruppo, non una copertina sovrapposta ad altre azioni.
+- G08 proposta aggiornata: fino a tre piccole stampe nella composizione, tutte le
+  serie nell'elenco completo. Se le stampe non entrano senza sovrapporsi, usarle
+  in flusso leggibile. Numero/densità restano da approvare; nessun pin di geolocalizzazione.
 
 Le scelte alternative che cambiano questi comportamenti impongono aggiornamento
 della specifica e dei piani interessati prima del primo agente.
@@ -104,10 +109,10 @@ deformare indipendentemente gli assi. `projectPosition(position, frame)` restitu
 `fitAtlasViewport({width,height}, frame)` restituisce `{width,height,scale,offsetX,offsetY}`
 usando un solo fattore di scala e centrando l'area intera.
 
-Costa, griglia, etichette, pin e linee di richiamo usano **lo stesso frame**.
-Nel browser le coordinate HTML sono `offsetX + x*scale`, `offsetY + y*scale`.
-Non combinare `background-size: cover`, percentuali rispetto alla finestra o
-trasformazioni CSS indipendenti del solo SVG con pin in un altro sistema.
+Costa, griglia ed etichette geografiche usano **lo stesso frame**. Le stampe invece
+usano rettangoli CSS nello stage, con posizioni relative di composizione, non
+`projectPosition`. Non bisogna collegare un album a un punto geografico. Fit della
+carta sempre uniforme; layout delle stampe può adattarsi indipendentemente al viewport.
 
 Il fondo della carta resta edge-to-edge. Cartiglio e comandi restano in flusso
 fuori dallo stage geografico; stage misurato via ResizeObserver con altezza minima
@@ -115,61 +120,42 @@ leggibile. Il territorio approvato viene mostrato intero, non ritagliato silenzi
 in portrait. Gli spazi residui sono carta neutra, non falsa continuità cartografica.
 Le stampe sono a dimensione leggibile, non scalate insieme al disegno fino a sparire.
 
-## 5. Contratto dei dati personali
+## 5. Dati degli album e configurazione compositiva
 
-File proposto: `custom/data/photography-locations.config.js`, export
-`photographyLocations`, array inizialmente vuoto. Nessuna coordinata attribuita
-alle serie Sport/Around the world senza approvazione di Davide.
+Cards, ordine, slug, cover e CTA restano quelli dell'API esistente. Non creare
+`photography-locations.config.js`, `resolveAtlasLocations` o check-locations:
+sono parti della proposta superata, non contratti da implementare. Nessun join
+geografico, classificazione located/outside o input di coordinate da chiedere a Davide.
 
-```js
-// Esempio di struttura: dati sintetici, non un album reale da pubblicare.
-{ slug: 'qa-series', position: [13, 43], label: 'Area di prova', precision: 'representative' }
-```
+Proposta tecnica di layout: `custom/data/photography-layout.config.js` esporta
+`albumComposition={maxVisible:3,slots:[{x:0.22,y:0.35},{x:0.72,y:0.22},{x:0.62,y:0.72}],gap:8,focusMargin:4}`.
+Slots sono frazioni dello spazio CSS dello stage, tra 0 e 1, **non coordinate**.
+Il maxVisible e la densità dipendono da G08, ancora aperta. La configurazione
+non associa località a slug e non cambia manifest/seed/dashboard.
 
-Schema: slug unico, coordinate numeriche finite nei range WGS84, label stringa
-trimmed non vuota ≤120 caratteri, `precision` esattamente `representative`.
-Le coordinate approvate sono pubbliche anche senza numeri mostrati nell'UI.
-Non usare casa, luoghi di clienti o luoghi sensibili senza autorizzazione.
+`layoutAlbumPrints(cards,stageSize,printRects,composition)` restituisce
+`{placed,flow,hidden}`. Placed: `{slug,rect:{left,top,width,height}}`; flow e hidden
+sono array di slug in ordine originale. I primi maxVisible album sono candidati:
+se manca una misura valida o non entrano nello stage, passano a flow, non spariscono.
+Gli altri sono hidden solo sulla composizione, mai nell'elenco completo.
+Ordine/card originali non mutati; stesso input produce lo stesso layout.
 
-`resolveAtlasLocations(cards, locations, frame)` restituisce `{located,unlocated,issues}`.
-Located: `{card, location, anchor:{x,y}}`. Unlocated: `{card,reason}` con
-`missing | invalid | outside`. Issues: `{slug,code}` senza dettagli sensibili;
-slug null se non riconoscibile, code stringa tra `INVALID_RECORD`, `DUPLICATE_SLUG`,
-`ORPHAN_SLUG`, `OUTSIDE_AREA`. Per input locations non array: issue con slug null
-e INVALID_RECORD, tutti gli album unlocated missing, nessuna eccezione UI.
-Una coppia di record con lo stesso slug è ambigua: nessuno dei due viene scelto.
-Record sconosciuti non creano album; un errore geografico non elimina l'album.
-Ordine e dati originali preservati, nessuna mutazione, nessun nuovo campo API.
+## 6. Stampe e fallback editoriali
 
-Il join si fa dentro `custom/` dopo `albumsToCards`, che oggi elimina tutti i
-campi extra. Non aggiungere coordinate al seed `config/albums.config.js` per poi
-perderle nel provider. Rename/delete dal dashboard può lasciare record geografici
-orfani: segnalarli agli autori e documentare l'aggiornamento manuale del sidecar.
+La carta ospita stampe cliccabili con finalità visiva. Nessuna selezione all'ingresso;
+click apre la stessa sheet F1. Tutte le serie include ogni album indipendentemente
+dal luogo delle fotografie, e Next attraversa tutti gli album, non solo i visibili.
 
-## 6. Punti, stampe e fallback
+Dimensioni delle stampe misurate, non scalate col disegno geografico. Provare gli
+slot compositivi e piccoli offset discreti per evitare collisioni: gap 8px,
+focus margin 4px, target delle azioni almeno 44×44 CSS px. Se manca spazio,
+layout in flusso leggibile, senza overflow orizzontale né titoli tagliati.
+Ricalcolare dopo resize, caricamento font e cambio dei contenuti; cleanup observer.
 
-La carta usa tutti i punti validi, non soltanto i primi tre album. Tutte le serie
-resta il percorso completo, in ordine originale, con tutti i link attuali.
-Nessuna serie viene selezionata all'ingresso. Se nessun album è localizzato,
-mostrare fino a tre stampe in una zona «Serie da esplorare», non come coordinate
-sulla costa. Stampa e pin non sono prove della precisione del luogo.
-
-In `layoutAtlasMarkers(located, viewport, sizes)` raggruppare deterministicamente
-target da 44×44 CSS px con gap di 8px se si sovrappongono. Ancora del gruppo =
-primo punto in ordine album; è un **gruppo di serie vicine**, non una posizione
-esatta comune. Nessun centroide spacciato per luogo fotografato.
-Gruppo → elenco delle sole serie del gruppo → scheda, dentro l'unico dialogo
-esistente; possibilità «Tutte le serie» conserva l'accesso completo.
-
-Fino a tre stampe misurate possono essere collocate vicino a pin singoli se il
-rettangolo, con margine focus 4px, entra nello stage e non interseca altre azioni.
-La linea di richiamo termina nel punto geografico. Se non entrano, non introdurre
-scroll orizzontale: resta il pin e la foto si vede nella scheda. Punti sul limite
-con target che non entra rimangono nell'elenco, con avviso non geografico.
-Il browser ricalcola dopo resize, caricamento font e cambio dei contenuti.
-
-Non generare una rotta tratteggiata tra serie indipendenti. Mare Adriatico e poche
-etichette si ancorano a coordinate dichiarate, non a valori di latitudine casuali.
+Niente pin GPS, etichette di luogo o linee che sembrino legare un album a una
+coordinata reale. Eventuali segni decorativi futuri non hanno significato di
+itinerario/localizzazione e richiedono la decisione visiva pertinente. Mare
+Adriatico e griglia mantengono invece riferimento geografico verificabile.
 
 ## 7. Overlay e accessibilità
 
@@ -179,17 +165,19 @@ Escape/Chiudi, trap Tab/Shift+Tab, focus iniziale e ripristino scroll/focus F1.
 Un pannello non-modale non è una semplice variante CSS: richiede altra specifica.
 
 Tutte le azioni restano HTML, target 44×44 CSS px, focus visibile, nome accessibile
-con serie/luogo o numero di serie vicine. Stato selezionato non solo a colore.
+con titolo della serie, mai un luogo dedotto dalla posizione. Stato selezionato non solo a colore.
 Layer SVG decorativo `aria-hidden`; titolo/descrizione HTML spiegano area e limite:
-«Carta illustrata da dati geografici. Posizioni rappresentative, non per navigazione».
+«Carta illustrata da dati geografici. Album disposti per composizione visiva,
+non per luogo di scatto. Non per navigazione».
 Attribution consultabile anche con touch/tastiera, non solo hover.
 Contrasto, testi lunghi, reflow, reduced-motion e portal del dialogo conservano R2.
 
 ## 8. QA, budget e soglie di arresto
 
 Test di proiezione con formula indipendente, landmark sintetici dichiarati tali,
-poligoni con buchi/MultiPolygon, orientamento, clipping, coordinate errate, slug
-orfani/duplicati, collisioni e serie non localizzate. Due build offline devono
+poligoni con buchi/MultiPolygon, orientamento, clipping e coordinate della base.
+Separatamente testare layout editoriale, slot errati, collisioni e fallback flow;
+nessuna verifica album-punto geografico. Due build offline devono
 generare byte identici; nessun timestamp corrente negli output deterministici.
 
 Budget proposti T03, controllati sul candidato: geometria totale ≤150 KiB gzip;
@@ -199,14 +187,14 @@ non oltre baseline+0.02; timings a 5 run con mediana/p95, non claim Core Web Vit
 Se superati, correggere entro scope o fermarsi: non alzare il budget in silenzio.
 
 Matrice reale: 320×568, 390×844, 768×1024, 1024×768, 1440×900, 844×390,
-703/704 e 1023/1024px attorno alle soglie se conservate. Pin vs costa ≤1 CSS px
-dopo resize, nessuna distorsione, overflow o perdita di serie. Scenari 0/1/3/8/30,
-stesso punto, vicini, sul bordo, fuori area, mancanti/invalidi, error/slow e cover fallite.
+703/704 e 1023/1024px attorno alle soglie se conservate. Griglia vs frame ≤1 CSS px
+dopo resize; stampe senza collisioni/overflow e tutti gli album raggiungibili.
+Scenari 0/1/3/8/30, slot collidenti/sul bordo/invalidi, misure mancanti,
+error/slow e cover fallite. Album senza geo funzionano normalmente, non come fallback.
 
 QA automatica non chiude accettazione estetica, VoiceOver, zoom reale 200%, telefono
 o staging. Registrare PASS/FAIL/UNVERIFIED/N/A con motivo; nessun certificato di
-sicurezza generale. Geometria derivata e dato rappresentativo non sono precisione
-nautica né precisione EXIF.
+sicurezza generale. La base non è una carta nautica e le stampe non sono dati geografici.
 
 ## 9. Esecuzione e gate
 

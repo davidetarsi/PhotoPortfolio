@@ -39,7 +39,7 @@ applica `data-album-presentation` soltanto al dialogo di tipo album. Entry non p
 side. PersonalDialog accetta la prop opzionale `albumPresentation` e la espone
 come data attribute; non propagarla dal contenuto con querySelector/effetti DOM.
 Assente per menu/elenco, senza aggiungerla alle dipendenze dell'effetto modale.
-Preview usa componenti reali, stessi cards/locations sintetici e controlli
+Preview usa componenti reali, stessi cards/composition sintetici e controlli
 «Scheda dal basso» / «Pannello laterale». Nessun hook prodotto su query/string storage.
 
 - [ ] **Step 1 — RED.** Test default sheet, side solo per album, menu/lista non

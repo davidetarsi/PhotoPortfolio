@@ -1,5 +1,10 @@
 # F2.3 — Coordinate opzionali, serie e collisioni — Implementation Plan
 
+> **SUPERATO — NON ESEGUIRE (2026-10-07).** Davide ha scelto posizioni degli album
+> puramente visive, senza legame geografico. Conservato soltanto come storico:
+> coordinate, sidecar geografico, pin e gruppi sotto descritti non sono più requisiti.
+> Il piano attivo è [F2.3 composizione editoriale](2026-10-07-photography-f2-3-editorial-composition.md).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans per l'implementatore; superpowers:subagent-driven-development per il coordinatore. Steps use checkbox syntax. Un Luna 6 per tutto il piano, poi review Codex. Non creare altri agenti.
 
 **Goal:** collegare serie e carta senza inventare luoghi o nascondere album.

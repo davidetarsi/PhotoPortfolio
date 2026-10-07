@@ -49,7 +49,7 @@ C3; non inserire hostname di preview o valori d'esempio in `wrangler.json`.
 
 - [Roadmap: atlante fotografico immersivo in due fasi](docs/roadmaps/2026-10-05-atlante-fotografico-immersivo.md) · [documento fondativo Fase 1](docs/superpowers/specs/2026-10-05-photography-immersive-phase-1-design.md) — F1.1–F1.5 implementate, verificate localmente e revisionate da Codex; confronto visivo umano, dispositivo reale e staging ancora aperti.
 - [Coda e registro Fase 1 fotografica](docs/qa/2026-10-05-photography-f1-progress.md): piani F1.1–F1.5, un implementatore Luna 6 alla volta e review Codex.
-- [Fase 2 fotografica: indice dei cinque piani e decisioni aperte](docs/roadmaps/2026-10-05-photography-f2-index.md) · [specifica geografica proposta](docs/superpowers/specs/2026-10-05-photography-geography-phase-2-design.md). Documenti scritti, da approvare; nessuna implementazione avviata. Ciclo previsto: un Luna 6 per piano, poi review Codex prima del successivo.
+- [Fase 2 fotografica: indice dei cinque piani e decisioni aperte](docs/roadmaps/2026-10-05-photography-f2-index.md) · [specifica proposta](docs/superpowers/specs/2026-10-05-photography-geography-phase-2-design.md). Aggiornamento 2026-10-07: base geografica Adriatico/Marche, album in composizione puramente visiva, senza geolocalizzazione. Piani da approvare; nessuna implementazione avviata. Ciclo previsto: un Luna 6 per piano, poi review Codex prima del successivo.
 - [Roadmap attuale: design system, responsive, sicurezza e release](docs/roadmaps/2026-10-01-sito-personale-design-system-qualita-release.md)
 - [Baseline di sicurezza R0 e gate di rollout](docs/security/r0-baseline.md)
 - [Piano di implementazione R0](docs/superpowers/plans/2026-10-01-personal-r0-security-baseline.md)

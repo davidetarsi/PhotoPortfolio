@@ -20,7 +20,8 @@ regionale); G05, proposte tecniche e approvazione complessiva restano aperte.
   `[11.5,42.0,16.0,45.0]`; verificarli mantenendo l'area scelta prima del RED.
 - Fonte locale con URL/revisione/SHA-256/licenza; mai rete in build ordinaria.
 - Nessuna modifica a `src/`, manifest R2, dashboard, rotte, Cloudflare o template.
-- Nessun punto di album reale senza Davide; niente push/merge/deploy.
+- Nessun dato geografico degli album: G03 prevede solo composizione visiva.
+  Matematica di proiezione per costa/griglia/etichette, non per le stampe; no push/merge/deploy.
 
 ## Review Focus
 

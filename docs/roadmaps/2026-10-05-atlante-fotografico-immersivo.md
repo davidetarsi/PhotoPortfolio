@@ -8,8 +8,9 @@
 
 Trasformare la schermata fotografica in una carta immersiva: identità nel cartiglio,
 navigazione riconoscibile nella bussola, serie esplorabili sulla mappa e scheda di
-dettaglio aperta solo su richiesta. In seguito rendere geograficamente coerenti costa,
-coordinate e posizioni, conservando lo stile illustrato.
+dettaglio aperta solo su richiesta. In seguito rendere geograficamente coerenti
+costa e griglia, conservando lo stile illustrato. Scelta aggiornata 2026-10-07:
+posizioni degli album puramente visive, non legate al luogo delle fotografie.
 
 Questa roadmap dettaglia la parte fotografica di C1, non sostituisce le roadmap
 [qualità/release](2026-10-01-sito-personale-design-system-qualita-release.md) e
@@ -28,7 +29,8 @@ A0–A4 è conclusa; il nuovo design e i gate di accettazione restano aperti.
 - Aprire una scheda dal basso al click su una serie nella prima fase; rivalutarne la
   resa dopo la prova, soprattutto su desktop.
 - Restare sul riferimento geografico Adriatico/Marche. Copertura di altre aree e
-  serie multi-località sono decisioni successive.
+  modifica dell'area sono decisioni successive; gli album possono raccontare
+  qualunque luogo perché la loro disposizione è compositiva, non geografica.
 - Software resta la home `/`; Fotografia resta autonoma. About include i contatti.
 - Conservare le rotte attuali; `/fotografia` oppure `/photography` è una decisione
   aperta separata, non risolta da questo redesign.
@@ -82,19 +84,19 @@ scritti il 2026-10-05: nessun agente F2 avviato e nessuna scelta aperta chiusa i
 | --- | --- | --- |
 | F2.1 | Area e fonti definite | Estensione Adriatico/Marche, livello di dettaglio, proiezione, licenze e attribuzioni registrati; nessuna fonte scelta solo per somiglianza estetica. |
 | F2.2 | Costa reale stilizzata | SVG locale derivato dai dati scelti; costa e griglia usano la stessa proiezione; punti di riferimento verificati. |
-| F2.3 | Posizioni delle serie | Coordinate opzionali con significato esplicito; posizione corretta quando presente; elenco alternativo per serie senza punto unico o fuori area. |
+| F2.3 | Composizione visiva delle serie | Posizioni editoriali, nessun legame con luoghi reali; layout responsive e elenco completo, senza dati geografici degli album. |
 | F2.4 | Interazione rivalutata | Confronto bottom sheet/pannello laterale su desktop; scelta registrata dopo prova; mobile resta leggibile e raggiungibile. |
 | F2.5 | QA geografica e regressione | Coerenza geografica dopo resize, accessibilità, immagini e budget di prestazioni verificati; limiti della carta dichiarati. |
 
 **Approccio raccomandato, ancora da dettagliare:** SVG georeferenziato generato da
 dati reali, con stile editoriale e controlli HTML. Un motore con zoom/pan entra
-nel piano soltanto se emerge un bisogno di navigare la mappa, non per il solo
-posizionamento per coordinate.
+nel piano soltanto se emerge un bisogno di navigare la mappa, non per disporre
+le stampe. Artwork geografico e layout compositivo degli album sono separati.
 
 La carta serve a esplorare fotografie, non alla navigazione nautica. Batimetria,
 profondità e altri valori non si aggiungono senza fonti e significato verificati.
-Il dato geografico della serie non deve descrivere come «preciso» un punto
-rappresentativo: questa distinzione va dichiarata nel modello dati futuro.
+Le posizioni delle serie non sono dati geografici: non presentarle come luoghi
+di scatto o punti rappresentativi. Questa scelta supera la proposta iniziale.
 
 ## Decisioni che restano aperte
 
@@ -102,7 +104,7 @@ rappresentativo: questa distinzione va dichiarata nel modello dati futuro.
 | --- | --- | --- |
 | G01 | Adriatico centrale con le Marche, confermato da Davide il 2026-10-07; limiti numerici candidati da verificare | Area scelta; ritaglio tecnico in F2.1/F2.2, senza cambiare territorio implicitamente. |
 | G02 | Dettaglio panoramico regionale confermato da Davide il 2026-10-07, senza porti/spiagge; fonte tecnica T01 ancora proposta | Livello di dettaglio scelto; valutazione della fonte in F2.1. |
-| G03 | Serie multi-località, senza coordinate o fuori area | Prima del modello dati F2.3; nessuna posizione inventata nella Fase 1. |
+| G03 | Posizionamento album esclusivamente visivo, confermato da Davide il 2026-10-07 | Semantica definita; nessun EXIF, coordinate, filtro territoriale o sidecar geografico per album. |
 | G04 | Bottom sheet oppure pannello laterale su desktop | Dopo la prova F1.5, decisione in F2.4. |
 | G05 | Necessità effettiva di zoom/pan | Fase 2; non previsto nella Fase 1. |
 | G06 | Estensione della navigazione integrata alle altre pagine | Lavoro futuro separato; per ora conservare la navigazione esistente fuori Fotografia. |
