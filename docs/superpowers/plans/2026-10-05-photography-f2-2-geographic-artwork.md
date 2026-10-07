@@ -1,5 +1,10 @@
 # F2.2 — Costa reale, griglia e stage responsive — Implementation Plan
 
+> **DA ALLINEARE — NON ESEGUIRE (2026-10-07).** G07 aggiunge isobate e fasce reali:
+> generazione offline, segno/unità/datum/NoData, maschera mare, coerenza soglie/costa
+> e budget da definire. Il corpo sotto non copre ancora la
+> [spec aggiornata](../specs/2026-10-05-photography-geography-phase-2-design.md).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans per l'implementatore; superpowers:subagent-driven-development per il coordinatore. Steps use checkbox syntax. Un Luna 6 per piano, poi review Codex. Non creare altri agenti.
 
 **Goal:** sostituire l'artwork inventato con carta locale derivata da dati geografici.

@@ -17,6 +17,9 @@ G05 confermata: carta illustrata fissa, senza zoom/pan. «Non deve essere una ma
 vera» è interpretato come esclusione di un'esperienza cartografica navigabile,
 non come revoca implicita della costa Adriatico/Marche reale concordata in G01/G02.
 Un'eventuale costa di fantasia richiederebbe conferma del cambio di direzione.
+G07 confermata: niente pin decorativi, isobate da dati reali e fasce leggere,
+bussola mantenuta, fari/boe rimandati. Ampliamento rispetto al piano senza
+batimetria: F2.1/F2.2/F2.5 devono essere allineati prima dell'esecuzione.
 
 Davide ha richiesto la preparazione dei piani e delle decisioni prima di autorizzare
 il ciclo Luna 6 → review Codex. Questo documento e i cinque piani descrivono una
@@ -25,7 +28,7 @@ decisioni per il solo fatto di essere scritte. Nessuna implementazione è inizia
 
 ## 1. Intento, alternative e confini
 
-La carta deve conservare lo stile editoriale dell'Adriatico/Marche: costa e griglia
+La carta deve conservare lo stile editoriale dell'Adriatico/Marche: costa, batimetria e griglia
 devono avere un riferimento geografico coerente, **le stampe degli album no**.
 La loro disposizione è editoriale, non una localizzazione degli scatti. È un'esperienza
 per scoprire fotografie, non una carta nautica utilizzabile per navigare.
@@ -53,8 +56,8 @@ prima del codice. Non è autorizzazione a cambiare il router/template generale.
 
 ## 2. Proposte editoriali soggette a Davide
 
-G01–G05 sono confermate; i restanti gate G07/G08 nel registro hanno una
-raccomandazione concreta da approvare:
+G01–G05 e G07 sono confermate; G08 resta da approvare.
+Le proposte tecniche e l'esecuzione complessiva restano aperte:
 
 - G01 confermata il 2026-10-07: Adriatico centrale con le Marche. Limiti tecnici
   candidati `[11.5, 42.0, 16.0, 45.0]` in ordine ovest/sud/est/nord, da verificare
@@ -73,8 +76,10 @@ raccomandazione concreta da approvare:
 - G05 confermata il 2026-10-07: carta illustrata fissa, nessuno zoom/pan né motore
   cartografico interattivo. Non impedisce ingrandimento delle fotografie nell'album.
   Nessun altro menu nella bussola fuori Fotografia (G06 rimandata).
-- G07: griglia latitudine/longitudine reale, poche etichette, niente profondità,
-  rotte o curve disegnate che sembrino misurazioni batimetriche.
+- G07 confermata il 2026-10-07: isobate da dati reali, fasce leggere e bussola,
+  niente pin decorativi; fari/boe rimandati. Supera il precedente divieto generale
+  di batimetria; resta vietato inventare profondità/rotte tra album. Intervalli e
+  densità da verificare sul ritaglio, poche coordinate marginali/griglia discreta.
 - G08 proposta aggiornata: fino a tre piccole stampe nella composizione, tutte le
   serie nell'elenco completo. Se le stampe non entrano senza sovrapporsi, usarle
   in flusso leggibile. Numero/densità restano da approvare; nessun pin di geolocalizzazione.
@@ -104,6 +109,31 @@ Download solo con un comando esplicito dell'autore; build e rigenerazione ordina
 senza rete. Un output JSON generato contiene stringhe di path e metadati, non
 markup importato da Internet. React monta `<path d={...}>`, senza innerHTML.
 
+### Batimetria reale: proposta tecnica T04
+
+Fonte candidata EMODnet Digital Bathymetry (DTM 2024), Adriatico incluso.
+[Documentazione](https://emodnet.ec.europa.eu/en/bathymetry) e
+[metadati ERDDAP](https://erddap.emodnet.eu/erddap/griddap/bathymetry_dtm_2024.html)
+consultati il 2026-10-07: elevation in metri rispetto a LAT, negativa sotto il
+riferimento; modello anche interpolato, esplicitamente non per navigazione/sicurezza
+in mare. Non è un insieme di scandagli certificati nei punti visualizzati.
+Questa ricerca non prova download, adeguatezza del ritaglio o budget raggiunti.
+
+F2.1 deve definire acquisizione locale del solo ritaglio, formato/variabile/risoluzione,
+condizioni d'uso e attribuzione del prodotto esatto, datum, versione/URL e SHA-256.
+Raster originale fuori da public/dist, metadati congelati; build offline, nessun
+geoservizio durante la visita. Non copiare schermate di carte commerciali.
+
+F2.2 deve generare isobate/fasce dagli stessi dati e soglie, nel frame comune,
+con semplificazione dichiarata e testata. Preservare NoData/maschera mare: niente
+valori mancanti sostituiti con0 né fondali sulla terra. Verificare allineamento con
+la costa candidata Natural Earth; non correggere mismatch spostando a mano curve
+o profondità. Una fonte costiera alternativa richiede proposta tecnica esplicita.
+Intervalli/label in metri da scegliere sul ritaglio reale, non profondità inventate.
+Nota «Carta illustrata — non per navigazione», attribuzione consultabile. Bussola
+come controllo del sito, non declinazione magnetica nautica inventata; niente fari,
+boe, pericoli o fondali puntuali privi di fonte verificata.
+
 Proposta tecnica T02: `d3-geo` come **devDependency esatta**, non tutto D3, per
 proiezione/clipping/generazione delle geometrie durante la preparazione. La versione
 3.1.1 è quella verificata nel package upstream; all'esecuzione verificarne ancora
@@ -124,7 +154,7 @@ deformare indipendentemente gli assi. `projectPosition(position, frame)` restitu
 `fitAtlasViewport({width,height}, frame)` restituisce `{width,height,scale,offsetX,offsetY}`
 usando un solo fattore di scala e centrando l'area intera.
 
-Costa, griglia ed etichette geografiche usano **lo stesso frame**. Le stampe invece
+Costa, isobate, fasce, griglia ed etichette usano **lo stesso frame**. Le stampe invece
 usano rettangoli CSS nello stage, con posizioni relative di composizione, non
 `projectPosition`. Non bisogna collegare un album a un punto geografico. Fit della
 carta sempre uniforme; layout delle stampe può adattarsi indipendentemente al viewport.
@@ -215,11 +245,15 @@ Contrasto, testi lunghi, reflow, reduced-motion e portal del dialogo conservano 
 
 Test di proiezione con formula indipendente, landmark sintetici dichiarati tali,
 poligoni con buchi/MultiPolygon, orientamento, clipping e coordinate della base.
+F2.5 deve aggiungere controlli su segno/unità/datum, NoData/maschera mare, soglie
+condivise curve/fasce, allineamento costa e semplificazione. Oracle su campo
+sintetico con curve note e confronto campioni sorgente/output; due renderer del
+medesimo path non bastano. Label leggibili senza collisioni con album/controlli.
 Separatamente testare layout editoriale, slot errati, collisioni e fallback flow;
 nessuna verifica album-punto geografico. Due build offline devono
 generare byte identici; nessun timestamp corrente negli output deterministici.
 
-Budget proposti T03, controllati sul candidato: geometria totale ≤150 KiB gzip;
+Budget proposti T03, controllati sul candidato: geometria totale incluse isobate/fasce ≤150 KiB gzip;
 aumento JS runtime fotografia ≤15 KiB gzip rispetto al build F1 dello stesso
 ambiente; zero richieste cartografiche esterne. CLS locale osservato ≤0.1 e
 non oltre baseline+0.02; timings a 5 run con mediana/p95, non claim Core Web Vitals.
@@ -258,3 +292,11 @@ pubblicabili e release sono separati dalla geografia.
   [proiezione/clipping](https://d3js.org/d3-geo/projection),
   [path SVG](https://d3js.org/d3-geo/path),
   [package upstream](https://github.com/d3/d3-geo/blob/main/package.json).
+
+## Ricerca aggiuntiva G07 (2026-10-07)
+
+- [EMODnet Bathymetry](https://emodnet.ec.europa.eu/en/bathymetry) e
+  [metadati DTM 2024](https://erddap.emodnet.eu/erddap/griddap/bathymetry_dtm_2024.html):
+  copertura, attribuzione, datum, interpolazione e limite non per navigazione.
+- [NOAA Chart No. 1](https://www.nauticalcharts.noaa.gov/publications/us-chart-1.html):
+  riferimento per i simboli, non fonte di posizioni nell'Adriatico.

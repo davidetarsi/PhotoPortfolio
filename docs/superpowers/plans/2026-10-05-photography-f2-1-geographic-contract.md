@@ -1,5 +1,10 @@
 # F2.1 — Contratto geografico, fonte e proiezione — Implementation Plan
 
+> **DA ALLINEARE — NON ESEGUIRE (2026-10-07).** G07 include ora batimetria reale:
+> aggiungere fonte candidata T04, acquisizione/provenienza/datum/condizioni e
+> controlli NoData. Il corpo sotto descrive ancora soltanto gli input costieri;
+> non soddisfa la [spec aggiornata](../specs/2026-10-05-photography-geography-phase-2-design.md).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans per l'implementatore; superpowers:subagent-driven-development per il coordinatore. Steps use checkbox syntax. Un Luna 6 implementa questo intero piano, Codex revisiona. Non creare altri agenti.
 
 **Goal:** fissare area, fonte riproducibile e proiezione prima di cambiare la carta.

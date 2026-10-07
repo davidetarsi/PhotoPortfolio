@@ -15,6 +15,9 @@ G05 confermata: carta fissa senza zoom/pan. Davide precisa «non deve essere una
 mappa vera»: interpretato come esperienza illustrata/editoriale, non applicazione
 cartografica navigabile. Non si cambia implicitamente la costa reale già concordata
 in G01/G02; se la frase intende anche una costa inventata, occorre rivedere quelle scelte.
+G07 confermata: isobate reali, fasce leggere e bussola; togliere pin decorativi,
+rimandare fari/boe. Fonte batimetrica candidata T04; F2.1/F2.2/F2.5 da allineare,
+non approvati automaticamente con la scelta visiva.
 Le altre decisioni, l'approvazione complessiva e l'esecuzione restano aperte.
 
 Questo è il punto di ingresso della Fase 2. Leggere prima la
@@ -27,8 +30,8 @@ le decisioni ancora aperte. La richiesta attuale autorizza i documenti, non gli 
 
 | Piano | Dipende da | Uscita per review Codex |
 | --- | --- | --- |
-| [F2.1 — contratto geografico e fonte](../superpowers/plans/2026-10-05-photography-f2-1-geographic-contract.md) | Approvazione spec/piani; G01/G02/G05; proposte tecniche T01–T03 accettate | Config dell'area, proiezione pura testata, input locale con licenza/revisione/hash, build offline documentata; nessuna carta prodotto ancora cambiata. |
-| [F2.2 — costa e griglia SVG](../superpowers/plans/2026-10-05-photography-f2-2-geographic-artwork.md) | F2.1 APPROVED; G07 | Geometria deterministica, costa autentica/griglia allineate, resize senza deformazione; nessun pin decorativo presentato come reale. |
+| [F2.1 — contratto e fonti, da allineare G07](../superpowers/plans/2026-10-05-photography-f2-1-geographic-contract.md) | Spec/piani aggiornati approvati; G01/G02/G05/G07 definite; T01–T04 accettate | Config area/proiezione, input costieri/batimetrici locali con licenza/revisione/hash/datum, acquisizione documentata e build offline. |
+| [F2.2 — costa, isobate e griglia, da allineare G07](../superpowers/plans/2026-10-05-photography-f2-2-geographic-artwork.md) | F2.1 APPROVED; piano aggiornato G07 approvato | Geometria deterministica, costa/batimetria/griglia coerenti, resize uniforme; niente pin decorativi, fari/boe rimandati. |
 | [F2.3 — composizione visiva degli album](../superpowers/plans/2026-10-07-photography-f2-3-editorial-composition.md) | F2.2 APPROVED; G03 confermata, G08 aperta | Stampe in layout editoriale responsive, fallback in flusso, tutti gli album nell'elenco; nessuna coordinata geografica degli album. |
 | F2.4 — album diretto (nuovo piano da scrivere; [vecchio piano superato](../superpowers/plans/2026-10-05-photography-f2-4-desktop-interaction.md)) | F2.3 APPROVED; nuova spec e nuovo piano approvati | Album sovrapposto desktop/quasi fullscreen mobile, griglia attuale riusata; URL autonomi, chiusura/Indietro, focus e scroll coerenti, nessuna scheda intermedia obbligatoria. |
 | [F2.5 — QA integrata e consegna](../superpowers/plans/2026-10-05-photography-f2-5-integrated-qa.md) | F2.1–F2.4 APPROVED | Test/build/HTTP/browser, controlli geografici indipendenti e budget misurati, screenshot e report del candidato; accettazione manuale e gate live distinti. |
@@ -37,8 +40,8 @@ le decisioni ancora aperte. La richiesta attuale autorizza i documenti, non gli 
 
 Non occorre che Davide scelga formule, librerie o formati tecnici. Occorre invece
 decidere cosa racconta la mappa, cosa deve mostrare e quale compromesso visivo è accettabile.
-G01–G05 sono **CONFERMATE** il 2026-10-07; le altre righe sono **APERTE**, non implicite
-approvazioni della raccomandazione. I limiti numerici sono una proposta tecnica
+G01–G05 e G07 sono **CONFERMATE** il 2026-10-07; G08 resta **APERTA**.
+Le altre proposte non sono approvate implicitamente. I limiti numerici sono una proposta tecnica
 da verificare nella composizione, non coordinate approvate esplicitamente da Davide.
 
 | ID | Cosa decidere | Raccomandazione da confermare | Alternativa / conseguenza | Blocca |
@@ -48,7 +51,7 @@ da verificare nella composizione, non coordinate approvate esplicitamente da Dav
 | G03 — CONFERMATA 2026-10-07 | Significato della disposizione degli album | Puramente visiva/editoriale, scelto da Davide; nessun collegamento con luogo di scatto o progetto | Sostituisce la proposta di punti rappresentativi: eliminati sidecar geografico, EXIF, join/filtro per luogo e gruppi geografici. Base della carta reale invariata. | Semantica definita; implementazione compositiva in F2.3 |
 | G04 — CONFERMATA 2026-10-07 | Apertura e presentazione dell'album | Album diretto sopra la mappa oscurata, margini desktop e quasi fullscreen mobile; conservare griglia attuale e sequenza verticale mobile | Supera sheet breve/laterale breve. Aspetto carta condiviso col design system; dettagli decorativi da rifinire senza rifare la griglia. Integrazione navigazione da progettare, non semplice CSS. | Riscrittura F2.4 e allineamento F2.3/F2.5 prima degli agenti |
 | G05 — CONFERMATA 2026-10-07 | Carta fissa o navigabile | Carta illustrata fissa, senza zoom/trascinamento o funzioni di navigazione cartografica | Area Adriatico/Marche invariata; scelta non equivale automaticamente a inventare la costa. Nessun motore mappa runtime. | Comportamento definito; approvazione tecnica/esecutiva resta aperta |
-| G07 | Griglia e dettagli nautici | Coordinate della griglia reali e poche etichette; niente profondità/rotte inventate | Carta più pulita senza griglia: semplifica F2.2. Batimetria reale: nuova fonte e lavoro separato, non incluso. | F2.2 |
+| G07 — CONFERMATA 2026-10-07 | Dettagli nautici | Isobate da dati reali, fasce leggere e bussola; niente pin decorativi; fari/boe rimandati | Ampliamento del piano: fonte/datum/interpolazione, curve/fasce coerenti e QA aggiuntiva. Intervalli da verificare, nessuna precisione nautica dichiarata. | Allineamento F2.1/F2.2/F2.5 e proposta T04 |
 | G08 | Compromesso stampe/affollamento | Proposta aggiornata: massimo tre stampe nella composizione; se non entrano, layout in flusso. Tutti gli album nell'elenco, nessun pin GPS | Numero maggiore o stampe sempre assolute anche mobile richiedono altra densità/spazio; scegliere prima di F2.3. | F2.3 |
 
 G06 (menu nella bussola sulle altre pagine) resta **rimandata, fuori Fase 2**.
@@ -73,9 +76,11 @@ nella composizione, che non le attribuisce alle Marche.
 | T01 | Natural Earth Land 1:10m locale; revisione/hash/licenza bloccati in F2.1 | Pubblico dominio, dati generalizzati. Verificare resa nell'area: nessun claim di accuratezza locale/nautica. Fonte diversa richiede nuovo gate G02. |
 | T02 | Mercator nord in alto per la base SVG offline; `d3-geo` solo devDependency esatta, nessun motore nel browser | Frame condiviso tra costa/griglia/etichette. Stampe in layout CSS indipendente, non geolocalizzate. Winding/clipping testati; nessun import d3 runtime. |
 | T03 | ≤150 KiB gzip geometria, ≤15 KiB gzip JS runtime aggiuntivo, nessuna richiesta cartografica esterna | Budget proposti, non misure già raggiunte. Superamenti richiedono correzione o decisione esplicita; mai PASS alzando la soglia. |
+| T04 | EMODnet DTM 2024 candidato, ritaglio locale e geometrie offline | Documentazione consultata, nessun campione scaricato. Verificare condizioni/attribuzione, versione/hash, datum/segno, NoData, allineamento costa e budget. Modello non per navigazione, non scandagli certificati. |
 
-Prima dell'esecuzione riscrivere F2.4 e allineare F2.3/F2.5 alla nuova G04;
-poi Davide approva spec/piani aggiornati, G07/G08 e T01–T03 e autorizza il ciclo.
+Prima dell'esecuzione riscrivere F2.4, allineare F2.3/F2.5 alla nuova G04 e
+F2.1/F2.2/F2.5 alla batimetria G07. Poi Davide approva spec/piani aggiornati,
+G08 e T01–T04 e autorizza il ciclo.
 Prima degli agenti Codex aggiorna lo stato delle righe,
 riporta le eventuali scelte diverse in spec/piani e verifica tutti i contratti.
 
@@ -105,8 +110,10 @@ riporta le eventuali scelte diverse in spec/piani e verifica tutti i contratti.
 - [x] G03: disposizione album puramente visiva, non geografica (2026-10-07).
 - [x] G04: album diretto, griglia esistente conservata, verticale su mobile (2026-10-07).
 - [x] G05: carta illustrata fissa, nessuno zoom/pan (2026-10-07).
+- [x] G07: isobate/fasce reali/bussola, niente pin; fari/boe rimandati (2026-10-07).
 - [ ] Riscrivere F2.4 e allineare F2.3/F2.5 alla nuova apertura album.
-- [ ] Davide definisce/approva G07/G08 e T01–T03.
+- [ ] Allineare F2.1/F2.2/F2.5 alla batimetria reale G07.
+- [ ] Davide definisce/approva G08 e T01–T04.
 - [ ] Spec e piani aggiornati alle scelte, approvati; esecuzione locale autorizzata.
 - [ ] F2.1 implementata / review.
 - [ ] F2.2 implementata / review.

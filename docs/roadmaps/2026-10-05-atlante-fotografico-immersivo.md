@@ -83,7 +83,7 @@ scritti il 2026-10-05: nessun agente F2 avviato e nessuna scelta aperta chiusa i
 | Step | Risultato | Criterio di completamento |
 | --- | --- | --- |
 | F2.1 | Area e fonti definite | Estensione Adriatico/Marche, livello di dettaglio, proiezione, licenze e attribuzioni registrati; nessuna fonte scelta solo per somiglianza estetica. |
-| F2.2 | Costa reale stilizzata | SVG locale derivato dai dati scelti; costa e griglia usano la stessa proiezione; punti di riferimento verificati. |
+| F2.2 | Costa e batimetria reali stilizzate | G07 aggiornata: SVG locale con isobate/fasce leggere; costa, fondale e griglia nello stesso frame, senza pin decorativi. Piano da allineare prima dell'esecuzione. |
 | F2.3 | Composizione visiva delle serie | Posizioni editoriali, nessun legame con luoghi reali; layout responsive e elenco completo, senza dati geografici degli album. |
 | F2.4 | Album diretto | G04 aggiornata: album sopra mappa oscurata con margini desktop/quasi fullscreen mobile; griglia attuale e sequenza verticale mobile conservate, URL/chiusura/Indietro coerenti. Vecchio piano da sostituire prima dell'esecuzione. |
 | F2.5 | QA geografica e regressione | Coerenza geografica dopo resize, accessibilità, immagini e budget di prestazioni verificati; limiti della carta dichiarati. |
@@ -93,8 +93,10 @@ dati reali, con stile editoriale e controlli HTML. Un motore con zoom/pan entra
 nel piano soltanto se emerge un bisogno di navigare la mappa, non per disporre
 le stampe. Artwork geografico e layout compositivo degli album sono separati.
 
-La carta serve a esplorare fotografie, non alla navigazione nautica. Batimetria,
-profondità e altri valori non si aggiungono senza fonti e significato verificati.
+La carta serve a esplorare fotografie, non alla navigazione nautica. G07 confermata
+il 2026-10-07: isobate da dati reali e fasce leggere, con fonti/datum/limiti verificati.
+Bussola mantenuta; pin tolti, fari/boe rimandati. Nessuna profondità inventata o
+modello interpolato presentato come scandaglio certificato.
 Le posizioni delle serie non sono dati geografici: non presentarle come luoghi
 di scatto o punti rappresentativi. Questa scelta supera la proposta iniziale.
 
@@ -107,6 +109,7 @@ di scatto o punti rappresentativi. Questa scelta supera la proposta iniziale.
 | G03 | Posizionamento album esclusivamente visivo, confermato da Davide il 2026-10-07 | Semantica definita; nessun EXIF, coordinate, filtro territoriale o sidecar geografico per album. |
 | G04 | Album diretto sovrapposto, senza scheda breve obbligatoria; griglia attuale mantenuta, confermato da Davide il 2026-10-07 | Nuovo F2.4 da scrivere; dettaglio decorativo della carta da rifinire separatamente. |
 | G05 | Carta illustrata fissa senza zoom/pan, confermata da Davide il 2026-10-07 | Non è un'app cartografica; costa concordata invariata salvo nuova scelta esplicita. |
+| G07 | Isobate reali e fasce leggere, bussola; niente pin decorativi; fari/boe rimandati, confermato il 2026-10-07 | Aggiornare fonti, pipeline e QA F2.1/F2.2/F2.5; non eseguire vecchi piani privi di batimetria. |
 | G06 | Estensione della navigazione integrata alle altre pagine | Lavoro futuro separato; per ora conservare la navigazione esistente fuori Fotografia. |
 
 ## Avanzamento e responsabilità
