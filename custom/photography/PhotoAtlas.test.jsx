@@ -4,6 +4,12 @@ import { createRoot } from 'react-dom/client';
 import { PhotoAtlas } from './PhotoAtlas.jsx';
 import { createAtlasFrame } from './geo/projection.js';
 
+const api = vi.hoisted(() => ({ fetchManifest: vi.fn() }));
+vi.mock('/src/api/index.js', async importOriginal => ({
+  ...await importOriginal(),
+  fetchManifest: api.fetchManifest,
+}));
+
 const roots = [];
 const originalUrl = window.location.href;
 const site = { name: 'Davide Tarsi', bio: 'Fotografo', heroUrl: '/hero.webp' };
@@ -13,6 +19,7 @@ const cards = Array.from({ length: 8 }, (_, index) => ({
   description: '',
   coverUrl: null,
 }));
+const albumSource = { ok: true, data: cards.map(({ slug, title, description }) => ({ slug, title, description, coverName: null })) };
 const geometry = {
   schemaVersion: 1,
   frame: createAtlasFrame([11.5, 42, 16, 45]),
@@ -30,7 +37,8 @@ async function render(props = {}) {
   document.body.append(container);
   const root = createRoot(container);
   roots.push([root, container]);
-  await act(async () => root.render(<PhotoAtlas site={site} cards={cards} albumsError={null} geometry={geometry} {...props} />));
+  await act(async () => root.render(<PhotoAtlas site={site} cards={cards} albumsError={null} geometry={geometry}
+    albumSource={albumSource} r2PublicUrl="https://images.example.test" {...props} />));
   return { el: container, root };
 }
 
@@ -49,6 +57,7 @@ beforeEach(() => {
   originalScrollTo = window.scrollTo;
   originalFetch = globalThis.fetch;
   stageSize = { width: 1200, height: 900 };
+  api.fetchManifest.mockResolvedValue({ ok: true, data: [{ name: 'one.webp', width: 4, height: 3 }] });
   HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };
   HTMLDialogElement.prototype.close = function close() { this.removeAttribute('open'); };
   window.scrollTo = () => {};
@@ -75,6 +84,7 @@ afterEach(async () => {
   if (originalFetch === undefined) delete globalThis.fetch;
   else globalThis.fetch = originalFetch;
   window.history.replaceState({}, '', originalUrl);
+  vi.restoreAllMocks();
   delete globalThis.IS_REACT_ACT_ENVIRONMENT;
 });
 
@@ -143,6 +153,89 @@ describe('PhotoAtlas', () => {
 
     expect(document.querySelector('dialog[open]')).toBeNull();
     expect(document.activeElement).toBe(compass);
+  });
+
+  it.each(['map', 'catalogue'])('apre l’album diretto da %s con URL canonico e torna al trigger', async source => {
+    const push = vi.spyOn(window.history, 'pushState');
+    const link = source === 'map'
+      ? (await render()).el.querySelector('.photo-atlas__routes a[href="/qa-1"]')
+      : (await render()).el.querySelector('#photo-albums a[href="/qa-1"]');
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+    await act(async () => link.dispatchEvent(click));
+    await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album[open]')).not.toBeNull());
+
+    expect(click.defaultPrevented).toBe(true);
+    expect(window.location.pathname).toBe('/qa-1');
+    expect(window.history.state.photographyAlbum.slug).toBe('qa-1');
+    expect(link.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(link.getAttribute('aria-controls')).toBe('photo-atlas-album');
+    expect(document.querySelectorAll('dialog[open]')).toHaveLength(1);
+    expect(push).toHaveBeenCalledOnce();
+
+    await act(async () => document.querySelector('#photo-atlas-album [data-dialog-close]').click());
+    await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album')).toBeNull());
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/fotografia'));
+    await vi.waitFor(() => expect(document.activeElement).toBe(link));
+  });
+
+  it('usa il titolo del catalogo quando il trigger originale viene rimosso', async () => {
+    const { el } = await render();
+    const link = el.querySelector('#photo-albums a[href="/qa-1"]');
+    await act(async () => link.click());
+    await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album[open]')).not.toBeNull());
+    link.remove();
+    await act(async () => {
+      document.querySelector('#photo-atlas-album [data-dialog-close]').click();
+      await new Promise(resolve => setTimeout(resolve, 40));
+    });
+    expect(document.activeElement).toBe(el.querySelector('[data-compass-menu]'));
+  });
+
+  it('lascia nativi i click modificati e gestisce le due chiusure foto poi album', async () => {
+    const { el } = await render();
+    const link = el.querySelector('.photo-atlas__routes a[href="/qa-1"]');
+    const modified = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, metaKey: true });
+    await act(async () => link.dispatchEvent(modified));
+    expect(modified.defaultPrevented).toBe(false);
+    expect(window.location.pathname).toBe('/fotografia');
+
+    const open = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+    await act(async () => link.dispatchEvent(open));
+    await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album .photo-grid__item')).not.toBeNull());
+    const trigger = document.querySelector('#photo-atlas-album .photo-grid__item');
+    await act(async () => trigger.click());
+    const viewer = document.querySelector('#photo-atlas-album .lightbox--open');
+    expect(viewer).not.toBeNull();
+    expect(document.querySelectorAll('dialog[open]')).toHaveLength(1);
+    await act(async () => document.querySelector('.lightbox__close').click());
+    expect(document.querySelector('#photo-atlas-album[open]')).not.toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    expect(document.querySelector('.album-gallery-bridge__grid-shell').hasAttribute('inert')).toBe(false);
+
+    document.querySelector('#photo-atlas-album').dispatchEvent(new Event('cancel', { cancelable: true }));
+    await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album')).toBeNull());
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/fotografia'));
+  });
+
+  it('Next sostituisce la stessa entry e Back/Forward chiudono e riaprono', async () => {
+    const push = vi.spyOn(window.history, 'pushState');
+    const replace = vi.spyOn(window.history, 'replaceState');
+    const { el } = await render();
+    await act(async () => el.querySelector('.photo-atlas__routes a[href="/qa-1"]').click());
+    await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album[open]')).not.toBeNull());
+    await act(async () => document.querySelector('#photo-atlas-album .album-overlay__actions button').click());
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/qa-2'));
+    expect(push).toHaveBeenCalledOnce();
+    expect(replace).toHaveBeenCalledOnce();
+    expect(document.querySelector('#photo-atlas-album h2').textContent).toBe('Album 2');
+
+    await act(async () => window.history.back());
+    await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album')).toBeNull());
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/fotografia'));
+    await act(async () => window.history.forward());
+    await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album[open]')).not.toBeNull());
+    expect(window.location.pathname).toBe('/qa-2');
+    expect(push).toHaveBeenCalledOnce();
   });
 
   it('focuses the catalogue heading after a normal map link click and keeps native fragment navigation', async () => {

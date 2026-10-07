@@ -8,6 +8,8 @@ import { personalLinks, normalizedPath } from '../navigation/personal-links.js';
 import { SeriesList } from './SeriesList.jsx';
 import { AlbumComposition } from './composition/AlbumComposition.jsx';
 import { createAtlasFrame } from './geo/projection.js';
+import { AlbumOverlay } from './album/AlbumOverlay.jsx';
+import { useAlbumNavigation } from './album/useAlbumNavigation.js';
 
 function isPathList(value) {
   return Array.isArray(value) && value.every(path => typeof path === 'string');
@@ -40,7 +42,8 @@ function isAtlasGeometry(value) {
   return layersValid && labelsValid && attributionValid;
 }
 
-export function PhotoAtlas({ site, cards, albumsError, loading = false, geometry: suppliedGeometry = null }) {
+export function PhotoAtlas({ site, cards, albumsError, loading = false, geometry: suppliedGeometry = null,
+  albumSource, r2PublicUrl }) {
   const [geometry, setGeometry] = useState(suppliedGeometry);
   const [geometryError, setGeometryError] = useState(false);
   useEffect(() => {
@@ -77,6 +80,17 @@ export function PhotoAtlas({ site, cards, albumsError, loading = false, geometry
   const [placedRects, setPlacedRects] = useState([]);
   const stageElementRef = useRef(null);
   const compassRef = useRef(null);
+  const closeMenu = useCallback(() => setOverlayOpen(false), []);
+  const focusCatalogueHeading = useCallback(() => {
+    const heading = document.getElementById('photo-albums-title');
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView?.({ block: 'start', behavior: 'auto' });
+  }, []);
+  const navigation = useAlbumNavigation({ cards: availableCards, onCloseMenu: closeMenu, focusFallback: focusCatalogueHeading });
+  const { selectedSlug, openFromEvent, close: closeAlbum, next: nextAlbum, returnFocusTo } = navigation;
+  useEffect(() => {
+    if (selectedSlug) setOverlayOpen(false);
+  }, [selectedSlug]);
 
   const labelExclusions = useMemo(() => [...reservedRects, ...placedRects], [reservedRects, placedRects]);
   const handlePlacementChange = useCallback((rects) => setPlacedRects((previous) => {
@@ -87,12 +101,6 @@ export function PhotoAtlas({ site, cards, albumsError, loading = false, geometry
     });
     return unchanged ? previous : rects;
   }), []);
-  const focusCatalogueHeading = useCallback(() => {
-    const heading = document.getElementById('photo-albums-title');
-    heading?.focus({ preventScroll: true });
-    heading?.scrollIntoView?.({ block: 'start', behavior: 'auto' });
-  }, []);
-
   useLayoutEffect(() => {
     const stage = stageElementRef.current;
     if (!stage) return undefined;
@@ -130,11 +138,8 @@ export function PhotoAtlas({ site, cards, albumsError, loading = false, geometry
   }, [geometry, geometryError]);
 
   function openMenu() {
+    if (selectedSlug) return;
     setOverlayOpen(true);
-  }
-
-  function closeMenu() {
-    setOverlayOpen(false);
   }
 
   function navigateToCatalogue(event) {
@@ -157,7 +162,8 @@ export function PhotoAtlas({ site, cards, albumsError, loading = false, geometry
               </div>
             </div>
             <AlbumComposition cards={availableCards} stageSize={size} reservedRects={reservedRects}
-              onPlacementChange={handlePlacementChange} />
+              onPlacementChange={handlePlacementChange} selectedSlug={selectedSlug}
+              onSelect={openFromEvent} dialogId="photo-atlas-album" />
             <div className="photo-atlas__chart-decoration-space photo-atlas__compass-controls">
               <a className="photo-atlas__all-series personal-action personal-action--secondary"
                 href="#photo-albums" data-all-series data-atlas-reserved="all-series" onClick={navigateToCatalogue}>Tutte le serie</a>
@@ -182,7 +188,15 @@ export function PhotoAtlas({ site, cards, albumsError, loading = false, geometry
         </PersonalDialog>
       )}
 
-      <SeriesList cards={cards} loading={loading} albumsError={albumsError} />
+      {selectedSlug && (
+        <AlbumOverlay slug={selectedSlug} albumSource={albumSource} r2PublicUrl={r2PublicUrl}
+          siteName={site.name}
+          onClose={closeAlbum} onNext={availableCards.length > 1 ? nextAlbum : undefined}
+          returnFocusTo={returnFocusTo.current} fallbackFocusRef={compassRef} />
+      )}
+
+      <SeriesList cards={cards} loading={loading} albumsError={albumsError} selectedSlug={selectedSlug}
+        onSelect={openFromEvent} dialogId="photo-atlas-album" />
     </div>
   );
 }

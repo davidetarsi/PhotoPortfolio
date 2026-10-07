@@ -33,6 +33,9 @@ describe('AlbumGalleryBridge', () => {
     await act(async () => root.render(<AlbumGalleryBridge photos={photos} viewerRef={{ current: null }} />));
     await vi.waitFor(() => expect(resolveMount).toBeTypeOf('function'));
     const signal = mocks.mountAlbumGallery.mock.calls[0][1].signal;
+    expect(mocks.mountAlbumGallery.mock.calls[0][1].texts).toEqual(expect.any(Object));
+    expect(mocks.mountAlbumGallery.mock.calls[0][1].lightboxContainer)
+      .toBe(host.querySelector('.album-gallery-bridge__viewer'));
     await act(async () => root.unmount());
     expect(signal.aborted).toBe(true);
     await act(async () => resolveMount(handle));

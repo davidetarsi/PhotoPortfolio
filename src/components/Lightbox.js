@@ -54,8 +54,8 @@ export function createLightbox(photos, { onClose, container = document.body } = 
     el.classList.remove('lightbox--open');
     el.setAttribute('aria-hidden', 'true');
     imgEl.src = '';
-    if (_triggerEl) { _triggerEl.focus({ preventScroll: true }); _triggerEl = null; }
     if (wasOpen) onClose?.(current);
+    if (_triggerEl) { _triggerEl.focus({ preventScroll: true }); _triggerEl = null; }
   }
 
   // For code that creates multiple lightboxes in a page's lifetime (e.g., admin preview

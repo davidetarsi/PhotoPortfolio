@@ -2,7 +2,7 @@ import { ActionLink } from '../ui/ActionLink.jsx';
 import { StatusMessage } from '../ui/StatusMessage.jsx';
 import { AlbumPrint } from './AlbumPrint.jsx';
 
-export function SeriesList({ cards, loading, albumsError }) {
+export function SeriesList({ cards, loading, albumsError, selectedSlug, onSelect, dialogId }) {
   return (
     <section className="photo-atlas__catalog" id="photo-albums" aria-labelledby="photo-albums-title">
       <header className="photo-atlas__catalog-heading">
@@ -27,7 +27,7 @@ export function SeriesList({ cards, loading, albumsError }) {
         <ul className="photo-atlas__catalog-list">
           {cards.map((card) => (
             <li key={`${card.slug}:${card.coverUrl ?? ''}`}>
-              <AlbumPrint card={card} />
+              <AlbumPrint card={card} selected={selectedSlug === card.slug} onSelect={onSelect} dialogId={dialogId} />
             </li>
           ))}
         </ul>

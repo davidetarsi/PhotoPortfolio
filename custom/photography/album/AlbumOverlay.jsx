@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { PersonalDialog } from '../../ui/PersonalDialog.jsx';
 import { AlbumGalleryBridge } from './AlbumGalleryBridge.jsx';
 import { useAlbumContent } from './useAlbumContent.js';
@@ -16,6 +16,7 @@ export function AlbumOverlay({
   slug,
   albumSource,
   r2PublicUrl,
+  siteName,
   loadManifest,
   onClose,
   onNext,
@@ -31,6 +32,11 @@ export function AlbumOverlay({
     else onClose?.();
   }, [viewerActive, onClose]);
   const title = content.album?.title ?? (content.status === 'not_found' ? 'Album non trovato' : 'Album fotografico');
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = siteName ? `${title} — ${siteName}` : title;
+    return () => { document.title = previousTitle; };
+  }, [siteName, title]);
 
   return (
     <PersonalDialog id="photo-atlas-album" title={title} onClose={onClose} onEscape={onEscape}

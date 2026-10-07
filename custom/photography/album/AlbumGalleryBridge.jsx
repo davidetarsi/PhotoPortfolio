@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { mountAlbumGallery } from '/src/api/index.js';
+import { mountAlbumGallery, texts } from '/src/api/index.js';
 
 export function AlbumGalleryBridge({ photos, onViewerChange, viewerRef, viewerActive = false }) {
   const gridRef = useRef(null);
+  const gridShellRef = useRef(null);
   const viewerContainerRef = useRef(null);
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -12,14 +13,24 @@ export function AlbumGalleryBridge({ photos, onViewerChange, viewerRef, viewerAc
     let active = true;
     let handle = null;
     const currentViewer = { closeViewer: () => handle?.closeViewer?.() };
+    const updateViewer = active => {
+      const shell = gridShellRef.current;
+      if (shell) {
+        shell.inert = active;
+        if (active) shell.setAttribute('aria-hidden', 'true');
+        else shell.removeAttribute('aria-hidden');
+      }
+      onViewerChange?.(active);
+    };
     if (viewerRef) viewerRef.current = currentViewer;
     setFailed(false);
 
     const mounting = mountAlbumGallery(gridRef.current, {
       photos,
+      texts,
       signal: controller.signal,
       lightboxContainer: viewerContainerRef.current,
-      onViewerChange,
+      onViewerChange: updateViewer,
     });
     Promise.resolve(mounting).then(mounted => {
       handle = mounted;
@@ -42,7 +53,8 @@ export function AlbumGalleryBridge({ photos, onViewerChange, viewerRef, viewerAc
 
   return (
     <div className="album-gallery-bridge">
-      <div className="album-gallery-bridge__grid-shell" inert={viewerActive} aria-hidden={viewerActive || undefined}>
+      <div className="album-gallery-bridge__grid-shell" ref={gridShellRef}
+        inert={viewerActive} aria-hidden={viewerActive || undefined}>
         <div className="photo-grid album-gallery-bridge__grid" ref={gridRef} />
       </div>
       <div className="album-gallery-bridge__viewer" ref={viewerContainerRef} />
