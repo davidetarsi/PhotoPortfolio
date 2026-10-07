@@ -58,18 +58,16 @@ export async function inspectPhotographyGeography(page, { bounds, expectedSlugs 
     overlap: a.left < b.left + b.width + 8 && a.left + a.width + 8 > b.left && a.top < b.top + b.height + 8 && a.top + a.height + 8 > b.top })));
   const atlasJson = JSON.parse(await readFile(new URL('../../custom/photography/geo/generated/atlas-geometry.json', import.meta.url), 'utf8'));
   const samples = [[15.995779, 43.503363], [15.973481, 43.503119], [15.966319, 43.51081]];
+  const focusOracle = oracleMercator([13.5, 43.62], bounds, atlasJson.frame.width);
   const geographicAlignmentErrorPx = measured.map?.matrix ? Math.max(...samples.map((coordinate) => {
     const oracle = oracleMercator(coordinate, bounds, atlasJson.frame.width);
     const { a, b, c, d, e, f } = measured.map.matrix;
     const actual = { x: a * oracle.x + c * oracle.y + e, y: b * oracle.x + d * oracle.y + f };
-    const [viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight] = measured.map.viewBox.split(/\s+/).map(Number);
-    const outerFit = Math.min(measured.map.width / viewBoxWidth, measured.map.height / viewBoxHeight);
-    const innerFit = Math.min(viewBoxWidth / atlasJson.frame.width, viewBoxHeight / atlasJson.frame.height);
+    const fit = Math.min(measured.stage.width / atlasJson.frame.width, measured.stage.height / atlasJson.frame.height);
+    const expectedScale = fit * 2;
     const expected = {
-      x: measured.map.left + (measured.map.width - viewBoxWidth * outerFit) / 2
-        + (viewBoxX + (viewBoxWidth - atlasJson.frame.width * innerFit) / 2 + oracle.x * innerFit) * outerFit,
-      y: measured.map.top + (measured.map.height - viewBoxHeight * outerFit) / 2
-        + (viewBoxY + (viewBoxHeight - atlasJson.frame.height * innerFit) / 2 + oracle.y * innerFit) * outerFit,
+      x: measured.stage.left + measured.stage.width / 2 + (oracle.x - focusOracle.x) * expectedScale,
+      y: measured.stage.top + measured.stage.height / 2 + (oracle.y - focusOracle.y) * expectedScale,
     };
     return Math.hypot(actual.x - expected.x, actual.y - expected.y);
   })) : null;

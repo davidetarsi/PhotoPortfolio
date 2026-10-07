@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { atlasMapConfig } from '../../data/atlas-map.config.js';
+import { atlasMapConfig, atlasMapViewConfig } from '../../data/atlas-map.config.js';
 import { createAtlasFrame } from './projection.js';
 import { AtlasArtwork } from '../AtlasArtwork.jsx';
 import { useAtlasViewport } from './useAtlasViewport.js';
@@ -9,7 +9,7 @@ const EMPTY_EXCLUSIONS = Object.freeze([]);
 
 export function AtlasStage({ geometry, renderSeries, labelExclusions = EMPTY_EXCLUSIONS, geometryError = false, stageElementRef }) {
   const stageRef = useRef(null);
-  const viewport = useAtlasViewport(stageRef, geometry?.frame ?? fallbackFrame);
+  const viewport = useAtlasViewport(stageRef, geometry?.frame ?? fallbackFrame, atlasMapViewConfig);
   const size = viewport ? { width: viewport.width, height: viewport.height } : { width: 0, height: 0 };
 
   return (

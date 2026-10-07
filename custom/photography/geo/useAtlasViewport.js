@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fitAtlasViewport } from './projection.js';
 
-export function useAtlasViewport(ref, frame) {
+export function useAtlasViewport(ref, frame, options = {}) {
   const [viewport, setViewport] = useState(null);
 
   useEffect(() => {
@@ -13,7 +13,7 @@ export function useAtlasViewport(ref, frame) {
     let active = true;
     const measure = (width, height) => {
       if (!active) return;
-      setViewport(fitAtlasViewport({ width, height }, frame));
+      setViewport(fitAtlasViewport({ width, height }, frame, options));
     };
     const measureElement = () => {
       const rect = element.getBoundingClientRect();
@@ -52,7 +52,7 @@ export function useAtlasViewport(ref, frame) {
       if (!observer) window.removeEventListener('resize', measureElement);
       fonts?.removeEventListener?.('loadingdone', fontsChanged);
     };
-  }, [ref, frame]);
+  }, [ref, frame, options.zoom, options.focus]);
 
   return viewport;
 }

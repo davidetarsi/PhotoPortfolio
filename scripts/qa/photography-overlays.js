@@ -158,6 +158,34 @@ export async function inspectPhotographyAtlas(page, { albumCount, outputDir, scr
   if (!initial.stageReady || initial.scrollY !== 0 || Math.abs(initial.chart?.top ?? Infinity) > 2 || Math.abs(initial.chart?.height - page.viewportSize().height) > 2) throw new Error(`Atlas first viewport did not settle at the viewport origin/height: ${JSON.stringify(initial)}`);
   await page.screenshot({ path: path.join(outputDir, `${screenshotPrefix}-first-viewport.png`) });
   result.screenshots.push(`${screenshotPrefix}-first-viewport.png`);
+  const sources = page.locator('.photo-atlas__attribution');
+  await sources.locator('summary').click();
+  const sourceState = await sources.evaluate((element) => {
+    const paragraph = element.querySelector('p');
+    const rect = paragraph?.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    return { open: element.open, text: paragraph?.textContent?.trim() ?? '', top: rect?.top ?? null,
+      bottom: rect?.bottom ?? null, background: style.backgroundColor, border: style.borderWidth };
+  });
+  if (!sourceState.open || !sourceState.text || sourceState.top === null || sourceState.bottom <= 0) throw new Error(`Photography sources did not open with readable content: ${JSON.stringify(sourceState)}`);
+  await page.screenshot({ path: path.join(outputDir, `${screenshotPrefix}-sources-open.png`), fullPage: true });
+  result.screenshots.push(`${screenshotPrefix}-sources-open.png`);
+  await sources.locator('summary').click();
+  const menuButton = page.locator('[data-compass-menu]');
+  await menuButton.click();
+  const menuDialog = page.locator('dialog#photo-atlas-menu[open]');
+  await menuDialog.waitFor({ state: 'visible' });
+  const menuStyle = await menuButton.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { expanded: element.getAttribute('aria-expanded'), background: style.backgroundColor,
+      border: style.borderWidth, width: element.getBoundingClientRect().width, height: element.getBoundingClientRect().height };
+  });
+  if (menuStyle.expanded !== 'true' || menuStyle.width < 44 || menuStyle.height < 44) throw new Error(`Photography menu control is not accessible: ${JSON.stringify(menuStyle)}`);
+  await page.screenshot({ path: path.join(outputDir, `${screenshotPrefix}-menu-open.png`), fullPage: true });
+  result.screenshots.push(`${screenshotPrefix}-menu-open.png`);
+  await page.keyboard.press('Escape');
+  await menuDialog.waitFor({ state: 'detached' });
+  if (!await menuButton.evaluate((element) => element === document.activeElement)) throw new Error('Photography menu did not restore focus after Escape');
   await page.locator('[data-all-series]').first().click();
   const catalog = page.locator('#photo-albums');
   await page.waitForFunction(() => document.activeElement?.id === 'photo-albums-title');

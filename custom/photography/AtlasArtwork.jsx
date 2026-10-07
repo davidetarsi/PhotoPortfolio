@@ -40,7 +40,7 @@ export function AtlasArtwork({ geometry, viewport, labelExclusions = EMPTY_EXCLU
       active = false;
       fonts?.removeEventListener?.('loadingdone', updateLabels);
     };
-  }, [geometry, labelExclusions, viewport?.width, viewport?.height]);
+  }, [geometry, labelExclusions, viewport?.width, viewport?.height, viewport?.scale, viewport?.offsetX, viewport?.offsetY]);
 
   if (!geometry || !viewport) return null;
   const { width, height, scale, offsetX, offsetY } = viewport;

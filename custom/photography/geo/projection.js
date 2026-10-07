@@ -63,16 +63,24 @@ export function projectPosition(position, frame) {
   };
 }
 
-export function fitAtlasViewport(viewport, frame) {
+export function fitAtlasViewport(viewport, frame, options = {}) {
   validateFrame(frame);
+  const zoom = options.zoom ?? 1;
+  const focus = options.focus;
+  if (!isFiniteNumber(zoom) || zoom <= 0) throw new TypeError('zoom must be a positive finite number');
+  let focusPoint = null;
+  if (focus !== undefined) {
+    focusPoint = projectPosition(focus, frame);
+    if (!focusPoint) throw new TypeError('focus must be a valid position inside the frame');
+  }
   if (!viewport || !isFiniteNumber(viewport.width) || !isFiniteNumber(viewport.height)
       || viewport.width <= 0 || viewport.height <= 0) return null;
-  const scale = Math.min(viewport.width / frame.width, viewport.height / frame.height);
+  const scale = Math.min(viewport.width / frame.width, viewport.height / frame.height) * zoom;
   return {
     width: viewport.width,
     height: viewport.height,
     scale,
-    offsetX: (viewport.width - frame.width * scale) / 2,
-    offsetY: (viewport.height - frame.height * scale) / 2,
+    offsetX: focusPoint ? viewport.width / 2 - focusPoint.x * scale : (viewport.width - frame.width * scale) / 2,
+    offsetY: focusPoint ? viewport.height / 2 - focusPoint.y * scale : (viewport.height - frame.height * scale) / 2,
   };
 }

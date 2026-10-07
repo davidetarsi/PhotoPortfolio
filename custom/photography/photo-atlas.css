@@ -74,8 +74,9 @@
 .photo-atlas__grid { fill: none; stroke: rgb(63 92 99 / 24%); stroke-width: .55; vector-effect: non-scaling-stroke; }
 .photo-atlas__grid-labels text { fill: #425b61; font: 400 10px var(--personal-font-mono); }
 .photo-atlas__depth-labels text { fill: #36565e; font: 500 11px var(--personal-font-mono); paint-order: stroke; stroke: #eaf0ec; stroke-width: 3px; stroke-linejoin: round; }
-.photo-atlas__attribution { position: relative; z-index: 2; width: fit-content; max-width: min(100%, 38rem); margin: var(--personal-space-4) 0 0 auto; padding: var(--personal-space-2) var(--personal-space-3); border: 1px solid rgb(84 107 112 / 45%); background: rgb(255 250 240 / 84%); font-size: var(--personal-font-size-caption); }
+.photo-atlas__attribution { position: relative; z-index: 2; width: fit-content; max-width: min(100%, 38rem); margin: var(--personal-space-2) 0 0 auto; font-size: var(--personal-font-size-caption); }
 .photo-atlas__attribution summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-family: var(--personal-font-mono); text-decoration: underline; text-underline-offset: 3px; }
+.photo-atlas__attribution[open] { padding: var(--personal-space-2) var(--personal-space-3); background: rgb(255 250 240 / 92%); }
 .photo-atlas__attribution p { max-width: 64ch; margin: var(--personal-space-2) 0; }
 .photo-atlas__compass-ring,
 .photo-atlas__compass-inner,
@@ -96,12 +97,12 @@
 
 .photo-atlas__chart-heading {
   position: relative;
-  width: min(100%, 42rem);
+  width: min(100%, 34rem);
   min-width: 0;
-  padding: clamp(var(--personal-space-4), 2.5vw, var(--personal-space-6));
-  border: 1px solid #c4b58f;
-  background: var(--atlas-paper-light);
-  box-shadow: 5px 6px 0 rgb(20 47 64 / 15%);
+  padding: clamp(var(--personal-space-3), 1.5vw, var(--personal-space-4));
+  border: 1px solid rgb(196 181 143 / 68%);
+  background: rgb(255 250 240 / 78%);
+  box-shadow: 2px 3px 0 rgb(20 47 64 / 10%);
 }
 
 .photo-atlas__chart-heading::before {
@@ -233,13 +234,15 @@
 
 .photo-atlas__chart-decoration-space { position: relative; z-index: 2; display: flex; grid-row: 3; min-height: 4.5rem; justify-content: flex-end; align-items: center; gap: var(--personal-space-3); margin-top: var(--personal-space-3); }
 .photo-atlas__compass-artwork { display: block; width: clamp(3.5rem, 5vw, 4.25rem); height: auto; flex: 0 0 auto; overflow: visible; }
-.photo-atlas__compass-menu { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; gap: var(--personal-space-2); cursor: pointer; }
+.photo-atlas__compass-menu { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; gap: var(--personal-space-2); padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.photo-atlas__compass-menu:focus-visible,
+.photo-atlas__all-series:focus-visible { outline: 3px solid var(--personal-focus); outline-offset: 3px; }
 .photo-atlas__menu-links { display: grid; gap: var(--personal-space-2); }
 .photo-atlas__menu-links a { display: flex; min-height: 44px; align-items: center; padding: var(--personal-space-2) var(--personal-space-3); border-bottom: 1px solid var(--personal-border); color: inherit; font-family: var(--personal-font-mono); }
 .photo-atlas__menu-links a[aria-current="page"] { border-left: 4px solid var(--personal-accent); font-weight: 600; }
 .photo-atlas__menu-links a:focus-visible { outline: 3px solid var(--personal-focus); outline-offset: 2px; }
 .photo-atlas__compass-controls { flex-wrap: wrap; }
-.photo-atlas__all-series { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding: var(--personal-space-2) var(--personal-space-3); text-decoration: none; }
+.photo-atlas__all-series { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding: var(--personal-space-2) var(--personal-space-3); color: inherit; font-family: var(--personal-font-mono); text-decoration: underline; text-underline-offset: 3px; }
 .photo-atlas__catalog { box-sizing: border-box; min-width: 0; padding: clamp(var(--personal-space-6), 6vw, var(--personal-space-12)); background: var(--atlas-paper); }
 .photo-atlas__catalog-heading { max-width: 76rem; margin: 0 auto var(--personal-space-8); }
 .photo-atlas__catalog-heading h2 { margin: 0; font: 500 clamp(2rem, 5vw, 3.5rem)/1.1 var(--personal-font-editorial); overflow-wrap: anywhere; }

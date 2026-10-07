@@ -89,6 +89,19 @@ afterEach(async () => {
 });
 
 describe('PhotoAtlas', () => {
+  it('presents Menu and catalogue as unboxed accessible controls', async () => {
+    const { el } = await render();
+    const menu = el.querySelector('[data-compass-menu]');
+    const catalogue = el.querySelector('.photo-atlas__chart [data-all-series]');
+    expect(menu.tagName).toBe('BUTTON');
+    expect(menu.getAttribute('aria-expanded')).toBe('false');
+    expect(menu.classList.contains('personal-action')).toBe(false);
+    expect(catalogue.getAttribute('href')).toBe('#photo-albums');
+    expect(catalogue.getAttribute('aria-label')).toBe('Tutte le serie, vai al catalogo');
+    expect(catalogue.textContent).toContain('↓');
+    expect(catalogue.classList.contains('personal-action')).toBe(false);
+  });
+
   it('keeps the chart, identity, controls, and attribution when geometry fetch returns HTTP 503', async () => {
     globalThis.fetch = vi.fn().mockResolvedValue({ ok: false, status: 503 });
     const { el } = await render({ geometry: null });

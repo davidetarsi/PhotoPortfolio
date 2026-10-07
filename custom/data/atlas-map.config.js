@@ -8,3 +8,6 @@ export const atlasMapConfig = Object.freeze({
   gridStep: 0.5,
   depthThresholds,
 });
+
+// Renderer-only framing. Kept separate so atlas generation retains its source bounds and fit.
+export const atlasMapViewConfig = Object.freeze({ zoom: 2, focus: Object.freeze([13.5, 43.62]) });

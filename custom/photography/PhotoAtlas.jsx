@@ -165,8 +165,8 @@ export function PhotoAtlas({ site, cards, albumsError, loading = false, geometry
               onPlacementChange={handlePlacementChange} selectedSlug={selectedSlug}
               onSelect={openFromEvent} dialogId="photo-atlas-album" />
             <div className="photo-atlas__chart-decoration-space photo-atlas__compass-controls">
-              <a className="photo-atlas__all-series personal-action personal-action--secondary"
-                href="#photo-albums" data-all-series data-atlas-reserved="all-series" onClick={navigateToCatalogue}>Tutte le serie</a>
+              <a className="photo-atlas__all-series"
+                href="#photo-albums" aria-label="Tutte le serie, vai al catalogo" data-all-series data-atlas-reserved="all-series" onClick={navigateToCatalogue}>Tutte le serie ↓</a>
               <CompassMenu buttonRef={compassRef} expanded={overlayOpen} onOpen={openMenu} />
             </div>
           </>
@@ -183,8 +183,8 @@ export function PhotoAtlas({ site, cards, albumsError, loading = false, geometry
               </a>
             ))}
           </nav>
-          <a className="photo-atlas__all-series personal-action personal-action--secondary"
-            href="#photo-albums" data-all-series onClick={navigateToCatalogue}>Tutte le serie</a>
+          <a className="photo-atlas__all-series"
+            href="#photo-albums" aria-label="Tutte le serie, vai al catalogo" data-all-series onClick={navigateToCatalogue}>Tutte le serie ↓</a>
         </PersonalDialog>
       )}
 

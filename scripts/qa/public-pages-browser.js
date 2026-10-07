@@ -304,6 +304,14 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
     const viewports = matrix ? [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1024, height: 768 }, { width: 1440, height: 900 }, { width: 844, height: 390 }] : [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
     const cases = [];
     for (const viewport of viewports) for (const routeInfo of routes) cases.push({ viewport, routeInfo, scenarioName: 'baseline', scenario: {} });
+    if (only?.includes('photography-320x568')) cases.push({
+      viewport: { width: 320, height: 568 }, routeInfo: routes.find(route => route.path === '/fotografia'),
+      scenarioName: 'photography-320x568', scenario: { albumCount: 8, longAlbumTitles: true },
+    });
+    if (only?.includes('photography-844x390')) cases.push({
+      viewport: { width: 844, height: 390 }, routeInfo: routes.find(route => route.path === '/fotografia'),
+      scenarioName: 'photography-844x390', scenario: { albumCount: 8 },
+    });
     if (matrix) {
       const scenarios = [
         ...[0, 1, 4, 8].map(projectCount => ({ name: `projects-${projectCount}`, route: '/software', scenario: { projectCount } })),

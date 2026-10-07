@@ -63,6 +63,26 @@ it('espone lo stage e passa misure CSS reali al renderer senza inventare marker 
   expect(container.querySelectorAll('[data-depth-label]')).toHaveLength(1);
 });
 
+it('renderizza la costa Marche centrata a zoom uniforme doppio', async () => {
+  const { container } = await mount(<AtlasStage geometry={geometry} renderSeries={() => null} />);
+  await act(async () => observers.at(-1).trigger(390, 600));
+  const transform = container.querySelector('[data-geographic-layer]').getAttribute('transform');
+  const values = transform.match(/translate\(([-\d.]+) ([-\d.]+)\) scale\(([-\d.]+)\)/).slice(1).map(Number);
+  const [west, south, east, north] = frame.bounds;
+  const radians = Math.PI / 180;
+  const mercator = latitude => Math.log(Math.tan(Math.PI / 4 + latitude * radians / 2));
+  const frameScale = 1200 / ((east - west) * radians);
+  const focus = {
+    x: (13.5 - west) * radians * frameScale,
+    y: (mercator(north) - mercator(43.62)) * frameScale,
+  };
+  const frameHeight = (mercator(north) - mercator(south)) * frameScale;
+  const fit = Math.min(390 / 1200, 600 / frameHeight);
+  expect(values[2]).toBeCloseTo(fit * 2, 10);
+  expect(focus.x * values[2] + values[0]).toBeCloseTo(195, 8);
+  expect(focus.y * values[2] + values[1]).toBeCloseTo(300, 8);
+});
+
 it('usa un gruppo geografico unico e ID clip distinti in due preview', async () => {
   const first = await mount(<AtlasStage geometry={geometry} renderSeries={() => null} />);
   const second = await mount(<AtlasStage geometry={geometry} renderSeries={() => null} />);

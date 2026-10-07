@@ -52,3 +52,25 @@ it('adatta al viewport centrando il frame e rifiuta misure non valide', () => {
   }
   expect(() => fitAtlasViewport({ width: 100, height: 100 }, null)).toThrow(TypeError);
 });
+
+it('ingrandisce uniformemente la vista attorno al focus geografico e conserva il fit predefinito', () => {
+  const frame = createAtlasFrame([11.5, 42, 16, 45]);
+  const viewport = { width: 390, height: 600 };
+  const fit = fitAtlasViewport(viewport, frame);
+  const focused = fitAtlasViewport(viewport, frame, { zoom: 2, focus: [13.5, 43.62] });
+  const focusPoint = projectPosition([13.5, 43.62], frame);
+
+  expect(fit.scale).toBe(Math.min(390 / frame.width, 600 / frame.height));
+  expect(focused.scale).toBe(fit.scale * 2);
+  expect(focusPoint.x * focused.scale + focused.offsetX).toBeCloseTo(195, 8);
+  expect(focusPoint.y * focused.scale + focused.offsetY).toBeCloseTo(300, 8);
+});
+
+it('rifiuta zoom e focus non validi senza alterare il comportamento fit storico', () => {
+  const frame = createAtlasFrame([11.5, 42, 16, 45]);
+  const viewport = { width: 390, height: 600 };
+  expect(fitAtlasViewport(viewport, frame)).toEqual(fitAtlasViewport(viewport, frame, { zoom: 1 }));
+  for (const options of [{ zoom: 0 }, { zoom: -1 }, { zoom: Infinity }, { zoom: '2' }, { zoom: 2, focus: [10, 43] }, { zoom: 2, focus: [13, NaN] }]) {
+    expect(() => fitAtlasViewport(viewport, frame, options)).toThrow(TypeError);
+  }
+});
