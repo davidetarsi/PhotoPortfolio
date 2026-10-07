@@ -32,7 +32,7 @@ Non verificati: VoiceOver, telefono reale, zoom browser 200% e accettazione este
 
 Bucket privati reali; protezioni configurate; eventuale migrazione messaggi; verifica completa in staging. VoiceOver, telefono reale, zoom browser200% e accettazione estetica rimangono manuali/non verificati.
 
-## Follow-up costa e riga fonti/catalogo — 2026-10-08 (root review pending)
+## Follow-up costa e riga fonti/catalogo — 2026-10-08 (review Codex completata)
 
 Intervento circoscritto sul focus e sui controlli inferiori, senza rigenerare geometrie: zoom resta 2; focus renderer da `[13.5, 43.62]` a `[13.7, 43.72]`; il test indipendente confronta la stessa coordinata portuale e dimostra che il nuovo framing la porta a sinistra e più in basso. Stage, costa, terra, isobate, griglia e coordinate usano la stessa trasformazione. Bounds e hash dei dati geografici sono invariati.
 
@@ -47,4 +47,8 @@ Verifiche:
 - Disclosure aperta a 320px nel build: 288×396px, bordo destro 304px su viewport 320px, 2 paragrafi, summary 12px, testo 16px, nessun overflow. Il primo QA aveva rilevato un falso fallimento nel solo controllo `right` (Playwright `boundingBox` espone `x` e `width`); la verifica è stata corretta e ripetuta con esito PASS.
 - Screenshot del build a 320×568, chiuso e aperto: `/private/tmp/photography-dist-320-closed.png` e `/private/tmp/photography-dist-320-disclosure-open.png`. Il preview build con 8 fixture è disponibile localmente su `http://127.0.0.1:54279/fotografia` per la review.
 
-Stato: patch locale pronta per review; nessun push, merge o deploy. Il caso mobile con zero stampe rimane il comportamento già registrato nella sezione sopra, fuori da questo intervento.
+Review finale Codex sul commit `85a321c`: requisiti e qualità approvati, diff e screenshot desktop/mobile controllati. Test mirati indipendenti: 3 file, 27 passati (restano warning React `act` preesistenti). QA Chrome indipendente: 4 casi PASS, zero errori, overflow o violazioni axe; report `/private/tmp/photography-footer-root-review/report.json`. Disclosure aperta verificata visivamente a 320px, testo leggibile su tutta la larghezza utile.
+
+Con la nuova riga inferiore, le 8 fixture producono 1 stampa a 390×844 e 2 a 1440×900; 0 a 320×568 e 844×390 per mancanza di spazio nei tre slot ammessi. Il dato precedente di 0 stampe a 390×844 descrive il commit precedente, non questa versione. Il catalogo resta completo; logica di composizione invariata.
+
+Stato: completato e revisionato in locale; nessun push, merge o deploy. VoiceOver, dispositivo fisico, zoom browser 200%, accettazione estetica e i quattro gate di staging/infrastruttura restano aperti.
