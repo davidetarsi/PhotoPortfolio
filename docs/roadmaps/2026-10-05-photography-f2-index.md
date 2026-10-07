@@ -11,6 +11,10 @@ G04 confermata: apertura diretta dell'album, sovrapposto su desktop e quasi a
 tutto schermo su mobile, senza scheda intermedia obbligatoria. Griglia attuale
 conservata; su mobile foto in sequenza verticale. F2.4 va riscritto e F2.3/F2.5
 allineati prima dell'approvazione esecutiva: il vecchio confronto non va implementato.
+G05 confermata: carta fissa senza zoom/pan. Davide precisa «non deve essere una
+mappa vera»: interpretato come esperienza illustrata/editoriale, non applicazione
+cartografica navigabile. Non si cambia implicitamente la costa reale già concordata
+in G01/G02; se la frase intende anche una costa inventata, occorre rivedere quelle scelte.
 Le altre decisioni, l'approvazione complessiva e l'esecuzione restano aperte.
 
 Questo è il punto di ingresso della Fase 2. Leggere prima la
@@ -33,7 +37,7 @@ le decisioni ancora aperte. La richiesta attuale autorizza i documenti, non gli 
 
 Non occorre che Davide scelga formule, librerie o formati tecnici. Occorre invece
 decidere cosa racconta la mappa, cosa deve mostrare e quale compromesso visivo è accettabile.
-G01–G04 sono **CONFERMATE** il 2026-10-07; le altre righe sono **APERTE**, non implicite
+G01–G05 sono **CONFERMATE** il 2026-10-07; le altre righe sono **APERTE**, non implicite
 approvazioni della raccomandazione. I limiti numerici sono una proposta tecnica
 da verificare nella composizione, non coordinate approvate esplicitamente da Davide.
 
@@ -43,7 +47,7 @@ da verificare nella composizione, non coordinate approvate esplicitamente da Dav
 | G02 — CONFERMATA 2026-10-07 | Quanto deve essere riconoscibile la costa | Panorama regionale illustrato, scelto da Davide; niente dettaglio di singoli porti, baie o spiagge | La fonte tecnica resta T01 da approvare/verificare; non introdurre dettaglio locale o precisione nautica implicitamente. | Livello di dettaglio definito; fonte da verificare in F2.1 |
 | G03 — CONFERMATA 2026-10-07 | Significato della disposizione degli album | Puramente visiva/editoriale, scelto da Davide; nessun collegamento con luogo di scatto o progetto | Sostituisce la proposta di punti rappresentativi: eliminati sidecar geografico, EXIF, join/filtro per luogo e gruppi geografici. Base della carta reale invariata. | Semantica definita; implementazione compositiva in F2.3 |
 | G04 — CONFERMATA 2026-10-07 | Apertura e presentazione dell'album | Album diretto sopra la mappa oscurata, margini desktop e quasi fullscreen mobile; conservare griglia attuale e sequenza verticale mobile | Supera sheet breve/laterale breve. Aspetto carta condiviso col design system; dettagli decorativi da rifinire senza rifare la griglia. Integrazione navigazione da progettare, non semplice CSS. | Riscrittura F2.4 e allineamento F2.3/F2.5 prima degli agenti |
-| G05 | Carta fissa o navigabile | Carta fissa senza zoom/pan, area sempre intera | Mappa navigabile: cambiano librerie, interazioni, caricamento e piani; non entra come extra a fine task. | F2.1 |
+| G05 — CONFERMATA 2026-10-07 | Carta fissa o navigabile | Carta illustrata fissa, senza zoom/trascinamento o funzioni di navigazione cartografica | Area Adriatico/Marche invariata; scelta non equivale automaticamente a inventare la costa. Nessun motore mappa runtime. | Comportamento definito; approvazione tecnica/esecutiva resta aperta |
 | G07 | Griglia e dettagli nautici | Coordinate della griglia reali e poche etichette; niente profondità/rotte inventate | Carta più pulita senza griglia: semplifica F2.2. Batimetria reale: nuova fonte e lavoro separato, non incluso. | F2.2 |
 | G08 | Compromesso stampe/affollamento | Proposta aggiornata: massimo tre stampe nella composizione; se non entrano, layout in flusso. Tutti gli album nell'elenco, nessun pin GPS | Numero maggiore o stampe sempre assolute anche mobile richiedono altra densità/spazio; scegliere prima di F2.3. | F2.3 |
 
@@ -71,7 +75,7 @@ nella composizione, che non le attribuisce alle Marche.
 | T03 | ≤150 KiB gzip geometria, ≤15 KiB gzip JS runtime aggiuntivo, nessuna richiesta cartografica esterna | Budget proposti, non misure già raggiunte. Superamenti richiedono correzione o decisione esplicita; mai PASS alzando la soglia. |
 
 Prima dell'esecuzione riscrivere F2.4 e allineare F2.3/F2.5 alla nuova G04;
-poi Davide approva spec/piani aggiornati, G05/G07/G08 e T01–T03 e autorizza il ciclo.
+poi Davide approva spec/piani aggiornati, G07/G08 e T01–T03 e autorizza il ciclo.
 Prima degli agenti Codex aggiorna lo stato delle righe,
 riporta le eventuali scelte diverse in spec/piani e verifica tutti i contratti.
 
@@ -100,8 +104,9 @@ riporta le eventuali scelte diverse in spec/piani e verifica tutti i contratti.
 - [x] G02: Davide approva il dettaglio panoramico regionale (2026-10-07).
 - [x] G03: disposizione album puramente visiva, non geografica (2026-10-07).
 - [x] G04: album diretto, griglia esistente conservata, verticale su mobile (2026-10-07).
+- [x] G05: carta illustrata fissa, nessuno zoom/pan (2026-10-07).
 - [ ] Riscrivere F2.4 e allineare F2.3/F2.5 alla nuova apertura album.
-- [ ] Davide definisce/approva G05/G07/G08 e T01–T03.
+- [ ] Davide definisce/approva G07/G08 e T01–T03.
 - [ ] Spec e piani aggiornati alle scelte, approvati; esecuzione locale autorizzata.
 - [ ] F2.1 implementata / review.
 - [ ] F2.2 implementata / review.

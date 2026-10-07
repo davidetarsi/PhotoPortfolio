@@ -13,6 +13,10 @@ G04 confermata: album diretto con griglia attuale, senza scheda intermedia obbli
 sovrapposto su desktop, quasi fullscreen e foto in sequenza verticale su mobile.
 Il vecchio F2.4 non è più eseguibile; F2.3/F2.5 devono essere allineati al nuovo
 flusso prima dell'approvazione complessiva.
+G05 confermata: carta illustrata fissa, senza zoom/pan. «Non deve essere una mappa
+vera» è interpretato come esclusione di un'esperienza cartografica navigabile,
+non come revoca implicita della costa Adriatico/Marche reale concordata in G01/G02.
+Un'eventuale costa di fantasia richiederebbe conferma del cambio di direzione.
 
 Davide ha richiesto la preparazione dei piani e delle decisioni prima di autorizzare
 il ciclo Luna 6 → review Codex. Questo documento e i cinque piani descrivono una
@@ -49,7 +53,7 @@ prima del codice. Non è autorizzazione a cambiare il router/template generale.
 
 ## 2. Proposte editoriali soggette a Davide
 
-G01–G04 sono confermate; i restanti gate G05/G07/G08 nel registro hanno una
+G01–G05 sono confermate; i restanti gate G07/G08 nel registro hanno una
 raccomandazione concreta da approvare:
 
 - G01 confermata il 2026-10-07: Adriatico centrale con le Marche. Limiti tecnici
@@ -66,7 +70,9 @@ raccomandazione concreta da approvare:
   Desktop: superficie ampia sopra la mappa oscurata con margini visibili. Mobile:
   quasi fullscreen; griglia attuale e sequenza verticale conservate. Non aggiungere
   sheet breve obbligatoria né sostituire la griglia con collage/carousel.
-- G05: nessuno zoom/pan; nessun altro menu nella bussola fuori Fotografia.
+- G05 confermata il 2026-10-07: carta illustrata fissa, nessuno zoom/pan né motore
+  cartografico interattivo. Non impedisce ingrandimento delle fotografie nell'album.
+  Nessun altro menu nella bussola fuori Fotografia (G06 rimandata).
 - G07: griglia latitudine/longitudine reale, poche etichette, niente profondità,
   rotte o curve disegnate che sembrino misurazioni batimetriche.
 - G08 proposta aggiornata: fino a tre piccole stampe nella composizione, tutte le

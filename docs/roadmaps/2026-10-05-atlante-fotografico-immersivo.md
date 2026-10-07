@@ -106,7 +106,7 @@ di scatto o punti rappresentativi. Questa scelta supera la proposta iniziale.
 | G02 | Dettaglio panoramico regionale confermato da Davide il 2026-10-07, senza porti/spiagge; fonte tecnica T01 ancora proposta | Livello di dettaglio scelto; valutazione della fonte in F2.1. |
 | G03 | Posizionamento album esclusivamente visivo, confermato da Davide il 2026-10-07 | Semantica definita; nessun EXIF, coordinate, filtro territoriale o sidecar geografico per album. |
 | G04 | Album diretto sovrapposto, senza scheda breve obbligatoria; griglia attuale mantenuta, confermato da Davide il 2026-10-07 | Nuovo F2.4 da scrivere; dettaglio decorativo della carta da rifinire separatamente. |
-| G05 | Necessità effettiva di zoom/pan | Fase 2; non previsto nella Fase 1. |
+| G05 | Carta illustrata fissa senza zoom/pan, confermata da Davide il 2026-10-07 | Non è un'app cartografica; costa concordata invariata salvo nuova scelta esplicita. |
 | G06 | Estensione della navigazione integrata alle altre pagine | Lavoro futuro separato; per ora conservare la navigazione esistente fuori Fotografia. |
 
 ## Avanzamento e responsabilità
