@@ -6,7 +6,7 @@
 **Architecture:** riuso della griglia e del resolver album del template tramite API additive; bridge DOM→React con cleanup, controller history locale alla fotografia. Un dialogo nativo ospita album e visualizzatore foto, senza overlay concorrenti.
 **Tech Stack:** React, History API, API/slot/grid/lightbox esistenti, CSS e Vitest; nessun router SPA o libreria galleria aggiunta.
 **Spec:** [Fase 2 aggiornata](../specs/2026-10-05-photography-geography-phase-2-design.md), §§6–8.
-**Stato:** APPROVATO PER ESECUZIONE LOCALE 2026-10-07 da Davide, incluse le API additive; in coda, eseguire solo dopo review F2.3 APPROVED. Sostituisce integralmente il [vecchio confronto sheet/side](2026-10-05-photography-f2-4-desktop-interaction.md).
+**Stato:** IMPLEMENTATO / review Codex APPROVED 2026-10-07, checkpoint `4cbc043`. Suite1045 pass/3 skip, build e Chrome dev server verdi; Codex ripete93 test e verifica diff/contratti/stato history. Bundle e QA complessiva restano F2.5. Sostituisce integralmente il [vecchio confronto sheet/side](2026-10-05-photography-f2-4-desktop-interaction.md).
 
 ## Global Constraints
 
