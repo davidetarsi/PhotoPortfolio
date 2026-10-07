@@ -8,8 +8,8 @@ describe('public API for custom/', () => {
     // Pinned on purpose: removing or renaming an export breaks forks and must be a
     // deliberate change, announced in docs/upgrading.md. Adding one is safe.
     expect(Object.keys(api).sort()).toEqual([
-      'albumsToCards', 'fetchAlbums', 'fetchConfig', 'fetchManifest', 'fetchSite', 'on',
-      'photosFromManifest', 'resolveAlbums', 'resolveSiteContent', 'siteConfig', 'slot', 'slugFromPath', 'texts',
+      'albumsToCards', 'fetchAlbums', 'fetchConfig', 'fetchManifest', 'fetchSite', 'mountAlbumGallery', 'on',
+      'photosFromManifest', 'resolveAlbumPage', 'resolveAlbums', 'resolveSiteContent', 'siteConfig', 'slot', 'slugFromPath', 'texts',
     ]);
   });
 

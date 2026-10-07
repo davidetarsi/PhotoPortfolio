@@ -8,10 +8,9 @@ import { photosFromManifest } from '../providers/r2.js';
 import { resolveSiteContent, resolveAlbums } from './home-logic.js';
 import { resolveAlbumPage } from './album-logic.js';
 import { renderSkeletons } from '../components/PhotoGrid.js';
+import { mountAlbumGallery } from '../components/AlbumGallery.js';
 import { mountChrome } from '../core/chrome.js';
 import { startPage } from '../core/page.js';
-import { emit } from '../core/events.js';
-import { slot } from '../core/custom-slots.js';
 
 validateSiteConfig(siteConfig);
 const owner = startPage('album');
@@ -72,25 +71,10 @@ if (albumPage.kind === 'not_found') {
     showMessage(texts.album.error.noImage);
   } else {
     const photos = photosFromManifest(albumPage.entries, slug, r2PublicUrl);
-    contentMount = (async () => {
-      const lightboxModule = await slot('lightbox');
-      if (owner.destroyed) return;
-      const lightbox = lightboxModule.create(photos, {
-        onClose(index) { emit('photo:close', { index, photo: photos[index] }); },
-      });
-      owner.track(lightbox);
-      const gridModule = await slot('photoGrid');
-      if (owner.destroyed) return;
-      return gridModule.mount(gridEl, {
-        photos,
-        texts,
-        onPhotoClick(index, triggerEl) {
-          lightbox.open(index, triggerEl);
-          emit('photo:open', { index, photo: photos[index] });
-        },
-      });
-    })().catch(error => {
-      showMessage(texts.album.error.unknown);
+    const controller = new AbortController();
+    owner.track({ destroy() { controller.abort(); } });
+    contentMount = mountAlbumGallery(gridEl, { photos, texts, signal: controller.signal }).catch(error => {
+      if (error?.name !== 'AbortError' && !owner.destroyed) showMessage(texts.album.error.unknown);
       throw error;
     });
   }

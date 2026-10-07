@@ -29,7 +29,7 @@ export const photoGrid = {
 };
 
 export const lightbox = {
-  create(photos, { onClose } = {}) {
-    return createLightbox(photos, { onClose });
+  create(photos, { onClose, container = document.body } = {}) {
+    return createLightbox(photos, { onClose, container });
   },
 };

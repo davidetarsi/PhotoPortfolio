@@ -10,7 +10,7 @@ import '../styles/lightbox.css';
  * @param {Array} photos - Array of photo objects with fullUrl, name.
  * @returns {object} Object with open(index, triggerEl), close(), and destroy() methods.
  */
-export function createLightbox(photos, { onClose } = {}) {
+export function createLightbox(photos, { onClose, container = document.body } = {}) {
   const el = document.createElement('div');
   el.className = 'lightbox';
   el.setAttribute('role', 'dialog');
@@ -24,7 +24,7 @@ export function createLightbox(photos, { onClose } = {}) {
     <button class="lightbox__next" aria-label="Successiva">›</button>
     <div class="lightbox__caption"></div>
   `;
-  document.body.appendChild(el);
+  container.appendChild(el);
 
   let current = 0;
   let _triggerEl = null;
@@ -78,6 +78,12 @@ export function createLightbox(photos, { onClose } = {}) {
 
   el.addEventListener('keydown', e => {
     if (!el.classList.contains('lightbox--open')) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+      return;
+    }
     const focusable = [...el.querySelectorAll('button')];
     if (e.key === 'Tab') {
       const first = focusable[0];
@@ -92,7 +98,7 @@ export function createLightbox(photos, { onClose } = {}) {
 
   function onDocumentKeydown(e) {
     if (!el.classList.contains('lightbox--open')) return;
-    if (e.key === 'Escape') close();
+    if (e.key === 'Escape' && !e.defaultPrevented) close();
     if (e.key === 'ArrowLeft') step(-1);
     if (e.key === 'ArrowRight') step(1);
   }

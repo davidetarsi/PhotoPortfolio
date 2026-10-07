@@ -8,6 +8,8 @@ export { albumsToCards } from '../pages/home-logic.js';
 export { fetchSite, fetchAlbums, fetchManifest, fetchConfig } from '../providers/data.js';
 export { photosFromManifest } from '../providers/r2.js';
 export { resolveSiteContent, resolveAlbums } from '../pages/home-logic.js';
+export { resolveAlbumPage } from '../pages/album-logic.js';
+export { mountAlbumGallery } from '../components/AlbumGallery.js';
 export { on } from '../core/events.js';
 export { slugFromPath } from '../utils/slugFromPath.js';
 export { texts } from '../../config/texts.config.js';

@@ -71,11 +71,11 @@ Both receive `{ site, texts }`. `site` is the resolved site content above; `text
 
 ### `photoGrid`
 
-Receives `{ photos, texts, onPhotoClick }`. `photos` contains manifest entries enriched with image URLs. Call `onPhotoClick(index, triggerElement)` to open the template lightbox and emit `photo:open`. Return an optional destroy handle.
+Receives `{ photos, texts, onPhotoClick }`. `photos` contains manifest entries enriched with image URLs. Call `onPhotoClick(index, triggerElement)` to open the template lightbox. The shared gallery mount emits `photo:open` and `photo:close` once; direct consumers mounting slots themselves own that event behavior. Return an optional destroy handle.
 
 ### `lightbox`
 
-`create(photos, { onClose })` returns an instance with `open(index, triggerElement)`, `close()` and `destroy()`. Call `onClose(index)` once each time an open lightbox closes, including when `destroy()` closes it, and never for an instance that is already closed; the template emits `photo:close` from that callback.
+`create(photos, { onClose, container = document.body })` returns an instance with `open(index, triggerElement)`, `close()` and `destroy()`. `container` is additive and defaults to `document.body`; it lets a host place the viewer inside a native dialog's top layer. Call `onClose(index)` once each time an open lightbox closes, including when `destroy()` closes it, and never for an instance that is already closed. The shared album mount emits `photo:open` and `photo:close` once for both standalone pages and custom hosts.
 
 ## The public API: `src/api/index.js`
 
@@ -92,9 +92,11 @@ import { albumsToCards } from '/src/api/index.js';
 | `fetchConfig` | `fetchConfig()` | response envelope for runtime config |
 | `fetchManifest` | `fetchManifest(slug)` | response envelope for an album photo manifest |
 | `fetchSite` | `fetchSite()` | response envelope for site content |
+| `mountAlbumGallery` | `mountAlbumGallery(container, options)` | async shared photo-grid/lightbox slot mount; resolves to `{ destroy(), closeViewer() }` |
 | `on` | `on(type, listener)` | idempotent unsubscribe function |
 | `photosFromManifest` | `photosFromManifest(entries, slug, r2PublicUrl)` | photo objects with `gridUrl`, `fullUrl`, dimensions and name |
 | `resolveAlbums` | `resolveAlbums(response, fallback)` | normalized album list or `null` |
+| `resolveAlbumPage` | `resolveAlbumPage(slug, albumsResult, manifestResult)` | the existing pure album state resolver (`photos`, `empty`, `not_found`, `error`) |
 | `resolveSiteContent` | `resolveSiteContent(response, fallback)` | normalized site content |
 | `siteConfig` | — | build-time site fallback config |
 | `slugFromPath` | `slugFromPath('/projects/:slug', location.pathname)` | the entry slug of a collection page, or `null` (see `docs/pages.md`) |

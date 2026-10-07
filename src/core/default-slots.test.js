@@ -55,4 +55,17 @@ describe('template default slot adapters', () => {
     expect(onClose).toHaveBeenCalledOnce();
     expect(onClose).toHaveBeenCalledWith(0);
   });
+
+  it('forwards an optional native-dialog container to the default lightbox', () => {
+    const container = document.createElement('div');
+    const lightbox = defaults.lightbox.create(
+      [{ name: 'lake.jpg', fullUrl: '/lake.webp' }],
+      { container },
+    );
+    lightbox.open(0);
+
+    expect(container.querySelector('.lightbox--open')).not.toBeNull();
+    lightbox.destroy();
+    expect(container.querySelector('.lightbox')).toBeNull();
+  });
 });

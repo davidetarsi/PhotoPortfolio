@@ -109,6 +109,15 @@ right for values, wrong for keys the new code expects to exist.
 
 ## When an update changes behaviour
 
+### Shared album gallery API additions
+
+The public API now exposes `resolveAlbumPage` and `mountAlbumGallery` for custom
+album presentations. `mountAlbumGallery` loads the existing `photoGrid` and
+`lightbox` slots and accepts an optional `signal`, `lightboxContainer`, and
+viewer/photo callbacks. The lightbox slot also accepts an optional `container`
+argument, defaulting to `document.body`; existing callers keep their behavior.
+Album events are emitted by the shared mount exactly once.
+
 ### Security baseline R0: deploy gate
 
 The personal Worker now requires `MESSAGES_BUCKET`, both Turnstile values and the
