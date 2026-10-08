@@ -24,7 +24,7 @@ I tre skipped appartengono al gruppo HTTP opt-in, escluso intenzionalmente dalla
 
 ## Audit npm e follow-up tecnico
 
-`npm audit --json` conteggia 8 record/package vulnerabili; non sono 8 advisory distinti. La risposta del registry contiene 3 GHSA distinti. `npm audit --omit=dev --json` restituisce zero: i nodi segnalati sono tutti nel grafo dev e non sono presenti nel runtime bundle. Questo non equivale a un audit di sfruttabilità del runtime o della pipeline CI.
+`npm audit --json` conteggia 8 record/package vulnerabili; non sono 8 advisory distinti. La risposta del registry contiene 3 GHSA distinti. `npm audit --omit=dev --json` restituisce zero e classifica i nodi segnalati nel grafo dev; questo risultato non dimostra da solo l’assenza dal bundle o la non sfruttabilità. L’ispezione degli import colloca `gray-matter`/`sanitize-html` nei soli `build-projects`/preview e `sharp` negli strumenti locali; l’effettiva composizione/sfruttabilità dei bundle non è certificata dall’audit npm.
 
 | Advisory | Nodo vulnerabile e catena rilevata | Condizione descritta dall’advisory | Rimedi riportati da npm |
 | --- | --- | --- | --- |
@@ -63,7 +63,7 @@ Chrome `155.0.8059.39` ha eseguito tre cold load con nuovo browser context per v
 
 \* Somma di tutti gli eventi senza `hadRecentInput`, senza raggrupparli in finestre di sessione: non è CLS standard né un Core Web Vital. A 390×844, un ulteriore evento da 0,004725 riguarda la card di fotografia in due run. L’evento attribuito al footer lo sposta dal bordo iniziale del documento a una posizione fuori dal viewport, coerente con il residuo A4.
 
-La traccia riproduce la gara di montaggio già documentata: la home monta landing e chrome in parallelo; il chrome può inserire il footer mentre la landing è vuota o ancora in caricamento. La misura usa contenuto Software vuoto e font fallback; non dimostra quale presentazione finale sia preferibile con copy, immagini e font approvati. Non ho modificato il prodotto: nascondere/deferire il footer o riservare spazio cambia la sequenza visiva e richiede la decisione H1/H2. Il follow-up resta aperto per C5 e va ripetuto con asset approvati in staging.
+La traccia riproduce la gara di montaggio già documentata: la home monta landing e chrome in parallelo; il chrome può inserire il footer mentre la landing è vuota o ancora in caricamento. La misura usa contenuto Software vuoto e font fallback; non dimostra quale presentazione finale sia preferibile con copy, immagini e font approvati. Non ho modificato il prodotto né scelto una soluzione visiva. Un follow-up tecnico agente-eseguibile può diagnosticare/proporre e validare una correzione del mount/layout preservando il design; la verifica finale con asset approvati e accettazione restano parte di C5 in staging.
 
 ## Bozze da approvare
 
