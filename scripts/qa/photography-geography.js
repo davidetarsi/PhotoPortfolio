@@ -38,6 +38,30 @@ export async function inspectPhotographyGeography(page, { bounds, expectedSlugs 
     const svg = document.querySelector('.photo-atlas__cartography');
     const map = svg?.getBoundingClientRect();
     const matrix = svg?.querySelector('[data-geographic-layer]')?.getScreenCTM();
+    const screenBounds = (elements) => {
+      const boxes = [...elements].flatMap((element) => {
+        const rect = element.getBBox();
+        const transform = element.getScreenCTM();
+        if (!transform || rect.width <= 0 || rect.height <= 0) return [];
+        return [
+          [rect.x, rect.y], [rect.x + rect.width, rect.y],
+          [rect.x, rect.y + rect.height], [rect.x + rect.width, rect.y + rect.height],
+        ].map(([x, y]) => ({ x: transform.a * x + transform.c * y + transform.e, y: transform.b * x + transform.d * y + transform.f }));
+      });
+      if (!boxes.length) return null;
+      const left = Math.min(...boxes.map(point => point.x));
+      const right = Math.max(...boxes.map(point => point.x));
+      const top = Math.min(...boxes.map(point => point.y));
+      const bottom = Math.max(...boxes.map(point => point.y));
+      return { left, top, right, bottom, width: right - left, height: bottom - top,
+        viewportWidthPct: (right - left) / innerWidth * 100, viewportHeightPct: (bottom - top) / innerHeight * 100 };
+    };
+    const artwork = svg ? {
+      coast: { elements: svg.querySelectorAll('.photo-atlas__coast').length, bounds: screenBounds(svg.querySelectorAll('.photo-atlas__coast')) },
+      land: { elements: svg.querySelectorAll('.photo-atlas__land path').length, bounds: screenBounds(svg.querySelectorAll('.photo-atlas__land path')) },
+      contours: { elements: svg.querySelectorAll('.photo-atlas__contour').length, bounds: screenBounds(svg.querySelectorAll('.photo-atlas__contour')) },
+      depthBands: { elements: svg.querySelectorAll('.photo-atlas__depth-band').length, bounds: screenBounds(svg.querySelectorAll('.photo-atlas__depth-band')) },
+    } : null;
     const prints = [...document.querySelectorAll('.photo-atlas__routes .photo-atlas__marker')].map((el) => {
       const r = el.getBoundingClientRect();
       return { slug: el.getAttribute('href')?.slice(1), left: r.left - (stage?.left ?? 0), top: r.top - (stage?.top ?? 0), width: r.width, height: r.height };
@@ -58,7 +82,8 @@ export async function inspectPhotographyGeography(page, { bounds, expectedSlugs 
       map: map ? { left: map.left, top: map.top, width: map.width, height: map.height,
         preserveAspectRatio: svg?.getAttribute('preserveAspectRatio'),
         transform: svg?.querySelector('[data-geographic-layer]')?.getAttribute('transform'),
-        viewBox: svg?.getAttribute('viewBox'), matrix: matrix ? { a: matrix.a, b: matrix.b, c: matrix.c, d: matrix.d, e: matrix.e, f: matrix.f } : null } : null, prints, catalogueSlugs,
+        viewBox: svg?.getAttribute('viewBox'), matrix: matrix ? { a: matrix.a, b: matrix.b, c: matrix.c, d: matrix.d, e: matrix.e, f: matrix.f } : null } : null,
+      artwork, prints, catalogueSlugs,
       mapNetworkRequests: performance.getEntriesByType('resource').map((entry) => entry.name).filter((url) => {
         try { const resource = new URL(url); return (resource.origin !== location.origin && /(?:tile|mapbox|arcgis|emodnet|naturalearth|opentopomap|carto)/i.test(`${resource.hostname}${resource.pathname}`)) || /\/(?:tiles?|geojson|emodnet|naturalearth)(?:\/|\.|$)/i.test(resource.pathname); }
         catch { return true; }
@@ -84,8 +109,16 @@ export async function inspectPhotographyGeography(page, { bounds, expectedSlugs 
   const raw = await readFile(new URL('../../custom/photography/geo/generated/atlas-geometry.json', import.meta.url));
   const sourceHashes = atlasJson.sourceHashes ?? {};
   const svgStageAlignmentErrorPx = measured.stage && measured.map ? Math.max(Math.abs(measured.map.left - measured.stage.left), Math.abs(measured.map.top - measured.stage.top), Math.abs(measured.map.width - measured.stage.width), Math.abs(measured.map.height - measured.stage.height)) : null;
-  return { ...measured, coordinateOrigin: 'stage border-box (0,0); SVG and print nav inset 0', svgStageAlignmentErrorPx, geographicAlignmentErrorPx, printCollisions: pairs.filter((pair) => pair.overlap),
+  const mapMatrix = measured.map?.matrix;
+  const uniformCtm = Boolean(mapMatrix && Math.abs(mapMatrix.a - mapMatrix.d) < 0.00001
+    && Math.abs(mapMatrix.b) < 0.00001 && Math.abs(mapMatrix.c) < 0.00001);
+  return { ...measured, uniformCtm, coordinateOrigin: 'stage border-box (0,0); SVG and print nav inset 0', svgStageAlignmentErrorPx, geographicAlignmentErrorPx, printCollisions: pairs.filter((pair) => pair.overlap),
     placedSlugs: measured.prints.map((print) => print.slug), sourceHashes,
+    sourceCoverage: { bounds: atlasJson.frame.bounds, framePx: { width: atlasJson.frame.width, height: atlasJson.frame.height },
+      coastPathParts: atlasJson.coastPaths.length, isobateLayers: atlasJson.isobates.length,
+      isobatePathParts: atlasJson.isobates.reduce((total, layer) => total + layer.paths.length, 0),
+      depthBandLayers: atlasJson.depthBands.length,
+      depthBandPathParts: atlasJson.depthBands.reduce((total, band) => total + band.paths.length, 0) },
     geometryHash: createHash('sha256').update(raw).digest('hex'), sampleCoordinates: samples,
     sampleSource: 'Natural Earth ne_10m_coastline.geojson.gz; samples frozen from source coordinates', expectedSlugs,
     catalogueMatchesExpected: JSON.stringify(measured.catalogueSlugs) === JSON.stringify(expectedSlugs),

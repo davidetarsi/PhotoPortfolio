@@ -12,6 +12,7 @@ import { inspectPhotographyAtlas, waitForPhotographyTheme } from './photography-
 import { inspectPhotographyGeography } from './photography-geography.js';
 import { makeCompositionFixtures } from './composition-fixtures.js';
 import { atlasMapConfig } from '../../custom/data/atlas-map.config.js';
+import { createWideCases, readOptionValues, selectQaCases } from './viewport-cases.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const defaultOutputDir = path.join(repoRoot, '.superpowers/qa/photography-f2');
@@ -288,19 +289,11 @@ async function inspectR3PreviewGallery(page, scenarioName, fixtureControl, outpu
   return { slug, title: await dialog.locator('h2').first().textContent(), ready: true, manifestHits: hits, screenshot };
 }
 
-export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11y = false, matrix = false, only = null } = {}) {
-  const server = await createProjectsPreviewServer({ root: repoRoot, port: 0 });
+export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11y = false, matrix = false, wide = false, only = null } = {}) {
+  let server;
   let browser;
   const report = { generatedAt: new Date().toISOString(), origin: null, browser: null, pages: [], blockedExternalOrigins: [], blockedExternalRequests: [], interceptedExternalStylesheets: [], errors: [] };
   try {
-    await server.listen();
-    const resolvedLocal = server.resolvedUrls.local;
-    report.origin = new URL(Array.isArray(resolvedLocal) ? resolvedLocal[0] : resolvedLocal).origin;
-    const channel = process.env.QA_BROWSER_CHANNEL;
-    browser = await chromium.launch({ headless: true, ...(channel ? { channel } : {}) });
-    report.browser = channel ?? 'playwright-chromium';
-    await mkdir(outputDir, { recursive: true });
-
     const viewports = matrix ? [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1024, height: 768 }, { width: 1440, height: 900 }, { width: 844, height: 390 }] : [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
     const cases = [];
     for (const viewport of viewports) for (const routeInfo of routes) cases.push({ viewport, routeInfo, scenarioName: 'baseline', scenario: {} });
@@ -345,12 +338,21 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
       ];
       for (const item of scenarios) cases.push({ viewport: item.viewport ?? { width: 390, height: 844 }, routeInfo: routes.find(route => route.path === item.route), scenarioName: item.name, scenario: item.scenario });
     }
+    if (wide) cases.push(...createWideCases(routes));
     const r3PreviewRoute = { path: '/docs/design/r3/preview.html', selector: '.photo-atlas__bio', readySelector: '.photo-atlas__bio' };
     cases.push(
       { viewport: { width: 390, height: 844 }, routeInfo: r3PreviewRoute, scenarioName: 'r3-preview-8', scenario: { albumCount: 8, r3Preview: true } },
       { viewport: { width: 390, height: 844 }, routeInfo: r3PreviewRoute, scenarioName: 'r3-preview-30-long', scenario: { albumCount: 30, longAlbumTitles: true, r3Preview: true } },
     );
-    const selectedCases = only ? cases.filter(({ scenarioName }) => only.includes(scenarioName)) : cases;
+    const selectedCases = selectQaCases(cases, only);
+    server = await createProjectsPreviewServer({ root: repoRoot, port: 0 });
+    await server.listen();
+    const resolvedLocal = server.resolvedUrls.local;
+    report.origin = new URL(Array.isArray(resolvedLocal) ? resolvedLocal[0] : resolvedLocal).origin;
+    const channel = process.env.QA_BROWSER_CHANNEL;
+    browser = await chromium.launch({ headless: true, ...(channel ? { channel } : {}) });
+    report.browser = channel ?? 'playwright-chromium';
+    await mkdir(outputDir, { recursive: true });
     for (const { viewport, routeInfo, scenarioName, scenario } of selectedCases) {
         const context = await browser.newContext({ viewport });
         let releaseSlow = () => {};
@@ -522,7 +524,7 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
     report.errors.push(error.stack ?? error.message);
   } finally {
     if (browser) await browser.close().catch((error) => report.errors.push(`browser.close: ${error.message}`));
-    await server.close().catch((error) => report.errors.push(`server.close: ${error.message}`));
+    if (server) await server.close().catch((error) => report.errors.push(`server.close: ${error.message}`));
     if (report.result !== 'FAIL') report.result = report.errors.length ? 'FAIL' : 'PASS';
     await mkdir(outputDir, { recursive: true });
     await writeFile(path.join(outputDir, matrix ? 'matrix-report.json' : 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
@@ -533,11 +535,11 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const strictA11y = process.argv.includes('--strict-a11y');
   const matrix = process.argv.includes('--matrix');
-  const onlyIndex = process.argv.indexOf('--only');
-  const only = onlyIndex < 0 ? null : process.argv.slice(onlyIndex + 1).filter(value => !value.startsWith('--'));
+  const wide = process.argv.includes('--wide');
+  const only = readOptionValues(process.argv, '--only');
   const outIndex = process.argv.indexOf('--out');
   const outputDir = outIndex < 0 ? defaultOutputDir : path.resolve(process.argv[outIndex + 1]);
-  runPublicPagesQa({ strictA11y, matrix, only, outputDir }).then((report) => {
+  runPublicPagesQa({ strictA11y, matrix, wide, only, outputDir }).then((report) => {
     process.stdout.write(`${JSON.stringify({ result: report.result, browser: report.browser, pages: report.pages.length, errors: report.errors.length, a11y: report.a11y, outputDir }, null, 2)}\n`);
     if (report.result !== 'PASS') process.exitCode = 1;
   }).catch((error) => {
