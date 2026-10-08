@@ -68,7 +68,7 @@ export async function inspectPhotographyGeography(page, { bounds, expectedSlugs 
     overlap: a.left < b.left + b.width + 8 && a.left + a.width + 8 > b.left && a.top < b.top + b.height + 8 && a.top + a.height + 8 > b.top })));
   const atlasJson = JSON.parse(await readFile(new URL('../../custom/photography/geo/generated/atlas-geometry.json', import.meta.url), 'utf8'));
   const samples = [[15.995779, 43.503363], [15.973481, 43.503119], [15.966319, 43.51081]];
-  const focusOracle = oracleMercator([13.7, 43.72], bounds, atlasJson.frame.width);
+  const focusOracle = oracleMercator([13.9, 43.82], bounds, atlasJson.frame.width);
   const geographicAlignmentErrorPx = measured.map?.matrix ? Math.max(...samples.map((coordinate) => {
     const oracle = oracleMercator(coordinate, bounds, atlasJson.frame.width);
     const { a, b, c, d, e, f } = measured.map.matrix;

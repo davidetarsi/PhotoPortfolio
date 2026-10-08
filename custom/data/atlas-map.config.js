@@ -10,4 +10,4 @@ export const atlasMapConfig = Object.freeze({
 });
 
 // Renderer-only framing. Kept separate so atlas generation retains its source bounds and fit.
-export const atlasMapViewConfig = Object.freeze({ zoom: 2, focus: Object.freeze([13.7, 43.72]) });
+export const atlasMapViewConfig = Object.freeze({ zoom: 2, focus: Object.freeze([13.9, 43.82]) });
