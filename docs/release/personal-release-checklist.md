@@ -2,11 +2,11 @@
 
 **Stato:** A4 locale **APPROVED dal coordinatore il 2026-10-05**; checklist preparata ma non eseguita. Nessun deploy è autorizzato da questa checklist.
 
-## Candidato locale
+## Snapshot storico A4 — 2026-10-05
 
 - Commit codice A4: `a8c838fe48730fff454609a7339b54acf84e80c3` sul branch `codex/personal-autonomous-prep-2026-10-05`.
 - Report: [accettazione QA A4](../qa/2026-10-05-a4-local-acceptance.md).
-- Test e build locali: PASS. Browser matrix: PASS 69/69. Audit completo e runtime: 0 advisory nel risultato corrente.
+- Al 2026-10-05: test e build locali PASS, browser matrix 69/69, audit completo/runtime 0 advisory. Non è lo stato attuale dell'audit: consultare lo snapshot V3 sotto.
 - Preflight production/staging: FAIL atteso finché bucket privato, Turnstile e rate limiter non risultano configurati e verificabili.
 - Bundle Worker: generazione statica locale PASS con esbuild; runtime Cloudflare/binding live restano da verificare in staging.
 - Baseline browser: fixture sintetiche in Vite dev; fotografia reale, font definitivi, QA manuale e Core Web Vitals live non verificati.
@@ -19,6 +19,7 @@
 - Audit npm: 8 record pacchetto (4 moderate, 4 high), 3 advisory unici, tutti dev; `npm audit --omit=dev`: zero. Production/staging preflight FAIL per configurazione locale incompleta. Non leggere secret né assumere stato live.
 - Footer layout-shift riprodotto 6/6 cold load; somme eventi nel report, non CLS session-window. Rivalutare con asset/font approvati. Le bozze progetto non sono contenuti approvati.
 - In questo ambiente browser: `QA_BROWSER_CHANNEL=chrome` perché Chromium/WebKit bundled non sono disponibili. Safari/WebKit resta UNVERIFIED. Nessuna modifica a dipendenze/codice prodotto o ambiente live.
+- Review finale Codex e controlli indipendenti completati nel report V3: suite/build PASS, fotografia ultrawide PASS isolata dopo un timeout nel controllo concorrente. I limiti restano dichiarati, nessun gate C1–C5 viene chiuso.
 
 ## Gate e responsabilità
 

@@ -82,4 +82,45 @@ Entrambe le schede sono bozze locali non pubblicabili e usano cover placeholder.
 | C4 / H5 — sicurezza live | OPEN | Bucket privati, Turnstile, limiter/Access, eventuale migrazione con backup e autorizzazione. |
 | C5 / H4–H5 — staging e accettazione | OPEN | Verifica completa staging e stesso SHA, dispositivo reale, Safari, VoiceOver, zoom 200%, footer con asset approvati e accettazione prima della promozione. |
 
-V1 resta **UNVERIFIED** su WebKit/Safari; V2 è **PASS** sui 57 casi Chrome registrati nel relativo report, con accettazione visuale umana ancora aperta. La revisione finale del coordinatore è pending. Nessun push, merge, deploy, migrazione, modifica Cloudflare o pubblicazione è stato eseguito.
+V1 resta **UNVERIFIED** su WebKit/Safari; V2 ha 57 casi Chrome PASS nel report, con limite dell'uscita del primo processo documentato e accettazione visuale umana ancora aperta. L'audit V3 è revisionato da Codex; readiness parziale, non approvazione di release. Nessun push, merge, deploy, migrazione, modifica Cloudflare o pubblicazione è stato eseguito.
+
+## Review finale indipendente — Codex
+
+Diff della coda locale dalla base `0b50de9` letto; ultimo commit implementatore `8ce81fb`. Sono cambiate documentazione e strumenti QA, non prodotto, dipendenze, focus/zoom o dati geografici.
+
+- Test mirati indipendenti: `npx vitest run scripts/qa/viewport-cases.test.js scripts/qa/photography-geography.test.js`, 2 file/6 PASS.
+- `npm test -- --reporter=dot`: exit 0, 136 file, 1.071 PASS e 3 skipped. L'output contiene warning React `act` nei test fotografici preesistenti; non è un'esecuzione senza warning. Da ripulire come debito di test, non da scambiare per errori runtime.
+- `npm run build`: exit 0, atlas deterministico 200.647 byte, indice Software 0, 138 moduli trasformati.
+- Browser indipendente con suite concorrente: About 1920×1080 e album 1920×1080 PASS; fotografia 3440×1440 timeout al ready selector di 15 secondi. Report `/private/tmp/photo-v-root-final/report.json` (FAIL, non occultato). Causa non determinata.
+- Ripetizione isolata dello stesso caso fotografia: exit 0, 1 pagina PASS, 0 errori/violazioni axe. Report `/private/tmp/photo-v-root-photography-recheck/report.json`. Non prova una causa né cancella il timeout precedente; resta un follow-up di robustezza della QA sotto carico.
+- Screenshot viewport ultrawide controllato: costa e isobate estese, coerenti con la trasformazione. La cattura full-page dà un risultato diverso e non è usata come prova della composizione. Nessun fix prodotto giustificato da questa discrepanza.
+
+Verdetto: **requisiti dell'audit locale e qualità del diff approvati**, con limiti/follow-up dichiarati. Safari, footer, bonifica dipendenze e infrastruttura live non sono dichiarati risolti.
+
+### Copertura accessibilità e privacy della review
+
+Le checklist delle skill accessibilità/privacy distinguono prove da assenze di prova, non certificano conformità normativa.
+
+| Controllo accessibilità | Stato e confine |
+| --- | --- |
+| WCAG completa; screen reader; controllo motorio/Switch Control; thumb-zone | UNVERIFIED: accettazione manuale, non coperta da axe |
+| Contrasto testo | PASS per casi axe con fixture/font fallback; asset definitivi da ricontrollare |
+| Contrasto icone/bordi e sicurezza per daltonismo | UNVERIFIED complessivamente; SVG decorativo non certificato da axe |
+| Target primari | PASS nella matrix a 44 CSS px; non prova di ogni controllo possibile |
+| Focus, ordine primario e non oscuramento | PASS nei flussi automatizzati/overlay; VoiceOver aperto |
+| Reduce motion | PASS negli assert; impostazioni OS reali non modificate |
+| Testo/zoom 200% | UNVERIFIED: ridurre viewport non equivale a zoom reale |
+| Dark/light come preferenza globale | N/A: nessuna preferenza tema introdotta; due identità visive testate nei rispettivi casi |
+| Autenticazione accessibile | UNVERIFIED per Access live; nessun login pubblico proprio in questa coda |
+| Ridondanza entry | N/A nei flussi di navigazione verificati; form reale non inviato |
+
+| Controllo privacy/sicurezza UX | Stato e confine |
+| --- | --- |
+| Biometria e gestione dispositivi account | N/A per portfolio pubblico; provider Access esterno non auditato live |
+| Permessi storage/location e spiegazioni | N/A nei flussi pubblici verificati: nessun permesso OS richiesto; pipeline admin non auditata live |
+| Dati a riposo/in transito, campi sensibili, 2FA Access | UNVERIFIED live: C4; test locali non provano configurazione remota |
+| Preferenze notifiche | N/A per centro notifiche utenti assente; destinatario form fuori scope |
+| Policy privacy, consenso/export/cancellazione e retention | UNVERIFIED: H3/C4, nessuna policy inventata o conformità GDPR certificata |
+| Dichiarazione analytics/font esterni | UNVERIFIED sul deploy finale; richieste esterne bloccate/intercettate nella QA |
+
+Priorità: compatibilità Safari (major segnalato, non riprodotto qui); protezioni e bucket live prima della release (gate bloccante); accettazione manuale/asset/privacy. Bonifica advisory e fix footer sono follow-up agente-eseguibili, non compiti da eseguire a mano per Davide.

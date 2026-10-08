@@ -26,11 +26,11 @@ Non è necessario che Davide esegua manualmente Terraform, deploy o migrazioni: 
 
 ## Coda e criteri di uscita
 
-| Step | Dipende da | Piano | Uscita richiesta | Stato iniziale |
+| Step | Dipende da | Piano | Uscita richiesta | Stato dopo review Codex |
 | --- | --- | --- | --- | --- |
-| V1 — WebKit/Safari | baseline | [V1](../superpowers/plans/2026-10-08-v1-webkit-compatibility.md) | Limite registrato, Safari/WebKit non disponibile in questo ambiente | DONE — UNVERIFIED |
-| V2 — schermi grandi | review V1, anche se Safari reale rimane non verificabile | [V2](../superpowers/plans/2026-10-08-v2-wide-responsive.md) | Matrix ampia, helper `--wide`/`--only` e bounds inspector; 57 casi PASS, verifica finale coordinatore pending | DONE — PASS |
-| V3 — audit integrato e handoff | review V2 | [V3](../superpowers/plans/2026-10-08-v3-local-readiness-audit.md) | Snapshot test/build/audit e gate nel [report V3](../qa/2026-10-08-local-readiness.md); review finale coordinatore pending | DONE — LOCALE PARZIALE |
+| V1 — WebKit/Safari | baseline | [V1](../superpowers/plans/2026-10-08-v1-webkit-compatibility.md) | Limite e confronto Chromium revisionati; Safari/WebKit non disponibile | VERIFICA LIMITATA — SAFARI OPEN |
+| V2 — schermi grandi | review V1, anche se Safari reale rimane non verificabile | [V2](../superpowers/plans/2026-10-08-v2-wide-responsive.md) | Matrix ampia, helper `--wide`/`--only` e bounds inspector; report e screenshot revisionati | COMPLETATO E REVISIONATO — CHROME |
+| V3 — audit integrato e handoff | review V2 | [V3](../superpowers/plans/2026-10-08-v3-local-readiness-audit.md) | Snapshot test/build/audit e gate nel [report V3](../qa/2026-10-08-local-readiness.md); audit revisionato, non release | AUDIT COMPLETATO — READINESS PARZIALE |
 
 Stima indicativa di lavoro tecnico: V1 2–4 ore, V2 2–4 ore, V3 1–3 ore; non una promessa di durata agentica. Dipende dalla riproducibilità WebKit e da eventuali difetti. Se il motore manca, non installarlo o cambiare impostazioni Safari silenziosamente: registrare il limite e proseguire con V2/V3 indipendenti.
 
@@ -50,3 +50,13 @@ Ripetere in ogni messaggio il promemoria sintetico finché Davide dichiara i pun
 - 2026-10-08, V1: Safari/WebKit UNVERIFIED; nessun browser installato e nessun fix prodotto.
 - 2026-10-08, V2: QA wide 57 casi PASS con Chrome; primo processo interrotto dopo aver prodotto JSON, rerun con cleanup corretto e 4 casi exit 0. Nessun cambiamento prodotto.
 - 2026-10-08, V3: suite 1.071 PASS/3 skipped, build PASS, browser baseline Chrome 14/14, audit/preflight e footer registrati nel report. In questo ambiente usare `QA_BROWSER_CHANNEL=chrome`; Chromium/WebKit bundled assenti. H1–H5 e C1–C5 restano aperti; review coordinatore pending.
+- 2026-10-08, review finale Codex: diff V1–V3 e report letti; suite indipendente 136 file/1.071 PASS/3 skipped, build indipendente PASS. Browser finale: About/album PASS; fotografia ultrawide timeout durante suite concorrente, poi PASS isolato. Causa del timeout non provata; nessuna modifica speculativa. Risultati e limiti nel report V3; nessun push/deploy.
+
+## Follow-up tecnici ancora aperti, non lavoro manuale obbligatorio
+
+1. Safari/WebKit: procurare un runtime autorizzato o una riproduzione Safari reale, poi diagnosticare prima di correggere. Non modificare impostazioni native: il tentativo di accesso Safari è stato interrotto da Davide, i successivi controlli sono solo headless/in background.
+2. Dipendenze: bonifica compatibile delle catene high e analisi separata di `gray-matter`, con audit/regressioni. V3 era un audit, non ha applicato remediation.
+3. Footer: correzione tecnica mount/layout preservando design, con regressione su build. Asset reali e accettazione finale rimangono C5, ma il fix non richiede che Davide scriva codice.
+4. QA harness: indagare l'occasionale timeout sotto carico e la cattura full-page non coerente; usare screenshot viewport stabilizzati per la valutazione visiva. Nessuna causa prodotto dimostrata.
+
+Questi follow-up non sono dichiarati implementati dai tre piani di verifica. I permessi per un runtime mancante, le scelte creative nuove e gli interventi live restano confini espliciti; gli altri interventi tecnici possono essere affidati agli agenti.
