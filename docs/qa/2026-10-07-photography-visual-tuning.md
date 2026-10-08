@@ -53,8 +53,10 @@ Con la nuova riga inferiore, le 8 fixture producono 1 stampa a 390×844 e 2 a 14
 
 Stato: completato e revisionato in locale; nessun push, merge o deploy. VoiceOver, dispositivo fisico, zoom browser 200%, accettazione estetica e i quattro gate di staging/infrastruttura restano aperti.
 
-## Follow-up focus costa verso sud-ovest — 2026-10-08 (root review pending)
+## Follow-up focus costa verso sud-ovest — 2026-10-08 (review Codex completata)
 
 Unico cambiamento: focus renderer `[13.7, 43.72]` → `[13.9, 43.82]`; zoom resta 2 e UI/footer/album non cambiano. La trasformazione comune mantiene costa, terra, isobate, griglia e coordinate allineate; bounds e geometria restano invariati. Il test stage ha dato RED sul centro precedente (34,7px di errore X), poi GREEN. L’oracolo Mercator indipendente confronta il medesimo punto portuale prima/dopo e verifica movimento dello artwork a sinistra e in basso, senza aspettative assolute sulla y rispetto al centro.
 
 Suite completa: 135 file, 1068 passati, 3 skipped. Build PASS, `atlas:check` deterministico (200647 byte). Preview build esistente `http://127.0.0.1:54279/fotografia` verificato via asset `page-fotografia-C7kSihfC.js` su Chrome con 8 fixture: 390×844 e 1440×900, zero errori/overflow/collisioni; allineamento oracolo <0,001px. Screenshot per review: `/private/tmp/photography-coast-390x844.png` e `/private/tmp/photography-coast-1440x900.png`. Committato localmente; nessun push, merge o deploy.
+
+Review Codex sul commit `11d029c`: diff circoscritto al focus e alle aspettative indipendenti, screenshot mobile/desktop controllati, test mirati indipendenti 2 file/7 passati e `git diff --check` pulito. Nessuna modifica alla composizione degli album; il numero di stampe nei precedenti screenshot descrive quei singoli rilevamenti, non una garanzia di numero minimo. Restano aperti i gate manuali e infrastrutturali già elencati.
