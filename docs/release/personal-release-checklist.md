@@ -12,6 +12,14 @@
 - Baseline browser: fixture sintetiche in Vite dev; fotografia reale, font definitivi, QA manuale e Core Web Vitals live non verificati.
 - Follow-up QA non bloccante: spostamento residuo `#site-footer` nel build statico locale; ricontrollarlo con i contenuti approvati prima di chiudere C5.
 
+## Snapshot V3 locale — 2026-10-08
+
+- Codice verificato: `edfda82c4df69a4f435127609393389ef05bc2e9`; report [V3 readiness locale](../qa/2026-10-08-local-readiness.md). Questa baseline non sostituisce il candidato A4 storico sopra e non è una decisione di release.
+- `npm test`: 136 file, 1.071 passati, 3 skipped; `npm run build`: PASS. QA browser con `QA_BROWSER_CHANNEL=chrome`: 14/14 pagine, zero errori e violazioni axe. Esecuzione locale con Chrome di sistema, non certifica Safari/WebKit né accessibilità completa.
+- Audit npm: 8 record pacchetto (4 moderate, 4 high), 3 advisory unici, tutti dev; `npm audit --omit=dev`: zero. Production/staging preflight FAIL per configurazione locale incompleta. Non leggere secret né assumere stato live.
+- Footer layout-shift riprodotto 6/6 cold load; somme eventi nel report, non CLS session-window. Rivalutare con asset/font approvati. Le bozze progetto non sono contenuti approvati.
+- In questo ambiente browser: `QA_BROWSER_CHANNEL=chrome` perché Chromium/WebKit bundled non sono disponibili. Safari/WebKit resta UNVERIFIED. Nessuna modifica a dipendenze/codice prodotto o ambiente live.
+
 ## Gate e responsabilità
 
 | Gate | Owner | Dipendenze ed evidenza richiesta | Stato |

@@ -28,9 +28,9 @@ Non è necessario che Davide esegua manualmente Terraform, deploy o migrazioni: 
 
 | Step | Dipende da | Piano | Uscita richiesta | Stato iniziale |
 | --- | --- | --- | --- | --- |
-| V1 — WebKit/Safari | baseline | [V1](../superpowers/plans/2026-10-08-v1-webkit-compatibility.md) | Riproduzione documentata, motore identificato, regression test se fix; altrimenti limite concreto registrato | QUEUED |
-| V2 — schermi grandi | review V1, anche se Safari reale rimane non verificabile | [V2](../superpowers/plans/2026-10-08-v2-wide-responsive.md) | Matrix ampia, screenshot e assert indipendenti di geometria/overflow/accessibilità; review verde | QUEUED |
-| V3 — audit integrato e handoff | review V2 | [V3](../superpowers/plans/2026-10-08-v3-local-readiness-audit.md) | Test/build aggiornati, risultati locali security/SEO/CLS, report con gate umani e live distinti | QUEUED |
+| V1 — WebKit/Safari | baseline | [V1](../superpowers/plans/2026-10-08-v1-webkit-compatibility.md) | Limite registrato, Safari/WebKit non disponibile in questo ambiente | DONE — UNVERIFIED |
+| V2 — schermi grandi | review V1, anche se Safari reale rimane non verificabile | [V2](../superpowers/plans/2026-10-08-v2-wide-responsive.md) | Matrix ampia, helper `--wide`/`--only` e bounds inspector; 57 casi PASS, verifica finale coordinatore pending | DONE — PASS |
+| V3 — audit integrato e handoff | review V2 | [V3](../superpowers/plans/2026-10-08-v3-local-readiness-audit.md) | Snapshot test/build/audit e gate nel [report V3](../qa/2026-10-08-local-readiness.md); review finale coordinatore pending | DONE — LOCALE PARZIALE |
 
 Stima indicativa di lavoro tecnico: V1 2–4 ore, V2 2–4 ore, V3 1–3 ore; non una promessa di durata agentica. Dipende dalla riproducibilità WebKit e da eventuali difetti. Se il motore manca, non installarlo o cambiare impostazioni Safari silenziosamente: registrare il limite e proseguire con V2/V3 indipendenti.
 
@@ -47,3 +47,6 @@ Ripetere in ogni messaggio il promemoria sintetico finché Davide dichiara i pun
 ## Registro
 
 - 2026-10-08, Codex: verificata worktree pulita a `0b50de9`; definiti tre blocchi locali e confini di autorizzazione.
+- 2026-10-08, V1: Safari/WebKit UNVERIFIED; nessun browser installato e nessun fix prodotto.
+- 2026-10-08, V2: QA wide 57 casi PASS con Chrome; primo processo interrotto dopo aver prodotto JSON, rerun con cleanup corretto e 4 casi exit 0. Nessun cambiamento prodotto.
+- 2026-10-08, V3: suite 1.071 PASS/3 skipped, build PASS, browser baseline Chrome 14/14, audit/preflight e footer registrati nel report. In questo ambiente usare `QA_BROWSER_CHANNEL=chrome`; Chromium/WebKit bundled assenti. H1–H5 e C1–C5 restano aperti; review coordinatore pending.
