@@ -23,6 +23,7 @@ Non è necessario che Davide esegua manualmente Terraform, deploy o migrazioni: 
 - Nessuna nuova dipendenza runtime, font definitivo scelto per supposizione, pubblicazione di bozze o inventata informazione geografica.
 - Un controllo non eseguibile è **UNVERIFIED**, non PASS. Un preflight che rifiuta configurazioni locali incomplete è un gate aperto, non una richiesta di riempire placeholder.
 - Le correzioni richiedono riproduzione e regressione prima/dopo. Decisioni creative nuove o cambiamenti architetturali sostanziali vanno separati, non implementati silenziosamente.
+- Eccezione esplicita del 2026-10-09: Davide autorizza il download del solo runtime WebKit dal CLI Playwright locale per riprendere V1 headless. Nessun aggiornamento npm o accesso alle app native; Safari reale rimane gate distinto.
 
 ## Coda e criteri di uscita
 

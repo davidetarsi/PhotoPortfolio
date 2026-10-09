@@ -9,7 +9,13 @@
 
 ## Global Constraints
 
-Valgono tutti i vincoli della specifica. Non installare browser, cambiare impostazioni Safari, usare API private o chiamare servizi reali. Playwright WebKit non è Safari macOS/iOS: nominarli separatamente.
+Valgono tutti i vincoli della specifica. Non cambiare impostazioni Safari, usare API private o chiamare servizi reali. Eccezione autorizzata da Davide il 2026-10-09: scaricare **solo WebKit** mediante il CLI Playwright già installato nel progetto (`node node_modules/playwright/cli.js install webkit`). Non aggiornare dipendenze npm, installare altri browser o controllare applicazioni native. Playwright WebKit non è Safari macOS/iOS: nominarli separatamente.
+
+## Ripresa autorizzata — 2026-10-09
+
+Base `ba96755`, worktree pulita e isolata; il confronto Chromium storico e V2/V3 non vanno rieseguiti da zero. Installare il solo runtime WebKit come sopra; verificare percorso, versione ed esecuzione headless. Riprendere Task 1 sul medesimo build con otto fixture, cold load 390×844 e 1440×900, desktop→mobile→desktop e reload, aspettando geometria/paint stabili. Conservare screenshot viewport (non affidarsi a full-page), errori pagina e richieste fallite; nessuna chiamata esterna al sito. Se il difetto è riprodotto, diagnostica/test RED prima del fix minimo previsto dalla Task 1. Se non è riprodotto, nessuna patch speculativa.
+
+Report nuovo: `docs/qa/2026-10-09-webkit-resumption.md`; report scratch separato: `.superpowers/sdd/2026-10-08-v1-webkit-compatibility/task-1-webkit-resumption-report.md`. Non sovrascrivere il report storico WebKit assente. Il gate Safari reale/telefono resta distinto anche in caso di PASS WebKit.
 
 ## Review Focus
 
