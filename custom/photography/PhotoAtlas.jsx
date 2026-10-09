@@ -7,7 +7,7 @@ import { PersonalDialog } from '../ui/PersonalDialog.jsx';
 import { personalLinks, normalizedPath } from '../navigation/personal-links.js';
 import { SeriesList } from './SeriesList.jsx';
 import { AlbumComposition } from './composition/AlbumComposition.jsx';
-import { createAtlasFrame } from './geo/projection.js';
+import { isValidAtlasFrame } from './geo/projection.js';
 import { AlbumOverlay } from './album/AlbumOverlay.jsx';
 import { useAlbumNavigation } from './album/useAlbumNavigation.js';
 
@@ -22,13 +22,7 @@ function isLabelList(value) {
 
 function isAtlasGeometry(value) {
   if (!value || value.schemaVersion !== 1 || typeof value !== 'object') return false;
-  try {
-    const expectedFrame = createAtlasFrame(value.frame.bounds, value.frame.width);
-    if (value.frame.height !== expectedFrame.height || value.frame.westRad !== expectedFrame.westRad
-        || value.frame.northMercator !== expectedFrame.northMercator || value.frame.scale !== expectedFrame.scale) return false;
-  } catch {
-    return false;
-  }
+  if (!isValidAtlasFrame(value.frame)) return false;
   const layersValid = ['landPaths', 'coastPaths', 'gridPaths', 'validWaterPaths'].every(key => isPathList(value[key]))
     && Array.isArray(value.isobates) && value.isobates.every(layer => layer && Number.isFinite(layer.depth)
       && layer.depth > 0 && isPathList(layer.paths))

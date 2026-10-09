@@ -89,6 +89,21 @@ afterEach(async () => {
 });
 
 describe('PhotoAtlas', () => {
+  it('accetta frame JSON con lievi differenze di arrotondamento tra motori', async () => {
+    const serializedGeometry = {
+      ...geometry,
+      frame: {
+        ...geometry.frame,
+        height: geometry.frame.height + Number.EPSILON * geometry.frame.height * 8,
+        northMercator: geometry.frame.northMercator + Number.EPSILON / 2,
+      },
+    };
+    const { el } = await render({ geometry: serializedGeometry });
+
+    expect(el.querySelector('.photo-atlas__cartography')).not.toBeNull();
+    expect(el.querySelector('.photo-atlas__attribution')?.textContent).not.toContain('non è disponibile temporaneamente');
+  });
+
   it('colloca il link al catalogo e le fonti nella stessa riga inferiore della carta', async () => {
     const { el } = await render();
     const footer = el.querySelector('[data-atlas-footer]');

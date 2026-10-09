@@ -45,6 +45,20 @@ it('rifiuta frame costruiti con bounds malformati', () => {
   }
 });
 
+it('rifiuta campi derivati del frame alterati oltre il margine di arrotondamento', () => {
+  const frame = createAtlasFrame([11.5, 42, 16, 45]);
+  const invalidFrames = [
+    { ...frame, height: frame.height + 1 },
+    { ...frame, westRad: frame.westRad + 0.01 },
+    { ...frame, northMercator: frame.northMercator + 0.01 },
+    { ...frame, scale: frame.scale + 1 },
+  ];
+
+  for (const invalidFrame of invalidFrames) {
+    expect(() => fitAtlasViewport({ width: 390, height: 600 }, invalidFrame)).toThrow(TypeError);
+  }
+});
+
 it('adatta al viewport centrando il frame e rifiuta misure non valide', () => {
   const frame = createAtlasFrame([11.5, 42, 16, 45]);
   for (const viewport of [null, {}, { width: 0, height: 100 }, { width: 100, height: 0 }, { width: NaN, height: 100 }, { width: 100, height: Infinity }, { width: '390', height: 600 }]) {

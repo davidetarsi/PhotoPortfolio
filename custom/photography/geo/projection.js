@@ -1,6 +1,9 @@
 const MAX_MERCATOR_LATITUDE = 85;
+const FRAME_ROUNDING_ULPS = 16;
 const rad = (degrees) => degrees * Math.PI / 180;
 const mercator = (latitude) => Math.log(Math.tan(Math.PI / 4 + rad(latitude) / 2));
+const sameDerivedNumber = (actual, expected) => Number.isFinite(actual) && Number.isFinite(expected)
+  && Math.abs(actual - expected) <= Number.EPSILON * Math.max(1, Math.abs(actual), Math.abs(expected)) * FRAME_ROUNDING_ULPS;
 
 function isFiniteNumber(value) {
   return typeof value === 'number' && Number.isFinite(value);
@@ -29,9 +32,18 @@ function validateFrame(frame) {
   validateBounds(frame.bounds, frame.width);
   const [west, south, east, north] = frame.bounds;
   const expectedScale = frame.width / rad(east - west);
-  if (!isFiniteNumber(frame.height) || frame.height !== (mercator(north) - mercator(south)) * expectedScale
-      || frame.westRad !== rad(west) || frame.northMercator !== mercator(north)
-      || frame.scale !== expectedScale) throw new TypeError('frame is invalid');
+  if (!sameDerivedNumber(frame.height, (mercator(north) - mercator(south)) * expectedScale)
+      || !sameDerivedNumber(frame.westRad, rad(west)) || !sameDerivedNumber(frame.northMercator, mercator(north))
+      || !sameDerivedNumber(frame.scale, expectedScale)) throw new TypeError('frame is invalid');
+}
+
+export function isValidAtlasFrame(frame) {
+  try {
+    validateFrame(frame);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function createAtlasFrame(bounds, width = 1200) {
