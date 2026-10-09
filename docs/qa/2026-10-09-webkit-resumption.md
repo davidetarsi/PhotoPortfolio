@@ -52,3 +52,14 @@ Screenshot viewport (PNG temporanei in `/private/tmp/v1-webkit-resumption/`):
 Il risultato è **PASS per Playwright WebKit headless 26.6** sui casi descritti. Non prova Safari macOS/iOS: la conferma nella Safari reale e su dispositivi resta un gate umano separato. La baseline Chromium storica `c91f03d` non è stata rieseguita.
 
 Commit locale: indicato nella risposta di chiusura V1.
+
+## Review finale Codex — 2026-10-10
+
+Codice fix `342ef9a`, precisazione della formula `5847c3e`. Diff e screenshot RED/GREEN controllati: la stessa scena sintetica mostra prima il fondo vuoto e poi costa/isobate; nessuna modifica a focus, zoom, asset geografici, CSS o dipendenze npm. La validazione dello schema e i campi finiti restano vincolanti; solo i derivati accettano il margine numerico.
+
+- Test indipendenti `projection` e `PhotoAtlas`: 2 file, **29 PASS**, exit 0.
+- WebKit indipendente sul build, fixture otto album, 390×844 e 1440×900: exit 0; stage/SVG pari al viewport, 1 path costa, 4 isobate e 4 bande, nessun fallback o errore pagina. Screenshot `/private/tmp/webkit-root-review/webkit-390.png` e `webkit-1440.png`, verificato visivamente il mobile. Server temporaneo chiuso dopo i controlli.
+- Chrome indipendente sul sorgente aggiornato: `QA_BROWSER_CHANNEL=chrome node scripts/qa/public-pages-browser.js --strict-a11y --only photography-390x844-eight photography-1440x900-eight --out /private/tmp/webkit-fix-chrome-review`: exit 0, 2 pagine PASS, 0 errori e violazioni axe.
+- La suite completa dell'implementatore sul fix è 136 file/1073 PASS/3 skipped e build PASS; dopo la precisazione del nome/commento del fattore, comportamento invariato, 8 test proiezione PASS.
+
+Verdetto: **fix e regressione approvati**, V1 verificata nel motore WebKit disponibile. Questo non chiude H4/Safari reale, gli altri gate umani o la readiness della release; footer e bonifica delle dipendenze rimangono follow-up distinti. Nessun push, deploy, invio form o modifica Cloudflare.

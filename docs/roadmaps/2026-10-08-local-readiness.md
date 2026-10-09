@@ -29,7 +29,7 @@ Non è necessario che Davide esegua manualmente Terraform, deploy o migrazioni: 
 
 | Step | Dipende da | Piano | Uscita richiesta | Stato dopo review Codex |
 | --- | --- | --- | --- | --- |
-| V1 — WebKit/Safari | baseline | [V1](../superpowers/plans/2026-10-08-v1-webkit-compatibility.md) | Limite e confronto Chromium revisionati; Safari/WebKit non disponibile | VERIFICA LIMITATA — SAFARI OPEN |
+| V1 — WebKit/Safari | baseline | [V1](../superpowers/plans/2026-10-08-v1-webkit-compatibility.md) | Difetto riprodotto/corretto, review e test WebKit/Chrome PASS; [report aggiornato](../qa/2026-10-09-webkit-resumption.md) | WEBKIT VERIFICATO — SAFARI REALE OPEN |
 | V2 — schermi grandi | review V1, anche se Safari reale rimane non verificabile | [V2](../superpowers/plans/2026-10-08-v2-wide-responsive.md) | Matrix ampia, helper `--wide`/`--only` e bounds inspector; report e screenshot revisionati | COMPLETATO E REVISIONATO — CHROME |
 | V3 — audit integrato e handoff | review V2 | [V3](../superpowers/plans/2026-10-08-v3-local-readiness-audit.md) | Snapshot test/build/audit e gate nel [report V3](../qa/2026-10-08-local-readiness.md); audit revisionato, non release | AUDIT COMPLETATO — READINESS PARZIALE |
 
@@ -52,10 +52,11 @@ Ripetere in ogni messaggio il promemoria sintetico finché Davide dichiara i pun
 - 2026-10-08, V2: QA wide 57 casi PASS con Chrome; primo processo interrotto dopo aver prodotto JSON, rerun con cleanup corretto e 4 casi exit 0. Nessun cambiamento prodotto.
 - 2026-10-08, V3: suite 1.071 PASS/3 skipped, build PASS, browser baseline Chrome 14/14, audit/preflight e footer registrati nel report. In questo ambiente usare `QA_BROWSER_CHANNEL=chrome`; Chromium/WebKit bundled assenti. H1–H5 e C1–C5 restano aperti; review coordinatore pending.
 - 2026-10-08, review finale Codex: diff V1–V3 e report letti; suite indipendente 136 file/1.071 PASS/3 skipped, build indipendente PASS. Browser finale: About/album PASS; fotografia ultrawide timeout durante suite concorrente, poi PASS isolato. Causa del timeout non provata; nessuna modifica speculativa. Risultati e limiti nel report V3; nessun push/deploy.
+- 2026-10-10, ripresa V1: WebKit installato con autorizzazione del 2026-10-09; carta azzurra riprodotta per confronto esatto dei derivati floating point. Fix locale `342ef9a`, precisazione `5847c3e`: validazione condivisa con tolleranza scalata alla precisione macchina, geometria/design invariati. Luna: 1073 PASS/3 skipped, build PASS, WebKit cold/resize/reload PASS. Codex: diff/screenshot RED-GREEN e 29 test indipendenti PASS, WebKit 390/1440 PASS, Chrome 390/1440 con axe strict PASS. Nessuna app nativa, push/deploy; H1–H5 e C1–C5 restano aperti.
 
 ## Follow-up tecnici ancora aperti, non lavoro manuale obbligatorio
 
-1. Safari/WebKit: procurare un runtime autorizzato o una riproduzione Safari reale, poi diagnosticare prima di correggere. Non modificare impostazioni native: il tentativo di accesso Safari è stato interrotto da Davide, i successivi controlli sono solo headless/in background.
+1. Safari reale: il difetto riprodotto in WebKit headless è corretto e revisionato; runtime installato, non serve un'altra installazione. Resta la conferma in Safari macOS/iOS con il build aggiornato. Nessun controllo delle app native; H4 resta aperto.
 2. Dipendenze: bonifica compatibile delle catene high e analisi separata di `gray-matter`, con audit/regressioni. V3 era un audit, non ha applicato remediation.
 3. Footer: correzione tecnica mount/layout preservando design, con regressione su build. Asset reali e accettazione finale rimangono C5, ma il fix non richiede che Davide scriva codice.
 4. QA harness: indagare l'occasionale timeout sotto carico e la cattura full-page non coerente; usare screenshot viewport stabilizzati per la valutazione visiva. Nessuna causa prodotto dimostrata.

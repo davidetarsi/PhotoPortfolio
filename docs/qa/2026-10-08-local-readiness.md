@@ -1,5 +1,7 @@
 # V3 — Readiness locale (2026-10-08)
 
+Aggiornamento successivo (2026-10-10): il limite del runtime WebKit è superato e il difetto della carta è corretto/revisionato nel [report di ripresa V1](2026-10-09-webkit-resumption.md). Le sezioni sotto restano lo snapshot dell'audit dell'8 ottobre; Safari reale, footer, dipendenze e gate live non vengono chiusi da questo aggiornamento.
+
 ## Esito
 
 **Readiness locale parziale.** Suite e build sono PASS sul codice `edfda82c4df69a4f435127609393389ef05bc2e9`. Il rerun browser Chrome ha 14/14 pagine, zero errori e zero violazioni axe. L’audit dipendenze rileva 3 advisory unici (4 moderate, 4 high come record di pacchetto, tutti dev); l’audit runtime è a zero. I preflight production/staging restano FAIL per configurazione locale incompleta. Il residuo di layout della home è riprodotto e resta aperto. Nessuno di questi risultati chiude C1–C5 o H1–H5.

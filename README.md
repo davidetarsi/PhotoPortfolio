@@ -48,6 +48,7 @@ C3; non inserire hostname di preview o valori d'esempio in `wrangler.json`.
 ## Documentazione del sito personale
 
 - [Coda locale V1–V3: Safari/WebKit, schermi grandi e audit](docs/roadmaps/2026-10-08-local-readiness.md) — responsabilità Codex/Davide, piani eseguibili e promemoria umano; nessun deploy autorizzato.
+- [WebKit: causa e correzione della carta azzurra, review 2026-10-10](docs/qa/2026-10-09-webkit-resumption.md) — arrotondamenti del frame geografico, test RED/GREEN e verifica headless WebKit/Chrome. Safari reale resta da confermare.
 - [Report readiness locale V3](docs/qa/2026-10-08-local-readiness.md) — snapshot test/build, audit dipendenze, preflight e limiti/gate aperti.
 - [Roadmap: atlante fotografico immersivo in due fasi](docs/roadmaps/2026-10-05-atlante-fotografico-immersivo.md) · [documento fondativo Fase 1](docs/superpowers/specs/2026-10-05-photography-immersive-phase-1-design.md) — F1.1–F1.5 implementate, verificate localmente e revisionate da Codex; confronto visivo umano, dispositivo reale e staging ancora aperti.
 - [Coda e registro Fase 1 fotografica](docs/qa/2026-10-05-photography-f1-progress.md): piani F1.1–F1.5, un implementatore Luna 6 alla volta e review Codex.
