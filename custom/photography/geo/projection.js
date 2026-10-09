@@ -1,9 +1,10 @@
 const MAX_MERCATOR_LATITUDE = 85;
-const FRAME_ROUNDING_ULPS = 16;
+const FRAME_ROUNDING_FACTOR = 16;
 const rad = (degrees) => degrees * Math.PI / 180;
 const mercator = (latitude) => Math.log(Math.tan(Math.PI / 4 + rad(latitude) / 2));
+// Serialized frame values can differ slightly when recomputed by another engine.
 const sameDerivedNumber = (actual, expected) => Number.isFinite(actual) && Number.isFinite(expected)
-  && Math.abs(actual - expected) <= Number.EPSILON * Math.max(1, Math.abs(actual), Math.abs(expected)) * FRAME_ROUNDING_ULPS;
+  && Math.abs(actual - expected) <= Number.EPSILON * Math.max(1, Math.abs(actual), Math.abs(expected)) * FRAME_ROUNDING_FACTOR;
 
 function isFiniteNumber(value) {
   return typeof value === 'number' && Number.isFinite(value);

@@ -8,7 +8,7 @@ Il difetto della carta azzurra senza costa è stato riprodotto con WebKit Playwr
 
 Nel frame effettivo, WebKit ricalcolava `height` come `1103.231881162746` rispetto al valore serializzato `1103.2318811627479` (delta `-1.8189894035458565e-12`) e `northMercator` con delta `-1.1102230246251565e-16`. `westRad` e `scale` coincidevano. Prima del fix il documento non aveva errori JavaScript o di rete; l’area mappa mostrava il fallback “La carta non è disponibile temporaneamente.” e nessun SVG.
 
-La validazione ora usa un’unica funzione condivisa e una tolleranza limitata a 16 ULP per i valori derivati. Bounds, larghezza, tipi e scarti significativi restano rifiutati. Nessuna geometria è stata rigenerata e nessuna scelta grafica è stata cambiata.
+La validazione ora usa un’unica funzione condivisa. Per confrontare i valori derivati usa la tolleranza `Number.EPSILON × max(1, |actual|, |expected|) × 16`: è una soglia scalata alla magnitudine, non un numero fisso di ULP. Bounds, larghezza, tipi e scarti significativi restano rifiutati. Nessuna geometria è stata rigenerata e nessuna scelta grafica è stata cambiata.
 
 ## Runtime e preview
 
