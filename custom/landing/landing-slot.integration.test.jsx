@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import landingSlot from './landing-slot.jsx';
 
@@ -12,9 +12,26 @@ vi.mock('/src/api/index.js', () => ({
   siteConfig: { name: 'Davide Tarsi', bio: 'Sviluppatore software e fotografo.' },
 }));
 
-afterEach(() => {
+let hadActEnvironment;
+let previousActEnvironment;
+let activeHandle;
+
+beforeEach(() => {
+  hadActEnvironment = Object.hasOwn(globalThis, 'IS_REACT_ACT_ENVIRONMENT');
+  previousActEnvironment = globalThis.IS_REACT_ACT_ENVIRONMENT;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  activeHandle = null;
   document.body.replaceChildren();
-  delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+});
+
+afterEach(async () => {
+  if (activeHandle) {
+    await act(async () => activeHandle.destroy());
+    activeHandle = null;
+  }
+  document.body.replaceChildren();
+  if (hadActEnvironment) globalThis.IS_REACT_ACT_ENVIRONMENT = previousActEnvironment;
+  else delete globalThis.IS_REACT_ACT_ENVIRONMENT;
   vi.clearAllMocks();
 });
 
@@ -27,10 +44,13 @@ describe('landing slot with the real React root', () => {
     const container = document.createElement('div');
     document.body.append(container);
 
-    const handle = landingSlot.mount(container, { data });
-
-    expect(container.querySelector('#software-home-title')).not.toBeNull();
-    expect(container.querySelector('.software-home__state')).not.toBeNull();
+    let handle;
+    await act(async () => {
+      handle = landingSlot.mount(container, { data });
+      activeHandle = handle;
+      expect(container.querySelector('#software-home-title')).not.toBeNull();
+      expect(container.querySelector('.software-home__state')).not.toBeNull();
+    });
     expect(mocks.fetchProjectIndex).toHaveBeenCalledTimes(1);
 
     await act(async () => {
@@ -41,7 +61,8 @@ describe('landing slot with the real React root', () => {
     expect(container.querySelector('#software-home-title')).not.toBeNull();
     expect(container.querySelector('.software-home__state')).not.toBeNull();
     expect(container.textContent).toContain('Nessun progetto in evidenza');
-    handle.destroy();
+    await act(async () => handle.destroy());
+    activeHandle = null;
     expect(container.childElementCount).toBe(0);
   });
 });

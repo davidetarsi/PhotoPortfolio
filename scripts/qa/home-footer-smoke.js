@@ -6,7 +6,6 @@ import { chromium } from 'playwright';
 import { makeProjectFixtures, browserFixtures } from './browser-fixtures.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const artifactDir = path.join(root, 'docs/qa/artifacts');
 const viewports = [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
 const errors = [];
 const report = {
@@ -16,10 +15,28 @@ const report = {
 let server;
 let browser;
 
+function outputDirectory(args) {
+  const outIndex = args.indexOf('--out');
+  if (outIndex === -1) {
+    if (args.length) throw new Error('Uso: node scripts/qa/home-footer-smoke.js [--out <dir>]');
+    return path.join(root, '.superpowers/qa/home-footer');
+  }
+  const value = args[outIndex + 1];
+  if (!value || value.startsWith('--') || args.length !== 2) {
+    throw new Error('Uso: node scripts/qa/home-footer-smoke.js [--out <dir>]');
+  }
+  return path.resolve(process.cwd(), value);
+}
+
+const artifactDir = outputDirectory(process.argv.slice(2));
+report.artifactsDir = artifactDir;
+
 function projectIndex(count) { return makeProjectFixtures(count); }
 
 async function setupPage(context, origin, scenario = {}) {
-  const { projects = 0, indexError = false, indexDelayMs = 0 } = scenario;
+  const { projects = 0, indexError = false, indexGate = false } = scenario;
+  let releaseIndex;
+  const indexGatePromise = indexGate ? new Promise(resolve => { releaseIndex = resolve; }) : null;
   await context.addInitScript(() => {
     window.__homeFooterShifts = [];
     window.__homeFooterProbe = { renderedBeforeLanding: false, footerRendered: false };
@@ -62,7 +79,7 @@ async function setupPage(context, origin, scenario = {}) {
     if (url.pathname === '/api/data/albums') return route.fulfill({ json: { albums: [] } });
     if (url.pathname === '/api/data/config') return route.fulfill({ json: { r2PublicUrl: origin + '/__fixture-images' } });
     if (url.pathname === '/generated/software/projects-index.json') {
-      if (indexDelayMs) await new Promise(resolve => setTimeout(resolve, indexDelayMs));
+      if (indexGatePromise) await indexGatePromise;
       if (indexError) return route.fulfill({ status: 503, json: { error: 'fixture unavailable' } });
       return route.fulfill({ json: projectIndex(projects) });
     }
@@ -71,7 +88,7 @@ async function setupPage(context, origin, scenario = {}) {
     }
     return route.continue();
   });
-  return context.newPage();
+  return { page: await context.newPage(), releaseIndex };
 }
 
 async function settle(page) {
@@ -126,7 +143,7 @@ try {
     for (let run = 0; run < 3; run += 1) {
       const context = await browser.newContext({ viewport });
       try {
-        const page = await setupPage(context, origin, { projects: 0 });
+        const { page } = await setupPage(context, origin, { projects: 0 });
         const response = await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 15000 });
         await settle(page);
         const metrics = await measure(page);
@@ -149,13 +166,16 @@ try {
     const scenarios = [
       { name: 'projects-2', projects: 2, expectedCards: 2 },
       { name: 'projects-4', projects: 4, expectedCards: 4, screenshot: true },
-      { name: 'loading', projects: 2, indexDelayMs: 1200, expectedStatus: /Caricamento dei progetti/ },
+      { name: 'loading', projects: 2, indexGate: true, expectedCards: 2, expectedStatus: /Caricamento dei progetti/ },
       { name: 'error', indexError: true, expectedStatus: /Progetti software non disponibili/ },
     ];
     for (const scenario of scenarios) {
       const context = await browser.newContext({ viewport });
+      let releaseIndex;
       try {
-        const page = await setupPage(context, origin, scenario);
+        const setup = await setupPage(context, origin, scenario);
+        const { page } = setup;
+        releaseIndex = setup.releaseIndex;
         const response = await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 15000 });
         await page.locator('#software-home-title').waitFor({ state: 'visible', timeout: 10000 });
         if (scenario.expectedStatus) {
@@ -163,16 +183,21 @@ try {
           const state = await page.locator('.software-home__state').innerText();
           if (!scenario.expectedStatus.test(state)) errors.push(key + ' ' + scenario.name + ': stato inatteso "' + state + '"');
           if (scenario.name === 'loading') {
+            await page.locator('#site-footer > *').waitFor({ state: 'visible', timeout: 10000 });
             const immediate = await measure(page);
-            if (immediate.footerRenderedBeforeLanding || !immediate.footerRendered) errors.push(key + ' loading: footer non corretto durante il loading');
+            if (!/Caricamento dei progetti/.test(immediate.statusText ?? '')) errors.push(key + ' loading: non è stato osservato lo stato loading prima di rilasciare l’indice');
+            if (immediate.footerRenderedBeforeLanding || !immediate.footerRendered) errors.push(key + ' loading: footer non renderizzato sotto la landing durante il loading');
+            releaseIndex();
+            await page.waitForFunction(() => document.querySelectorAll('[data-project-select]').length === 2
+              && !document.querySelector('.software-home__state'), null, { timeout: 10000 });
           }
         }
-        await settle(page);
+        if (scenario.name !== 'loading') await settle(page);
         const metrics = await measure(page);
         if (scenario.expectedCards !== undefined && metrics.projectCards !== scenario.expectedCards) {
           errors.push(key + ' ' + scenario.name + ': attese ' + scenario.expectedCards + ' schede, trovate ' + metrics.projectCards);
         }
-        if (scenario.expectedStatus && !scenario.expectedStatus.test(metrics.statusText ?? '')) {
+        if (scenario.expectedStatus && scenario.name !== 'loading' && !scenario.expectedStatus.test(metrics.statusText ?? '')) {
           errors.push(key + ' ' + scenario.name + ': stato finale inatteso "' + metrics.statusText + '"');
         }
         if (metrics.footerRenderedBeforeLanding || !metrics.footerBelowLanding || !metrics.footerReachable) {
@@ -182,11 +207,12 @@ try {
         if (scenario.screenshot) {
           const screenshotPath = path.join(artifactDir, 't2-footer-' + key + '.png');
           await page.screenshot({ path: screenshotPath, fullPage: true });
-          report.screenshots.push(path.relative(root, screenshotPath));
+          report.screenshots.push(screenshotPath);
         }
       } catch (error) {
         errors.push(key + ' ' + scenario.name + ': ' + (error.stack ?? error.message));
       } finally {
+        releaseIndex?.();
         await context.close();
       }
     }
