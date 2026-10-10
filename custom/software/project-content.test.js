@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { compileMarkdown, loadProjects, toProjectIndex, writeProjectArtifacts } from './project-content.js';
 
 const tempDirs = [];
+const globalFlags = [];
 
 async function makeContentDir() {
   const root = await mkdtemp(path.join(os.tmpdir(), 'software-content-'));
@@ -33,6 +34,7 @@ async function putProject(directory, slug, content = markdown(slug), filename = 
 }
 
 afterEach(async () => {
+  for (const flag of globalFlags.splice(0)) delete globalThis[flag];
   await Promise.all(tempDirs.splice(0).map((directory) => rm(directory, { recursive: true, force: true })));
 });
 
@@ -53,6 +55,42 @@ describe('loadProjects', () => {
     expect(toProjectIndex(projects)).toEqual(projects.map(({ bodyHtml, ...meta }) => meta));
   });
 
+  it('preserves YAML types, quoted dates, multiline summaries, and the Markdown body', async () => {
+    const directory = await makeContentDir();
+    await putProject(directory, 'yaml-contract', [
+      '---',
+      'title: YAML contract',
+      'slug: yaml-contract',
+      'summary: |',
+      '  Descrizione multilinea',
+      '  ancora valida.',
+      'status: active',
+      'featured: false',
+      'order: 3',
+      'cover: /projects/yaml-contract/cover.webp',
+      'technologies:',
+      '  - Flutter',
+      '  - YAML',
+      "startedAt: '2026-10-10'",
+      '---',
+      '',
+      '## Corpo invariato',
+      '',
+      'Testo del progetto.',
+    ].join('\n'));
+
+    const [project] = await loadProjects(directory);
+    expect(project).toMatchObject({
+      title: 'YAML contract',
+      summary: 'Descrizione multilinea\nancora valida.',
+      featured: false,
+      order: 3,
+      technologies: ['Flutter', 'YAML'],
+      startedAt: '2026-10-10',
+    });
+    expect(project.bodyHtml).toBe('<h2>Corpo invariato</h2>\n<p>Testo del progetto.</p>\n');
+  });
+
   it('rejects duplicate front matter slugs with source file diagnostics', async () => {
     const directory = await makeContentDir();
     await putProject(directory, 'packlog');
@@ -63,6 +101,73 @@ describe('loadProjects', () => {
   it('reports malformed YAML with the source filename', async () => {
     const directory = await makeContentDir();
     await putProject(directory, 'packlog', '---\ntitle: [broken\n---\nbody');
+    await expect(loadProjects(directory)).rejects.toThrow(/packlog\.md.*front matter/i);
+  });
+
+  it.each(['js', 'javascript'])('rejects %s front matter without evaluating it', async (language) => {
+    const directory = await makeContentDir();
+    const flag = `__projectMatterExecuted_${language}`;
+    globalFlags.push(flag);
+    delete globalThis[flag];
+
+    try {
+      await putProject(directory, 'packlog', `---${language}\n(globalThis.${flag} = true, {})\n---\nbody`);
+      await expect(loadProjects(directory)).rejects.toThrow(/packlog\.md.*JavaScript front matter is not supported/i);
+      expect(globalThis[flag]).toBeUndefined();
+    } finally {
+      delete globalThis[flag];
+    }
+  });
+
+  it('preserves JSON front matter metadata and Markdown body', async () => {
+    const directory = await makeContentDir();
+    await putProject(directory, 'json-contract', [
+      '---json',
+      JSON.stringify({
+        title: 'JSON contract',
+        slug: 'json-contract',
+        summary: 'Descrizione JSON.',
+        status: 'active',
+        featured: true,
+        order: 2,
+        cover: '/projects/json-contract/cover.webp',
+        technologies: ['Flutter', 'JSON'],
+        startedAt: '2026-10-10',
+      }),
+      '---',
+      '',
+      '## Corpo JSON',
+      '',
+      'Contenuto invariato.',
+    ].join('\n'));
+
+    const [project] = await loadProjects(directory);
+    expect(project).toMatchObject({
+      title: 'JSON contract',
+      featured: true,
+      technologies: ['Flutter', 'JSON'],
+      startedAt: '2026-10-10',
+    });
+    expect(project.bodyHtml).toBe('<h2>Corpo JSON</h2>\n<p>Contenuto invariato.</p>\n');
+  });
+
+  it('rejects executable YAML tags with the source filename', async () => {
+    const directory = await makeContentDir();
+    await putProject(directory, 'packlog', [
+      '---',
+      'title: !!js/function >',
+      '  function () { return 1 }',
+      'slug: packlog',
+      'summary: Descrizione.',
+      'status: active',
+      'featured: false',
+      'order: 1',
+      'cover: /projects/packlog/cover.webp',
+      'technologies: [Flutter]',
+      '---',
+      'body',
+    ].join('\n'));
+
     await expect(loadProjects(directory)).rejects.toThrow(/packlog\.md.*front matter/i);
   });
 

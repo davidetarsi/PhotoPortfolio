@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import matter from 'gray-matter';
+import { load as loadYaml } from 'js-yaml';
 import { marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
 import { validateProjectMeta } from './project-schema.js';
@@ -8,6 +9,18 @@ import { validateProjectMeta } from './project-schema.js';
 const ALLOWED_TAGS = [
   'h2', 'h3', 'h4', 'p', 'ul', 'ol', 'li', 'strong', 'em', 'blockquote', 'code', 'pre', 'a', 'img',
 ];
+
+const rejectExecutableFrontMatter = () => {
+  throw new TypeError('JavaScript front matter is not supported');
+};
+
+const frontMatterOptions = {
+  engines: {
+    yaml: { parse: loadYaml },
+    javascript: { parse: rejectExecutableFrontMatter },
+    js: { parse: rejectExecutableFrontMatter },
+  },
+};
 
 function isSiteRelativeUrl(value) {
   return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && !value.includes('\\');
@@ -137,7 +150,7 @@ export async function loadProjects(contentDir) {
     const sourceFile = path.join(contentDir, filename);
     let parsed;
     try {
-      parsed = matter(await readFile(sourceFile, 'utf8'));
+      parsed = matter(await readFile(sourceFile, 'utf8'), frontMatterOptions);
     } catch (error) {
       throw new Error(`${filename}: front matter could not be parsed: ${error.message}`, { cause: error });
     }
