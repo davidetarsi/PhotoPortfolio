@@ -27,7 +27,7 @@ const landingMount = owner.track(slot('landing').then(landing => {
   return landing.mount(document.getElementById('landing'), { texts, data });
 }));
 
-const chromeMount = owner.track(data.then(({ site }) => {
+const chromeMount = owner.track(landingMount.then(() => data).then(({ site }) => {
   if (owner.destroyed) return;
   return mountChrome({ site, texts, owner });
 }));

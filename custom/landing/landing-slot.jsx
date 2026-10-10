@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { siteConfig } from '/src/api/index.js';
 import { fetchProjectIndex } from '../software/project-pages.js';
@@ -19,7 +20,9 @@ export default {
       root.render(<SoftwareHome site={site} projects={projects} status={status} />);
     };
 
-    root.render(<SoftwareHome site={identityFallback} projects={[]} status="loading" />);
+    flushSync(() => {
+      root.render(<SoftwareHome site={identityFallback} projects={[]} status="loading" />);
+    });
 
     Promise.resolve(data).then(
       result => {
