@@ -14,21 +14,6 @@ export function oracleMercator([longitude, latitude], bounds, width = 1200) {
 }
 
 export async function inspectPhotographyGeography(page, { bounds, expectedSlugs = [], maxVisible = 3 } = {}) {
-  await page.evaluate(async () => {
-    await document.fonts?.ready;
-    const stable = () => {
-      const stage = document.querySelector('[data-atlas-stage]')?.getBoundingClientRect();
-      const matrix = document.querySelector('.photo-atlas__cartography [data-geographic-layer]')?.getScreenCTM();
-      return stage && matrix ? [stage.width, stage.height, matrix.a, matrix.d, matrix.e, matrix.f] : null;
-    };
-    let previous = null; let consecutive = 0;
-    for (let frame = 0; frame < 45 && consecutive < 4; frame += 1) {
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      const next = stable();
-      consecutive = next && previous && next.every((value, index) => Math.abs(value - previous[index]) < 0.01) ? consecutive + 1 : 0;
-      previous = next;
-    }
-  });
   const measured = await page.evaluate(() => {
     const chart = document.querySelector('.photo-atlas__chart')?.getBoundingClientRect();
     const stageElement = document.querySelector('[data-atlas-stage]');

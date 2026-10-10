@@ -21,6 +21,13 @@
 - In questo ambiente browser: `QA_BROWSER_CHANNEL=chrome` perché Chromium/WebKit bundled non sono disponibili. Safari/WebKit resta UNVERIFIED. Nessuna modifica a dipendenze/codice prodotto o ambiente live.
 - Review finale Codex e controlli indipendenti completati nel report V3: suite/build PASS, fotografia ultrawide PASS isolata dopo un timeout nel controllo concorrente. I limiti restano dichiarati, nessun gate C1–C5 viene chiuso.
 
+## Snapshot tecnico locale T1–T3 — 2026-10-10
+
+- Verifica eseguita sul branch `codex/personal-autonomous-prep-2026-10-05`, base `cec2381`; report [T1 dipendenze](../qa/2026-10-10-t1-dependencies.md), [T2 footer](../qa/2026-10-10-t2-footer.md) e [T3 browser reliability](../qa/2026-10-10-t3-browser-reliability.md). Questo snapshot registra prove locali e non è accettazione di release.
+- T1 audit aggiornato: zero advisory totali e runtime; runtime verificato con le dipendenze in lock. T3: suite completa 139 file, 1.084 test PASS, 3 skipped; build PASS.
+- T3 Chromium headless e WebKit Playwright: 5/5 scenari per engine, axe strict zero violazioni; 390×844 e 3440×1440 ripetuti tre volte per engine. Failure controllate (geometria oscillante, SVG assente, RAF fermo) producono FAIL diagnostico con screenshot, exit nonzero, server chiuso e porta locale rilasciata.
+- Queste fixture non certificano font remoti definitivi, Safari/iPhone/iPad reali, VoiceOver, zoom reale al 200%, contenuti/asset approvati o comportamento live. H1–H5 e C1–C5 restano OPEN; nessun deploy, migrazione, push o invio form reale è stato eseguito/autorizzato.
+
 ## Gate e responsabilità
 
 | Gate | Owner | Dipendenze ed evidenza richiesta | Stato |

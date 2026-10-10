@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 import { createProjectsPreviewServer } from '../projects-preview-server.js';
 import { browserFixtures } from './browser-fixtures.js';
 import { classifyConsoleErrors } from './browser-assertions.js';
@@ -13,6 +13,7 @@ import { inspectPhotographyGeography } from './photography-geography.js';
 import { makeCompositionFixtures } from './composition-fixtures.js';
 import { atlasMapConfig } from '../../custom/data/atlas-map.config.js';
 import { createWideCases, readOptionValues, selectQaCases } from './viewport-cases.js';
+import { waitForPhotographyReadiness } from './page-readiness.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const defaultOutputDir = path.join(repoRoot, '.superpowers/qa/photography-f2');
@@ -134,12 +135,15 @@ async function inspectPage(page, routeInfo, viewport, outputDir, report, scenari
   const consoleErrors = [];
   const requestFailures = [];
   const httpFailures = [];
+  const diagnostics = { phase: 'navigation', route: routeInfo.path, viewport, pageErrors, consoleErrors, requestFailures, httpFailures };
+  page.__qaDiagnostics = diagnostics;
   let loadingStateObserved = false;
   page.on('pageerror', (error) => pageErrors.push(error.message));
   page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push({ text: message.text(), url: message.location().url ?? '' }); });
   page.on('requestfailed', (request) => requestFailures.push({ url: request.url(), error: request.failure()?.errorText ?? 'unknown' }));
   page.on('response', (resource) => { if (resource.status() >= 400) httpFailures.push({ url: resource.url(), status: resource.status() }); });
   const response = await page.goto(url, { waitUntil: 'domcontentloaded' });
+  diagnostics.phase = 'route readiness';
   if (scenario.apiMode === 'slow') {
     await page.getByText(/Caricamento/i).first().waitFor({ state: 'visible', timeout: 5000 });
     loadingStateObserved = true;
@@ -162,6 +166,64 @@ async function inspectPage(page, routeInfo, viewport, outputDir, report, scenari
     const statusTitle = document.querySelector('#photo-albums .personal-status h2')?.textContent?.trim() ?? '';
     return Boolean(document.querySelector('#photo-albums .photo-atlas__print-link')) || (Boolean(statusTitle) && !/Caricamento delle serie/i.test(statusTitle));
   }, null, { timeout: 10000 });
+  if (routeInfo.path === '/fotografia') {
+    diagnostics.phase = 'photography geometry readiness';
+    if (scenario.missingSvgFailure) await page.locator('.photo-atlas__cartography').evaluate(svg => svg.remove());
+    if (scenario.rafStallFailure) await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
+    if (scenario.geometryFailure) await page.evaluate(() => {
+      const layer = document.querySelector('.photo-atlas__cartography [data-geographic-layer]');
+      const original = layer?.getScreenCTM?.bind(layer);
+      let offset = 0;
+      if (layer && original) layer.getScreenCTM = () => { const matrix = original(); matrix.e += offset++ % 2 ? 0.25 : 0; return matrix; };
+    });
+    if (scenario.geometryDelay) {
+      await page.locator('.photo-atlas__cartography').waitFor({ state: 'visible', timeout: 5000 });
+      const probeStarted = await page.evaluate(() => {
+        const layer = document.querySelector('.photo-atlas__cartography [data-geographic-layer]');
+        if (!layer?.getScreenCTM) return false;
+        const original = layer.getScreenCTM.bind(layer);
+        layer.getScreenCTM = () => null;
+        window.__qaGeometryDelayProbe = { applied: true, geometryUnavailable: layer.getScreenCTM() === null, released: false, geometryAvailableAfterRelease: false };
+        setTimeout(() => {
+          layer.getScreenCTM = original;
+          window.__qaGeometryDelayProbe.released = true;
+          window.__qaGeometryDelayProbe.geometryAvailableAfterRelease = Boolean(layer.getScreenCTM());
+        }, 150);
+        return window.__qaGeometryDelayProbe.geometryUnavailable;
+      });
+      if (!probeStarted) throw new Error('Delayed-geometry probe did not make the CTM unavailable');
+    }
+    const recordReadiness = async (phase, expectedViewport = viewport) => {
+      const readiness = await waitForPhotographyReadiness(page, expectedViewport);
+      report.photographyReadiness = report.photographyReadiness ?? [];
+      report.photographyReadiness.push({ route: routeInfo.path, viewport: expectedViewport, scenario: scenarioName, phase, ...readiness });
+      return readiness;
+    };
+    const coldReadiness = await recordReadiness('cold');
+    if (scenario.geometryFailure && coldReadiness.stableFrames >= 4) throw new Error('Controlled geometry failure did not fail readiness');
+    if (scenario.geometryDelay) {
+      const probe = await page.evaluate(() => window.__qaGeometryDelayProbe);
+      if (!probe?.applied || !probe.geometryUnavailable || !probe.released || !probe.geometryAvailableAfterRelease || coldReadiness.elapsedMs < 100) {
+        throw new Error(`Delayed geometry transition was not observed: ${JSON.stringify({ probe, elapsedMs: coldReadiness.elapsedMs })}`);
+      }
+      report.geometryDelayProbe = { scenario: scenarioName, ctmUnavailableThenAvailable: true, elapsedMs: coldReadiness.elapsedMs };
+    }
+    if (scenario.resizeReload) {
+      const resizedViewport = { width: 1440, height: 900 };
+      await page.setViewportSize(resizedViewport);
+      await recordReadiness('resized', resizedViewport);
+      await page.setViewportSize(viewport);
+      await recordReadiness('restored');
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.locator(routeInfo.readySelector ?? routeInfo.selector).first().waitFor({ state: 'visible', timeout: 15000 });
+      await recordReadiness('reloaded');
+    }
+    await page.evaluate(() => document.activeElement?.blur());
+    const viewportScreenshot = `${scenarioName}-${viewport.width}x${viewport.height}-viewport.png`;
+    await page.screenshot({ path: path.join(outputDir, viewportScreenshot) });
+    diagnostics.viewportScreenshot = viewportScreenshot;
+  }
+  diagnostics.phase = 'image readiness';
   await page.locator('img').evaluateAll((images) => images.forEach((image) => { image.loading = 'eager'; }));
   let imageWaitError = null;
   await page.waitForFunction(() => {
@@ -200,6 +262,7 @@ async function inspectPage(page, routeInfo, viewport, outputDir, report, scenari
   const consoleClassification = classifyConsoleErrors(consoleErrors, new Set([...report.blockedExternalRequests, ...report.interceptedExternalStylesheets]));
   const unclassifiedConsoleErrors = consoleClassification.unexpected;
   const photographyTheme = routeInfo.path === '/fotografia' ? await waitForPhotographyTheme(page) : null;
+  diagnostics.phase = 'axe inspection';
   const axe = await new AxeBuilder({ page }).analyze();
   if (routeInfo.path === '/fotografia') await page.locator('.photo-atlas__brand').focus();
   else await page.evaluate(() => document.activeElement?.blur());
@@ -229,6 +292,7 @@ async function inspectPage(page, routeInfo, viewport, outputDir, report, scenari
   const reducedMotionViolations = interaction.motion.filter(({ transitionDuration, animationDuration }) =>
     [...transitionDuration.split(','), ...animationDuration.split(',')].some(value => parseFloat(value) > 0.001));
   const screenshot = `${routeInfo.path === '/' ? 'home' : routeInfo.path.slice(1).replaceAll('/', '-')}-${viewport.width}x${viewport.height}${scenarioName === 'baseline' ? '' : `-${scenarioName}`}.png`;
+  diagnostics.phase = 'full-page overview screenshot';
   await page.screenshot({ path: path.join(outputDir, screenshot), fullPage: true });
   const item = {
     route: routeInfo.path, viewport, status: response?.status() ?? null, heading: measurements.heading,
@@ -256,6 +320,7 @@ async function inspectPage(page, routeInfo, viewport, outputDir, report, scenari
     reducedMotionViolations,
     ...(photographyTheme ? { photographyTheme } : {}),
     screenshot,
+    ...(diagnostics.viewportScreenshot ? { viewportScreenshot: diagnostics.viewportScreenshot, screenshotScope: 'full-page overview; viewportScreenshot is the photography card evidence' } : {}),
     durationMs: Date.now() - startedAt,
     loadingStateObserved,
   };
@@ -293,6 +358,7 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
   let server;
   let browser;
   const report = { generatedAt: new Date().toISOString(), origin: null, browser: null, pages: [], blockedExternalOrigins: [], blockedExternalRequests: [], interceptedExternalStylesheets: [], errors: [] };
+  const engine = process.env.QA_BROWSER_ENGINE ?? 'chromium';
   try {
     const viewports = matrix ? [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1024, height: 768 }, { width: 1440, height: 900 }, { width: 844, height: 390 }] : [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
     const cases = [];
@@ -300,6 +366,14 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
     if (only?.includes('photography-320x568')) cases.push({
       viewport: { width: 320, height: 568 }, routeInfo: routes.find(route => route.path === '/fotografia'),
       scenarioName: 'photography-320x568', scenario: { albumCount: 8, longAlbumTitles: true },
+    });
+    if (only?.includes('photography-390x844')) cases.push({
+      viewport: { width: 390, height: 844 }, routeInfo: routes.find(route => route.path === '/fotografia'),
+      scenarioName: 'photography-390x844', scenario: { albumCount: 1 },
+    });
+    if (only?.includes('photography-delayed-geometry')) cases.push({
+      viewport: { width: 390, height: 844 }, routeInfo: routes.find(route => route.path === '/fotografia'),
+      scenarioName: 'photography-delayed-geometry', scenario: { albumCount: 1, geometryDelay: true },
     });
     if (only?.includes('photography-390x844-eight')) cases.push({
       viewport: { width: 390, height: 844 }, routeInfo: routes.find(route => route.path === '/fotografia'),
@@ -312,6 +386,26 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
     if (only?.includes('photography-1440x900-eight')) cases.push({
       viewport: { width: 1440, height: 900 }, routeInfo: routes.find(route => route.path === '/fotografia'),
       scenarioName: 'photography-1440x900-eight', scenario: { albumCount: 8 },
+    });
+    if (only?.includes('photography-3440x1440-eight')) cases.push({
+      viewport: { width: 3440, height: 1440 }, routeInfo: routes.find(route => route.path === '/fotografia'),
+      scenarioName: 'photography-3440x1440-eight', scenario: { albumCount: 8 },
+    });
+    if (only?.includes('photography-resize-reload')) cases.push({
+      viewport: { width: 390, height: 844 }, routeInfo: routes.find(route => route.path === '/fotografia'),
+      scenarioName: 'photography-resize-reload', scenario: { albumCount: 1, resizeReload: true },
+    });
+    if (only?.includes('photography-geometry-failure')) cases.push({
+      viewport: { width: 390, height: 844 }, routeInfo: routes.find(route => route.path === '/fotografia'),
+      scenarioName: 'photography-geometry-failure', scenario: { albumCount: 1, geometryFailure: true },
+    });
+    if (only?.includes('photography-missing-svg-failure')) cases.push({
+      viewport: { width: 390, height: 844 }, routeInfo: routes.find(route => route.path === '/fotografia'),
+      scenarioName: 'photography-missing-svg-failure', scenario: { albumCount: 1, missingSvgFailure: true },
+    });
+    if (only?.includes('photography-raf-stall-failure')) cases.push({
+      viewport: { width: 390, height: 844 }, routeInfo: routes.find(route => route.path === '/fotografia'),
+      scenarioName: 'photography-raf-stall-failure', scenario: { albumCount: 1, rafStallFailure: true },
     });
     if (matrix) {
       const scenarios = [
@@ -349,13 +443,16 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
     await server.listen();
     const resolvedLocal = server.resolvedUrls.local;
     report.origin = new URL(Array.isArray(resolvedLocal) ? resolvedLocal[0] : resolvedLocal).origin;
-    const channel = process.env.QA_BROWSER_CHANNEL;
-    browser = await chromium.launch({ headless: true, ...(channel ? { channel } : {}) });
-    report.browser = channel ?? 'playwright-chromium';
+    if (!['chromium', 'webkit'].includes(engine)) throw new Error(`Unsupported QA_BROWSER_ENGINE=${engine}; expected chromium or webkit`);
+    if (engine === 'webkit' && process.env.QA_BROWSER_CHANNEL) throw new Error('QA_BROWSER_CHANNEL is supported only with QA_BROWSER_ENGINE=chromium');
+    const channel = engine === 'chromium' ? process.env.QA_BROWSER_CHANNEL || undefined : undefined;
+    browser = await (engine === 'webkit' ? webkit : chromium).launch({ headless: true, ...(channel ? { channel } : {}) });
+    report.browser = channel ? `chromium (${channel})` : engine;
     await mkdir(outputDir, { recursive: true });
     for (const { viewport, routeInfo, scenarioName, scenario } of selectedCases) {
         const context = await browser.newContext({ viewport });
         let releaseSlow = () => {};
+        let page;
         try {
           await context.addInitScript(() => {
             let score = 0;
@@ -373,7 +470,7 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
           });
           const fixtureControl = await installFixtures(context, report.origin, report.blockedExternalOrigins, report.blockedExternalRequests, report.interceptedExternalStylesheets, scenario);
           releaseSlow = fixtureControl.releaseSlow;
-          const page = await context.newPage();
+          page = await context.newPage();
           await page.emulateMedia({ reducedMotion: 'reduce' });
           const caseRoute = { ...routeInfo };
           if (scenario.projectCount === 0 || scenario.albumCount === 0) caseRoute.readySelector = caseRoute.selector;
@@ -441,6 +538,7 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
             if (afterEnter !== 'true' || afterSpace !== 'true') report.errors.push(`Keyboard selection failed: ${scenarioName}`);
           }
           if (routeInfo.path === '/fotografia') {
+            page.__qaDiagnostics.phase = 'photography geography inspection';
             const expectedSlugs = scenario.apiMode === 'error' ? [] : fixtureControl.gallery.albums.albums.map(album => album.slug);
             const geography = await inspectPhotographyGeography(page, { bounds: atlasMapConfig.bounds, expectedSlugs, maxVisible: 3 });
             item.geography = geography;
@@ -449,6 +547,7 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
             if (geography.geographicAlignmentErrorPx === null || geography.geographicAlignmentErrorPx > 1 || geography.svgStageAlignmentErrorPx === null || geography.svgStageAlignmentErrorPx > 1) report.errors.push(`Geographic alignment exceeds 1px: ${scenarioName} (${geography.geographicAlignmentErrorPx}; SVG origin=${geography.svgStageAlignmentErrorPx})`);
             if (!geography.footerLayoutValid) report.errors.push(`Atlas footer alignment or 44px target assertion failed: ${scenarioName} (${JSON.stringify({ catalogueLink: geography.catalogueLink, attribution: geography.attribution, compass: geography.compass })})`);
             if (geography.printCollisions.length || !geography.printCountWithinLimit || !geography.catalogueMatchesExpected || geography.mapNetworkRequests.length) report.errors.push(`Atlas composition/catalogue/network assertion failed: ${scenarioName}`);
+            page.__qaDiagnostics.phase = 'photography overlay and catalogue inspection';
             const photoQa = await inspectPhotographyAtlas(page, {
               albumCount: scenario.apiMode === 'error' ? 0 : scenario.albumCount ?? 1,
               expectedSlugs,
@@ -505,7 +604,20 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
             report.navigation = 'tastiera Enter: indice → dettaglio → reload → ritorno OK';
           }
         } catch (error) {
-          report.errors.push(`${routeInfo.path} at ${viewport.width}x${viewport.height} (${scenarioName}): ${error.message}`);
+          let failureScreenshot = null;
+          if (page) {
+            failureScreenshot = `${scenarioName}-${viewport.width}x${viewport.height}-failure.png`;
+            await page.screenshot({ path: path.join(outputDir, failureScreenshot), fullPage: false, timeout: 3000 }).catch(() => { failureScreenshot = null; });
+          }
+          const diagnostic = { ...(page?.__qaDiagnostics ?? { phase: 'setup', route: routeInfo.path, viewport }),
+            url: page?.url() ?? null, error: error.message, failureScreenshot };
+          report.diagnostics = report.diagnostics ?? [];
+          report.diagnostics.push(diagnostic);
+          if (scenario.geometryFailure || scenario.missingSvgFailure || scenario.rafStallFailure) {
+            report.controlledReadinessFailures = report.controlledReadinessFailures ?? [];
+            report.controlledReadinessFailures.push({ scenario: scenarioName, result: 'FAIL', diagnostic: failureScreenshot ? 'screenshot captured before context.close' : 'screenshot capture failed', error: error.message });
+          }
+          report.errors.push(`${diagnostic.phase}: ${routeInfo.path} at ${viewport.width}x${viewport.height} (${scenarioName}): ${error.message}`);
         } finally {
           await context.close();
         }
@@ -524,7 +636,10 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
     report.errors.push(error.stack ?? error.message);
   } finally {
     if (browser) await browser.close().catch((error) => report.errors.push(`browser.close: ${error.message}`));
-    if (server) await server.close().catch((error) => report.errors.push(`server.close: ${error.message}`));
+    if (server) {
+      try { await server.close(); report.previewServerClosed = true; }
+      catch (error) { report.previewServerClosed = false; report.errors.push(`server.close: ${error.message}`); }
+    }
     if (report.result !== 'FAIL') report.result = report.errors.length ? 'FAIL' : 'PASS';
     await mkdir(outputDir, { recursive: true });
     await writeFile(path.join(outputDir, matrix ? 'matrix-report.json' : 'report.json'), `${JSON.stringify(report, null, 2)}\n`);

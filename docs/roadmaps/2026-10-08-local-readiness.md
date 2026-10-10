@@ -59,8 +59,8 @@ Ripetere in ogni messaggio il promemoria sintetico finché Davide dichiara i pun
 Esecuzione autorizzata da Davide il 2026-10-10: [piano T1–T3](../superpowers/plans/2026-10-10-local-technical-fixes.md), nell'ordine dipendenze → footer → QA. Un Luna 6 alla volta, review Codex fra task, nessuna azione live.
 
 1. Safari reale: il difetto riprodotto in WebKit headless è corretto e revisionato; runtime installato, non serve un'altra installazione. Resta la conferma in Safari macOS/iOS con il build aggiornato. Nessun controllo delle app native; H4 resta aperto.
-2. Dipendenze: bonifica compatibile delle catene high e analisi separata di `gray-matter`, con audit/regressioni. V3 era un audit, non ha applicato remediation.
-3. Footer: correzione tecnica mount/layout preservando design, con regressione su build. Asset reali e accettazione finale rimangono C5, ma il fix non richiede che Davide scriva codice.
-4. QA harness: indagare l'occasionale timeout sotto carico e la cattura full-page non coerente; usare screenshot viewport stabilizzati per la valutazione visiva. Nessuna causa prodotto dimostrata.
+2. Dipendenze (T1, completato): bonifica compatibile delle catene e regressioni parser. Audit completo/runtime a zero advisory; vedere [report T1](../qa/2026-10-10-t1-dependencies.md).
+3. Footer (T2, completato): ordine del primo mount corretto senza modificare CSS/design; vedere [report T2](../qa/2026-10-10-t2-footer.md). Asset reali e accettazione finale restano C5.
+4. QA harness (T3, completato localmente): readiness con stabilità negli ultimi quattro intervalli, sampling RAF bounded, final state assertivo; screenshot viewport prima degli inspector e failure diagnostici preservati. Chromium bundled è default, Chrome di sistema richiede channel esplicito. Scenari Chromium/WebKit e ripetizioni selettive verdi; failure controllate restituiscono FAIL e cleanup. Nessuna causa del timeout storico attribuita alla CPU o al prodotto. Restano font/asset finali e accettazione umana; vedere [report T3](../qa/2026-10-10-t3-browser-reliability.md).
 
-Questi follow-up non sono dichiarati implementati dai tre piani di verifica. I permessi per un runtime mancante, le scelte creative nuove e gli interventi live restano confini espliciti; gli altri interventi tecnici possono essere affidati agli agenti.
+I tre follow-up tecnici autorizzati sono completati nel worktree locale; non implicano pubblicazione o chiusura dei gate H1–H5/C1–C5. I permessi per runtime mancanti, scelte creative e interventi live restano confini espliciti.

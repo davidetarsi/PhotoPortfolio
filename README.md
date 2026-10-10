@@ -71,6 +71,7 @@ C3; non inserire hostname di preview o valori d'esempio in `wrangler.json`.
 - Piani [A0 recupero](docs/superpowers/plans/2026-10-05-a0-workspace-recovery.md), [A1 preview browser](docs/superpowers/plans/2026-10-05-a1-browser-preview.md), [A2 responsive/accessibilità](docs/superpowers/plans/2026-10-05-a2-responsive-accessibility.md), [A3 SEO configurabile](docs/superpowers/plans/2026-10-05-a3-configurable-seo.md), [A4 QA locale](docs/superpowers/plans/2026-10-05-a4-integrated-local-qa.md)
 - [Report di recupero A0](docs/qa/2026-10-05-a0-recovery.md)
 - [Accettazione QA locale A4](docs/qa/2026-10-05-a4-local-acceptance.md) · [checklist staging/release](docs/release/personal-release-checklist.md)
+- [Piano tecnico T1–T3](docs/superpowers/plans/2026-10-10-local-technical-fixes.md) · [report T1 dipendenze](docs/qa/2026-10-10-t1-dependencies.md) · [report T2 footer](docs/qa/2026-10-10-t2-footer.md) · [report T3 affidabilità QA](docs/qa/2026-10-10-t3-browser-reliability.md)
 - [Architettura Software + Photography](docs/superpowers/specs/2026-09-21-software-photography-portfolio-architecture-design.md)
 - [Implementazione M7: home Software e navigazione condivisa](docs/superpowers/plans/2026-10-01-personal-m7-software-home-integration.md)
 - [Punti di estensione del template](docs/superpowers/plans/2026-09-21-template-extension-points.md)
