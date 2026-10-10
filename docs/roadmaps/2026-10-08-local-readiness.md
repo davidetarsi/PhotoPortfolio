@@ -56,6 +56,8 @@ Ripetere in ogni messaggio il promemoria sintetico finché Davide dichiara i pun
 
 ## Follow-up tecnici ancora aperti, non lavoro manuale obbligatorio
 
+Esecuzione autorizzata da Davide il 2026-10-10: [piano T1–T3](../superpowers/plans/2026-10-10-local-technical-fixes.md), nell'ordine dipendenze → footer → QA. Un Luna 6 alla volta, review Codex fra task, nessuna azione live.
+
 1. Safari reale: il difetto riprodotto in WebKit headless è corretto e revisionato; runtime installato, non serve un'altra installazione. Resta la conferma in Safari macOS/iOS con il build aggiornato. Nessun controllo delle app native; H4 resta aperto.
 2. Dipendenze: bonifica compatibile delle catene high e analisi separata di `gray-matter`, con audit/regressioni. V3 era un audit, non ha applicato remediation.
 3. Footer: correzione tecnica mount/layout preservando design, con regressione su build. Asset reali e accettazione finale rimangono C5, ma il fix non richiede che Davide scriva codice.
