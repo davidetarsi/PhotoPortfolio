@@ -7,6 +7,8 @@
 **Tech Stack:** Node, npm, gray-matter/js-yaml, React, Vite, Vitest, Playwright Chrome/WebKit.
 **Spec:** `docs/roadmaps/2026-10-08-local-readiness.md`, sezione follow-up tecnici; richiesta esplicita dell'utente del 2026-10-10 autorizza piano ed esecuzione.
 
+**Ruling T1 dopo audit del primo candidato:** il pin YAML4.1.1 descritto sotto introduce altri advisory; il target esecutivo è **4.3.2**, stessa major4, con override/adattatore invariati. La disponibilità è verificata nel registry e l'import gray-matter/contratto deve passare prima di proseguire. Il testo iniziale rimane per spiegare il tentativo, non autorizza mantenere advisory noti né scegliere YAML5.
+
 ## Global Constraints
 
 - Base `8584997`, worktree `/Users/davide/.codex/worktrees/personal-autonomous-prep/PhotoPortfolio`, branch `codex/personal-autonomous-prep-2026-10-05`. Non toccare il checkout Desktop o l'upstream.
