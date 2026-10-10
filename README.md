@@ -72,6 +72,7 @@ C3; non inserire hostname di preview o valori d'esempio in `wrangler.json`.
 - [Report di recupero A0](docs/qa/2026-10-05-a0-recovery.md)
 - [Accettazione QA locale A4](docs/qa/2026-10-05-a4-local-acceptance.md) · [checklist staging/release](docs/release/personal-release-checklist.md)
 - [Piano tecnico T1–T3](docs/superpowers/plans/2026-10-10-local-technical-fixes.md) · [report T1 dipendenze](docs/qa/2026-10-10-t1-dependencies.md) · [report T2 footer](docs/qa/2026-10-10-t2-footer.md) · [report T3 affidabilità QA](docs/qa/2026-10-10-t3-browser-reliability.md)
+- [Review finale indipendente T1–T3](docs/qa/2026-10-10-technical-fixes-review.md) — interventi locali chiusi, audit completo/runtime 0, 1084 test PASS; gate umani/live ancora aperti.
 - [Architettura Software + Photography](docs/superpowers/specs/2026-09-21-software-photography-portfolio-architecture-design.md)
 - [Implementazione M7: home Software e navigazione condivisa](docs/superpowers/plans/2026-10-01-personal-m7-software-home-integration.md)
 - [Punti di estensione del template](docs/superpowers/plans/2026-09-21-template-extension-points.md)

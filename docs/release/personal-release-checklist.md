@@ -30,6 +30,8 @@
 
 ## Gate e responsabilità
 
+T1–T3 revisionati da Codex il2026-10-10 sul codice `92b16a5`: [report finale indipendente](../qa/2026-10-10-technical-fixes-review.md). I follow-up dipendenze/footer/runner sono chiusi localmente; gli stati OPEN sotto restano invariati. L'accettazione con asset/font reali e in staging non è sostituita da queste prove.
+
 | Gate | Owner | Dipendenze ed evidenza richiesta | Stato |
 | --- | --- | --- | --- |
 | C1 — design finale | Davide | Decisioni D01/D02: artwork e composizione Software, font distribuiti, teaser e shell About/galleria; approvazione visuale del build | OPEN |
