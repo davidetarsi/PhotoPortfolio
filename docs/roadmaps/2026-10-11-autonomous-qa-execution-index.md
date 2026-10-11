@@ -73,7 +73,7 @@ Un'infrastruttura non verificata non può avere lo stato REVIEWED remoto.
 | --- | --- | --- |
 | G-PLAN | Prima di QA01 | Pacchetto confermato; avvio differito fino alla chiusura delle scelte |
 | G-VPS | Prima delle mutazioni QA04/05 | Dry-run, accessi/recovery, package list e impatti del reboot |
-| G-BACKUP | QA04 remoto | R2 privato/cifrato, 1 GB, storico VPS 30 giorni; risultati PASS 7 giorni/FAIL 30 e patch non consegnate protette. Destinazione concreta e chiave ancora aperte |
+| G-BACKUP | QA04 remoto | R2 privato/cifrato, 1 GB, VPS 30 giorni, risultati PASS 7/FAIL 30, patch protette; copia recupero nel gestore password. Destinazione concreta e provisioning/prova chiave ancora aperti |
 | G-CODE | QA05 | Trasferimento verificato in checkout nuovo; scegliere push o bundle, senza cambiare i vecchi clone |
 | G-VISUAL | Comparazione accettata QA02/08 | Immagini candidate e indice dei diff; Davide approva i riferimenti del relativo ambiente |
 | G-AI | Prima chiamata reale QA06 | Auth API oppure account supportato, disponibilità Luna, tetti di consumo e sandbox |
@@ -122,7 +122,13 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
   automaticamente un ultimo backup valido o patch non consegnate per fare spazio.
 - Evitare video per default, scegliere risultati utili invece di archiviare ogni
   screenshot; cifratura/client e bucket privato non sostituiscono recovery della chiave.
-- Prossima scelta: custodia/recupero della password di cifratura. Recovery VPS,
+- Custodia della password di cifratura confermata: copia di recupero nel **gestore
+  password personale di Davide**, indipendente dalla VPS. Copia operativa protetta
+  sul server per il solo servizio backup, non gli utenti test/AI. Non generata,
+  letta, trasmessa o salvata alcuna password; nessun segreto in chat, repo o report.
+  Prima del primo export serve conferma che la copia di recupero sia effettivamente
+  salvata e utilizzabile: la scelta del luogo non è la prova del recupero.
+- Prossima scelta: manutenzione/riavvio condizionato della VPS. Recovery VPS,
   manutenzione, disponibilità codice, auth/budget AI e delivery restano aperti.
 
 ## Ledger iniziale
