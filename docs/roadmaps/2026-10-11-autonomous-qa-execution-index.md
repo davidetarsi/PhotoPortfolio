@@ -204,6 +204,7 @@ Punto di partenza: G-PLAN confermato; QA01 è il primo piano senza prerequisiti 
 | Piano | Stato | Evidenza / review | Gate / next |
 | --- | --- | --- | --- |
 | QA01 | REVIEWED_LOCAL | Luna `5228dbf..a28ca04`; review Codex: 43 test mirati PASS, WebKit 16 pagine PASS, Chrome opt-in footer/readiness PASS. [Dettagli](../qa/2026-10-11-qa01-review.md) | Vecchio core FAIL conservato, cache Chromium assente, nessuna prova Linux/VPS; QA02 può iniziare |
+| QA02 | REVIEWED_LOCAL | Luna `5c50417..3908a11`; core PASS su `5c50417` con Chrome opt-in; 20 candidate e diff sintetico; re-review Codex 28 test mirati PASS. [Dettagli](../qa/2026-10-11-qa02-review.md) | Nessuna baseline prodotto approvata; trust Mac same-UID non è enforcement Linux. QA03 può iniziare |
 
 QA01 distingue il vecchio FAIL del controllo Tab WebKit dalla causa diagnosticata
 e dagli audit successivi. Ruling: Option-Tab solo su WebKit/darwin, senza ridurre
