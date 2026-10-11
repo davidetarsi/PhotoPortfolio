@@ -15,6 +15,7 @@
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
     "qa:browser": "node scripts/qa/public-pages-browser.js",
+    "qa:visual": "node scripts/qa/visual/run.js",
     "qa:all": "node scripts/qa/pipeline/run.js",
     "projects:preview": "node scripts/preview-projects.js",
     "photography:preview": "node scripts/preview-photography.js",
@@ -31,6 +32,7 @@
   "devDependencies": {
     "@aws-sdk/client-s3": "^3.1083.0",
     "@axe-core/playwright": "^4.13.0",
+    "@playwright/test": "1.63.0",
     "@vitejs/plugin-react": "^6.1.1",
     "d3-contour": "4.0.2",
     "d3-geo": "3.1.1",

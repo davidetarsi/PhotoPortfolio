@@ -98,7 +98,7 @@ export default defineConfig({
   ],
   test: {
     environment: 'jsdom',
-    exclude: [...configDefaults.exclude, '**/.worktrees/**'],
+    exclude: [...configDefaults.exclude, '**/.worktrees/**', 'tests/e2e/**'],
   },
   build: {
     modulePreload: { polyfill: false },

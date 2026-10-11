@@ -10,12 +10,13 @@ test('child runner never invokes a shell and strips model and Cloudflare environ
     const listeners = {};
     return { pid: 123, stdout: { on() {}, setEncoding() {} }, stderr: { on() {}, setEncoding() {} }, once(name, fn) { listeners[name] = fn; if (name === 'close') queueMicrotask(() => fn(0, null)); }, kill() {} };
   };
-  const result = await runChild({ argv: [process.execPath, '-e', ''], cwd: process.cwd(), env: { PATH: process.env.PATH, OPENAI_API_KEY: 'x', ANTHROPIC_API_KEY: 'x', CLOUDFLARE_API_TOKEN: 'x', CF_API_TOKEN: 'x' }, timeoutMs: 1000, spawnImpl });
+  const result = await runChild({ argv: [process.execPath, '-e', ''], cwd: process.cwd(), env: { PATH: process.env.PATH, PLAYWRIGHT_HOST_PLATFORM_OVERRIDE: 'mac14-arm64', OPENAI_API_KEY: 'x', ANTHROPIC_API_KEY: 'x', CLOUDFLARE_API_TOKEN: 'x', CF_API_TOKEN: 'x' }, timeoutMs: 1000, spawnImpl });
   expect(options.shell).toBe(false);
   expect(options.env).not.toHaveProperty('OPENAI_API_KEY');
   expect(options.env).not.toHaveProperty('ANTHROPIC_API_KEY');
   expect(options.env).not.toHaveProperty('CLOUDFLARE_API_TOKEN');
   expect(options.env).not.toHaveProperty('CF_API_TOKEN');
+  expect(options.env.PLAYWRIGHT_HOST_PLATFORM_OVERRIDE).toBe('mac14-arm64');
   expect(result.exitCode).toBe(0);
 });
 

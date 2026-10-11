@@ -8,5 +8,6 @@ export function suiteDescriptors({ root, outDir }) {
     ...['chromium', 'webkit'].map(engine => ({ id: `browser-${engine}`, argv: [process.execPath, 'scripts/qa/public-pages-browser.js', '--out', path.join(out, `browser-${engine}`), '--engine', engine], env: { QA_BROWSER_ENGINE: engine, ...(engine === 'webkit' ? { QA_BROWSER_CHANNEL: '' } : {}) }, timeoutMs: 600000, reportPath: path.join(out, `browser-${engine}`, 'report.json'), engine })),
     { id: 'footer', argv: [process.execPath, 'scripts/qa/home-footer-smoke.js', '--out', path.join(out, 'footer')], env: {}, timeoutMs: 180000, reportPath: path.join(out, 'footer', 'report.json') },
     { id: 'readiness-contract', argv: [process.execPath, 'scripts/qa/page-readiness-smoke.js', '--out', path.join(out, 'readiness')], env: {}, timeoutMs: 120000, reportPath: path.join(out, 'readiness', 'contract.json') },
+    { id: 'visual', argv: [process.execPath, 'scripts/qa/visual/run.js', '--mode', 'compare', '--out', path.join(out, 'visual')], env: {}, timeoutMs: 900000, reportPath: path.join(out, 'visual', 'report.json') },
   ];
 }

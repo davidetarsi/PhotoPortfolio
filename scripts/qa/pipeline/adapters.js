@@ -1,3 +1,5 @@
+import { VISUAL_CASES } from '../visual/cases.js';
+
 const base = ({ id, exitCode, startedAt, finishedAt, artifacts = [] }) => ({ id, status: 'UNVERIFIED', exitCode, startedAt, finishedAt, durationMs: Math.max(0, Date.parse(finishedAt) - Date.parse(startedAt)), artifacts, reason: null, stats: null });
 function parsedJson(report) { if (typeof report === 'string') return JSON.parse(report); return report; }
 function error(out, reason) { return { ...out, status: 'UNVERIFIED', reason }; }
@@ -68,4 +70,44 @@ export function normalizeReadinessContract(input) {
     if (input.exitCode !== 0) return { ...out, status: 'FAIL', reason: 'Readiness contract child failed' };
     return error(out, 'Controlled failure contract evidence incomplete');
   } catch (e) { return error(out, `Invalid readiness JSON: ${e.message}`); }
+}
+
+export function normalizeVisualReport(input) {
+  const out = base(input);
+  try {
+    const report = parsedJson(input.report);
+    if (!report || typeof report !== 'object' || report.schemaVersion !== 1 || !['capture', 'compare'].includes(report.mode)
+      || !['PASS', 'FAIL', 'UNVERIFIED', 'CAPTURED'].includes(report.result)
+      || typeof report.environmentId !== 'string' || !report.environmentId.trim()
+      || report.expectedCases !== VISUAL_CASES.length * 2 || !Array.isArray(report.cases)
+      || !report.stats || !Number.isInteger(report.diffFailures) || report.diffFailures < 0
+      || report.diffFailures > report.expectedCases) return error(out, 'Visual report is missing required mode, environment, case, or count evidence');
+    const expected = new Set(['chromium', 'webkit'].flatMap(engine => VISUAL_CASES.map(item => `${engine}/${item.name}`)));
+    const seen = new Set();
+    for (const item of report.cases) {
+      if (!item || !['chromium', 'webkit'].includes(item.engine) || typeof item.name !== 'string'
+        || !expected.has(`${item.engine}/${item.name}`) || seen.has(`${item.engine}/${item.name}`)
+        || !['PASS', 'FAIL', 'UNVERIFIED'].includes(item.status)
+        || (item.reason !== null && typeof item.reason !== 'string')) return error(out, 'Visual report contains malformed or unexpected cases');
+      seen.add(`${item.engine}/${item.name}`);
+    }
+    const passed = report.cases.filter(item => item.status === 'PASS').length;
+    const failed = report.cases.filter(item => item.status === 'FAIL').length;
+    const skipped = report.cases.filter(item => item.status === 'UNVERIFIED').length;
+    out.stats = { passed, failed, skipped };
+    if (![report.stats.passed, report.stats.failed, report.stats.skipped].every(Number.isInteger)
+      || report.stats.passed !== passed || report.stats.failed !== failed || report.stats.skipped !== skipped) {
+      return error(out, 'Visual report aggregate counts do not match case records');
+    }
+    if (failed > 0 && report.result === 'FAIL' && input.exitCode !== 0 && report.diffFailures <= failed) {
+      return { ...out, status: 'FAIL', reason: report.diffFailures > 0 ? 'Approved visual baseline comparison failed' : 'Visual browser case failed' };
+    }
+    if (input.exitCode !== 0 || report.mode === 'capture' || report.result !== 'PASS'
+      || report.cases.length !== report.expectedCases || skipped > 0 || failed > 0 || passed !== report.expectedCases
+      || report.diffFailures !== 0) {
+      return error(out, report.mode === 'capture' ? 'Candidate screenshots are unverified until owner approval' : 'Visual comparison is incomplete or unverified');
+    }
+    out.status = 'PASS';
+    return out;
+  } catch (e) { return error(out, `Invalid visual JSON: ${e.message}`); }
 }

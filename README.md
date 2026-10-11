@@ -43,6 +43,17 @@ engine Playwright assente: il comando non installa browser. È una verifica loca
 deterministica, non autorizza push/deploy e non sostituisce prove su Safari,
 dispositivi reali, accessibilità manuale o staging.
 
+La suite visuale si avvia separatamente con
+`npm run qa:visual -- --mode capture --out /percorso/nuovo/visual`. Scrive PNG
+candidati e SHA-256 nel run; non approva né aggiorna baseline. Il confronto richiede
+`QA_VISUAL_APPROVAL_PATH` e `QA_VISUAL_BASELINE_ROOT` forniti da configurazione fidata
+del coordinatore; se mancano, risponde UNVERIFIED senza avviare i browser. Il controllo
+locale verifica schema, path, realpath, symlink e digest, ma sul Mac con lo stesso UID
+non può provare ownership indipendente: l'enforcement root-owned è demandato al runner
+Linux QA05. `--update-snapshots` è rifiutato. I font Google sono bloccati e si usano
+fallback locali: i candidati servono per testare la pipeline, non rappresentano il
+design finale né chiudono G-VISUAL.
+
 La configurazione Cloudflare, gli identificativi degli ambienti e i secret restano
 fuori da questo README e vanno gestiti secondo la procedura di sincronizzazione.
 
@@ -57,6 +68,7 @@ C3; non inserire hostname di preview o valori d'esempio in `wrangler.json`.
 
 - [QA autonoma sulla VPS: decisioni, architettura e prossimi passi](docs/superpowers/specs/2026-10-11-vps-autonomous-qa-design.md) · [audit VPS di sola lettura](docs/qa/2026-10-11-vps-readonly-audit.md) — pipeline indipendente dal Mac proposta; risorse verificate, gate operativi aperti. Nessuna installazione o modifica remota eseguita.
 - [Piani esecutivi QA01–QA08](docs/roadmaps/2026-10-11-autonomous-qa-execution-index.md) · [contratti comuni](docs/qa/2026-10-11-autonomous-qa-contracts.md) — runner/report, regressioni visive, Worker locale, preparazione VPS, diagnosi e fix/review. Coda un Luna 6 alla volta, review Codex; piani da confermare, gate live ancora aperti.
+- [QA02 — regressioni visive e policy baseline](docs/qa/2026-10-11-qa02-review.md) — capture locale separata, comparatore sintetico, policy owner e limiti di fiducia same-UID; G-VISUAL resta aperto.
 - [Coda locale V1–V3: Safari/WebKit, schermi grandi e audit](docs/roadmaps/2026-10-08-local-readiness.md) — responsabilità Codex/Davide, piani eseguibili e promemoria umano; nessun deploy autorizzato.
 - [WebKit: causa e correzione della carta azzurra, review 2026-10-10](docs/qa/2026-10-09-webkit-resumption.md) — arrotondamenti del frame geografico, test RED/GREEN e verifica headless WebKit/Chrome. Safari reale resta da confermare.
 - [Report readiness locale V3](docs/qa/2026-10-08-local-readiness.md) — snapshot test/build, audit dipendenze, preflight e limiti/gate aperti.

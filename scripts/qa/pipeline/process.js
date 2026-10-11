@@ -1,9 +1,9 @@
 import { spawn } from 'node:child_process';
 
-const SAFE_ENV = new Set(['PATH', 'HOME', 'TMPDIR', 'TMP', 'TEMP', 'SystemRoot', 'SYSTEMROOT', 'CI', 'TZ', 'LANG', 'LC_ALL', 'PLAYWRIGHT_BROWSERS_PATH']);
+const SAFE_ENV = new Set(['PATH', 'HOME', 'TMPDIR', 'TMP', 'TEMP', 'SystemRoot', 'SYSTEMROOT', 'CI', 'TZ', 'LANG', 'LC_ALL', 'PLAYWRIGHT_BROWSERS_PATH', 'PLAYWRIGHT_HOST_PLATFORM_OVERRIDE']);
 const SECRET = /(?:TOKEN|KEY|SECRET|PASSWORD|CREDENTIAL|ANTHROPIC|OPENAI|CLOUDFLARE|CLOUDFLARE|CF_API|GITHUB|NTFY|SLACK|TELEGRAM)/i;
 export function childEnvironment(env = process.env) {
-  return Object.fromEntries(Object.entries(env).filter(([key]) => (SAFE_ENV.has(key) || /^QA_BROWSER_(ENGINE|CHANNEL)$/.test(key)) && !SECRET.test(key)));
+  return Object.fromEntries(Object.entries(env).filter(([key]) => (SAFE_ENV.has(key) || /^QA_BROWSER_(ENGINE|CHANNEL)$/.test(key) || /^QA_VISUAL_(APPROVAL_PATH|BASELINE_ROOT)$/.test(key)) && !SECRET.test(key)));
 }
 
 export function runChild({ argv, cwd, env = {}, timeoutMs, spawnImpl = spawn, killGraceMs = 1000, signal }) {

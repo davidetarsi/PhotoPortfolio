@@ -23,3 +23,20 @@ test('opt-in Chrome channel is preserved except for the WebKit browser descripto
     expect(envFor(id).QA_BROWSER_CHANNEL).toBe('chrome');
   }
 });
+
+test('visual suite is a fixed leaf command with an exclusive report path', () => {
+  const descriptor = suiteDescriptors({ root: '/repo', outDir: '/repo/.superpowers/qa/run' }).find(suite => suite.id === 'visual');
+  expect(descriptor).toMatchObject({
+    id: 'visual',
+    argv: [process.execPath, 'scripts/qa/visual/run.js', '--mode', 'compare', '--out', '/repo/.superpowers/qa/run/visual'],
+    reportPath: '/repo/.superpowers/qa/run/visual/report.json',
+    timeoutMs: 900000,
+  });
+});
+
+test('visual owner paths pass through the reduced child environment without secrets', () => {
+  const environment = childEnvironment({ PATH: '/usr/bin', QA_VISUAL_APPROVAL_PATH: '/owner/approval.json',
+    QA_VISUAL_BASELINE_ROOT: '/owner/baselines', CLOUDFLARE_API_TOKEN: 'never-forward' });
+  expect(environment).toMatchObject({ QA_VISUAL_APPROVAL_PATH: '/owner/approval.json', QA_VISUAL_BASELINE_ROOT: '/owner/baselines' });
+  expect(environment).not.toHaveProperty('CLOUDFLARE_API_TOKEN');
+});

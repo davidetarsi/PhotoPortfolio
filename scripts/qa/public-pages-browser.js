@@ -31,7 +31,7 @@ function fixtureResponse(route, body, contentType = 'application/json; charset=u
   return route.fulfill({ status, contentType, body: typeof body === 'string' ? body : JSON.stringify(body) });
 }
 
-async function installFixtures(context, baseUrl, blockedExternal, blockedRequests, interceptedStylesheets, scenario = {}) {
+export async function installFixtures(context, baseUrl, blockedExternal, blockedRequests, interceptedStylesheets, scenario = {}) {
   const projects = browserFixtures.makeProjectFixtures(scenario.projectCount ?? browserFixtures.projects.length, scenario);
   const projectDetails = Object.fromEntries(projects.map(project => [project.slug, {
     ...project,
