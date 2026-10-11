@@ -201,6 +201,15 @@ Ogni implementazione aggiungerà una riga con piano, commit, test, review, gate 
 Punto di partenza: G-PLAN confermato; QA01 è il primo piano senza prerequisiti live.
 12 ottobre: scelte iniziali chiuse, QA01 pronto per il primo implementatore.
 
+| Piano | Stato | Evidenza / review | Gate / next |
+| --- | --- | --- | --- |
+| QA01 | REVIEWED_LOCAL | Luna `5228dbf..a28ca04`; review Codex: 43 test mirati PASS, WebKit 16 pagine PASS, Chrome opt-in footer/readiness PASS. [Dettagli](../qa/2026-10-11-qa01-review.md) | Vecchio core FAIL conservato, cache Chromium assente, nessuna prova Linux/VPS; QA02 può iniziare |
+
+QA01 distingue il vecchio FAIL del controllo Tab WebKit dalla causa diagnosticata
+e dagli audit successivi. Ruling: Option-Tab solo su WebKit/darwin, senza ridurre
+assertion o modificare UI, in base a prove su HTML neutro e route reale.
+Le verifiche mirate non sono un core completo verde sull'HEAD più recente.
+
 Promemoria da ripetere finché Davide dichiara chiusi i punti: design/contenuti;
 dominio/rotte e privacy; prove reali; bucket privati, protezioni, eventuale migrazione
 messaggi e staging da autorizzare/accettare. Nessun piano qui chiude H1–H5/C1–C5.
