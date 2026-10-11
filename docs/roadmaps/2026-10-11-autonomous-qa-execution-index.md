@@ -73,7 +73,7 @@ Un'infrastruttura non verificata non può avere lo stato REVIEWED remoto.
 | --- | --- | --- |
 | G-PLAN | Prima di QA01 | Pacchetto confermato; avvio differito fino alla chiusura delle scelte |
 | G-VPS | Prima delle mutazioni QA04/05 | Dry-run, accessi/recovery, package list e impatti del reboot |
-| G-BACKUP | QA04 remoto | Scelto R2 privato/cifrato, budget 1 GB e storico VPS di 30 giorni. Retention risultati, destinazione concreta e chiave ancora aperte |
+| G-BACKUP | QA04 remoto | R2 privato/cifrato, 1 GB, storico VPS 30 giorni; risultati PASS 7 giorni/FAIL 30 e patch non consegnate protette. Destinazione concreta e chiave ancora aperte |
 | G-CODE | QA05 | Trasferimento verificato in checkout nuovo; scegliere push o bundle, senza cambiare i vecchi clone |
 | G-VISUAL | Comparazione accettata QA02/08 | Immagini candidate e indice dei diff; Davide approva i riferimenti del relativo ambiente |
 | G-AI | Prima chiamata reale QA06 | Auth API oppure account supportato, disponibilità Luna, tetti di consumo e sandbox |
@@ -103,6 +103,12 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
   Si riferisce allo storico off-machine, non alla retention degli screenshot;
   le sette copie locali del backup VPS esistente non vengono cambiate da questa
   decisione. Nessuna cancellazione, timer o policy remota applicata oggi.
+- Retention QA confermata: risultati dei test riusciti **7 giorni**; screenshot,
+  report e tracce dei test falliti **30 giorni**. Le patch non consegnate sono
+  escluse dalla cancellazione automatica. Per stati BLOCKED/UNVERIFIED/CANCELLED,
+  conservare le evidenze come esiti non riusciti, senza trasformarli in FAIL del sito.
+  Il budget complessivo di 1 GB non cambia: se manca spazio, bloccare gli upload e
+  segnalare, senza cancellare lavoro protetto. Nessuna retention applicata oggi.
 - Budget approvato: **1 GB decimale (1,000,000,000 byte) complessivo su R2** per
   entrambi gli insiemi insieme. Non una quota aggiuntiva gratuita, né un cap
   tecnico nativo di Cloudflare o un limite dei dati locali della VPS.
@@ -116,7 +122,7 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
   automaticamente un ultimo backup valido o patch non consegnate per fare spazio.
 - Evitare video per default, scegliere risultati utili invece di archiviare ogni
   screenshot; cifratura/client e bucket privato non sostituiscono recovery della chiave.
-- Prossima scelta: conservazione dei risultati dei test. Recovery,
+- Prossima scelta: custodia/recupero della password di cifratura. Recovery VPS,
   manutenzione, disponibilità codice, auth/budget AI e delivery restano aperti.
 
 ## Ledger iniziale

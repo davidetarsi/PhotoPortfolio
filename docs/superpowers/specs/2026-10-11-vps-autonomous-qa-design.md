@@ -173,16 +173,19 @@ come insiemi distinguibili con retention separate. Foto, messaggi dei contatti e
 dati di produzione Cloudflare sono esclusi. Il budget di 1 GB copre entrambi;
 franchigia dell'account e operazioni vanno verificate prima di promettere costo zero.
 Retention off-machine VPS approvata: backup giornalieri per 30 giorni su R2.
-Retention locale della VPS invariata; la retention dei risultati QA resta da scegliere.
+Retention locale della VPS invariata. Risultati QA approvati: riusciti 7 giorni,
+falliti 30 giorni; patch non consegnate protette dalla cancellazione automatica.
+Gli altri stati non riusciti conservano le evidenze per 30 giorni. Se il budget
+complessivo non basta, fermare gli upload e segnalare; non cancellare lavoro protetto.
 
 1. Chiudere le scelte necessarie prima dell'avvio; autorizzare separatamente le
    installazioni remote. Pacchetto e metodo di esecuzione sono già confermati.
 2. Autorizzare eventuale manutenzione/reboot e confermare recovery Netcup VNC.
-3. Completare destinazione concreta, retention e custodia/recupero della chiave
-   del backup indipendente dal Mac; backend e budget sono già scelti.
+3. Completare destinazione concreta e custodia/recupero della chiave del backup
+   indipendente dal Mac; backend, budget e retention sono già scelti.
 4. Autorizzare come rendere disponibile il codice corrente; nessun push ora.
 5. Definire autenticazione/budget agente e limite ai tentativi prima di Q4/Q5.
-6. Scegliere avvio/schedulazione, policy notifiche e retention dei risultati.
+6. Scegliere avvio/schedulazione e policy notifiche; retention dei risultati già approvata.
 
 L'agente può predisporre opzioni e svolgere le operazioni tecniche dopo approvazione:
 non sono tutti passi da eseguire manualmente. Le scelte non bloccano questo audit.
