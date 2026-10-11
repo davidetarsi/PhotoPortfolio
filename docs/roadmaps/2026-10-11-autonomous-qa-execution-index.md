@@ -77,7 +77,7 @@ Un'infrastruttura non verificata non può avere lo stato REVIEWED remoto.
 | G-CODE | QA05 | Scelto GitHub: push del solo branch concordato dopo preflight, poi checkout nuovo sulla VPS. Nessun merge main o cambio dei vecchi clone |
 | G-VISUAL | Comparazione accettata QA02/08 | Immagini candidate e indice dei diff; Davide approva i riferimenti del relativo ambiente |
 | G-AI | Prima chiamata reale QA06 | Account ChatGPT/Codex e limiti del ciclo scelti; niente fallback API. Login, disponibilità Luna e sandbox da verificare |
-| G-FIX | QA07 reale | Massimo due tentativi con review approvato; scope scrivibile ancora da definire. Nessun permesso di pubblicazione implicito |
+| G-FIX | QA07 reale | Approvati due tentativi con review e soli difetti frontend in branch isolato. API/sicurezza/dati/infra/dipendenze richiedono consenso; nessun merge/deploy |
 | G-DELIVERY | QA08 consultazione/notifica live | Accesso Tailscale ristretto; notifica inizialmente disabilitata |
 
 Una conferma generica non popola automaticamente questi gate. Prove, approvazioni
@@ -155,8 +155,15 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
   segnalazione; quota esaurita ferma la fase AI senza retry ripetuti, altri modelli
   o passaggio ad API a pagamento. Il limite si riferisce alla pipeline futura,
   non al numero di fix-round necessari nella review degli otto piani esecutivi.
-  Non sono ancora definiti scope scrivibile né permessi di pubblicazione automatica.
-- Prossima scelta: perimetro delle correzioni automatiche. Recovery VPS,
+  Nessun permesso di pubblicazione automatica.
+- Scope delle correzioni automatiche approvato: **soli difetti frontend** (layout,
+  navigazione e componenti), in branch isolato con review. Non cambiare contenuti,
+  design approvato, test/assertion, fixture-oracle o immagini di riferimento. API,
+  autenticazione/sicurezza, dati, infrastruttura e dipendenze richiedono diagnosi e
+  autorizzazione distinta di Davide. Prima di QA07 trasformare questo scope in
+  allowlist positiva di file frontend; il vecchio default generico src/custom non
+  costituisce permesso su tutto il progetto. Dubbi sulla classificazione -> NEEDS_HUMAN.
+- Prossima scelta: autorizzazione del provisioning isolato della pipeline. Recovery VPS,
   manutenzione, disponibilità codice, auth/budget AI e delivery restano aperti.
 
 ## Ledger iniziale

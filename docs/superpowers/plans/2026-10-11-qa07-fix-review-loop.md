@@ -19,7 +19,9 @@ Test/runner/baseline e risultato atteso non sono modificabili per rendere verde 
 - Vietati auto-skip, weakening delle assertion, baseline visive auto-approvate, segreti nei prompt/log, retry indefiniti e merge/deploy.
 - Un solo job alla volta; un implementatore Luna 6 alla volta e review indipendente.
 - Nessun privilegio di scrittura su GitHub al test runner.
-- Nuove dipendenze, sicurezza, dati, ref pubblici e file fuori allowedPaths richiedono
+- Scope approvato dopo la stesura: soli difetti frontend (layout/navigazione/componenti),
+  nessun cambiamento a contenuti/design approvato, test o baseline. API, autenticazione,
+  sicurezza, dati, infrastruttura, nuove dipendenze, ref pubblici e file fuori allowedPaths richiedono
   decisione distinta. No modifiche ai vecchi clone VPS o checkout Desktop.
 
 ## Review Focus
@@ -47,7 +49,7 @@ import { expect, test } from 'vitest';
 import { validatePatch } from './patch-policy.js';
 test('agent cannot rewrite the oracle', () => {
   const findings=validatePatch({changedPaths:['tests/e2e/visual.spec.js','scripts/qa/pipeline/run.js'],
-    policy:{allowedPaths:['src/','custom/']},baseSha:'a'.repeat(40),candidateSha:'b'.repeat(40)});
+    policy:{allowedPaths:['src/styles/','custom/ui/']},baseSha:'a'.repeat(40),candidateSha:'b'.repeat(40)});
   expect(findings.length).toBeGreaterThan(0);
 });
 ```
@@ -55,10 +57,15 @@ test('agent cannot rewrite the oracle', () => {
 - [ ] Implementare stati PREPARE -> RED_CHECK -> IMPLEMENT -> SCOPE_CHECK -> QA ->
   REVIEW -> ACCEPTED/REJECTED/NEEDS_HUMAN. Massimo 2 tentativi approvati, nessun retry
   automatico della diagnosi. Policy, timeout e budget mancanti -> NEEDS_HUMAN.
-- [ ] Scope di default soltanto source/custom; test esistenti, package/lock, ops,
+- [ ] Costruire allowlist positiva dei file frontend interessati dalla diagnosi,
+  non interi src/custom. Verificare che non includa Worker, shared validation/security,
+  configurazioni o dati; anche dentro un componente frontend, modifiche ai contratti
+  di rete/sicurezza o al contenuto devono fermarsi per autorizzazione. Test esistenti, package/lock, ops,
   config QA, baseline, .git/hooks e file auth sono protetti. Nuovo test di regressione
-  è proposto in directory candidate, validato dal coordinatore/reviewer prima
-  dell'esecuzione; non concede accesso a riscrivere le assertion esistenti.
+  è soltanto proposto in directory candidate dal workflow, senza cambiare i test
+  del progetto. Il suo uso come oracle richiede accettazione esplicita di Davide;
+  la review AI da sola non approva un nuovo test o riscrive assertion. Senza tale
+  accettazione usare solo riproduzioni/assertion protette già approvate.
 - [ ] Prima del fix riprodurre il difetto con test candidato: verificare failure
   dell'assertion attesa su base, non crash/import. Poi lo stesso test + suite precedenti
   sul candidato. Test finto assert true, skip o baseline cambiata deve essere rifiutato.

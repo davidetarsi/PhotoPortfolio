@@ -192,7 +192,10 @@ nessun fallback a API a pagamento/acquisto crediti. Auth/modello/quota non dispo
 fermano la fase AI; login e disponibilità Luna 6 sulla VPS ancora da verificare.
 Ciclo automatico approvato: una diagnosi e massimo due tentativi di correzione,
 ognuno seguito da review; poi arresto/segnalazione se non risolve. Quota esaurita
-ferma la fase AI senza tentativi ripetuti. Scope scrivibile ancora da concordare;
+ferma la fase AI senza tentativi ripetuti. Scope approvato: difetti frontend di
+layout/navigazione/componenti in branch isolato; API, sicurezza, dati, infrastruttura
+e dipendenze richiedono autorizzazione distinta. Vietato cambiare contenuti, design
+approvato, test o baseline. Nessun merge/deploy automatico;
 questo limite non si applica al ciclo di implementazione degli otto piani.
 
 1. Chiudere le scelte necessarie prima dell'avvio; autorizzare separatamente le
@@ -204,7 +207,7 @@ questo limite non si applica al ciclo di implementazione degli otto piani.
 4. Eseguire i controlli prima della pubblicazione GitHub già scelta, poi verificare
    lo SHA nel checkout dedicato; nessun push ora durante la raccolta dei parametri.
 5. Verificare accesso account già scelto, disponibilità modello e sandbox prima di
-   Q4/Q5; limiti del ciclo approvati, scope delle correzioni ancora da concordare.
+   Q4/Q5; limiti e perimetro frontend delle correzioni già approvati.
 6. Scegliere avvio/schedulazione e policy notifiche; retention dei risultati già approvata.
 
 L'agente può predisporre opzioni e svolgere le operazioni tecniche dopo approvazione:
