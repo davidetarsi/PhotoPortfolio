@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { createManifest, recordSuite, finalizeManifest } from './manifest.js';
-import { normalizeReadinessContract, normalizeUnitReport } from './adapters.js';
+import { normalizeBrowserReport, normalizeReadinessContract, normalizeUnitReport } from './adapters.js';
 
 const request = { schemaVersion: 1, runId: '00000000-0000-4000-8000-000000000001', sha: 'a'.repeat(40), profile: 'core' };
 const versions = { node: process.version, playwright: 'unknown', wrangler: 'unknown', os: process.platform, arch: process.arch };
@@ -51,4 +51,10 @@ test('inconsistent Vitest aggregate counts are unverified', () => {
 test('readiness contract cannot pass without all three distinct failures and cleanup', () => {
   const result = normalizeReadinessContract({ id: 'readiness-contract', exitCode: 0, startedAt, finishedAt: startedAt, artifacts: [], report: { result: 'PASS controlled failure contract', qaResult: 'FAIL', exitCode: 1, failures: [{ error: 'did not stabilize', screenshot: 'a.png' }], previewServerClosed: true } });
   expect(result.status).toBe('UNVERIFIED');
+});
+
+test('unavailable browser engine is unverified instead of failed or installed', () => {
+  const result = normalizeBrowserReport({ id: 'browser-chromium', exitCode: 1, startedAt, finishedAt: startedAt, artifacts: [], report: { result: 'FAIL', errors: ["browserType.launch: Executable doesn't exist at /local/chromium"] } }, 'chromium');
+  expect(result.status).toBe('UNVERIFIED');
+  expect(result.reason).toMatch(/unavailable/i);
 });
