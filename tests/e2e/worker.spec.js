@@ -1,0 +1,157 @@
+import { connect } from 'node:net';
+import { writeFile } from 'node:fs/promises';
+import { expect, test } from '@playwright/test';
+import { startWorkerHarness } from '../integration/harness.js';
+
+let harness;
+let testErrors = [];
+const evidence = {
+  contactPost: false,
+  publicApi: false,
+  siteverifyMockHits: 0,
+  notificationMockHits: 0,
+  privateMessageStored: false,
+  publicBucketClean: false,
+  harnessClosed: false,
+  portClosed: false,
+  turnstileScriptMocked: false,
+  workerRequests: [],
+  blockedExternalHosts: [],
+};
+
+async function preparePage(page) {
+  const localOrigin = harness.origin;
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (url.origin === localOrigin) {
+      evidence.workerRequests.push({ method: request.method(), path: url.pathname });
+      if (url.pathname.startsWith('/api/data/')) evidence.publicApi = true;
+      if (url.pathname === '/api/contact' && request.method() === 'POST') evidence.contactPost = true;
+    }
+  });
+  await page.route('**/*', async route => {
+    const url = new URL(route.request().url());
+    if (url.origin === localOrigin) return route.continue();
+    if (url.hostname === 'challenges.cloudflare.com' && url.pathname === '/turnstile/v0/api.js') {
+      evidence.turnstileScriptMocked = true;
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/javascript',
+        body: `window.turnstile = {
+          render(_target, options) { options.callback?.('qa-token'); return 'qa-widget'; },
+          getResponse() { return 'qa-token'; },
+          reset() {},
+          remove() { return true; }
+        };`,
+      });
+    }
+    evidence.blockedExternalHosts.push(url.hostname);
+    return route.abort('blockedbyclient');
+  });
+}
+
+function portReachable(port) {
+  return new Promise(resolve => {
+    const socket = connect({ host: '127.0.0.1', port });
+    const finish = reachable => { socket.destroy(); resolve(reachable); };
+    socket.setTimeout(500, () => finish(true));
+    socket.once('connect', () => finish(true));
+    socket.once('error', () => finish(false));
+  });
+}
+
+test.beforeAll(async () => {
+  harness = await startWorkerHarness({
+    root: process.cwd(),
+    outDir: `${process.env.QA_WORKER_OUT_DIR}/harness`,
+  });
+});
+
+test.beforeEach(async () => {
+  await harness.reset();
+});
+
+test.afterAll(async () => {
+  if (!harness) return;
+  const activeOrigin = harness.origin;
+  try {
+    evidence.siteverifyMockHits = harness.siteverifyCalls.length;
+    evidence.notificationMockHits = harness.notificationCalls.length;
+    const messages = (await harness.env.MESSAGES_BUCKET.list()).objects;
+    evidence.privateMessageStored = messages.length === 1;
+    if (messages.length === 1) {
+      const stored = await harness.env.MESSAGES_BUCKET.get(messages[0].key);
+      const body = await stored.text();
+      evidence.privateMessageStored &&= body.includes('Synthetic QA only');
+    }
+    evidence.publicBucketClean = (await harness.env.BUCKET.list({ prefix: '_messages/' })).objects.length === 0;
+  } catch (error) {
+    testErrors.push(`Evidence collection failed: ${error.message}`);
+  } finally {
+    try {
+      await harness.close();
+      evidence.harnessClosed = true;
+    } catch (error) {
+      testErrors.push(`Harness cleanup failed: ${error.message}`);
+    }
+    const port = Number(new URL(activeOrigin).port);
+    evidence.portClosed = !await portReachable(port);
+    if (!evidence.portClosed) testErrors.push('Worker listener remained reachable after cleanup');
+    await writeFile(process.env.QA_WORKER_EVIDENCE_PATH, `${JSON.stringify(evidence, null, 2)}\n`, { mode: 0o600 });
+  }
+  if (testErrors.length) throw new Error(testErrors.join('\n'));
+});
+
+test('Worker serves public data and its custom About and album asset routes', async ({ page }) => {
+  await preparePage(page);
+  const about = await page.goto(`${harness.origin}/about`);
+  expect(about?.status()).toBe(200);
+  await expect(page.locator('#about-heading')).toBeVisible();
+
+  const api = await page.evaluate(async () => {
+    const paths = [
+      '/api/data/site',
+      '/api/data/albums',
+      '/api/data/albums/qa-gallery/manifest',
+      '/api/data/albums/missing/manifest',
+    ];
+    const responses = await Promise.all(paths.map(async url => {
+      const response = await fetch(url);
+      return { url, status: response.status, body: await response.json() };
+    }));
+    return responses;
+  });
+  expect(api.map(item => item.status)).toEqual([200, 200, 200, 404]);
+  expect(api[0].body.name).toBe('Davide Tarsi');
+  expect(api[2].body).toHaveLength(2);
+
+  const album = await page.goto(`${harness.origin}/qa-gallery`);
+  expect(album?.status()).toBe(200);
+  await expect(page.locator('#album-title')).toHaveText('Galleria di prova');
+});
+
+test('browser contact form posts to the Worker and stores the message privately', async ({ page }) => {
+  await preparePage(page);
+  const about = await page.goto(`${harness.origin}/about`);
+  expect(about?.status()).toBe(200);
+  const form = page.locator('.contact-form');
+  await expect(form).toBeVisible();
+  await form.locator('[name="name"]').fill('QA Browser User');
+  await form.locator('[name="email"]').fill('browser@example.invalid');
+  await form.locator('[name="message"]').fill('Synthetic QA only');
+
+  const responsePromise = page.waitForResponse(response =>
+    response.url() === `${harness.origin}/api/contact` && response.request().method() === 'POST');
+  await form.getByRole('button', { name: 'Invia' }).click();
+  const response = await responsePromise;
+  expect(response.status()).toBe(200);
+  await expect(form.locator('.contact-form__feedback')).toContainText('Messaggio inviato');
+
+  const messages = (await harness.env.MESSAGES_BUCKET.list()).objects;
+  expect(messages).toHaveLength(1);
+  const saved = await harness.env.MESSAGES_BUCKET.get(messages[0].key);
+  expect(await saved.text()).toContain('Synthetic QA only');
+  expect((await harness.env.BUCKET.list({ prefix: '_messages/' })).objects).toHaveLength(0);
+  expect(harness.siteverifyCalls).toHaveLength(1);
+  expect(harness.notificationCalls).toHaveLength(1);
+});

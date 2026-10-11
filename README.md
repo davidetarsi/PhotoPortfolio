@@ -54,6 +54,14 @@ Linux QA05. `--update-snapshots` è rifiutato. I font Google sono bloccati e si 
 fallback locali: i candidati servono per testare la pipeline, non rappresentano il
 design finale né chiudono G-VISUAL.
 
+La verifica browser -> Worker locale -> R2 locale si esegue con
+`node scripts/qa/worker/run.js --out /percorso/nuovo/worker`. Usa Chromium e WebKit
+in serie, senza scaricare browser; `QA_BROWSER_CHANNEL=chrome` abilita Chrome di
+sistema in modo esplicito. Harness, cache configurabile e report restano isolati,
+Siteverify/notifiche sono mockati e il test verifica che i messaggi restino nel
+bucket privato. La suite entra nel profilo `extended`; nel profilo `core` non cambia.
+Non verifica Cloudflare remoto, staging, Safari reale o l'accettazione di G-VISUAL.
+
 La configurazione Cloudflare, gli identificativi degli ambienti e i secret restano
 fuori da questo README e vanno gestiti secondo la procedura di sincronizzazione.
 

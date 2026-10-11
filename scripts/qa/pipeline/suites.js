@@ -9,5 +9,6 @@ export function suiteDescriptors({ root, outDir }) {
     { id: 'footer', argv: [process.execPath, 'scripts/qa/home-footer-smoke.js', '--out', path.join(out, 'footer')], env: {}, timeoutMs: 180000, reportPath: path.join(out, 'footer', 'report.json') },
     { id: 'readiness-contract', argv: [process.execPath, 'scripts/qa/page-readiness-smoke.js', '--out', path.join(out, 'readiness')], env: {}, timeoutMs: 120000, reportPath: path.join(out, 'readiness', 'contract.json') },
     { id: 'visual', argv: [process.execPath, 'scripts/qa/visual/run.js', '--mode', 'compare', '--out', path.join(out, 'visual')], env: {}, timeoutMs: 900000, reportPath: path.join(out, 'visual', 'report.json') },
+    { id: 'worker', argv: [process.execPath, 'scripts/qa/worker/run.js', '--out', path.join(out, 'worker')], env: {}, timeoutMs: 900000, reportPath: path.join(out, 'worker', 'report.json') },
   ];
 }

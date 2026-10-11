@@ -1,0 +1,49 @@
+import { expect, test } from 'vitest';
+import { normalizeWorkerReport } from './adapters.js';
+
+const timestamp = '2026-10-12T00:00:00.000Z';
+function engine(name, overrides = {}) {
+  return {
+    engine: name,
+    status: 'PASS',
+    exitCode: 0,
+    stats: { passed: 2, failed: 0, skipped: 0 },
+    evidence: {
+      contactPost: true,
+      publicApi: true,
+      siteverifyMockHits: 1,
+      notificationMockHits: 1,
+      privateMessageStored: true,
+      publicBucketClean: true,
+      harnessClosed: true,
+      portClosed: true,
+    },
+    ...overrides,
+  };
+}
+function input(report, exitCode = 0) {
+  return { id: 'worker', exitCode, report, startedAt: timestamp, finishedAt: timestamp, artifacts: [] };
+}
+
+test('normalizes complete Chromium and WebKit Worker evidence as worker PASS', () => {
+  const report = { schemaVersion: 1, result: 'PASS', engines: [engine('chromium'), engine('webkit')], errors: [] };
+  expect(normalizeWorkerReport(input(report))).toMatchObject({
+    id: 'worker', status: 'PASS', stats: { passed: 4, failed: 0, skipped: 0 },
+  });
+});
+
+test('keeps missing outbound mock evidence UNVERIFIED', () => {
+  const report = { schemaVersion: 1, result: 'PASS', engines: [engine('chromium', { evidence: {} }), engine('webkit')], errors: [] };
+  expect(normalizeWorkerReport(input(report)).status).toBe('UNVERIFIED');
+});
+
+test('does not normalize a failed Worker browser run to PASS', () => {
+  const report = { schemaVersion: 1, result: 'FAIL', engines: [engine('chromium', { status: 'FAIL', exitCode: 1, stats: { passed: 1, failed: 1, skipped: 0 } }), engine('webkit')], errors: ['contact response failed'] };
+  expect(normalizeWorkerReport(input(report, 1)).status).toBe('FAIL');
+});
+
+test('rejects duplicate browser engines and missing reports', () => {
+  const duplicate = { schemaVersion: 1, result: 'PASS', engines: [engine('chromium'), engine('chromium')], errors: [] };
+  expect(normalizeWorkerReport(input(duplicate)).status).toBe('UNVERIFIED');
+  expect(normalizeWorkerReport(input(null)).status).toBe('UNVERIFIED');
+});

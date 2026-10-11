@@ -3,7 +3,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createManifest, finalizeManifest, newRunId, recordSuite, validateRequest } from './manifest.js';
-import { normalizeBrowserReport, normalizeFooterReport, normalizeReadinessContract, normalizeUnitReport, normalizeVisualReport } from './adapters.js';
+import { normalizeBrowserReport, normalizeFooterReport, normalizeReadinessContract, normalizeUnitReport, normalizeVisualReport, normalizeWorkerReport } from './adapters.js';
 import { runChild } from './process.js';
 import { suiteDescriptors } from './suites.js';
 import { writeReport } from './report.js';
@@ -54,6 +54,7 @@ export function suiteAdapter(descriptor, result, timestamps, report, artifacts =
   if (descriptor.id === 'footer') return normalizeFooterReport(input);
   if (descriptor.id === 'readiness-contract') return normalizeReadinessContract(input);
   if (descriptor.id === 'visual') return normalizeVisualReport(input);
+  if (descriptor.id === 'worker') return normalizeWorkerReport(input);
   if (descriptor.id === 'build') return {
     id: input.id, status: result.exitCode === 0 && !result.timedOut ? 'PASS' : result.timedOut ? 'UNVERIFIED' : 'FAIL',
     exitCode: result.exitCode, startedAt: input.startedAt, finishedAt: input.finishedAt,

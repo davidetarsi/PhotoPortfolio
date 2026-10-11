@@ -40,3 +40,24 @@ test('visual owner paths pass through the reduced child environment without secr
   expect(environment).toMatchObject({ QA_VISUAL_APPROVAL_PATH: '/owner/approval.json', QA_VISUAL_BASELINE_ROOT: '/owner/baselines' });
   expect(environment).not.toHaveProperty('CLOUDFLARE_API_TOKEN');
 });
+
+test('worker suite is fixed and passes only scoped runtime variables without credentials', () => {
+  const descriptors = suiteDescriptors({ root: '/repo', outDir: '/repo/.superpowers/qa/run' });
+  const worker = descriptors.find(suite => suite.id === 'worker');
+  expect(worker).toMatchObject({
+    argv: [process.execPath, 'scripts/qa/worker/run.js', '--out', '/repo/.superpowers/qa/run/worker'],
+    reportPath: '/repo/.superpowers/qa/run/worker/report.json',
+    timeoutMs: 900000,
+  });
+  const environment = childEnvironment({
+    PATH: '/usr/bin', HOME: '/tmp/isolated', QA_WORKER_BROWSER: 'chromium',
+    QA_WORKER_OUT_DIR: '/tmp/run', QA_WORKER_REPORT_PATH: '/tmp/run/report.json',
+    QA_WORKER_EVIDENCE_PATH: '/tmp/run/evidence.json', WRANGLER_SEND_METRICS: 'false',
+    CLOUDFLARE_API_TOKEN: 'never-forward',
+  });
+  expect(environment).toMatchObject({
+    HOME: '/tmp/isolated', QA_WORKER_BROWSER: 'chromium',
+    QA_WORKER_OUT_DIR: '/tmp/run', WRANGLER_SEND_METRICS: 'false',
+  });
+  expect(environment).not.toHaveProperty('CLOUDFLARE_API_TOKEN');
+});

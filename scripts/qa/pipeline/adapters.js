@@ -36,7 +36,6 @@ export function normalizeUnitReport(input, { approvedSkips = [] } = {}) {
     out.status = 'PASS'; return out;
   } catch (e) { return error(out, `Invalid Vitest JSON: ${e.message}`); }
 }
-
 export function normalizeBrowserReport(input, expectedBrowser) {
   const out = base(input);
   try { const r = parsedJson(input.report); if (!r || typeof r !== 'object') throw new Error('missing report');
@@ -110,4 +109,43 @@ export function normalizeVisualReport(input) {
     out.status = 'PASS';
     return out;
   } catch (e) { return error(out, `Invalid visual JSON: ${e.message}`); }
+}
+
+export function normalizeWorkerReport(input) {
+  const out = base({ ...input, id: 'worker' });
+  try {
+    const report = parsedJson(input.report);
+    const names = ['chromium', 'webkit'];
+    if (!report || report.schemaVersion !== 1 || !['PASS', 'FAIL', 'UNVERIFIED', 'CANCELLED'].includes(report.result)
+      || !Array.isArray(report.engines) || report.engines.length !== names.length || !Array.isArray(report.errors)) {
+      return error(out, 'Worker report is missing status, engine results, or errors');
+    }
+    const results = new Map();
+    for (const item of report.engines) {
+      if (!item || !names.includes(item.engine) || results.has(item.engine)
+        || !['PASS', 'FAIL', 'UNVERIFIED', 'CANCELLED'].includes(item.status)
+        || !Number.isInteger(item.exitCode) || !item.stats
+        || !['passed', 'failed', 'skipped'].every(key => Number.isInteger(item.stats[key]) && item.stats[key] >= 0)) {
+        return error(out, 'Worker report contains malformed or duplicate engine results');
+      }
+      results.set(item.engine, item);
+    }
+    if (names.some(name => !results.has(name))) return error(out, 'Worker report is missing a required browser engine');
+    out.stats = names.reduce((sum, name) => {
+      const stats = results.get(name).stats;
+      return { passed: sum.passed + stats.passed, failed: sum.failed + stats.failed, skipped: sum.skipped + stats.skipped };
+    }, { passed: 0, failed: 0, skipped: 0 });
+    if (report.result === 'CANCELLED') return { ...out, status: 'CANCELLED', reason: report.reason || 'Worker browser run cancelled' };
+    if (report.result === 'FAIL' && input.exitCode !== 0 && out.stats.failed > 0) return { ...out, status: 'FAIL', reason: 'Worker browser integration failed' };
+    if (input.exitCode !== 0 || report.result !== 'PASS' || out.stats.passed === 0 || out.stats.failed || out.stats.skipped
+      || report.errors.length || names.some(name => {
+        const item = results.get(name);
+        const evidence = item.evidence;
+        return item.status !== 'PASS' || !evidence || evidence.contactPost !== true || evidence.publicApi !== true
+          || evidence.siteverifyMockHits < 1 || evidence.notificationMockHits < 1
+          || evidence.privateMessageStored !== true || evidence.publicBucketClean !== true
+          || evidence.harnessClosed !== true || evidence.portClosed !== true;
+      })) return error(out, 'Worker browser evidence is incomplete or unverified');
+    return { ...out, status: 'PASS' };
+  } catch (e) { return error(out, `Invalid Worker JSON: ${e.message}`); }
 }
