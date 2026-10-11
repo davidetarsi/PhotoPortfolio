@@ -1,10 +1,14 @@
 import { expect, test } from 'vitest';
+import { spawn } from 'node:child_process';
 import { access, mkdtemp, mkdir, realpath, rm, symlink } from 'node:fs/promises';
+import { EventEmitter } from 'node:events';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { normalizeVisualReport } from '../pipeline/adapters.js';
+import { runChild } from '../pipeline/process.js';
 import { VISUAL_CASES } from './cases.js';
-import { buildVisualEnvironmentId, expectedVisualBrowserVersions, runVisual, sanitizedEnvironment, summarizeCases } from './run.js';
+import { buildVisualEnvironmentId, expectedVisualBrowserVersions, runCli, runVisual, sanitizedEnvironment, summarizeCases } from './run.js';
 
 const startedAt = '2026-10-12T00:00:00.000Z';
 const expected = ['chromium', 'webkit'].flatMap(engine => VISUAL_CASES.map(visualCase => ({
@@ -122,3 +126,99 @@ test('symlinked output ancestors are rejected without creating the target leaf',
     await rm(root, { recursive: true, force: true });
   }
 });
+
+function listeningServer() {
+  const server = net.createServer();
+  return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server)));
+}
+
+function canConnect(port) {
+  return new Promise(resolve => {
+    const socket = net.createConnection({ host: '127.0.0.1', port });
+    socket.once('connect', () => { socket.destroy(); resolve(true); });
+    socket.once('error', () => resolve(false));
+  });
+}
+
+async function runWithOwnedListener({ root, signal, timeoutMs, onReady }) {
+  let resolvePort;
+  const ready = new Promise(resolve => { resolvePort = resolve; });
+  const script = "const net=require('node:net');const s=net.createServer();s.listen(0,'127.0.0.1',()=>process.stdout.write('OWNED_PORT:'+s.address().port+'\\n'));process.on('SIGTERM',()=>{});setInterval(()=>{},1000);";
+  const running = runVisual({ mode: 'capture', outDir: path.join(root, 'visual'), signal,
+    playwrightTimeoutMs: timeoutMs,
+    runChildImpl: options => runChild({ ...options, timeoutMs, killGraceMs: 100,
+      argv: [process.execPath, '-e', script],
+      spawnImpl: (file, args, spawnOptions) => {
+        const child = spawn(file, args, spawnOptions);
+        let pending = '';
+        child.stdout.on('data', chunk => {
+          pending += chunk.toString();
+          const match = pending.match(/OWNED_PORT:(\d+)/);
+          if (match) {
+            resolvePort(Number(match[1]));
+            onReady?.();
+          }
+        });
+        return child;
+      } }),
+  });
+  const [result, port] = await Promise.all([running, ready]);
+  return { result, port };
+}
+
+test.each(['SIGINT', 'SIGTERM'])('CLI removes %s handler after completion', async signalName => {
+  const source = new EventEmitter();
+  const expectedCount = source.listenerCount(signalName);
+  let passedSignal;
+  const running = runCli(['--mode', 'capture', '--out', '/tmp/unused'], {
+    signalSource: source,
+    runImpl: async options => {
+      passedSignal = options.signal;
+      source.emit(signalName);
+      return { exitCode: 3 };
+    },
+  });
+  const code = await running;
+  expect(code).toBe(3);
+  expect(passedSignal).toBeInstanceOf(AbortSignal);
+  expect(passedSignal.aborted).toBe(true);
+  expect(source.listenerCount(signalName)).toBe(expectedCount);
+});
+
+test('cancelling the visual subprocess kills only its process group and reports UNVERIFIED', async () => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'qa02-cancel-')));
+  const unrelated = await listeningServer();
+  const unrelatedPort = unrelated.address().port;
+  const controller = new AbortController();
+  try {
+    const { result, port } = await runWithOwnedListener({ root, signal: controller.signal, timeoutMs: 10_000,
+      onReady: () => controller.abort(new Error('SIGTERM')) });
+    expect(result.exitCode).toBe(3);
+    expect(result.report.result).toBe('UNVERIFIED');
+    expect(result.report.reason).toMatch(/cancel/i);
+    expect(result.report.cases.every(item => item.status === 'UNVERIFIED')).toBe(true);
+    expect(await canConnect(port)).toBe(false);
+    expect(await canConnect(unrelatedPort)).toBe(true);
+  } finally {
+    unrelated.close();
+    await rm(root, { recursive: true, force: true });
+  }
+}, 15_000);
+
+test('visual subprocess timeout kills its process group and reports UNVERIFIED', async () => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'qa02-timeout-')));
+  const unrelated = await listeningServer();
+  const unrelatedPort = unrelated.address().port;
+  try {
+    const { result, port } = await runWithOwnedListener({ root, timeoutMs: 100 });
+    expect(result.exitCode).toBe(3);
+    expect(result.report.result).toBe('UNVERIFIED');
+    expect(result.report.reason).toMatch(/timed out/i);
+    expect(result.report.cases.every(item => item.status === 'UNVERIFIED')).toBe(true);
+    expect(await canConnect(port)).toBe(false);
+    expect(await canConnect(unrelatedPort)).toBe(true);
+  } finally {
+    unrelated.close();
+    await rm(root, { recursive: true, force: true });
+  }
+}, 15_000);

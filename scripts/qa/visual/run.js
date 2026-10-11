@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { spawn } from 'node:child_process';
+import { runChild } from '../pipeline/process.js';
 import { createRequire } from 'node:module';
 import { mkdir, readFile, readdir, realpath, rename, lstat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
@@ -233,40 +233,22 @@ async function capturedCandidates(output, cases) {
   return files;
 }
 
-function runPlaywright({ outDir, mode, origin }) {
+async function runPlaywright({ outDir, mode, origin, signal, runChildImpl = runChild, timeoutMs = MAX_RUN_MS }) {
   const cli = path.join(path.dirname(require.resolve('@playwright/test/package.json')), 'cli.js');
-  return new Promise(resolve => {
-    const child = spawn(process.execPath, [cli, 'test', '--config', path.join(repoRoot, 'playwright.config.js')], {
-      cwd: repoRoot,
-      env: sanitizedEnvironment({ mode, outDir, origin }),
-      shell: false,
-      detached: true,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    const logPath = path.join(outDir, 'runner.log');
-    const chunks = [];
-    child.stdout.on('data', chunk => chunks.push(chunk));
-    child.stderr.on('data', chunk => chunks.push(chunk));
-    let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      if (child.pid) { try { process.kill(-child.pid, 'SIGTERM'); } catch {} }
-      const killTimer = setTimeout(() => { if (child.pid) { try { process.kill(-child.pid, 'SIGKILL'); } catch {} } }, 3000);
-      killTimer.unref();
-    }, MAX_RUN_MS);
-    child.on('error', error => {
-      clearTimeout(timer);
-      resolve({ exitCode: 1, timedOut, log: `${chunks.join('')}\n${error.message}` });
-    });
-    child.on('close', code => {
-      clearTimeout(timer);
-      const log = Buffer.concat(chunks).toString('utf8');
-      void writeFile(logPath, log, { mode: 0o600 }).finally(() => resolve({ exitCode: timedOut ? null : code, timedOut, log }));
-    });
+  const execution = await runChildImpl({
+    argv: [process.execPath, cli, 'test', '--config', path.join(repoRoot, 'playwright.config.js')],
+    cwd: repoRoot,
+    env: sanitizedEnvironment({ mode, outDir, origin }),
+    timeoutMs,
+    killGraceMs: 250,
+    signal,
   });
+  const log = [execution.stdout, execution.stderr].filter(Boolean).join('\n');
+  await writeFile(path.join(outDir, 'runner.log'), log, { mode: 0o600 });
+  return { exitCode: execution.exitCode, timedOut: execution.timedOut, log };
 }
 
-export async function runVisual({ mode, outDir, spawnImpl = runPlaywright } = {}) {
+export async function runVisual({ mode, outDir, spawnImpl, runChildImpl = runChild, playwrightTimeoutMs = MAX_RUN_MS, signal } = {}) {
   const startedAt = new Date().toISOString();
   let output;
   let server;
@@ -278,6 +260,7 @@ export async function runVisual({ mode, outDir, spawnImpl = runPlaywright } = {}
   let reportJson;
   let topLevelReason = null;
   let integrityFailure = false;
+  let timedOutRun = false;
   let fontsDigest = '';
   let engineVersions = {};
   try {
@@ -298,10 +281,13 @@ export async function runVisual({ mode, outDir, spawnImpl = runPlaywright } = {}
     await server.listen();
     const urls = server.resolvedUrls.local;
     const origin = new URL(Array.isArray(urls) ? urls[0] : urls).origin;
-    const execution = await spawnImpl({ outDir: output, mode, origin });
+    const executor = spawnImpl ?? (options => runPlaywright({ ...options, signal, runChildImpl, timeoutMs: playwrightTimeoutMs }));
+    const execution = await executor({ outDir: output, mode, origin, signal });
     exitCode = execution.exitCode;
+    timedOutRun = execution.timedOut === true;
     try { reportJson = JSON.parse(await readFile(path.join(output, 'playwright-report.json'), 'utf8')); }
     catch { topLevelReason = execution.timedOut ? 'Visual Playwright run timed out' : 'Playwright JSON report is missing or malformed'; }
+    if (execution.timedOut) { topLevelReason = 'Visual Playwright run timed out'; exitCode = 3; }
     rawCases = collectCases(reportJson);
     for (const engine of EXPECTED_ENGINES) {
       try { engineVersions[engine] = JSON.parse(await readFile(path.join(output, 'environment', `${engine}.json`), 'utf8')).version; }
@@ -328,17 +314,24 @@ export async function runVisual({ mode, outDir, spawnImpl = runPlaywright } = {}
       if (JSON.stringify(baselineBefore.files) !== JSON.stringify(baselineAfter.files)) throw new Error('Baseline digest changed during comparison');
     }
   } catch (error) {
-    topLevelReason = error.message;
+    topLevelReason = signal?.aborted ? `Visual run cancelled by ${signal.reason?.message ?? 'signal'}` : error.message;
     integrityFailure = error.baselineIntegrityFailure === true || /baseline digest changed|loaded approval does not match the owner approval file/i.test(error.message);
     exitCode = integrityFailure || (error.message.includes('screenshot') && rawCases.some(item => item.diff)) ? 1 : 3;
   } finally {
     if (server) await server.close().catch(error => { topLevelReason ??= `Preview server cleanup failed: ${error.message}`; exitCode = 1; integrityFailure = true; });
   }
+  if (signal?.aborted) {
+    topLevelReason = `Visual run cancelled by ${signal.reason?.message ?? 'signal'}`;
+    exitCode = 3;
+    integrityFailure = false;
+    rawCases = rawCases.map(item => ({ ...item, status: 'UNVERIFIED', reason: topLevelReason, diff: false }));
+  }
   const finishedAt = new Date().toISOString();
   const summary = summarizeCases(rawCases);
   const diffFailures = summary.diffFailures;
   const hasRealFailures = summary.stats.failed > 0;
-  const result = integrityFailure || diffFailures > 0 || (hasRealFailures && exitCode !== 3) ? 'FAIL'
+  const result = signal?.aborted || timedOutRun ? 'UNVERIFIED'
+    : integrityFailure || diffFailures > 0 || (hasRealFailures && exitCode !== 3) ? 'FAIL'
     : mode === 'capture' && rawCases.length > 0 && summary.stats.failed === 0 ? 'CAPTURED'
       : summary.stats.skipped > 0 || exitCode !== 0 || topLevelReason ? 'UNVERIFIED' : 'PASS';
   const report = {
@@ -368,10 +361,25 @@ export async function runVisual({ mode, outDir, spawnImpl = runPlaywright } = {}
   return { report, exitCode: result === 'PASS' ? 0 : result === 'FAIL' ? 1 : 3 };
 }
 
-export async function main(args = process.argv.slice(2)) {
+export async function runCli(args = process.argv.slice(2), { runImpl = runVisual, signalSource = process } = {}) {
   const options = readArgs(args);
-  const result = await runVisual(options);
-  return result.exitCode;
+  const controller = new AbortController();
+  const handlers = new Map();
+  for (const signalName of ['SIGINT', 'SIGTERM']) {
+    const handler = () => controller.abort(new Error(signalName));
+    handlers.set(signalName, handler);
+    signalSource.once(signalName, handler);
+  }
+  try {
+    const result = await runImpl({ ...options, signal: controller.signal });
+    return result.exitCode;
+  } finally {
+    for (const [signalName, handler] of handlers) signalSource.removeListener(signalName, handler);
+  }
+}
+
+export async function main(args = process.argv.slice(2)) {
+  return runCli(args);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
