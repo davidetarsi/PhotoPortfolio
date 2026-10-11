@@ -72,7 +72,7 @@ Un'infrastruttura non verificata non può avere lo stato REVIEWED remoto.
 | Gate | Quando serve | Cosa può preparare Codex |
 | --- | --- | --- |
 | G-PLAN | Prima di QA01 | Pacchetto confermato; avvio differito fino alla chiusura delle scelte |
-| G-VPS | Prima delle mutazioni QA04/05 | Dry-run, accessi/recovery, package list e impatti del reboot |
+| G-VPS | Prima delle mutazioni QA04/05 | Riavvio condizionato autorizzato; backup, recovery e assenza lavori da provare. Installazioni/aggiornamenti restano separati |
 | G-BACKUP | QA04 remoto | R2 privato/cifrato, 1 GB, VPS 30 giorni, risultati PASS 7/FAIL 30, patch protette; copia recupero nel gestore password. Destinazione concreta e provisioning/prova chiave ancora aperti |
 | G-CODE | QA05 | Trasferimento verificato in checkout nuovo; scegliere push o bundle, senza cambiare i vecchi clone |
 | G-VISUAL | Comparazione accettata QA02/08 | Immagini candidate e indice dei diff; Davide approva i riferimenti del relativo ambiente |
@@ -128,7 +128,13 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
   letta, trasmessa o salvata alcuna password; nessun segreto in chat, repo o report.
   Prima del primo export serve conferma che la copia di recupero sia effettivamente
   salvata e utilizzabile: la scelta del luogo non è la prova del recupero.
-- Prossima scelta: manutenzione/riavvio condizionato della VPS. Recovery VPS,
+- Riavvio VPS autorizzato per il passo QA04, **non adesso**, soltanto con backup
+  esterno verificato, conferma di accesso alla console Netcup e lavori salvati senza
+  attività da interrompere. Prima di applicarlo rileggere lo stato live e verificare
+  che il riavvio sia ancora necessario; non fermare agenti o build altrui per forzarlo.
+  Nessun consenso implicito ad apt upgrade/full-upgrade, aggiornamenti dei 33 pacchetti,
+  riavvii aggiuntivi per test o modifiche a SSH/firewall. Recovery reale ancora da provare.
+- Prossima scelta: trasferimento del codice corrente alla VPS. Recovery VPS,
   manutenzione, disponibilità codice, auth/budget AI e delivery restano aperti.
 
 ## Ledger iniziale

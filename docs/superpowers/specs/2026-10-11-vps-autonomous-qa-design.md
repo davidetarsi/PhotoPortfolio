@@ -180,10 +180,14 @@ complessivo non basta, fermare gli upload e segnalare; non cancellare lavoro pro
 Custodia chiave scelta: copia di recupero nel gestore password personale di Davide
 e copia operativa protetta per il servizio backup sulla VPS. Nessuna chiave creata;
 prima dell'export verificare il salvataggio esterno senza leggerne o stamparne il valore.
+Riavvio condizionato approvato per QA04: backup esterno verificato, console Netcup
+confermata, lavori salvati/nessuna attività da interrompere e necessità ancora presente.
+Nessun riavvio ora; aggiornamenti/installazioni non autorizzati da questo consenso.
 
 1. Chiudere le scelte necessarie prima dell'avvio; autorizzare separatamente le
    installazioni remote. Pacchetto e metodo di esecuzione sono già confermati.
-2. Autorizzare eventuale manutenzione/reboot e confermare recovery Netcup VNC.
+2. Verificare i prerequisiti del riavvio già autorizzato e confermare recovery
+   Netcup VNC; aggiornamenti e installazioni richiedono consenso distinto.
 3. Completare destinazione concreta e provisioning/prova di recupero della chiave;
    backend, budget, retention e luogo della copia di recupero sono già scelti.
 4. Autorizzare come rendere disponibile il codice corrente; nessun push ora.
