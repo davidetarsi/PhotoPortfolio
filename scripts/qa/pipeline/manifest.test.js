@@ -1,0 +1,37 @@
+import { expect, test } from 'vitest';
+import { createManifest, recordSuite, finalizeManifest } from './manifest.js';
+import { normalizeUnitReport } from './adapters.js';
+
+const request = { schemaVersion: 1, runId: '00000000-0000-4000-8000-000000000001', sha: 'a'.repeat(40), profile: 'core' };
+const versions = { node: process.version, playwright: 'unknown', wrangler: 'unknown', os: process.platform, arch: process.arch };
+const startedAt = '2026-10-11T00:00:00.000Z';
+const outcome = (id = 'unit', stats = { passed: 1, failed: 0, skipped: 0 }) => ({ id, status: 'PASS', exitCode: 0, startedAt, finishedAt: startedAt, durationMs: 0, artifacts: [], reason: null, stats });
+
+test('coverage missing cannot pass', () => {
+  const m = createManifest({ request, versions, startedAt });
+  expect(finalizeManifest(recordSuite(m, outcome()), { finishedAt: startedAt }).status).toBe('UNVERIFIED');
+});
+
+test('duplicate suite IDs make the run unverified without replacing prior evidence', () => {
+  const m = createManifest({ request, versions, startedAt });
+  const once = recordSuite(m, outcome());
+  const twice = recordSuite(once, outcome());
+  expect(twice.suites).toHaveLength(1);
+  expect(finalizeManifest(twice, { finishedAt: startedAt }).status).toBe('UNVERIFIED');
+});
+
+test('new skips make unit suite unverified', () => {
+  const result = normalizeUnitReport({ id: 'unit', exitCode: 0, startedAt, finishedAt: startedAt, artifacts: [], report: { numTotalTests: 2, numPassedTests: 1, numFailedTests: 0, numPendingTests: 1, testResults: [{ name: '/repo/a.test.js', assertionResults: [{ fullName: 'a passes', status: 'passed' }, { fullName: 'new skip', status: 'pending' }] }] } }, { approvedSkips: [] });
+  expect(result.status).toBe('UNVERIFIED');
+  expect(result.reason).toMatch(/skip/i);
+});
+
+test('zero assertion Vitest report is not a pass', () => {
+  const result = normalizeUnitReport({ id: 'unit', exitCode: 0, startedAt, finishedAt: startedAt, artifacts: [], report: { numTotalTests: 0, numPassedTests: 0, numFailedTests: 0, numPendingTests: 0, testResults: [] } }, { approvedSkips: [] });
+  expect(result.status).toBe('UNVERIFIED');
+});
+
+test('malformed Vitest report is unverified', () => {
+  const result = normalizeUnitReport({ id: 'unit', exitCode: 0, startedAt, finishedAt: startedAt, artifacts: [], report: '{broken' }, { approvedSkips: [] });
+  expect(result.status).toBe('UNVERIFIED');
+});

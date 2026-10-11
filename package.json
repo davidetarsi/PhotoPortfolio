@@ -15,6 +15,7 @@
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
     "qa:browser": "node scripts/qa/public-pages-browser.js",
+    "qa:all": "node scripts/qa/pipeline/run.js",
     "projects:preview": "node scripts/preview-projects.js",
     "photography:preview": "node scripts/preview-photography.js",
     "atlas:source": "node scripts/maps/fetch-source.js",

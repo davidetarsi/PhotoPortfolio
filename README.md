@@ -33,7 +33,15 @@ npm run dev
 npm test
 npm run build
 npm run qa:browser
+npm run qa:all -- --profile core
 ```
+
+`qa:all` esegue in serie unit test, build e controlli browser Chromium/WebKit,
+footer e readiness; salva `report.md`, manifest e artefatti in
+`.superpowers/qa/<runId>`. Exit 3 indica verifica incompleta, per esempio un
+engine Playwright assente: il comando non installa browser. È una verifica locale
+deterministica, non autorizza push/deploy e non sostituisce prove su Safari,
+dispositivi reali, accessibilità manuale o staging.
 
 La configurazione Cloudflare, gli identificativi degli ambienti e i secret restano
 fuori da questo README e vanno gestiti secondo la procedura di sincronizzazione.
