@@ -73,7 +73,7 @@ Un'infrastruttura non verificata non può avere lo stato REVIEWED remoto.
 | --- | --- | --- |
 | G-PLAN | Prima di QA01 | Pacchetto confermato; avvio differito fino alla chiusura delle scelte |
 | G-VPS | Prima delle mutazioni QA04/05 | Riavvio condizionato e provisioning isolato autorizzati per i rispettivi piani, non ora; backup/recovery da provare. Pacchetti OS da presentare separatamente; nessun upgrade generale |
-| G-BACKUP | QA04 remoto | R2 privato/cifrato, 1 GB, VPS 30 giorni, risultati PASS 7/FAIL 30, patch protette; copia recupero nel gestore password. Destinazione concreta e provisioning/prova chiave ancora aperti |
+| G-BACKUP | QA04 remoto | Autorizzata futura creazione di `vps-portfolio-qa-backups` privato nello stesso account foto, previa verifica quota; cifratura e budget 1 GB, retention approvate. Accesso ristretto e provisioning/prova chiave da verificare |
 | G-CODE | QA05 | Scelto GitHub: push del solo branch concordato dopo preflight, poi checkout nuovo sulla VPS. Nessun merge main o cambio dei vecchi clone |
 | G-VISUAL | Comparazione accettata QA02/08 | Immagini candidate e indice dei diff; Davide approva i riferimenti del relativo ambiente |
 | G-AI | Prima chiamata reale QA06 | Account ChatGPT/Codex e limiti del ciclo scelti; niente fallback API. Login, disponibilità Luna e sandbox da verificare |
@@ -170,8 +170,15 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
   Eventuali pacchetti di sistema vanno presentati prima dell'installazione;
   nessun aggiornamento generale automatico. Restano vincolanti i gate di backup,
   recovery, isolamento e verifica previsti dai piani. Nessuna installazione eseguita.
-- Prossima scelta: nome/destinazione concreta del bucket R2 e autorizzazione
-  della sua futura creazione. Recovery VPS, verifica auth e delivery restano aperti.
+- Destinazione backup approvata: nuovo bucket R2 **`vps-portfolio-qa-backups`**,
+  nello stesso account Cloudflare delle foto ma separato da foto e messaggi,
+  privato e senza URL pubblico o dominio. Creazione autorizzata al relativo piano,
+  dopo verifica della quota disponibile e degli altri prerequisiti backup;
+  nessun bucket o credenziale creati ora. Se il nome risulta occupato o la verifica
+  quota non consente di rispettare il budget concordato, fermarsi e chiedere una
+  decisione: non riusare un bucket esistente né cambiare nome/account implicitamente.
+- Prossima scelta: conferma della modalità iniziale di avvio su richiesta,
+  senza timer o webhook automatici. Recovery VPS, verifica auth e delivery restano aperti.
 
 ## Ledger iniziale
 

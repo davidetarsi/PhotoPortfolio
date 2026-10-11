@@ -170,6 +170,11 @@ attese per decisioni, incidenti di aggiornamento o nuovi difetti applicativi.
 Backend scelto dopo la stesura: **R2 privato dedicato, cifratura prima dell'upload,
 budget remoto complessivo 1 GB decimale per backup/risultati**. Il registro delle
 risposte nell'indice dei piani è vincolante per QA04/QA08. Nessun bucket creato.
+Destinazione approvata: nuovo bucket privato `vps-portfolio-qa-backups` nello stesso
+account Cloudflare delle foto, separato da foto/messaggi e senza URL pubblico o
+dominio. Creazione autorizzata al relativo piano dopo verifica quota/prerequisiti;
+nessuna creazione ora. Nome occupato o budget non rispettabile richiedono una nuova
+decisione, non il riuso di bucket esistenti o un cambio implicito di nome/account.
 Perimetro confermato: backup operativo VPS esistente e dati utili della pipeline,
 come insiemi distinguibili con retention separate. Foto, messaggi dei contatti e
 dati di produzione Cloudflare sono esclusi. Il budget di 1 GB copre entrambi;
@@ -210,8 +215,9 @@ Restano necessari i gate di backup, recovery e isolamento previsti dai piani.
    per i relativi piani. Pacchetto e metodo di esecuzione sono già confermati.
 2. Verificare i prerequisiti del riavvio già autorizzato e confermare recovery
    Netcup VNC; pacchetti OS e aggiornamenti richiedono consenso distinto.
-3. Completare destinazione concreta e provisioning/prova di recupero della chiave;
-   backend, budget, retention e luogo della copia di recupero sono già scelti.
+3. Verificare quota/accesso ristretto per la destinazione autorizzata e completare
+   provisioning/prova di recupero della chiave; backend, nome bucket, budget,
+   retention e luogo della copia di recupero sono già scelti.
 4. Eseguire i controlli prima della pubblicazione GitHub già scelta, poi verificare
    lo SHA nel checkout dedicato; nessun push ora durante la raccolta dei parametri.
 5. Verificare accesso account già scelto, disponibilità modello e sandbox prima di
