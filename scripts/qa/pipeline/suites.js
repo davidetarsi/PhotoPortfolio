@@ -5,7 +5,7 @@ export function suiteDescriptors({ root, outDir }) {
   return [
     { id: 'unit', argv: [process.execPath, 'node_modules/vitest/vitest.mjs', 'run', '--reporter=json', `--outputFile=${path.join(out, 'unit.json')}`, '--maxWorkers=1'], env: {}, timeoutMs: 600000, reportPath: path.join(out, 'unit.json') },
     { id: 'build', argv: ['npm', 'run', 'build'], env: {}, timeoutMs: 300000, reportPath: null },
-    ...['chromium', 'webkit'].map(engine => ({ id: `browser-${engine}`, argv: [process.execPath, 'scripts/qa/public-pages-browser.js', '--out', path.join(out, `browser-${engine}`), '--engine', engine], env: { QA_BROWSER_ENGINE: engine }, timeoutMs: 600000, reportPath: path.join(out, `browser-${engine}`, 'report.json'), engine })),
+    ...['chromium', 'webkit'].map(engine => ({ id: `browser-${engine}`, argv: [process.execPath, 'scripts/qa/public-pages-browser.js', '--out', path.join(out, `browser-${engine}`), '--engine', engine], env: { QA_BROWSER_ENGINE: engine, ...(engine === 'webkit' ? { QA_BROWSER_CHANNEL: '' } : {}) }, timeoutMs: 600000, reportPath: path.join(out, `browser-${engine}`, 'report.json'), engine })),
     { id: 'footer', argv: [process.execPath, 'scripts/qa/home-footer-smoke.js', '--out', path.join(out, 'footer')], env: {}, timeoutMs: 180000, reportPath: path.join(out, 'footer', 'report.json') },
     { id: 'readiness-contract', argv: [process.execPath, 'scripts/qa/page-readiness-smoke.js', '--out', path.join(out, 'readiness')], env: {}, timeoutMs: 120000, reportPath: path.join(out, 'readiness', 'contract.json') },
   ];
