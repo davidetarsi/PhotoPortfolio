@@ -183,6 +183,10 @@ prima dell'export verificare il salvataggio esterno senza leggerne o stamparne i
 Riavvio condizionato approvato per QA04: backup esterno verificato, console Netcup
 confermata, lavori salvati/nessuna attività da interrompere e necessità ancora presente.
 Nessun riavvio ora; aggiornamenti/installazioni non autorizzati da questo consenso.
+Trasferimento codice approvato tramite GitHub: solo branch
+`codex/personal-autonomous-prep-2026-10-05` di `davidetarsi/PhotoPortfolio`, dopo
+preflight di pubblicazione, seguito da checkout dedicato sulla VPS. Nessun merge
+main, force-push o trasferimento oggi.
 
 1. Chiudere le scelte necessarie prima dell'avvio; autorizzare separatamente le
    installazioni remote. Pacchetto e metodo di esecuzione sono già confermati.
@@ -190,7 +194,8 @@ Nessun riavvio ora; aggiornamenti/installazioni non autorizzati da questo consen
    Netcup VNC; aggiornamenti e installazioni richiedono consenso distinto.
 3. Completare destinazione concreta e provisioning/prova di recupero della chiave;
    backend, budget, retention e luogo della copia di recupero sono già scelti.
-4. Autorizzare come rendere disponibile il codice corrente; nessun push ora.
+4. Eseguire i controlli prima della pubblicazione GitHub già scelta, poi verificare
+   lo SHA nel checkout dedicato; nessun push ora durante la raccolta dei parametri.
 5. Definire autenticazione/budget agente e limite ai tentativi prima di Q4/Q5.
 6. Scegliere avvio/schedulazione e policy notifiche; retention dei risultati già approvata.
 

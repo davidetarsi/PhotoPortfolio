@@ -74,7 +74,7 @@ Un'infrastruttura non verificata non può avere lo stato REVIEWED remoto.
 | G-PLAN | Prima di QA01 | Pacchetto confermato; avvio differito fino alla chiusura delle scelte |
 | G-VPS | Prima delle mutazioni QA04/05 | Riavvio condizionato autorizzato; backup, recovery e assenza lavori da provare. Installazioni/aggiornamenti restano separati |
 | G-BACKUP | QA04 remoto | R2 privato/cifrato, 1 GB, VPS 30 giorni, risultati PASS 7/FAIL 30, patch protette; copia recupero nel gestore password. Destinazione concreta e provisioning/prova chiave ancora aperti |
-| G-CODE | QA05 | Trasferimento verificato in checkout nuovo; scegliere push o bundle, senza cambiare i vecchi clone |
+| G-CODE | QA05 | Scelto GitHub: push del solo branch concordato dopo preflight, poi checkout nuovo sulla VPS. Nessun merge main o cambio dei vecchi clone |
 | G-VISUAL | Comparazione accettata QA02/08 | Immagini candidate e indice dei diff; Davide approva i riferimenti del relativo ambiente |
 | G-AI | Prima chiamata reale QA06 | Auth API oppure account supportato, disponibilità Luna, tetti di consumo e sandbox |
 | G-FIX | QA07 reale | Scope scrivibile e massimo tentativi; nessun permesso di pubblicazione implicito |
@@ -134,7 +134,13 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
   che il riavvio sia ancora necessario; non fermare agenti o build altrui per forzarlo.
   Nessun consenso implicito ad apt upgrade/full-upgrade, aggiornamenti dei 33 pacchetti,
   riavvii aggiuntivi per test o modifiche a SSH/firewall. Recovery reale ancora da provare.
-- Prossima scelta: trasferimento del codice corrente alla VPS. Recovery VPS,
+- Trasferimento codice scelto: **GitHub (opzione A)**, repository
+  `davidetarsi/PhotoPortfolio`, branch `codex/personal-autonomous-prep-2026-10-05`.
+  Pubblicazione solo dopo controlli su diff, secret, dati/artefatti e stato remoto;
+  poi clone/checkout dedicato sulla VPS con confronto dello SHA. Nessun merge su
+  main, force-push, push di altri branch/tag o modifica dei vecchi clone. Scelta
+  registrata durante la raccolta parametri: nessun push/trasferimento eseguito ora.
+- Prossima scelta: modalità di autenticazione/consumo dell'agente AI remoto. Recovery VPS,
   manutenzione, disponibilità codice, auth/budget AI e delivery restano aperti.
 
 ## Ledger iniziale
