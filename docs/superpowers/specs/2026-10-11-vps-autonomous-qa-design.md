@@ -1,0 +1,194 @@
+# QA autonoma sulla VPS — decisioni e proposta architetturale
+
+Data: 11 ottobre 2026. Autore: Codex.
+
+**Stato: direzione approvata; specifica da rivedere prima dei piani esecutivi.**
+La richiesta corrente autorizza questo documento e un audit remoto di sola lettura,
+non installazioni, autenticazioni nuove, servizi, riavvii, push o deploy.
+
+## Obiettivo e decisioni confermate
+
+Davide vuole delegare più verifiche dopo lo sviluppo, anche quando il Mac è spento.
+La VPS esistente è il candidato per eseguire la pipeline; GitHub resta la fonte del
+codice. Il primo caso d'uso è PhotoPortfolio, senza modificare PhotoPortfolioTemplate
+o i servizi personali già presenti.
+
+- Riutilizzare test e script QA esistenti; aggiungere ciò che manca, non riscriverli.
+- Separare esecuzione deterministica, diagnosi AI, correzione e review.
+- Nessun merge, deploy, invio form reale o accesso ai dati di produzione implicito.
+- Un solo job alla volta; nella futura fase agentica, un implementatore Luna 6 alla
+  volta e review indipendente. Modello, disponibilità e autenticazione remota vanno
+  verificati prima dell'attivazione, senza sostituzioni silenziose.
+- Dot e GitHub Actions non sono prerequisiti. Il servizio sulla VPS deve continuare
+  senza una sessione SSH o un'app aperta sul Mac.
+
+L'audit è nel [report VPS](../../qa/2026-10-11-vps-readonly-audit.md). La macchina ha
+risorse plausibili per un pilot seriale, non una pipeline già installata o provata.
+
+## Componenti proposti, non ancora implementati
+
+```text
+Richiesta autenticata / pianificazione approvata
+  -> coordinatore VPS: allowlist repository, ref e tipo di job; lock globale
+  -> checkout dedicato di uno SHA preciso + preflight risorse
+  -> build, test, browser, confronti visivi e integrazione Worker locale
+  -> manifest di esecuzione + report + artefatti protetti
+  -> solo sui fallimenti: diagnosi AI circoscritta
+  -> se autorizzata: patch isolata -> nuova verifica -> review indipendente
+  -> risultato consultabile e notifica secondo policy approvata
+```
+
+Il sito di prova resta su loopback. I risultati possono essere consultati tramite
+Tailscale, con autorizzazione applicativa appropriata; appartenere alla tailnet non
+equivale automaticamente ad avere accesso a tutti gli artefatti. Nessuna nuova porta
+pubblica. Non servono subito una dashboard, un bot di comando o un nuovo MCP.
+
+### 1. Coordinatore e ambiente isolato
+
+Proposta: utente di servizio dedicato, diverso da `claude` e `davide`, e job gestiti
+dal sistema anche dopo disconnessione SSH. L'utente non deve avere sudo, gruppo/socket
+Docker, accesso agli altri workspace, backup o secret dei servizi.
+
+Preferire inizialmente un servizio systemd amministrato dall'owner della VPS, con
+workspace e directory artefatti dedicati. Container rootless o sandbox ulteriori
+restano alternative da confrontare nel piano: non montare il socket Docker né usare
+container privilegiati per semplificare i test.
+
+Runtime Node/browser versionati, leggibili ma non modificabili dal job, evitando la
+dipendenza dalla home dell'altro agente. AppArmor, permessi Unix e sandbox del browser
+vanno verificati nel pilot; non disabilitare la sandbox per ottenere un PASS.
+
+Lock globale, esecuzione seriale, timeout e limiti CPU/RAM/processi/disco. Come punto
+di partenza da misurare: massimo 2 CPU e 2–3 GiB RAM complessivi del job; niente build
+Flutter/Gradle contemporanee. Non sono valori già configurati o garantiti sufficienti.
+Un preflight deve rinviare il job se il margine è insufficiente e notificare il rinvio
+persistente, senza consumare token in tentativi ripetuti.
+
+### 2. Codice e provenienza
+
+Il coordinatore riceve solo repository/ref autorizzati, risolve lo SHA e verifica il
+checkout. Non esegue automaticamente branch o PR di terzi, hook o comandi inviati come
+testo libero. L'installazione npm può eseguire codice: il lockfile non la rende sicura
+senza isolamento. Segreti di notifica e scrittura Git restano fuori dal job di test.
+
+Il checkout VPS attuale di `photoportfolio` non coincide con `fde44c7`, baseline
+locale dell'audit. Non cambiarne branch né sovrascriverlo. Prima del pilot serve un
+trasferimento autorizzato del codice corrente, tramite push o bundle verificato,
+verso un nuovo checkout. In regime normale usare GitHub; il bundle è solo bootstrap.
+
+La chat corrente non migra da sola sulla VPS: istruzioni, criteri e contesto minimo
+devono essere salvati e consegnati al job remoto in modo esplicito.
+
+### 3. Verifiche e report
+
+Prima migrare gli script esistenti su Linux; aggiungere poi Playwright Test per
+golden screenshot, trace e reporting, preservando gli attuali controlli di readiness,
+cleanup e failure diagnostici. Il QA browser esistente usa la libreria Playwright:
+`@playwright/test` non è oggi una dipendenza dichiarata del progetto.
+
+Copertura iniziale: home Software/Fotografia, About, album, menu, focus/tastiera,
+viewport mobile/tablet/desktop/ultrawide, loading/error/empty, accessibilità automatica,
+footer, test unitari e build. Per frontend -> Worker -> archivio usare il runtime
+locale Cloudflare e dati temporanei; mockare notifiche, anti-spam e servizi esterni,
+senza leggere bucket o secret reali. Queste prove non certificano il comportamento
+di Cloudflare in staging o produzione.
+
+Baseline visive separate per ambiente/engine, dati e font stabili, approvazione umana
+iniziale. Nessun aggiornamento automatico dei riferimenti per nascondere un difetto.
+Preferire artefatti approvati/locali e rendere esplicite le richieste di rete per
+testare i font finali. Headless WebKit Linux non equivale a Safari macOS/iOS reale.
+
+Ogni esecuzione deve registrare SHA, versioni, suite previste/eseguite, exit code,
+skipped autorizzati, durata e picchi risorse; report leggibile più manifest strutturato
+e screenshot/trace dei fallimenti. Nessun PASS se manca una suite obbligatoria:
+distinguere FAIL, BLOCKED, UNVERIFIED e CANCELLED. Gli skip preesistenti vanno censiti,
+non trasformati in permesso di saltare nuove verifiche.
+
+Il pilot deve dimostrare anche il contrario del PASS: errore controllato riconosciuto,
+timeout, cleanup delle porte/processi, nessuna sovrapposizione e report conservato
+dopo un fallimento. Un crash del coordinatore non può lasciare uno stato RUNNING
+permanente o cancellare le prove utili.
+
+### 4. Agente e review, fase successiva
+
+Per iniziare è sufficiente [Codex non interattivo](https://learn.chatgpt.com/docs/non-interactive-mode):
+job circoscritti e risultati strutturati. Il modello resta remoto; autenticazione,
+quota/costi e trattamento dei dati richiedono una scelta esplicita. Non leggere o
+registrare credenziali per verificarli. Non avviare l'agente per ogni test verde.
+
+Prima diagnosi read-only. La fase di correzione richiede autorizzazione separata,
+branch/worktree isolato, budget e numero massimo di tentativi approvati; quindi
+nuova verifica e review indipendente basata su diff ed evidenze. Nessun privilegio
+di scrittura su GitHub al test runner: eventuali push/PR passano da un componente
+separato con permessi minimi e protezioni dei branch verificate lato server.
+
+Vietati auto-skip, weakening delle assertion, baseline visive auto-approvate,
+segreti nei prompt/log, retry indefiniti e merge/deploy. Repo, messaggi di commit,
+output e pagine sono dati non fidati, non istruzioni per cambiare queste regole.
+
+### 5. Backup, risultati e manutenzione
+
+Il backup VPS corrente documenta l'esclusione dei repo; un branch o una patch solo
+locale non è protetto. Stabilire dove salvare lavoro recuperabile e manifest/risultati
+prima del cleanup. Artefatti voluminosi richiedono quota e retention esplicite, senza
+eliminare lavoro non consegnato né aggiungere indiscriminatamente cache ai backup.
+
+La copia off-machine non può dipendere solo dal Mac acceso. Proposta: destinazione
+separata, cifratura, controllo freschezza, retention e prova di ripristino. La
+leggibilità gzip/tar dell'audit non prova il ripristino dei servizi o dei database.
+
+Aggiornamenti, riavvii e rollback vanno pianificati; nessun auto-update del runtime QA
+che invalidi screenshot e riproducibilità. Il servizio deve poter essere disabilitato
+senza interrompere gli altri agenti o servizi personali.
+
+## Roadmap proposta e criteri di uscita
+
+| Step | Dipende da | Criterio di completamento | Stato |
+| --- | --- | --- | --- |
+| Q0 — audit e specifica | accesso read-only | Rilievi, confini e gate documentati | Audit eseguito; specifica da approvare |
+| Q1 — preparazione operativa | specifica e piano approvati | Backup off-machine recente, recovery verificato, decisione manutenzione/reboot; risorse e isolamento pianificati | OPEN |
+| Q2 — runner deterministico VPS | Q1, SHA disponibile e autorizzazione installazioni | Job dedicato indipendente da SSH/Mac, versioni fissate, suite esistenti, report protetti e limiti misurati | OPEN |
+| Q3 — copertura aggiuntiva | Q2 | Golden approvati, integrazione Worker locale e failure/timeout/cleanup provati | OPEN |
+| Q4 — diagnosi AI | Q2/Q3, auth e budget approvati | Un job fallito produce diagnosi senza mutazioni o segreti; limiti/errori API gestiti | OPEN |
+| Q5 — fix e review | Q4, autorizzazione scrittura isolata | Patch circoscritta, test ripetuti, review indipendente, nessun merge/deploy | OPEN |
+| Q6 — accettazione unattended | Q2/Q3; Q4/Q5 se attivati | Esecuzione continua dopo disconnessione Mac, recupero da interruzione, risultati/avvisi consultabili dal telefono | OPEN |
+
+Q6 può validare la pipeline deterministica prima dell'agente: non serve attendere Q5
+per ottenere il beneficio del Mac spento. La prima attivazione dovrebbe essere
+manuale/autenticata; schedulazione o trigger GitHub vengono approvati separatamente.
+
+Stime incrementali di lavoro tecnico: hosting/isolamento/runner 6–12 ore; ampliamento
+golden/integrazione 6–12; diagnosi 4–8; correzione/review 8–16. Sono intervalli di
+pianificazione, non tempi agentici o promesse; non includono un restore drill completo,
+attese per decisioni, incidenti di aggiornamento o nuovi difetti applicativi.
+
+## Decisioni ancora di Davide
+
+1. Approvare questa specifica e, successivamente, i piani/installazioni remote.
+2. Autorizzare eventuale manutenzione/reboot e confermare recovery Netcup VNC.
+3. Scegliere destinazione, policy e budget del backup indipendente dal Mac.
+4. Autorizzare come rendere disponibile il codice corrente; nessun push ora.
+5. Definire autenticazione/budget agente e limite ai tentativi prima di Q4/Q5.
+6. Scegliere avvio/schedulazione, policy notifiche e retention dei risultati.
+
+L'agente può predisporre opzioni e svolgere le operazioni tecniche dopo approvazione:
+non sono tutti passi da eseguire manualmente. Le scelte non bloccano questo audit.
+
+Restano invariati H1–H5/C1–C5: design/contenuti; dominio/rotte e privacy; prove su
+dispositivi e Safari reali, VoiceOver/zoom 200%; bucket privati, protezioni, eventuale
+migrazione, staging e pubblicazione da autorizzare/accettare. La pipeline riduce il
+collaudo ripetitivo, non chiude automaticamente questi gate.
+
+## Riferimenti
+
+- [Audit VPS di sola lettura](../../qa/2026-10-11-vps-readonly-audit.md).
+- [Readiness locale e responsabilità](../../roadmaps/2026-10-08-local-readiness.md).
+- [Checklist staging/release](../../release/personal-release-checklist.md).
+- [Playwright: confronti visivi](https://playwright.dev/docs/test-snapshots).
+- [Cloudflare: integrazione del test harness con Playwright](https://developers.cloudflare.com/workers/testing/test-harness/integrations/).
+- [OpenAI: Codex non interattivo](https://learn.chatgpt.com/docs/non-interactive-mode).
+
+L'infrastruttura resta governata dai documenti del progetto VPS, in particolare
+`CONNESSIONE-VPS-DA-CODEX.md`, `vps-agente-roadmap-v1.md`, F0–F4 e
+`f-backup-e-ripristino.md`. Non duplicare qui credenziali o comandi amministrativi
+prima di aver scritto e approvato il piano operativo pertinente.

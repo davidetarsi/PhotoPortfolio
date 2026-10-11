@@ -47,6 +47,7 @@ C3; non inserire hostname di preview o valori d'esempio in `wrangler.json`.
 
 ## Documentazione del sito personale
 
+- [QA autonoma sulla VPS: decisioni, architettura e prossimi passi](docs/superpowers/specs/2026-10-11-vps-autonomous-qa-design.md) · [audit VPS di sola lettura](docs/qa/2026-10-11-vps-readonly-audit.md) — pipeline indipendente dal Mac proposta; risorse verificate, gate operativi aperti. Nessuna installazione o modifica remota eseguita.
 - [Coda locale V1–V3: Safari/WebKit, schermi grandi e audit](docs/roadmaps/2026-10-08-local-readiness.md) — responsabilità Codex/Davide, piani eseguibili e promemoria umano; nessun deploy autorizzato.
 - [WebKit: causa e correzione della carta azzurra, review 2026-10-10](docs/qa/2026-10-09-webkit-resumption.md) — arrotondamenti del frame geografico, test RED/GREEN e verifica headless WebKit/Chrome. Safari reale resta da confermare.
 - [Report readiness locale V3](docs/qa/2026-10-08-local-readiness.md) — snapshot test/build, audit dipendenze, preflight e limiti/gate aperti.
