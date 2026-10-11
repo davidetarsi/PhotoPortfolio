@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { createManifest, recordSuite, finalizeManifest } from './manifest.js';
-import { normalizeBrowserReport, normalizeReadinessContract, normalizeUnitReport } from './adapters.js';
+import { normalizeBrowserReport, normalizeFooterReport, normalizeReadinessContract, normalizeUnitReport } from './adapters.js';
 
 const request = { schemaVersion: 1, runId: '00000000-0000-4000-8000-000000000001', sha: 'a'.repeat(40), profile: 'core' };
 const versions = { node: process.version, playwright: 'unknown', wrangler: 'unknown', os: process.platform, arch: process.arch };
@@ -28,13 +28,13 @@ test('unexpected suite IDs cannot extend the fixed profile', () => {
 });
 
 test('new skips make unit suite unverified', () => {
-  const result = normalizeUnitReport({ id: 'unit', exitCode: 0, startedAt, finishedAt: startedAt, artifacts: [], report: { numTotalTests: 2, numPassedTests: 1, numFailedTests: 0, numPendingTests: 1, testResults: [{ name: '/repo/a.test.js', assertionResults: [{ fullName: 'a passes', status: 'passed' }, { fullName: 'new skip', status: 'pending' }] }] } }, { approvedSkips: [] });
+  const result = normalizeUnitReport({ id: 'unit', exitCode: 0, startedAt, finishedAt: startedAt, artifacts: [], report: { success: true, numTotalTestSuites: 1, numPassedTestSuites: 1, numFailedTestSuites: 0, numTotalTests: 2, numPassedTests: 1, numFailedTests: 0, numPendingTests: 1, testResults: [{ name: '/repo/a.test.js', status: 'passed', assertionResults: [{ fullName: 'a passes', status: 'passed' }, { fullName: 'new skip', status: 'pending' }] }] } }, { approvedSkips: [] });
   expect(result.status).toBe('UNVERIFIED');
   expect(result.reason).toMatch(/skip/i);
 });
 
 test('zero assertion Vitest report is not a pass', () => {
-  const result = normalizeUnitReport({ id: 'unit', exitCode: 0, startedAt, finishedAt: startedAt, artifacts: [], report: { numTotalTests: 0, numPassedTests: 0, numFailedTests: 0, numPendingTests: 0, testResults: [] } }, { approvedSkips: [] });
+  const result = normalizeUnitReport({ id: 'unit', exitCode: 0, startedAt, finishedAt: startedAt, artifacts: [], report: { success: true, numTotalTestSuites: 0, numPassedTestSuites: 0, numFailedTestSuites: 0, numTotalTests: 0, numPassedTests: 0, numFailedTests: 0, numPendingTests: 0, testResults: [] } }, { approvedSkips: [] });
   expect(result.status).toBe('UNVERIFIED');
 });
 
@@ -44,7 +44,7 @@ test('malformed Vitest report is unverified', () => {
 });
 
 test('inconsistent Vitest aggregate counts are unverified', () => {
-  const result = normalizeUnitReport({ id: 'unit', exitCode: 0, startedAt, finishedAt: startedAt, artifacts: [], report: { numTotalTests: 2, numPassedTests: 1, numFailedTests: 0, numPendingTests: 0, testResults: [{ name: '/repo/a.test.js', assertionResults: [{ fullName: 'a passes', status: 'passed' }] }] } }, { approvedSkips: [] });
+  const result = normalizeUnitReport({ id: 'unit', exitCode: 0, startedAt, finishedAt: startedAt, artifacts: [], report: { success: true, numTotalTestSuites: 1, numPassedTestSuites: 1, numFailedTestSuites: 0, numTotalTests: 2, numPassedTests: 1, numFailedTests: 0, numPendingTests: 0, testResults: [{ name: '/repo/a.test.js', status: 'passed', assertionResults: [{ fullName: 'a passes', status: 'passed' }] }] } }, { approvedSkips: [] });
   expect(result.status).toBe('UNVERIFIED');
 });
 
@@ -62,4 +62,18 @@ test('unavailable browser engine is unverified instead of failed or installed', 
 test('readiness child missing its browser is unverified, not a contract failure', () => {
   const result = normalizeReadinessContract({ id: 'readiness-contract', exitCode: 1, startedAt, finishedAt: startedAt, artifacts: [], report: { result: 'FAIL', errors: ["browserType.launch: Executable doesn't exist at /local/chromium"] } });
   expect(result.status).toBe('UNVERIFIED');
+});
+
+test('Vitest suite failures cannot pass because assertions happen to pass', () => {
+  const result = normalizeUnitReport({ id: 'unit', exitCode: 0, startedAt, finishedAt: startedAt, artifacts: [], report: { success: false, numFailedTestSuites: 1, testResults: [{ name: 'a.test.js', status: 'failed', assertionResults: [{ fullName: 'a', status: 'passed' }] }] } });
+  expect(result.status).toBe('FAIL');
+});
+
+test('browser report with no real page records is unverified', () => {
+  const result = normalizeBrowserReport({ id: 'browser-webkit', exitCode: 0, startedAt, finishedAt: startedAt, artifacts: [], report: { result: 'PASS', browser: 'webkit', pages: [{}] } }, 'webkit');
+  expect(result.status).toBe('UNVERIFIED');
+});
+
+test('missing footer report is unverified', () => {
+  expect(normalizeFooterReport({ id: 'footer', exitCode: 0, startedAt, finishedAt: startedAt, artifacts: [], report: null }).status).toBe('UNVERIFIED');
 });

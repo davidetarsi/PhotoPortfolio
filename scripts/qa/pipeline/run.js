@@ -1,4 +1,4 @@
-import { lstat, mkdir, readFile, realpath } from 'node:fs/promises';
+import { lstat, mkdir, readFile, readdir, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -24,8 +24,31 @@ export async function assertOutputDirectory(root, outDir) {
 
 const now = () => new Date().toISOString();
 async function readReport(file) { try { return JSON.parse(await readFile(file, 'utf8')); } catch { return null; } }
-function suiteAdapter(descriptor, result, timestamps, report) {
-  const input = { id: descriptor.id, exitCode: result.exitCode, report, startedAt: timestamps.startedAt, finishedAt: timestamps.finishedAt, artifacts: descriptor.reportPath ? [path.basename(descriptor.reportPath)] : [] };
+export async function collectSuiteArtifacts(descriptor, outDir) {
+  if (!descriptor.reportPath) return [];
+  outDir = path.resolve(outDir);
+  const canonicalOutDir = await realpath(outDir);
+  const directory = path.dirname(descriptor.reportPath);
+  const collected = [];
+  async function walk(current) {
+    let entries;
+    try { entries = await readdir(current, { withFileTypes: true }); } catch (error) { if (error.code === 'ENOENT') return; throw error; }
+    for (const entry of entries) {
+      const full = path.join(current, entry.name);
+      const info = await lstat(full);
+      if (info.isSymbolicLink()) continue;
+      if (info.isDirectory()) await walk(full);
+      else if (info.isFile()) {
+        const real = await realpath(full);
+        if (real.startsWith(canonicalOutDir + path.sep)) collected.push(path.relative(outDir, full).split(path.sep).join('/'));
+      }
+    }
+  }
+  await walk(directory);
+  return collected.sort();
+}
+function suiteAdapter(descriptor, result, timestamps, report, artifacts = []) {
+  const input = { id: descriptor.id, exitCode: result.exitCode, report, startedAt: timestamps.startedAt, finishedAt: timestamps.finishedAt, artifacts };
   if (descriptor.id === 'unit') return normalizeUnitReport(input, { approvedSkips: [] });
   if (descriptor.id.startsWith('browser-')) return normalizeBrowserReport(input, descriptor.engine);
   if (descriptor.id === 'footer') return normalizeFooterReport(input);
@@ -59,10 +82,11 @@ export async function runPipeline({ request, root, outDir, timeoutMs = 2700000, 
       const finishedAt = now();
       let report = descriptor.reportPath ? await readReport(descriptor.reportPath) : null;
       if (descriptor.id === 'readiness-contract' && !report) report = await readReport(path.join(path.dirname(descriptor.reportPath), 'report.json'));
+      const artifacts = await collectSuiteArtifacts(descriptor, safeOutDir);
       let approvedSkips = [];
       if (descriptor.id === 'unit') { try { const approved = JSON.parse(await readFile(path.join(root, 'config/qa/approved-skips.json'), 'utf8')); approvedSkips = approved.skips; } catch { manifest.gates.push('Skip allowlist unavailable'); } }
-      let outcome = suiteAdapter(descriptor, result, { startedAt: suiteStarted, finishedAt }, report);
-      if (descriptor.id === 'unit') outcome = normalizeUnitReport({ id: descriptor.id, exitCode: result.exitCode, report, startedAt: suiteStarted, finishedAt, artifacts: ['unit.json'] }, { approvedSkips });
+      let outcome = suiteAdapter(descriptor, result, { startedAt: suiteStarted, finishedAt }, report, artifacts);
+      if (descriptor.id === 'unit') outcome = normalizeUnitReport({ id: descriptor.id, exitCode: result.exitCode, report, startedAt: suiteStarted, finishedAt, artifacts }, { approvedSkips });
       if (result.timedOut) outcome = { ...outcome, status: 'UNVERIFIED', reason: `Suite timed out; stdout: ${result.stdout.slice(-1200)}; stderr: ${result.stderr.slice(-1200)}` };
       if (result.exitCode !== 0 && outcome.status === 'UNVERIFIED') outcome.reason = `${outcome.reason ?? 'Child failed'}; exit=${result.exitCode}; ${result.stderr.slice(-1200)}`;
       manifest = recordSuite(manifest, outcome);
