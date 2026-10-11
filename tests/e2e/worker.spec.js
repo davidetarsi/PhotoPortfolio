@@ -20,6 +20,7 @@ const evidence = {
   syntheticImageMocks: 0,
   browserRequestOrigins: [],
   blockedExternalRequests: [],
+  cspUpgradedWorkerRequests: [],
   registeredWorkerOrigin: null,
   finalPageUrls: [],
   workerRequests: [],
@@ -43,7 +44,12 @@ async function preparePage(page) {
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     const workerUrl = resolveRegisteredWorkerUrl(url.href, localOrigin);
-    if (workerUrl) return workerUrl === url.href ? route.continue() : route.continue({ url: workerUrl });
+    if (workerUrl) {
+      if (workerUrl === url.href) return route.continue();
+      evidence.cspUpgradedWorkerRequests.push({ source: url.origin, target: new URL(workerUrl).origin, path: url.pathname });
+      const response = await route.fetch({ url: workerUrl, maxRedirects: 0, maxRetries: 0 });
+      return route.fulfill({ response });
+    }
     if (url.hostname === 'challenges.cloudflare.com' && url.pathname === '/turnstile/v0/api.js') {
       evidence.turnstileScriptMocked = true;
       return route.fulfill({
