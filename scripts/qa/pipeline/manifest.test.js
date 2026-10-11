@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { createManifest, recordSuite, finalizeManifest } from './manifest.js';
-import { normalizeUnitReport } from './adapters.js';
+import { normalizeReadinessContract, normalizeUnitReport } from './adapters.js';
 
 const request = { schemaVersion: 1, runId: '00000000-0000-4000-8000-000000000001', sha: 'a'.repeat(40), profile: 'core' };
 const versions = { node: process.version, playwright: 'unknown', wrangler: 'unknown', os: process.platform, arch: process.arch };
@@ -20,6 +20,13 @@ test('duplicate suite IDs make the run unverified without replacing prior eviden
   expect(finalizeManifest(twice, { finishedAt: startedAt }).status).toBe('UNVERIFIED');
 });
 
+test('unexpected suite IDs cannot extend the fixed profile', () => {
+  const m = createManifest({ request, versions, startedAt });
+  const result = recordSuite(m, outcome('unapproved-suite'));
+  expect(result.suites).toHaveLength(0);
+  expect(finalizeManifest(result, { finishedAt: startedAt }).status).toBe('UNVERIFIED');
+});
+
 test('new skips make unit suite unverified', () => {
   const result = normalizeUnitReport({ id: 'unit', exitCode: 0, startedAt, finishedAt: startedAt, artifacts: [], report: { numTotalTests: 2, numPassedTests: 1, numFailedTests: 0, numPendingTests: 1, testResults: [{ name: '/repo/a.test.js', assertionResults: [{ fullName: 'a passes', status: 'passed' }, { fullName: 'new skip', status: 'pending' }] }] } }, { approvedSkips: [] });
   expect(result.status).toBe('UNVERIFIED');
@@ -33,5 +40,15 @@ test('zero assertion Vitest report is not a pass', () => {
 
 test('malformed Vitest report is unverified', () => {
   const result = normalizeUnitReport({ id: 'unit', exitCode: 0, startedAt, finishedAt: startedAt, artifacts: [], report: '{broken' }, { approvedSkips: [] });
+  expect(result.status).toBe('UNVERIFIED');
+});
+
+test('inconsistent Vitest aggregate counts are unverified', () => {
+  const result = normalizeUnitReport({ id: 'unit', exitCode: 0, startedAt, finishedAt: startedAt, artifacts: [], report: { numTotalTests: 2, numPassedTests: 1, numFailedTests: 0, numPendingTests: 0, testResults: [{ name: '/repo/a.test.js', assertionResults: [{ fullName: 'a passes', status: 'passed' }] }] } }, { approvedSkips: [] });
+  expect(result.status).toBe('UNVERIFIED');
+});
+
+test('readiness contract cannot pass without all three distinct failures and cleanup', () => {
+  const result = normalizeReadinessContract({ id: 'readiness-contract', exitCode: 0, startedAt, finishedAt: startedAt, artifacts: [], report: { result: 'PASS controlled failure contract', qaResult: 'FAIL', exitCode: 1, failures: [{ error: 'did not stabilize', screenshot: 'a.png' }], previewServerClosed: true } });
   expect(result.status).toBe('UNVERIFIED');
 });

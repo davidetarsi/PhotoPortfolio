@@ -22,6 +22,7 @@ export function createManifest({ request, versions, startedAt = new Date().toISO
 export function recordSuite(manifest, outcome) {
   const valid = outcome && typeof outcome.id === 'string' && outcome.id && VALID.has(outcome.status) && (outcome.exitCode === null || Number.isInteger(outcome.exitCode)) && iso(outcome.startedAt) && iso(outcome.finishedAt) && Number.isFinite(outcome.durationMs) && outcome.durationMs >= 0 && Array.isArray(outcome.artifacts) && outcome.artifacts.every(v => typeof v === 'string' && !v.startsWith('/') && !v.split(/[\\/]/).includes('..')) && (outcome.stats === null || (outcome.stats && ['passed', 'failed', 'skipped'].every(k => Number.isInteger(outcome.stats[k]) && outcome.stats[k] >= 0)));
   if (!valid) return { ...manifest, status: 'UNVERIFIED', gates: [...manifest.gates, 'Malformed suite outcome'] };
+  if (!manifest.requiredSuites.includes(outcome.id)) return { ...manifest, status: 'UNVERIFIED', gates: [...manifest.gates, `Unexpected suite ID: ${outcome.id}`] };
   if (manifest.suites.some(item => item.id === outcome.id)) return { ...manifest, status: 'UNVERIFIED', gates: [...manifest.gates, `Duplicate suite ID: ${outcome.id}`] };
   return { ...manifest, suites: [...manifest.suites, structuredClone(outcome)] };
 }
