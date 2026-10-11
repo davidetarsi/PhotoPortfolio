@@ -19,6 +19,14 @@ test('PASS outcome with nonzero exit is rejected instead of passing full coverag
   expect(finalizeManifest(recorded, { finishedAt: startedAt }).status).toBe('UNVERIFIED');
 });
 
+test('PASS outcome with failed stats is rejected instead of passing full coverage', () => {
+  let m = createManifest({ request, versions, startedAt });
+  for (const id of m.requiredSuites) m = recordSuite(m, id === 'unit'
+    ? { ...outcome(id, { passed: 1, failed: 1, skipped: 0 }) }
+    : outcome(id));
+  expect(finalizeManifest(m, { finishedAt: startedAt }).status).toBe('UNVERIFIED');
+});
+
 test.each([
   ['missing reason key', ({ reason, ...rest }) => rest],
   ['object reason', value => ({ ...value, reason: { message: 'bad' } })],
@@ -102,4 +110,18 @@ test('browser report with no real page records is unverified', () => {
 
 test('missing footer report is unverified', () => {
   expect(normalizeFooterReport({ id: 'footer', exitCode: 0, startedAt, finishedAt: startedAt, artifacts: [], report: null }).status).toBe('UNVERIFIED');
+});
+
+test('Vitest report with only approved skips is unverified because no assertion passed', () => {
+  const fullNames = ['historical one', 'historical two', 'historical three'];
+  const file = '/repo/history.test.js';
+  const report = {
+    success: true, numTotalTestSuites: 1, numPassedTestSuites: 1, numFailedTestSuites: 0,
+    numTotalTests: 3, numPassedTests: 0, numFailedTests: 0, numPendingTests: 3,
+    testResults: [{ name: file, status: 'passed', assertionResults: fullNames.map(fullName => ({ fullName, status: 'skipped' })) }],
+  };
+  const approvedSkips = fullNames.map(fullName => ({ file: 'history.test.js', fullName }));
+  const result = normalizeUnitReport({ id: 'unit', exitCode: 0, startedAt, finishedAt: startedAt, artifacts: [], report }, { approvedSkips });
+  expect(result.status).toBe('UNVERIFIED');
+  expect(result.reason).toMatch(/zero|passed|assertions/i);
 });

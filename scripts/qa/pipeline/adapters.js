@@ -25,6 +25,7 @@ export function normalizeUnitReport(input, { approvedSkips = [] } = {}) {
     const skippedTests = tests.filter(t => ['pending', 'skipped', 'todo'].includes(t.status));
     out.stats = { passed, failed, skipped: skippedTests.length };
     if (!tests.length || passed + failed + skippedTests.length === 0) return error(out, 'Vitest report missing or contains zero assertions');
+    if (passed === 0 && failed === 0) return error(out, 'Vitest report contains zero passed or failed assertions');
     if (report.numPassedTestSuites + report.numFailedTestSuites !== report.numTotalTestSuites
       || report.numTotalTests !== tests.length || report.numPassedTests !== passed || report.numFailedTests !== failed || report.numPendingTests !== skippedTests.length) return error(out, 'Vitest aggregate counts do not match assertion records');
     if (input.exitCode !== 0 || failed) return { ...out, status: 'FAIL', reason: 'Vitest reported failed tests' };

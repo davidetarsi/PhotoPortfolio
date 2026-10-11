@@ -25,7 +25,7 @@ export function recordSuite(manifest, outcome) {
   const statsValid = stats => stats === null || (stats && typeof stats === 'object' && !Array.isArray(stats)
     && Object.keys(stats).length === 3 && ['passed', 'failed', 'skipped'].every(key => Number.isInteger(stats[key]) && stats[key] >= 0));
   const reasonValid = outcome && typeof outcome.reason === 'string' && outcome.reason.trim().length > 0;
-  const passConsistent = outcome?.status !== 'PASS' || (outcome.exitCode === 0 && outcome.reason === null);
+  const passConsistent = outcome?.status !== 'PASS' || (outcome.exitCode === 0 && outcome.reason === null && (outcome.stats === null || outcome.stats.failed === 0));
   const valid = exactKeys(outcome) && typeof outcome.id === 'string' && outcome.id && VALID.has(outcome.status)
     && (outcome.exitCode === null || Number.isInteger(outcome.exitCode)) && iso(outcome.startedAt) && iso(outcome.finishedAt)
     && Number.isFinite(outcome.durationMs) && outcome.durationMs >= 0 && Array.isArray(outcome.artifacts)
