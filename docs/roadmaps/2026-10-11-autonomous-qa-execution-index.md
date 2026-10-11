@@ -72,7 +72,7 @@ Un'infrastruttura non verificata non può avere lo stato REVIEWED remoto.
 | Gate | Quando serve | Cosa può preparare Codex |
 | --- | --- | --- |
 | G-PLAN | Prima di QA01 | Pacchetto confermato; avvio differito fino alla chiusura delle scelte |
-| G-VPS | Prima delle mutazioni QA04/05 | Riavvio condizionato autorizzato; backup, recovery e assenza lavori da provare. Installazioni/aggiornamenti restano separati |
+| G-VPS | Prima delle mutazioni QA04/05 | Riavvio condizionato e provisioning isolato autorizzati per i rispettivi piani, non ora; backup/recovery da provare. Pacchetti OS da presentare separatamente; nessun upgrade generale |
 | G-BACKUP | QA04 remoto | R2 privato/cifrato, 1 GB, VPS 30 giorni, risultati PASS 7/FAIL 30, patch protette; copia recupero nel gestore password. Destinazione concreta e provisioning/prova chiave ancora aperti |
 | G-CODE | QA05 | Scelto GitHub: push del solo branch concordato dopo preflight, poi checkout nuovo sulla VPS. Nessun merge main o cambio dei vecchi clone |
 | G-VISUAL | Comparazione accettata QA02/08 | Immagini candidate e indice dei diff; Davide approva i riferimenti del relativo ambiente |
@@ -163,8 +163,15 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
   autorizzazione distinta di Davide. Prima di QA07 trasformare questo scope in
   allowlist positiva di file frontend; il vecchio default generico src/custom non
   costituisce permesso su tutto il progetto. Dubbi sulla classificazione -> NEEDS_HUMAN.
-- Prossima scelta: autorizzazione del provisioning isolato della pipeline. Recovery VPS,
-  manutenzione, disponibilità codice, auth/budget AI e delivery restano aperti.
+- Provisioning isolato approvato per i relativi piani, **non adesso**: utente
+  dedicato `portfolio-qa` senza privilegi amministrativi o accesso Docker;
+  Node, browser Playwright, CLI Codex e strumento backup; nuovi servizi isolati
+  previsti dai piani. Nessuna porta pubblica o modifica ai servizi esistenti.
+  Eventuali pacchetti di sistema vanno presentati prima dell'installazione;
+  nessun aggiornamento generale automatico. Restano vincolanti i gate di backup,
+  recovery, isolamento e verifica previsti dai piani. Nessuna installazione eseguita.
+- Prossima scelta: nome/destinazione concreta del bucket R2 e autorizzazione
+  della sua futura creazione. Recovery VPS, verifica auth e delivery restano aperti.
 
 ## Ledger iniziale
 

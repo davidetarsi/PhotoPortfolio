@@ -4,8 +4,10 @@ Data: 11 ottobre 2026. Autore: Codex.
 
 **Stato: direzione/specifica e piani confermati da Davide l'11 ottobre;
 raccolta delle scelte in corso, nessun implementatore ancora avviato.**
-La richiesta autorizza documentazione, audit remoto di sola lettura già svolto e
-pianificazione, non installazioni, autenticazioni nuove, servizi, riavvii, push o deploy.
+Durante la raccolta delle scelte si svolgono solo documentazione e pianificazione;
+l'audit remoto di sola lettura è già svolto. Le autorizzazioni condizionate per
+operazioni future sono registrate sotto e nell'indice: nessuna installazione,
+autenticazione nuova, modifica servizi, riavvio, push o deploy eseguiti ora.
 
 ## Obiettivo e decisioni confermate
 
@@ -197,11 +199,17 @@ layout/navigazione/componenti in branch isolato; API, sicurezza, dati, infrastru
 e dipendenze richiedono autorizzazione distinta. Vietato cambiare contenuti, design
 approvato, test o baseline. Nessun merge/deploy automatico;
 questo limite non si applica al ciclo di implementazione degli otto piani.
+Provisioning isolato approvato per i relativi piani, non ora: utente `portfolio-qa`
+senza privilegi amministrativi o accesso Docker, Node, browser Playwright, CLI
+Codex, strumento backup e nuovi servizi isolati previsti. Nessuna porta pubblica
+o modifica ai servizi esistenti. Presentare separatamente gli eventuali pacchetti
+di sistema prima dell'installazione; nessun upgrade generale automatico.
+Restano necessari i gate di backup, recovery e isolamento previsti dai piani.
 
-1. Chiudere le scelte necessarie prima dell'avvio; autorizzare separatamente le
-   installazioni remote. Pacchetto e metodo di esecuzione sono già confermati.
+1. Chiudere le scelte necessarie prima dell'avvio; preparazione isolata autorizzata
+   per i relativi piani. Pacchetto e metodo di esecuzione sono già confermati.
 2. Verificare i prerequisiti del riavvio già autorizzato e confermare recovery
-   Netcup VNC; aggiornamenti e installazioni richiedono consenso distinto.
+   Netcup VNC; pacchetti OS e aggiornamenti richiedono consenso distinto.
 3. Completare destinazione concreta e provisioning/prova di recupero della chiave;
    backend, budget, retention e luogo della copia di recupero sono già scelti.
 4. Eseguire i controlli prima della pubblicazione GitHub già scelta, poi verificare
