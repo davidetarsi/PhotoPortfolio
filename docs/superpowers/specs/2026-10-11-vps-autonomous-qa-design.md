@@ -190,6 +190,10 @@ main, force-push o trasferimento oggi.
 Accesso AI scelto: abbonamento ChatGPT/Codex (`authMode:'account'`), quota condivisa,
 nessun fallback a API a pagamento/acquisto crediti. Auth/modello/quota non disponibili
 fermano la fase AI; login e disponibilità Luna 6 sulla VPS ancora da verificare.
+Ciclo automatico approvato: una diagnosi e massimo due tentativi di correzione,
+ognuno seguito da review; poi arresto/segnalazione se non risolve. Quota esaurita
+ferma la fase AI senza tentativi ripetuti. Scope scrivibile ancora da concordare;
+questo limite non si applica al ciclo di implementazione degli otto piani.
 
 1. Chiudere le scelte necessarie prima dell'avvio; autorizzare separatamente le
    installazioni remote. Pacchetto e metodo di esecuzione sono già confermati.
@@ -199,8 +203,8 @@ fermano la fase AI; login e disponibilità Luna 6 sulla VPS ancora da verificare
    backend, budget, retention e luogo della copia di recupero sono già scelti.
 4. Eseguire i controlli prima della pubblicazione GitHub già scelta, poi verificare
    lo SHA nel checkout dedicato; nessun push ora durante la raccolta dei parametri.
-5. Verificare accesso account già scelto e disponibilità modello, definire i limiti
-   del ciclo prima di Q4/Q5; nessuna autenticazione remota eseguita oggi.
+5. Verificare accesso account già scelto, disponibilità modello e sandbox prima di
+   Q4/Q5; limiti del ciclo approvati, scope delle correzioni ancora da concordare.
 6. Scegliere avvio/schedulazione e policy notifiche; retention dei risultati già approvata.
 
 L'agente può predisporre opzioni e svolgere le operazioni tecniche dopo approvazione:

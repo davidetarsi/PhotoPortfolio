@@ -76,8 +76,8 @@ Un'infrastruttura non verificata non può avere lo stato REVIEWED remoto.
 | G-BACKUP | QA04 remoto | R2 privato/cifrato, 1 GB, VPS 30 giorni, risultati PASS 7/FAIL 30, patch protette; copia recupero nel gestore password. Destinazione concreta e provisioning/prova chiave ancora aperti |
 | G-CODE | QA05 | Scelto GitHub: push del solo branch concordato dopo preflight, poi checkout nuovo sulla VPS. Nessun merge main o cambio dei vecchi clone |
 | G-VISUAL | Comparazione accettata QA02/08 | Immagini candidate e indice dei diff; Davide approva i riferimenti del relativo ambiente |
-| G-AI | Prima chiamata reale QA06 | Scelto account ChatGPT/Codex; niente fallback API. Login, disponibilità Luna, limiti del ciclo e sandbox da verificare |
-| G-FIX | QA07 reale | Scope scrivibile e massimo tentativi; nessun permesso di pubblicazione implicito |
+| G-AI | Prima chiamata reale QA06 | Account ChatGPT/Codex e limiti del ciclo scelti; niente fallback API. Login, disponibilità Luna e sandbox da verificare |
+| G-FIX | QA07 reale | Massimo due tentativi con review approvato; scope scrivibile ancora da definire. Nessun permesso di pubblicazione implicito |
 | G-DELIVERY | QA08 consultazione/notifica live | Accesso Tailscale ristretto; notifica inizialmente disabilitata |
 
 Una conferma generica non popola automaticamente questi gate. Prove, approvazioni
@@ -150,7 +150,13 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
   ChatGPT, evita chiavi API nell'ambiente e verifica che il vincolo sia effettivo
   nella CLI installata. Nessun login, credenziale o chiamata AI remota eseguiti ora.
   Riferimento: [autenticazione Codex](https://learn.chatgpt.com/docs/auth).
-- Prossima scelta: limiti del futuro ciclo AI di diagnosi/correzione. Recovery VPS,
+- Limite del futuro ciclo automatico approvato: **una diagnosi, massimo due
+  tentativi di correzione, ciascuno seguito da review**. Se non risolve, arresto e
+  segnalazione; quota esaurita ferma la fase AI senza retry ripetuti, altri modelli
+  o passaggio ad API a pagamento. Il limite si riferisce alla pipeline futura,
+  non al numero di fix-round necessari nella review degli otto piani esecutivi.
+  Non sono ancora definiti scope scrivibile né permessi di pubblicazione automatica.
+- Prossima scelta: perimetro delle correzioni automatiche. Recovery VPS,
   manutenzione, disponibilità codice, auth/budget AI e delivery restano aperti.
 
 ## Ledger iniziale
