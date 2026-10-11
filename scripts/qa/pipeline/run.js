@@ -57,7 +57,8 @@ export async function runPipeline({ request, root, outDir, timeoutMs = 2700000, 
       }
       const result = await runChild({ argv: descriptor.argv, cwd: root, env: { ...process.env, ...descriptor.env }, timeoutMs: Math.min(descriptor.timeoutMs, Math.max(1, deadline - Date.now())), signal: controller.signal, ...(spawnImpl ? { spawnImpl } : {}) });
       const finishedAt = now();
-      const report = descriptor.reportPath ? await readReport(descriptor.reportPath) : null;
+      let report = descriptor.reportPath ? await readReport(descriptor.reportPath) : null;
+      if (descriptor.id === 'readiness-contract' && !report) report = await readReport(path.join(path.dirname(descriptor.reportPath), 'report.json'));
       let approvedSkips = [];
       if (descriptor.id === 'unit') { try { const approved = JSON.parse(await readFile(path.join(root, 'config/qa/approved-skips.json'), 'utf8')); approvedSkips = approved.skips; } catch { manifest.gates.push('Skip allowlist unavailable'); } }
       let outcome = suiteAdapter(descriptor, result, { startedAt: suiteStarted, finishedAt }, report);

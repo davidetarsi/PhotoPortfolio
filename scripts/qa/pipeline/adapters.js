@@ -48,6 +48,7 @@ export function normalizeFooterReport(input) {
 export function normalizeReadinessContract(input) {
   const out = base(input);
   try { const r = parsedJson(input.report); const failures = r?.failures ?? [];
+    if (isMissingEngine(r)) return error(out, 'Browser engine unavailable; readiness contract not executed');
     const reasons = failures.map(item => item.error ?? '').join('\n');
     if (input.exitCode === 0 && r?.result === 'PASS controlled failure contract' && r.qaResult === 'FAIL' && r.exitCode !== 0 && failures.length === 3
       && /did not stabilize/i.test(reasons) && /readiness timed out/i.test(reasons) && /animation-frame sampling timed out/i.test(reasons)

@@ -58,3 +58,8 @@ test('unavailable browser engine is unverified instead of failed or installed', 
   expect(result.status).toBe('UNVERIFIED');
   expect(result.reason).toMatch(/unavailable/i);
 });
+
+test('readiness child missing its browser is unverified, not a contract failure', () => {
+  const result = normalizeReadinessContract({ id: 'readiness-contract', exitCode: 1, startedAt, finishedAt: startedAt, artifacts: [], report: { result: 'FAIL', errors: ["browserType.launch: Executable doesn't exist at /local/chromium"] } });
+  expect(result.status).toBe('UNVERIFIED');
+});
