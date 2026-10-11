@@ -95,12 +95,17 @@ async function makeHarnessConfig({ root, outDir, notifyUrl, protections }) {
   return { configPath, main };
 }
 
-async function buildLocalAssets(root, outDir) {
+async function buildLocalAssets(root, outDir, { protections }) {
   const buildRoot = await mkdtemp(path.join(outDir, '.vite-build-'));
   const projects = await loadProjects(path.join(root, 'content/projects'));
   await assertProjectAssets(projects, path.join(root, 'public'));
   await writeProjectArtifacts(projects, path.join(buildRoot, 'public/generated/software'));
-  await writeFile(path.join(buildRoot, 'wrangler.json'), `${JSON.stringify({ vars: { R2_PUBLIC_URL: 'https://qa-images.invalid' } }, null, 2)}\n`, { mode: 0o600 });
+  await writeFile(path.join(buildRoot, 'wrangler.json'), `${JSON.stringify({
+    vars: {
+      R2_PUBLIC_URL: 'https://qa-images.invalid',
+      TURNSTILE_SITEKEY: protections ? 'qa-sitekey' : '',
+    },
+  }, null, 2)}\n`, { mode: 0o600 });
   return buildViteAssetsIsolated({ sourceRoot: root, outDir: buildRoot, assetsOutDir: path.join(outDir, 'dist') });
 }
 
@@ -116,7 +121,7 @@ export async function startWorkerHarness({ root, outDir, protections = true }) {
   const { configPath } = await makeHarnessConfig({ root: sourceRoot, outDir: isolatedRoot, notifyUrl: notifySink.url, protections });
   let buildIsolation;
   try {
-    buildIsolation = await buildLocalAssets(sourceRoot, isolatedRoot);
+    buildIsolation = await buildLocalAssets(sourceRoot, isolatedRoot, { protections });
   } catch (error) {
     await notifySink.close();
     throw error;

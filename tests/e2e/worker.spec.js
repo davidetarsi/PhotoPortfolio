@@ -2,7 +2,7 @@ import { connect } from 'node:net';
 import { writeFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { startWorkerHarness } from '../integration/harness.js';
-import { isRegisteredWorkerOrigin } from '../integration/worker-origin.js';
+import { isRegisteredWorkerOrigin, resolveRegisteredWorkerUrl } from '../integration/worker-origin.js';
 
 let harness;
 let testErrors = [];
@@ -19,6 +19,7 @@ const evidence = {
   turnstileScriptMocked: false,
   syntheticImageMocks: 0,
   browserRequestOrigins: [],
+  blockedExternalRequests: [],
   registeredWorkerOrigin: null,
   finalPageUrls: [],
   workerRequests: [],
@@ -29,7 +30,7 @@ async function preparePage(page) {
   const localOrigin = harness.origin;
   page.on('request', request => {
     const url = new URL(request.url());
-    if (isRegisteredWorkerOrigin(request.url(), localOrigin)) {
+    if (resolveRegisteredWorkerUrl(request.url(), localOrigin)) {
       evidence.browserRequestOrigins.push(url.origin);
       evidence.workerRequests.push({ method: request.method(), path: url.pathname });
       if (url.pathname.startsWith('/api/data/')) evidence.publicApi = true;
@@ -41,7 +42,8 @@ async function preparePage(page) {
   });
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
-    if (isRegisteredWorkerOrigin(url.href, localOrigin)) return route.continue();
+    const workerUrl = resolveRegisteredWorkerUrl(url.href, localOrigin);
+    if (workerUrl) return workerUrl === url.href ? route.continue() : route.continue({ url: workerUrl });
     if (url.hostname === 'challenges.cloudflare.com' && url.pathname === '/turnstile/v0/api.js') {
       evidence.turnstileScriptMocked = true;
       return route.fulfill({
@@ -65,6 +67,7 @@ async function preparePage(page) {
       });
     }
     evidence.blockedExternalHosts.push(url.hostname);
+    evidence.blockedExternalRequests.push({ origin: url.origin, path: url.pathname });
     return route.abort('blockedbyclient');
   });
 }
@@ -178,7 +181,8 @@ test('browser contact form posts to the Worker and stores the message privately'
   await form.locator('[name="message"]').fill('Synthetic QA only');
 
   const responsePromise = page.waitForResponse(response =>
-    response.url() === `${harness.origin}/api/contact` && response.request().method() === 'POST');
+    resolveRegisteredWorkerUrl(response.url(), harness.origin) === `${harness.origin}/api/contact`
+      && response.request().method() === 'POST');
   await form.getByRole('button', { name: 'Invia' }).click();
   const response = await responsePromise;
   expect(response.status()).toBe(200);

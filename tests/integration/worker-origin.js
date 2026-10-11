@@ -15,3 +15,22 @@ export function isRegisteredWorkerOrigin(requestUrl, registeredOrigin) {
     return false;
   }
 }
+
+export function resolveRegisteredWorkerUrl(requestUrl, registeredOrigin) {
+  try {
+    const request = new URL(requestUrl);
+    const registered = new URL(registeredOrigin);
+    if (isRegisteredWorkerOrigin(request.href, registered.origin)) return request.href;
+    const cspUpgrade = request.protocol === 'https:'
+      && registered.protocol === 'http:'
+      && request.port !== ''
+      && request.port === registered.port
+      && LOOPBACK_HOSTS.has(request.hostname)
+      && LOOPBACK_HOSTS.has(registered.hostname)
+      && !request.username && !request.password;
+    if (!cspUpgrade) return null;
+    return new URL(`${request.pathname}${request.search}${request.hash}`, registered.origin).href;
+  } catch {
+    return null;
+  }
+}

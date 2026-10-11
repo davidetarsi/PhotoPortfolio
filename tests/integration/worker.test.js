@@ -24,6 +24,8 @@ test('contact failures are rejected and successful contact stays in the private 
     expect(path.dirname(h.isolation.viteConfigPath)).toBe(h.isolation.envDir);
     expect(path.dirname(h.isolation.viteWranglerConfigPath)).toBe(h.isolation.envDir);
     expect(path.relative(h.isolation.harnessRoot, h.isolation.envDir)).toMatch(/^\.vite-build-/);
+    const pageResponse = await h.server.fetch('/about');
+    expect(pageResponse.headers.get('Content-Security-Policy')).toContain('https://challenges.cloudflare.com');
     const configResponse = await h.server.fetch('/api/data/config');
     expect(configResponse.status).toBe(200);
     expect(await configResponse.json()).toEqual({
