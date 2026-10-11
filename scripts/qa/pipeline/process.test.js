@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { runChild } from './process.js';
 import net from 'node:net';
+import { spawn } from 'node:child_process';
 
 test('child runner never invokes a shell and strips model and Cloudflare environment', async () => {
   let options;
@@ -36,8 +37,15 @@ test('timeout terminates an owned process group and preserves stdout', async () 
 
 test('abort signal terminates the owned child group promptly', async () => {
   const controller = new AbortController();
-  const resultPromise = runChild({ argv: [process.execPath, '-e', "process.stdout.write('started\\n'); process.on('SIGTERM',()=>{}); setInterval(()=>{},1000)"], cwd: process.cwd(), env: { PATH: process.env.PATH }, timeoutMs: 10000, killGraceMs: 80, signal: controller.signal });
-  await new Promise(resolve => setTimeout(resolve, 100));
+  let markReady;
+  const ready = new Promise(resolve => { markReady = resolve; });
+  const spawnImpl = (file, args, options) => {
+    const child = spawn(file, args, options);
+    child.stdout.on('data', chunk => { if (String(chunk).includes('started')) markReady(); });
+    return child;
+  };
+  const resultPromise = runChild({ argv: [process.execPath, '-e', "process.stdout.write('started\\n'); process.on('SIGTERM',()=>{}); setInterval(()=>{},1000)"], cwd: process.cwd(), env: { PATH: process.env.PATH }, timeoutMs: 10000, killGraceMs: 80, signal: controller.signal, spawnImpl });
+  await ready;
   controller.abort();
   const result = await resultPromise;
   expect(result.stdout).toContain('started');
