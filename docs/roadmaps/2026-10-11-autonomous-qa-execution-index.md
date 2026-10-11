@@ -3,7 +3,7 @@
 Autore: Codex, 11 ottobre 2026. Base documentale/codice: `2be9243` nel worktree
 `personal-autonomous-prep`, branch `codex/personal-autonomous-prep-2026-10-05`.
 
-**Stato: piani confermati; raccolta delle decisioni necessarie in corso.** Davide ha
+**Stato: scelte iniziali confermate; avvio dell'implementazione locale il 12 ottobre.** Davide ha
 richiesto il metodo Luna 6 -> review Codex -> Luna 6 e, dopo la consegna dei piani,
 ha chiesto di chiudere prima le scelte tramite una domanda alla volta, anche da telefono.
 Nessun agente parte prima di questo passaggio. La scelta R2 e il budget sotto
@@ -71,14 +71,14 @@ Un'infrastruttura non verificata non può avere lo stato REVIEWED remoto.
 
 | Gate | Quando serve | Cosa può preparare Codex |
 | --- | --- | --- |
-| G-PLAN | Prima di QA01 | Pacchetto confermato; avvio differito fino alla chiusura delle scelte |
+| G-PLAN | Prima di QA01 | Pacchetto e scelte iniziali confermati; ciclo sequenziale Luna 6 -> review Codex autorizzato |
 | G-VPS | Prima delle mutazioni QA04/05 | Riavvio condizionato e provisioning isolato autorizzati per i rispettivi piani, non ora; backup/recovery da provare. Pacchetti OS da presentare separatamente; nessun upgrade generale |
 | G-BACKUP | QA04 remoto | Autorizzata futura creazione di `vps-portfolio-qa-backups` privato nello stesso account foto, previa verifica quota; cifratura e budget 1 GB, retention approvate. Accesso ristretto e provisioning/prova chiave da verificare |
 | G-CODE | QA05 | Scelto GitHub: push del solo branch concordato dopo preflight, poi checkout nuovo sulla VPS. Nessun merge main o cambio dei vecchi clone |
 | G-VISUAL | Comparazione accettata QA02/08 | Immagini candidate e indice dei diff; Davide approva i riferimenti del relativo ambiente |
 | G-AI | Prima chiamata reale QA06 | Account ChatGPT/Codex e limiti del ciclo scelti; niente fallback API. Login, disponibilità Luna e sandbox da verificare |
 | G-FIX | QA07 reale | Approvati due tentativi con review e soli difetti frontend in branch isolato. API/sicurezza/dati/infra/dipendenze richiedono consenso; nessun merge/deploy |
-| G-DELIVERY | QA08 consultazione/notifica live | Accesso Tailscale ristretto; notifica inizialmente disabilitata |
+| G-DELIVERY | QA08 consultazione/notifica live | Report Markdown in directory VPS dedicata, accesso SSH/SFTP via Tailscale o recupero Codex su richiesta; nessuna notifica push. Permessi e consultazione effettiva da provare |
 
 Una conferma generica non popola automaticamente questi gate. Prove, approvazioni
 e parametri non segreti viaggiano separati dalle credenziali. Non chiedere segreti
@@ -182,16 +182,24 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
   SSH o Mac acceso; indipendenza da provare nel pilot, non già verificata.
   Nessun timer periodico, webhook GitHub o esecuzione automatica a ogni push.
   La conferma non autorizza nuove porte, dashboard o bot di comando.
-- Prossima scelta: consultazione iniziale dei report via SSH/SFTP su Tailscale,
-  senza notifiche push. Recovery VPS, verifica auth e accettazione visuale rimangono
-  gate da soddisfare nei relativi piani, non scelte implicitamente chiuse.
+- Consegna confermata il **12 ottobre 2026**: risultati in documenti Markdown
+  in una sottodirectory dedicata sulla VPS. Percorso previsto dal piano QA05:
+  `/var/lib/portfolio-qa/runs/<UUID>/report.md`, con manifest e screenshot/trace
+  separati quando necessari; non convertire gli allegati binari in Markdown.
+  Davide consulta via SSH/SFTP su Tailscale oppure chiede a Codex di recuperare
+  i report, quando il relativo ambiente ha accesso alla VPS. Nessuna notifica push,
+  dashboard pubblica o nuova porta. Permessi readonly di consultazione da provare
+  nel pilot; nessuna directory remota creata durante la raccolta delle scelte.
+- Scelte iniziali chiuse: avviare QA01 e proseguire con un Luna 6 per piano e review
+  Codex prima del successivo. Recovery VPS, quota/chiave, auth e accettazione visuale
+  rimangono gate da soddisfare nei relativi piani, non implicitamente verificati.
 
 ## Ledger iniziale
 
-Tutti i piani sono PLANNED; nessun implementatore è stato avviato durante la stesura.
+Alla stesura tutti i piani erano PLANNED; nessun implementatore era stato avviato.
 Ogni implementazione aggiungerà una riga con piano, commit, test, review, gate e next.
-Punto di partenza: G-PLAN confermato; QA01 è il primo piano senza prerequisiti live,
-ma l'avvio è differito come richiesto fino alla chiusura delle scelte necessarie.
+Punto di partenza: G-PLAN confermato; QA01 è il primo piano senza prerequisiti live.
+12 ottobre: scelte iniziali chiuse, QA01 pronto per il primo implementatore.
 
 Promemoria da ripetere finché Davide dichiara chiusi i punti: design/contenuti;
 dominio/rotte e privacy; prove reali; bucket privati, protezioni, eventuale migrazione

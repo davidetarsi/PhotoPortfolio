@@ -2,12 +2,11 @@
 
 Data: 11 ottobre 2026. Autore: Codex.
 
-**Stato: direzione/specifica e piani confermati da Davide l'11 ottobre;
-raccolta delle scelte in corso, nessun implementatore ancora avviato.**
-Durante la raccolta delle scelte si svolgono solo documentazione e pianificazione;
-l'audit remoto di sola lettura è già svolto. Le autorizzazioni condizionate per
-operazioni future sono registrate sotto e nell'indice: nessuna installazione,
-autenticazione nuova, modifica servizi, riavvio, push o deploy eseguiti ora.
+**Stato: specifica/piani confermati l'11 ottobre; scelte iniziali chiuse il
+12 ottobre, avvio del ciclo di implementazione locale Luna 6 -> review Codex.**
+L'audit remoto di sola lettura è già svolto. Le autorizzazioni condizionate per
+operazioni future sono registrate sotto e nell'indice; la chiusura delle scelte
+non certifica backup, recovery, auth o ambiente remoto e non applica il provisioning.
 
 ## Obiettivo e decisioni confermate
 
@@ -214,9 +213,14 @@ Avvio iniziale approvato su richiesta autenticata via SSH/Tailscale, anche dal
 telefono, senza timer periodico, webhook o esecuzione a ogni push. Il job deve
 proseguire autonomamente sulla VPS dopo il lancio, senza SSH o Mac acceso; questa
 proprietà resta da provare nel pilot. Nessuna nuova porta, dashboard o bot autorizzati.
+Consegna confermata il 12 ottobre: un `report.md` per run sotto la directory VPS
+dedicata `/var/lib/portfolio-qa/runs/<UUID>/`, con manifest e allegati separati.
+Davide consulta via SSH/SFTP su Tailscale o chiede a Codex il recupero, se l'ambiente
+Codex ha accesso alla VPS. Nessuna notifica push o nuovo servizio pubblico.
+Percorso e permessi di consultazione restano da realizzare/verificare nel pilot.
 
-1. Chiudere le scelte necessarie prima dell'avvio; preparazione isolata autorizzata
-   per i relativi piani. Pacchetto e metodo di esecuzione sono già confermati.
+1. Eseguire i piani locali: scelte iniziali chiuse e metodo sequenziale confermato.
+   La preparazione isolata remota rimane vincolata ai gate dei relativi piani.
 2. Verificare i prerequisiti del riavvio già autorizzato e confermare recovery
    Netcup VNC; pacchetti OS e aggiornamenti richiedono consenso distinto.
 3. Verificare quota/accesso ristretto per la destinazione autorizzata e completare
@@ -226,8 +230,9 @@ proprietà resta da provare nel pilot. Nessuna nuova porta, dashboard o bot auto
    lo SHA nel checkout dedicato; nessun push ora durante la raccolta dei parametri.
 5. Verificare accesso account già scelto, disponibilità modello e sandbox prima di
    Q4/Q5; limiti e perimetro frontend delle correzioni già approvati.
-6. Confermare consultazione dei report e policy notifiche; avvio su richiesta e
-   retention dei risultati già approvati. Schedulazione automatica esclusa per ora.
+6. Provare la consultazione dei report Markdown già scelta, con permessi ristretti;
+   niente notifiche push. Avvio su richiesta e retention già approvati,
+   schedulazione automatica esclusa per ora.
 
 L'agente può predisporre opzioni e svolgere le operazioni tecniche dopo approvazione:
 non sono tutti passi da eseguire manualmente. Le scelte non bloccano questo audit.
