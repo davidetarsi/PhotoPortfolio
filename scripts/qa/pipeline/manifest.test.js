@@ -12,6 +12,32 @@ test('coverage missing cannot pass', () => {
   expect(finalizeManifest(recordSuite(m, outcome()), { finishedAt: startedAt }).status).toBe('UNVERIFIED');
 });
 
+test('PASS outcome with nonzero exit is rejected instead of passing full coverage', () => {
+  const m = createManifest({ request, versions, startedAt });
+  const recorded = recordSuite(m, { ...outcome(), exitCode: 1 });
+  expect(recorded.suites).toHaveLength(0);
+  expect(finalizeManifest(recorded, { finishedAt: startedAt }).status).toBe('UNVERIFIED');
+});
+
+test.each([
+  ['missing reason key', ({ reason, ...rest }) => rest],
+  ['object reason', value => ({ ...value, reason: { message: 'bad' } })],
+  ['unexpected key', value => ({ ...value, extra: true })],
+])('malformed suite outcome (%s) cannot pass full coverage', (_label, mutate) => {
+  const m = createManifest({ request, versions, startedAt });
+  const recorded = recordSuite(m, mutate(outcome()));
+  expect(recorded.suites).toHaveLength(0);
+  expect(finalizeManifest(recorded, { finishedAt: startedAt }).status).toBe('UNVERIFIED');
+});
+
+test('explicit cancelled suite aggregates to cancelled', () => {
+  let m = createManifest({ request, versions, startedAt });
+  for (const id of m.requiredSuites) m = recordSuite(m, id === 'unit'
+    ? { ...outcome(id), status: 'CANCELLED', exitCode: null, reason: 'Interrupted' }
+    : outcome(id));
+  expect(finalizeManifest(m, { finishedAt: startedAt }).status).toBe('CANCELLED');
+});
+
 test('duplicate suite IDs make the run unverified without replacing prior evidence', () => {
   const m = createManifest({ request, versions, startedAt });
   const once = recordSuite(m, outcome());

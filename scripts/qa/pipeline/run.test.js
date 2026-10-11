@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest';
-import { assertOutputDirectory, collectSuiteArtifacts, runPipeline } from './run.js';
+import { assertOutputDirectory, collectSuiteArtifacts, runPipeline, suiteAdapter } from './run.js';
+import { createManifest, recordSuite } from './manifest.js';
 import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -59,5 +61,48 @@ test('suite artifacts are actual relative paths inside the run directory', async
     expect(await collectSuiteArtifacts({ reportPath: path.join(reportDir, 'report.json') }, root)).toEqual([
       'browser-webkit/report.json', 'browser-webkit/screenshots/page.png',
     ]);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test('build suite adapter emits a strict SuiteOutcome accepted by the manifest', () => {
+  const startedAt = '2026-10-11T00:00:00.000Z';
+  const outcome = suiteAdapter({ id: 'build' }, { exitCode: 0, timedOut: false, stderr: '' }, { startedAt, finishedAt: startedAt }, null);
+  const manifest = createManifest({ request: { schemaVersion: 1, runId: '00000000-0000-4000-8000-000000000001', sha: 'a'.repeat(40), profile: 'core' }, versions: {}, startedAt });
+  expect(recordSuite(manifest, outcome).suites).toHaveLength(1);
+});
+
+test('two pipelines competing for one output path have a single exclusive owner', async () => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'qa-root-race-')));
+  const outDir = path.join(root, 'nested', 'runs', 'shared');
+  const sentinel = path.join(root, 'sentinel.txt');
+  await writeFile(sentinel, 'keep');
+  let spawnCalls = 0;
+  const spawnImpl = () => { spawnCalls += 1; throw new Error('synthetic spawn failure'); };
+  const request = runId => ({ schemaVersion: 1, runId, sha: 'a'.repeat(40), profile: 'core' });
+  try {
+    const results = await Promise.all([
+      runPipeline({ request: request('00000000-0000-4000-8000-000000000001'), root, outDir, spawnImpl }),
+      runPipeline({ request: request('00000000-0000-4000-8000-000000000002'), root, outDir, spawnImpl }),
+    ]);
+    expect(spawnCalls).toBe(6);
+    const manifest = JSON.parse(await readFile(path.join(outDir, 'manifest.json'), 'utf8'));
+    expect(results.filter(result => result.runId === manifest.runId)).toHaveLength(1);
+    expect(['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002']).toContain(manifest.runId);
+    expect(await readFile(sentinel, 'utf8')).toBe('keep');
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test('report publication failure cannot leave a final PASS manifest', async () => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'qa-root-report-fail-')));
+  const outDir = path.join(root, 'run');
+  let createdReportDirectory = false;
+  const request = { schemaVersion: 1, runId: '00000000-0000-4000-8000-000000000003', sha: 'a'.repeat(40), profile: 'core' };
+  try {
+    const result = await runPipeline({ request, root, outDir, spawnImpl: (...args) => {
+      if (!createdReportDirectory) { createdReportDirectory = true; mkdirSync(path.join(outDir, 'report.md')); }
+      throw new Error('synthetic child failure');
+    } });
+    expect(result.status).toBe('UNVERIFIED');
+    await expect(readFile(path.join(outDir, 'manifest.json'), 'utf8')).rejects.toMatchObject({ code: 'ENOENT' });
   } finally { await rm(root, { recursive: true, force: true }); }
 });

@@ -46,3 +46,13 @@ test('manifest refuses artifacts that are symlinks outside the run', async () =>
     expect(await readFile(sentinel, 'utf8')).toBe('keep');
   } finally { await rm(outDir, { recursive: true, force: true }); await rm(outside, { recursive: true, force: true }); }
 });
+
+test('report publication failure does not publish a PASS manifest', async () => {
+  const outDir = await mkdtemp(path.join(os.tmpdir(), 'qa-report-write-fail-'));
+  const manifest = { runId: 'run', sha: 'a'.repeat(40), profile: 'core', startedAt: 'start', finishedAt: 'end', status: 'PASS', requiredSuites: [], suites: [], gates: [], versions: {}, interrupted: false };
+  try {
+    await mkdir(path.join(outDir, 'report.md'));
+    await expect(writeReport({ manifest, outDir })).rejects.toThrow();
+    await expect(readFile(path.join(outDir, 'manifest.json'), 'utf8')).rejects.toMatchObject({ code: 'ENOENT' });
+  } finally { await rm(outDir, { recursive: true, force: true }); }
+});

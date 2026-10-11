@@ -47,13 +47,18 @@ export async function collectSuiteArtifacts(descriptor, outDir) {
   await walk(directory);
   return collected.sort();
 }
-function suiteAdapter(descriptor, result, timestamps, report, artifacts = []) {
+export function suiteAdapter(descriptor, result, timestamps, report, artifacts = []) {
   const input = { id: descriptor.id, exitCode: result.exitCode, report, startedAt: timestamps.startedAt, finishedAt: timestamps.finishedAt, artifacts };
   if (descriptor.id === 'unit') return normalizeUnitReport(input, { approvedSkips: [] });
   if (descriptor.id.startsWith('browser-')) return normalizeBrowserReport(input, descriptor.engine);
   if (descriptor.id === 'footer') return normalizeFooterReport(input);
   if (descriptor.id === 'readiness-contract') return normalizeReadinessContract(input);
-  if (descriptor.id === 'build') return result.exitCode === 0 && !result.timedOut ? { ...input, status: 'PASS', durationMs: Date.parse(input.finishedAt) - Date.parse(input.startedAt), reason: null, stats: null } : { ...input, status: result.timedOut ? 'UNVERIFIED' : 'FAIL', durationMs: Date.parse(input.finishedAt) - Date.parse(input.startedAt), reason: result.stderr || `build exit ${result.exitCode}`, stats: null };
+  if (descriptor.id === 'build') return {
+    id: input.id, status: result.exitCode === 0 && !result.timedOut ? 'PASS' : result.timedOut ? 'UNVERIFIED' : 'FAIL',
+    exitCode: result.exitCode, startedAt: input.startedAt, finishedAt: input.finishedAt,
+    durationMs: Date.parse(input.finishedAt) - Date.parse(input.startedAt), artifacts: input.artifacts,
+    reason: result.exitCode === 0 && !result.timedOut ? null : result.stderr || `build exit ${result.exitCode}`, stats: null,
+  };
   return { ...input, status: 'UNVERIFIED', durationMs: 0, reason: 'No adapter for suite', stats: null };
 }
 
@@ -64,10 +69,10 @@ export async function runPipeline({ request, root, outDir, timeoutMs = 2700000, 
   process.once('SIGINT', abort); process.once('SIGTERM', abort);
   try {
     const validatedOutDir = await assertOutputDirectory(root, outDir);
-    try { await lstat(validatedOutDir); throw new Error('Output directory already exists; refusing to reuse stale artifacts'); }
-    catch (error) { if (error.code !== 'ENOENT') throw error; }
+    await mkdir(path.dirname(validatedOutDir), { recursive: true, mode: 0o700 });
+    await assertOutputDirectory(root, validatedOutDir);
+    await mkdir(validatedOutDir, { mode: 0o700 });
     safeOutDir = validatedOutDir;
-    await mkdir(safeOutDir, { recursive: true, mode: 0o700 });
     const packageVersion = async name => { try { return JSON.parse(await readFile(path.join(root, 'node_modules', name, 'package.json'), 'utf8')).version; } catch { return 'unavailable'; } };
     manifest = createManifest({ request, startedAt, versions: { node: process.version, playwright: await packageVersion('playwright'), wrangler: await packageVersion('wrangler'), os: os.platform(), arch: os.arch() } });
     const descriptors = suiteDescriptors({ root, outDir: safeOutDir }).filter(item => manifest.requiredSuites.includes(item.id));
