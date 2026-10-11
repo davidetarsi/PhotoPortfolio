@@ -3,10 +3,12 @@
 Autore: Codex, 11 ottobre 2026. Base documentale/codice: `2be9243` nel worktree
 `personal-autonomous-prep`, branch `codex/personal-autonomous-prep-2026-10-05`.
 
-**Stato: piani scritti, da confermare prima dell'implementazione.** Davide ha
-approvato la direzione e richiesto il metodo Luna 6 -> review Codex -> Luna 6.
-Questa richiesta non sceglie backend/credenziali né autorizza implicitamente
-upgrade, reboot, nuovi servizi, push, notifiche o accesso alla produzione.
+**Stato: piani confermati; raccolta delle decisioni necessarie in corso.** Davide ha
+richiesto il metodo Luna 6 -> review Codex -> Luna 6 e, dopo la consegna dei piani,
+ha chiesto di chiudere prima le scelte tramite una domanda alla volta, anche da telefono.
+Nessun agente parte prima di questo passaggio. La scelta R2 e il budget sotto
+non autorizzano implicitamente creazione bucket, credenziali, upgrade, reboot,
+nuovi servizi, push, notifiche o accesso alla produzione.
 
 Specifica: [QA sulla VPS](../superpowers/specs/2026-10-11-vps-autonomous-qa-design.md).
 Contratti: [interfacce comuni](../qa/2026-10-11-autonomous-qa-contracts.md).
@@ -69,9 +71,9 @@ Un'infrastruttura non verificata non può avere lo stato REVIEWED remoto.
 
 | Gate | Quando serve | Cosa può preparare Codex |
 | --- | --- | --- |
-| G-PLAN | Prima di QA01 | Piani completi e mapping requisiti, metodo già scelto |
+| G-PLAN | Prima di QA01 | Pacchetto confermato; avvio differito fino alla chiusura delle scelte |
 | G-VPS | Prima delle mutazioni QA04/05 | Dry-run, accessi/recovery, package list e impatti del reboot |
-| G-BACKUP | QA04 remoto | Due adapter cifrati: S3-compatible oppure SFTP; destinazione/retention/chiave restano da scegliere |
+| G-BACKUP | QA04 remoto | Scelto R2 privato dedicato e cifratura prima dell'upload; budget 1 GB. Retention, destinazione concreta e chiave ancora aperte |
 | G-CODE | QA05 | Trasferimento verificato in checkout nuovo; scegliere push o bundle, senza cambiare i vecchi clone |
 | G-VISUAL | Comparazione accettata QA02/08 | Immagini candidate e indice dei diff; Davide approva i riferimenti del relativo ambiente |
 | G-AI | Prima chiamata reale QA06 | Auth API oppure account supportato, disponibilità Luna, tetti di consumo e sandbox |
@@ -82,11 +84,33 @@ Una conferma generica non popola automaticamente questi gate. Prove, approvazion
 e parametri non segreti viaggiano separati dalle credenziali. Non chiedere segreti
 in chat, non leggere environment/credenziali per dimostrare che esistono.
 
+## Registro delle risposte — 11 ottobre 2026
+
+- Piani/metodo confermati: un Luna 6 per piano, review Codex, poi nuovo Luna;
+  attendere prima le decisioni progettuali/operative. Le accettazioni che richiedono
+  risultati già prodotti (baseline Linux, telefono) si chiedono durante le prove,
+  senza dichiararle chiuse oggi.
+- Backend scelto: Cloudflare R2, bucket nuovo dedicato e privato, distinto da foto
+  e messaggi; restic cifra prima dell'upload. Nessuna modifica remota autorizzata
+  o eseguita con questa risposta; bucket/credential reference saranno definiti dopo.
+- Budget approvato: **1 GB decimale (1,000,000,000 byte) complessivo su R2** per
+  backup e risultati della pipeline. Non una quota aggiuntiva gratuita, né un cap
+  tecnico nativo di Cloudflare o un limite dei dati locali della VPS.
+- QA04/QA08 devono sommare archivi, oggetti restic/metadati e artefatti del bucket
+  dedicato prima/dopo l'upload; riservare margine per dati temporanei e overhead.
+  Se un upload non può rispettare il budget, bloccarlo e segnalare: mai cancellare
+  automaticamente un ultimo backup valido o patch non consegnate per fare spazio.
+- Evitare video per default, scegliere risultati utili invece di archiviare ogni
+  screenshot; cifratura/client e bucket privato non sostituiscono recovery della chiave.
+- Prossima scelta: giorni di conservazione dei backup. Retention risultati, recovery,
+  manutenzione, disponibilità codice, auth/budget AI e delivery restano aperti.
+
 ## Ledger iniziale
 
 Tutti i piani sono PLANNED; nessun implementatore è stato avviato durante la stesura.
 Ogni implementazione aggiungerà una riga con piano, commit, test, review, gate e next.
-Punto di partenza: G-PLAN aperto; QA01 è il primo piano senza prerequisiti live.
+Punto di partenza: G-PLAN confermato; QA01 è il primo piano senza prerequisiti live,
+ma l'avvio è differito come richiesto fino alla chiusura delle scelte necessarie.
 
 Promemoria da ripetere finché Davide dichiara chiusi i punti: design/contenuti;
 dominio/rotte e privacy; prove reali; bucket privati, protezioni, eventuale migrazione

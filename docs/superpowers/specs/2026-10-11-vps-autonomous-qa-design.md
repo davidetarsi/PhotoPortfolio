@@ -2,8 +2,8 @@
 
 Data: 11 ottobre 2026. Autore: Codex.
 
-**Stato: direzione/specifica approvate per la pianificazione da Davide l'11 ottobre;
-piani esecutivi scritti, da confermare prima dell'implementazione.**
+**Stato: direzione/specifica e piani confermati da Davide l'11 ottobre;
+raccolta delle scelte in corso, nessun implementatore ancora avviato.**
 La richiesta autorizza documentazione, audit remoto di sola lettura già svolto e
 pianificazione, non installazioni, autenticazioni nuove, servizi, riavvii, push o deploy.
 
@@ -165,10 +165,15 @@ attese per decisioni, incidenti di aggiornamento o nuovi difetti applicativi.
 
 ## Decisioni ancora di Davide
 
-1. Confermare il pacchetto dei piani esecutivi e autorizzare separatamente le
-   installazioni remote; la specifica è già approvata per la pianificazione.
+Backend scelto dopo la stesura: **R2 privato dedicato, cifratura prima dell'upload,
+budget remoto complessivo 1 GB decimale per backup/risultati**. Il registro delle
+risposte nell'indice dei piani è vincolante per QA04/QA08. Nessun bucket creato.
+
+1. Chiudere le scelte necessarie prima dell'avvio; autorizzare separatamente le
+   installazioni remote. Pacchetto e metodo di esecuzione sono già confermati.
 2. Autorizzare eventuale manutenzione/reboot e confermare recovery Netcup VNC.
-3. Scegliere destinazione, policy e budget del backup indipendente dal Mac.
+3. Completare destinazione concreta, retention e custodia/recupero della chiave
+   del backup indipendente dal Mac; backend e budget sono già scelti.
 4. Autorizzare come rendere disponibile il codice corrente; nessun push ora.
 5. Definire autenticazione/budget agente e limite ai tentativi prima di Q4/Q5.
 6. Scegliere avvio/schedulazione, policy notifiche e retention dei risultati.
