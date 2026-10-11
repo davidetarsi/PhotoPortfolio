@@ -20,9 +20,10 @@ il piano completo; nessun implementatore/reviewer parallelo, come richiesto.
 
 - Task 1: implementato — Playwright Test 1.63.0 exact dev, fixture riusate, 10 casi × 2 engine, capture candidates separata; Chromium cache non installata, Chrome di sistema solo opt-in, WebKit disponibile.
 - Task 2: implementato — policy pura + verifica filesystem, compare con approval esterna configurata, digest pre/post, adapter SuiteOutcome esatto e descriptor extended. Focused RED/GREEN: 32 test PASS su 7 file, incluso fail-closed prima dello spawn quando manca l'approvazione, path symlink, engine fingerprint, duplicati e sandbox Chromium Linux.
-- Codex: pending — review indipendente diff-only e unico core finale.
+- Codex: pending — review indipendente diff-only.
 
 Nessun agente avviato prima dell'approvazione Codex QA01.
 Nessuna baseline reale approvata; capture è soltanto candidate, non PASS visuale.
 Nessuna operazione VPS/Cloudflare/auth/notifiche/push/deploy.
 Limite trust: Mac same-UID non dimostra ownership indipendente della configurazione; il runner locale verifica path/realpath/hash ma l'enforcement root-owned è riservato QA05/Linux.
+Commit implementazione `5c50417a5d39f838741ac3818db007048af29498`; core PASS sullo stesso SHA, run `1856379e-2266-4990-b3b7-b255b7f9f5ed`. Report: `docs/qa/2026-10-11-qa02-review.md`. Review Codex pending.
