@@ -141,7 +141,7 @@ export function normalizeWorkerReport(input) {
       || report.errors.length || names.some(name => {
         const item = results.get(name);
         const evidence = item.evidence;
-        return item.status !== 'PASS' || !evidence || evidence.contactPost !== true || evidence.publicApi !== true
+        return item.status !== 'PASS' || !evidence || evidence.contactPost !== true || evidence.contactPostHasQaToken !== true || evidence.publicApi !== true
           || evidence.siteverifyMockHits < 1 || evidence.notificationMockHits < 1
           || evidence.privateMessageStored !== true || evidence.publicBucketClean !== true
           || evidence.harnessClosed !== true || evidence.portClosed !== true;

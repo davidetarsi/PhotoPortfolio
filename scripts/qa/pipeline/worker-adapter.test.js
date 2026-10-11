@@ -10,6 +10,7 @@ function engine(name, overrides = {}) {
     stats: { passed: 2, failed: 0, skipped: 0 },
     evidence: {
       contactPost: true,
+      contactPostHasQaToken: true,
       publicApi: true,
       siteverifyMockHits: 1,
       notificationMockHits: 1,
@@ -34,6 +35,11 @@ test('normalizes complete Chromium and WebKit Worker evidence as worker PASS', (
 
 test('keeps missing outbound mock evidence UNVERIFIED', () => {
   const report = { schemaVersion: 1, result: 'PASS', engines: [engine('chromium', { evidence: {} }), engine('webkit')], errors: [] };
+  expect(normalizeWorkerReport(input(report)).status).toBe('UNVERIFIED');
+});
+
+test('keeps a browser POST without the QA Turnstile token UNVERIFIED', () => {
+  const report = { schemaVersion: 1, result: 'PASS', engines: [engine('chromium', { evidence: { ...engine('chromium').evidence, contactPostHasQaToken: false } }), engine('webkit')], errors: [] };
   expect(normalizeWorkerReport(input(report)).status).toBe('UNVERIFIED');
 });
 

@@ -110,7 +110,7 @@ function engineStatus({ execution, stats, evidence, errors, cancelled }) {
   if (cancelled || execution.timedOut) return cancelled ? 'CANCELLED' : 'UNVERIFIED';
   if (execution.exitCode !== 0 && stats.failed > 0) return 'FAIL';
   if (execution.exitCode !== 0 || stats.passed === 0 || stats.failed || stats.skipped || errors.length
-    || !evidence || evidence.contactPost !== true || evidence.publicApi !== true
+    || !evidence || evidence.contactPost !== true || evidence.contactPostHasQaToken !== true || evidence.publicApi !== true
     || evidence.siteverifyMockHits < 1 || evidence.notificationMockHits < 1
     || evidence.privateMessageStored !== true || evidence.publicBucketClean !== true
     || evidence.harnessClosed !== true || evidence.portClosed !== true) return 'UNVERIFIED';

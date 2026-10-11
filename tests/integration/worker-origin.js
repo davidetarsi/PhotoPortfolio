@@ -1,0 +1,17 @@
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
+
+export function isRegisteredWorkerOrigin(requestUrl, registeredOrigin) {
+  try {
+    const request = new URL(requestUrl);
+    const registered = new URL(registeredOrigin);
+    if (request.username || request.password || registered.username || registered.password) return false;
+    if (request.origin === registered.origin) return true;
+    return request.protocol === registered.protocol
+      && request.port !== ''
+      && request.port === registered.port
+      && LOOPBACK_HOSTS.has(request.hostname)
+      && LOOPBACK_HOSTS.has(registered.hostname);
+  } catch {
+    return false;
+  }
+}

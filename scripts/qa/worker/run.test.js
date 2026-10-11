@@ -6,6 +6,7 @@ import { runWorker } from './run.js';
 
 const evidence = {
   contactPost: true,
+  contactPostHasQaToken: true,
   publicApi: true,
   siteverifyMockHits: 1,
   notificationMockHits: 1,

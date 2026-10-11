@@ -1,10 +1,10 @@
 import { createServer as createHttpServer } from 'node:http';
-import { mkdir, realpath, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createTestHarness } from 'wrangler';
-import { runChild } from '../../scripts/qa/pipeline/process.js';
 import { loadProjects, writeProjectArtifacts } from '../../custom/software/project-content.js';
 import { assertProjectAssets } from '../../custom/software/project-assets.js';
+import { buildViteAssetsIsolated } from './build-assets.js';
 import { installOutboundMocks } from './network.js';
 import { seedPublicData } from './seed.js';
 
@@ -83,7 +83,7 @@ async function makeHarnessConfig({ root, outDir, notifyUrl, protections }) {
       simple: { limit: 1, period: 60 },
     }],
     vars: {
-      R2_PUBLIC_URL: '',
+      R2_PUBLIC_URL: 'https://qa-images.invalid',
       TURNSTILE_SITEKEY: protections ? 'qa-sitekey' : '',
       CONTACT_NOTIFY_URL: notifyUrl,
       ACCESS_TEAM_DOMAIN: 'qa.invalid',
@@ -92,25 +92,16 @@ async function makeHarnessConfig({ root, outDir, notifyUrl, protections }) {
   };
   const configPath = path.join(outDir, 'wrangler.jsonc');
   await writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`, { mode: 0o600 });
-  await writeFile(path.join(outDir, 'wrangler.json'), `${JSON.stringify({ vars: { R2_PUBLIC_URL: 'https://qa-images.invalid' } }, null, 2)}\n`, { mode: 0o600 });
   return { configPath, main };
 }
 
 async function buildLocalAssets(root, outDir) {
+  const buildRoot = await mkdtemp(path.join(outDir, '.vite-build-'));
   const projects = await loadProjects(path.join(root, 'content/projects'));
   await assertProjectAssets(projects, path.join(root, 'public'));
-  await writeProjectArtifacts(projects, path.join(outDir, 'public/generated/software'));
-  const vite = path.join(root, 'node_modules/vite/bin/vite.js');
-  const dist = path.join(outDir, 'dist');
-  const result = await runChild({
-    argv: [process.execPath, vite, 'build', root, '--config', path.join(root, 'vite.config.js'), '--outDir', dist, '--emptyOutDir'],
-    cwd: outDir,
-    env: { PATH: process.env.PATH ?? '', HOME: outDir, TMPDIR: process.env.TMPDIR ?? '/tmp', CI: '1', TZ: 'UTC' },
-    timeoutMs: 180_000,
-  });
-  if (result.exitCode !== 0 || result.timedOut) {
-    throw new Error(`Isolated Worker asset build failed (exit ${result.exitCode ?? 'unknown'}${result.timedOut ? ', timeout' : ''}): ${`${result.stdout}\n${result.stderr}`.slice(-3000)}`);
-  }
+  await writeProjectArtifacts(projects, path.join(buildRoot, 'public/generated/software'));
+  await writeFile(path.join(buildRoot, 'wrangler.json'), `${JSON.stringify({ vars: { R2_PUBLIC_URL: 'https://qa-images.invalid' } }, null, 2)}\n`, { mode: 0o600 });
+  return buildViteAssetsIsolated({ sourceRoot: root, outDir: buildRoot, assetsOutDir: path.join(outDir, 'dist') });
 }
 
 export async function startWorkerHarness({ root, outDir, protections = true }) {
@@ -123,8 +114,9 @@ export async function startWorkerHarness({ root, outDir, protections = true }) {
 
   const notifySink = await createNotifySink();
   const { configPath } = await makeHarnessConfig({ root: sourceRoot, outDir: isolatedRoot, notifyUrl: notifySink.url, protections });
+  let buildIsolation;
   try {
-    await buildLocalAssets(sourceRoot, isolatedRoot);
+    buildIsolation = await buildLocalAssets(sourceRoot, isolatedRoot);
   } catch (error) {
     await notifySink.close();
     throw error;
@@ -166,6 +158,13 @@ export async function startWorkerHarness({ root, outDir, protections = true }) {
 
   return {
     server,
+    isolation: {
+      harnessRoot: isolatedRoot,
+      wranglerConfigPath: configPath,
+      viteWranglerConfigPath: buildIsolation.wranglerConfigPath,
+      viteConfigPath: buildIsolation.configPath,
+      envDir: buildIsolation.envDir,
+    },
     get origin() { return origin; },
     get env() { return env; },
     get network() { return outbound.network; },

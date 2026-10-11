@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import path from 'node:path';
 import { startWorkerHarness } from './harness.js';
 
 const payload = {
@@ -19,6 +20,17 @@ function contact(h, ip, body = payload) {
 test('contact failures are rejected and successful contact stays in the private local bucket', async () => {
   const h = await startWorkerHarness({ root: process.cwd(), outDir: '.superpowers/qa/worker-contract' });
   try {
+    expect(path.dirname(h.isolation.wranglerConfigPath)).toBe(h.isolation.harnessRoot);
+    expect(path.dirname(h.isolation.viteConfigPath)).toBe(h.isolation.envDir);
+    expect(path.dirname(h.isolation.viteWranglerConfigPath)).toBe(h.isolation.envDir);
+    expect(path.relative(h.isolation.harnessRoot, h.isolation.envDir)).toMatch(/^\.vite-build-/);
+    const configResponse = await h.server.fetch('/api/data/config');
+    expect(configResponse.status).toBe(200);
+    expect(await configResponse.json()).toEqual({
+      r2PublicUrl: 'https://qa-images.invalid',
+      turnstileSitekey: 'qa-sitekey',
+    });
+
     expect((await contact(h, '192.0.2.10', {})).status).toBe(400);
     expect(h.siteverifyCalls).toHaveLength(0);
 

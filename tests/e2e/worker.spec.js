@@ -2,11 +2,13 @@ import { connect } from 'node:net';
 import { writeFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { startWorkerHarness } from '../integration/harness.js';
+import { isRegisteredWorkerOrigin } from '../integration/worker-origin.js';
 
 let harness;
 let testErrors = [];
 const evidence = {
   contactPost: false,
+  contactPostHasQaToken: false,
   publicApi: false,
   siteverifyMockHits: 0,
   notificationMockHits: 0,
@@ -15,6 +17,10 @@ const evidence = {
   harnessClosed: false,
   portClosed: false,
   turnstileScriptMocked: false,
+  syntheticImageMocks: 0,
+  browserRequestOrigins: [],
+  registeredWorkerOrigin: null,
+  finalPageUrls: [],
   workerRequests: [],
   blockedExternalHosts: [],
 };
@@ -23,15 +29,19 @@ async function preparePage(page) {
   const localOrigin = harness.origin;
   page.on('request', request => {
     const url = new URL(request.url());
-    if (url.origin === localOrigin) {
+    if (isRegisteredWorkerOrigin(request.url(), localOrigin)) {
+      evidence.browserRequestOrigins.push(url.origin);
       evidence.workerRequests.push({ method: request.method(), path: url.pathname });
       if (url.pathname.startsWith('/api/data/')) evidence.publicApi = true;
-      if (url.pathname === '/api/contact' && request.method() === 'POST') evidence.contactPost = true;
+      if (url.pathname === '/api/contact' && request.method() === 'POST') {
+        evidence.contactPost = true;
+        try { evidence.contactPostHasQaToken = request.postDataJSON()?.['cf-turnstile-response'] === 'qa-token'; } catch {}
+      }
     }
   });
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
-    if (url.origin === localOrigin) return route.continue();
+    if (isRegisteredWorkerOrigin(url.href, localOrigin)) return route.continue();
     if (url.hostname === 'challenges.cloudflare.com' && url.pathname === '/turnstile/v0/api.js') {
       evidence.turnstileScriptMocked = true;
       return route.fulfill({
@@ -43,6 +53,15 @@ async function preparePage(page) {
           reset() {},
           remove() { return true; }
         };`,
+      });
+    }
+    if (url.origin === 'https://qa-images.invalid'
+      && ['/qa-gallery/cover.webp', '/qa-gallery/street.webp'].includes(url.pathname)) {
+      evidence.syntheticImageMocks += 1;
+      return route.fulfill({
+        status: 200,
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2" fill="#376b74"/></svg>',
       });
     }
     evidence.blockedExternalHosts.push(url.hostname);
@@ -104,13 +123,18 @@ test.afterAll(async () => {
 
 test('Worker serves public data and its custom About and album asset routes', async ({ page }) => {
   await preparePage(page);
+  const registeredOrigin = harness.origin;
+  evidence.registeredWorkerOrigin = registeredOrigin;
   const about = await page.goto(`${harness.origin}/about`);
   expect(about?.status()).toBe(200);
+  expect(isRegisteredWorkerOrigin(page.url(), registeredOrigin)).toBe(true);
+  evidence.finalPageUrls.push(page.url());
   await expect(page.locator('#about-heading')).toBeVisible();
 
   const api = await page.evaluate(async () => {
     const paths = [
       '/api/data/site',
+      '/api/data/config',
       '/api/data/albums',
       '/api/data/albums/qa-gallery/manifest',
       '/api/data/albums/missing/manifest',
@@ -121,21 +145,34 @@ test('Worker serves public data and its custom About and album asset routes', as
     }));
     return responses;
   });
-  expect(api.map(item => item.status)).toEqual([200, 200, 200, 404]);
+  expect(api.map(item => item.status)).toEqual([200, 200, 200, 200, 404]);
   expect(api[0].body.name).toBe('Davide Tarsi');
-  expect(api[2].body).toHaveLength(2);
+  expect(api[1].body).toEqual({ r2PublicUrl: 'https://qa-images.invalid', turnstileSitekey: 'qa-sitekey' });
+  expect(api[3].body).toHaveLength(2);
 
   const album = await page.goto(`${harness.origin}/qa-gallery`);
   expect(album?.status()).toBe(200);
+  expect(isRegisteredWorkerOrigin(page.url(), registeredOrigin)).toBe(true);
+  evidence.finalPageUrls.push(page.url());
   await expect(page.locator('#album-title')).toHaveText('Galleria di prova');
 });
 
 test('browser contact form posts to the Worker and stores the message privately', async ({ page }) => {
+  evidence.contactPost = false;
+  evidence.contactPostHasQaToken = false;
+  evidence.turnstileScriptMocked = false;
   await preparePage(page);
+  const registeredOrigin = harness.origin;
+  evidence.registeredWorkerOrigin = registeredOrigin;
   const about = await page.goto(`${harness.origin}/about`);
   expect(about?.status()).toBe(200);
+  expect(isRegisteredWorkerOrigin(page.url(), registeredOrigin)).toBe(true);
+  evidence.finalPageUrls.push(page.url());
   const form = page.locator('.contact-form');
   await expect(form).toBeVisible();
+  await expect(form.locator('.contact-form__turnstile')).toHaveAttribute('data-sitekey', 'qa-sitekey');
+  await expect.poll(() => evidence.turnstileScriptMocked).toBe(true);
+  await page.waitForFunction(() => window.turnstile?.getResponse?.() === 'qa-token');
   await form.locator('[name="name"]').fill('QA Browser User');
   await form.locator('[name="email"]').fill('browser@example.invalid');
   await form.locator('[name="message"]').fill('Synthetic QA only');
@@ -145,6 +182,9 @@ test('browser contact form posts to the Worker and stores the message privately'
   await form.getByRole('button', { name: 'Invia' }).click();
   const response = await responsePromise;
   expect(response.status()).toBe(200);
+  expect(response.request().postDataJSON()['cf-turnstile-response']).toBe('qa-token');
+  evidence.contactPostHasQaToken = true;
+  expect(evidence.turnstileScriptMocked).toBe(true);
   await expect(form.locator('.contact-form__feedback')).toContainText('Messaggio inviato');
 
   const messages = (await harness.env.MESSAGES_BUCKET.list()).objects;
