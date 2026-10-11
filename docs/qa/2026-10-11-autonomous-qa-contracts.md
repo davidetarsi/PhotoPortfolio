@@ -1,0 +1,158 @@
+# Contratti comuni — QA autonoma v1
+
+Questa è una specifica d'interfaccia, non codice già presente. Ogni implementatore
+legge il proprio piano, la spec VPS e questo file. Cambiare un contratto richiede
+aggiornare tutti i consumer e la review Codex prima di avanzare.
+
+## Richiesta e policy
+
+`JobRequest = {schemaVersion:1, runId:string UUID, sha:string 40 hex lowercase,
+profile:'core'|'extended'}`. Rifiutare chiavi extra, ref non risolti, SHA non
+autorizzati, comandi, URL/output path arbitrari. Il coordinatore confronta SHA e
+profili con policy approvata, non con una whitelist contenuta nella richiesta.
+
+`RunOptions = {request, root:absolutePath, outDir:absolutePath, timeoutMs:number,
+spawnImpl?:function}`. I path vengono scelti dall'owner del coordinatore. Risolvere
+realpath degli antenati prima di creare directory; vietare symlink ed escape dalla
+directory output autorizzata. Non usare l'output della suite come istruzione shell.
+
+`ExecImpl({argv:string[],cwd:absolutePath,stdin:string,timeoutMs:number})` restituisce
+`Promise<{exitCode:number|null,stdout:string,stderr:string,timedOut:boolean}>`;
+è il punto di injection dei test QA04/06/07. Non contiene shell o segreti nel payload.
+`spawnImpl` QA01 è invece l'adapter della firma Node `spawn(file,args,options)`.
+
+Profili: `core` richiede unit, build, browser-chromium, browser-webkit, footer,
+readiness-contract. `extended` aggiunge visual e worker. Modello/trasferimento non
+entrano nei profili dei test. Nessun profilo denominato production o deploy.
+
+## Manifest e risultati
+
+`RunManifest = {schemaVersion:1, runId, sha, profile, startedAt:ISO8601,
+finishedAt:ISO8601|null, status, requiredSuites:string[], suites:SuiteOutcome[],
+versions:{node,playwright,wrangler,os,arch}, gates:string[], interrupted:boolean}`.
+
+`SuiteOutcome = {id:string, status, exitCode:number|null, startedAt:ISO8601,
+finishedAt:ISO8601, durationMs:number, artifacts:string[], reason:string|null,
+stats:{passed:number,failed:number,skipped:number}|null}`. Gli artefatti sono path
+relativi sotto il run, mai URL remoti o percorsi a secret. Le eccezioni preesistenti
+di skip sono identificate da file + fullName, non dal solo numero.
+
+Status suite: PASS, FAIL, BLOCKED, UNVERIFIED, CANCELLED. Manifest ammette anche
+RUNNING solo durante l'esecuzione. Aggregazione finale: cancellazione/interruzione
+esplicita -> CANCELLED; almeno un FAIL -> FAIL; un BLOCKED -> BLOCKED; suite
+mancante/UNVERIFIED -> UNVERIFIED; solo copertura completa PASS -> PASS.
+ID duplicati o risultati malformati -> UNVERIFIED, mai sostituzione del precedente.
+Exit del coordinatore: PASS=0, FAIL=1, BLOCKED=2, UNVERIFIED=3, CANCELLED=4.
+
+Interfacce prodotte da QA01:
+
+```js
+validateRequest(input, { approvedShas, profiles }) // JobRequest oppure throw
+createManifest({ request, versions, startedAt }) // RunManifest RUNNING
+recordSuite(manifest, outcome) // nuovo RunManifest, non muta input
+finalizeManifest(manifest, { finishedAt, interrupted = false }) // manifest finale
+writeReport({ manifest, outDir }) // Promise<{manifestPath, reportPath}>
+runPipeline({ request, root, outDir, timeoutMs, spawnImpl }) // Promise<RunManifest>
+```
+
+Implementare `validateRequest/createManifest/recordSuite/finalizeManifest` in
+`scripts/qa/pipeline/manifest.js`, `writeReport` in `report.js`, `runPipeline` in
+`run.js`. `run.js` deve distinguere import da CLI. Un programma child usa argv fissi,
+`shell:false`, process group dedicato; ogni path è verificato prima dell'esecuzione.
+
+## Adapter, report e isolamento
+
+QA01 produce adapter in `scripts/qa/pipeline/adapters.js`: `normalizeUnitReport`,
+`normalizeBrowserReport`, `normalizeFooterReport`, `normalizeReadinessContract`.
+Tutti consumano `{id,exitCode,report,startedAt,finishedAt,artifacts}` e restituiscono
+SuiteOutcome. Un exit 0 senza report/casi eseguiti non è PASS. Il contratto di
+readiness esterno può essere PASS con child intenzionalmente FAIL soltanto se sono
+provati tutti e tre i guasti e il cleanup: non normalizzare indiscriminatamente
+exit nonzero in PASS. La lista delle suite è fissa in `suites.js`.
+
+Unit usa Vitest JSON con `--maxWorkers=1`, senza `--passWithNoTests`; build crea dist
+nel checkout del job. Footer/readiness devono accettare `--out` ed engine/channel
+portabili, senza richiedere Chrome di sistema. Il footer resta Chromium per la
+metrica LayoutShift; non pretendere che WebKit esponga la stessa API. Eliminare la
+dipendenza hardcoded da `channel:'chrome'`, non le assertion o i controlli negativi.
+
+Manifest atomico (temp file nello stesso run -> rename), report anche su errori,
+chiusura child/server nel finally; SIGTERM prima e kill bounded del solo process
+group creato. Mai `pkill`, cleanup di directory padre o `rm -rf` con path non risolti.
+Stale RUNNING e lock sono recuperati soltanto dal coordinatore, con identità del
+processo verificata; non uccidere un PID riciclato o una suite appartenente ad altri.
+
+Log con dati sintetici e ambiente child ridotto: non ereditare token Cloudflare,
+GitHub, Anthropic/OpenAI o notifiche dal terminale. I file grezzi restano privati;
+gli agenti ricevono solo un estratto filtrato. Nessun report HTML può eseguire markup
+proveniente da un errore o dal repo: report Markdown escaped / viewer download-only.
+
+## Baseline visiva QA02
+
+`BaselineApproval = {schemaVersion:1, environmentId:string,
+files:[{path:string,sha256:string 64 hex}], approvedBy:string, approvedAt:ISO8601}`.
+Approvazione conservata dall'owner, fuori dalle directory scrivibili dall'agente;
+un file con booleano `approved:true` dentro il checkout non è un'autorizzazione.
+Environment ID include OS/arch, versione/revisione engine, viewport e font digest.
+Baseline candidate, mancanti o non corrispondenti -> UNVERIFIED; diff reale -> FAIL.
+QA02 produce `validateBaselineApproval({approval,files,environmentId})` in
+`scripts/qa/visual/baseline-policy.js`. Non permettere `--update-snapshots` nel runner.
+
+## Readiness operativa QA04
+
+`Readiness = {schemaVersion:1,status:'PASS'|'BLOCKED',checkedAt:ISO8601,
+reasons:string[],evidence:{offsiteVerifiedAt:ISO8601|null,
+archiveSha256:string|null,recoveryConfirmed:boolean,maintenanceAccepted:boolean,
+postBootVerified:boolean}}`.
+
+`OperationalApproval` è un input operator-owned, non scritto dall'agente:
+`{schemaVersion:1,approvalId,approvedBy,approvedAt,planDigest,
+recoveryConfirmed,maintenanceMode:'reboot'|'selected-packages-and-reboot'|'defer',
+maintenanceReason:string,packageNames:string[],offsite:{backend:'s3'|'sftp',registeredDestinationId,
+retentionDays:number},sourceTransfer:'bundle'|'github'}`.
+Niente password, endpoint arbitrari o comandi nel packet. Destinazioni e credential
+reference sono registrate amministrativamente fuori dal repo e dal job QA.
+
+QA04 produce `evaluateReadiness({approval,evidence,now})` in
+`ops/qa/readiness.js` e `buildResticArgs({operation,destination,archivePath})` in
+`ops/qa/backup-args.js`; il builder accetta anche `snapshotId`, `restoreTarget` e
+`retentionDays` per le operazioni che li richiedono. `backup-artifact` copre soltanto
+bundle verificati nel delivery root amministrativo, non path arbitrari del job.
+La freschezza del backup ha massimo 24h; l'evidenza offsite
+richiede ripristino in directory temporanea dedicata e SHA concorde. Un defer di
+manutenzione è accettazione esplicita del rischio con motivazione nel report, non
+falso postBootVerified. I segreti restano in un credential store amministrativo.
+
+## Agente QA06 e ciclo QA07
+
+`AgentPolicy = {schemaVersion:1,enabled:boolean,mode:'diagnose'|'fix',model:string,
+reviewerModel:string|null,maxAttempts:number,maxWallMs:number,maxInputChars:number,
+authMode:'api'|'account',budgetApproved:boolean,allowedPaths:string[],policyDigest}`.
+Valori conservativi proposti: diagnosi 1 tentativo, 10 min, 8000 caratteri di input;
+fix massimo 2 tentativi, 20 min ciascuno. Richiedono approvazione prima dell'uso reale.
+Non equivalgono a un tetto monetario garantito per una chiamata API: un cap di spesa
+deve essere verificato presso il provider prima di dichiararlo vincolante.
+
+`Diagnosis = {schemaVersion:1,runId,sha,status:'NOT_NEEDED'|'DIAGNOSED'|'NEEDS_HUMAN'|'FAILED',
+findings:[{suiteId,summary,evidencePaths:string[],proposedPaths:string[]}],
+usage:{inputTokens:number|null,outputTokens:number|null},reason:string|null}`.
+Un envelope della risposta fissa runId/SHA lato coordinatore; mismatch dal modello
+si rifiuta. Non mettere il valore delle credenziali nella policy o nel prompt.
+PASS o policy disabilitata producono NOT_NEEDED e zero chiamate/notifiche AI;
+BLOCKED/UNVERIFIED vanno risolti dal preflight, non dal modello correttore.
+
+QA06 produce `buildDiagnosisInput({manifest,logs,policy})` e
+`runDiagnosis({manifest,logs,policy,execImpl})` in `ops/qa/agent/diagnose.js`;
+output validato con `ops/qa/agent/diagnosis.schema.json`.
+QA07 produce `runFixLoop({diagnosis,policy,baseSha,worktreeRoot,execImpl,qaImpl,reviewImpl})`
+in `ops/qa/agent/fix-loop.js`, risultato
+`{status:'ACCEPTED'|'REJECTED'|'NEEDS_HUMAN',baseSha,candidateSha:string|null,
+attempts:number,review:{status:'APPROVED'|'REJECTED'|'UNVERIFIED',findings:string[]},
+evidencePaths:string[]}`. APPROVED richiede QA completa e stessa candidateSha.
+
+## Frontiere dei piani
+
+QA01/02/03/04/06/07/08 hanno test locali con servizi/CLI finti e non chiamano modelli,
+Cloudflare o notifiche reali. QA04/05/06/07/08 hanno anche sezioni remote, eseguibili
+solo con gate del [ledger](../roadmaps/2026-10-11-autonomous-qa-execution-index.md).
+Ogni report separa risultati locali/remoti e non applica automaticamente config.

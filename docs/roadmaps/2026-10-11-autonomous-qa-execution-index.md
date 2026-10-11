@@ -1,0 +1,93 @@
+# QA autonoma — indice dei piani esecutivi
+
+Autore: Codex, 11 ottobre 2026. Base documentale/codice: `2be9243` nel worktree
+`personal-autonomous-prep`, branch `codex/personal-autonomous-prep-2026-10-05`.
+
+**Stato: piani scritti, da confermare prima dell'implementazione.** Davide ha
+approvato la direzione e richiesto il metodo Luna 6 -> review Codex -> Luna 6.
+Questa richiesta non sceglie backend/credenziali né autorizza implicitamente
+upgrade, reboot, nuovi servizi, push, notifiche o accesso alla produzione.
+
+Specifica: [QA sulla VPS](../superpowers/specs/2026-10-11-vps-autonomous-qa-design.md).
+Contratti: [interfacce comuni](../qa/2026-10-11-autonomous-qa-contracts.md).
+Audit: [snapshot remoto](../qa/2026-10-11-vps-readonly-audit.md).
+Review: [copertura e correzioni dei piani](../qa/2026-10-11-autonomous-qa-plans-review.md).
+
+## Cosa recuperiamo dalle discussioni precedenti
+
+La pipeline comprende comando/report unici, test Chromium/WebKit e accessibilità,
+regressioni visive, browser -> Worker -> R2 locale, esecuzione con Mac spento,
+diagnosi AI e, separatamente, correzione/review. Gli script browser/fixture già
+esistenti vengono conservati. Playwright Test Agents è un pattern di riferimento,
+non un requisito o un healer autorizzato a saltare test.
+
+Non riaprire V1–V3, T1–T3, A0–A4 o F2 fotografica: sono già revisionati localmente.
+Non riproporre Safari headless come Safari reale; non includere automaticamente
+live/staging, bucket, migrazioni o le scelte H1–H5/C1–C5 nella nuova coda tecnica.
+
+## Sequenza seriale
+
+| Piano | Contenuto | Dipendenze | Copertura della spec | Uscita / gate |
+| --- | --- | --- | --- | --- |
+| [QA01](../superpowers/plans/2026-10-11-qa01-deterministic-runner.md) | Contratti, runner locale, report, adattamento browser portabile | piani approvati | Q2: codice del runner | Test positivi/negativi e suite esistenti; nessuna rete reale |
+| [QA02](../superpowers/plans/2026-10-11-qa02-visual-regression.md) | Playwright Test, golden candidates, trace, approvazione baseline | QA01 | Q3: visivo | Comparazione RED/GREEN; baseline mancanti = UNVERIFIED, non approvate dall'agente |
+| [QA03](../superpowers/plans/2026-10-11-qa03-worker-integration.md) | Browser -> Worker reale locale -> R2 temporaneo | QA01; runner Playwright QA02 | Q3: integrazione | Salvataggio vero locale, rifiuti e reset; niente API/R2 Cloudflare reali |
+| [QA04](../superpowers/plans/2026-10-11-qa04-operational-readiness.md) | Backup off-machine, recovery, manutenzione e gate verificabili | audit; sviluppo locale indipendente | Q1 | Codice/dry-run autonomi; applicazione bloccata senza scelte e autorizzazioni |
+| [QA05](../superpowers/plans/2026-10-11-qa05-vps-isolated-runner.md) | Ambiente dedicato, SHA autorizzato, servizio e limiti | QA01–04; gate VPS superati | Q2: installazione | Primo job Linux, separazione Unix, sandbox, report e cleanup |
+| [QA06](../superpowers/plans/2026-10-11-qa06-agent-diagnosis.md) | Diagnosi AI read-only, input minimizzati e quota | QA01; per attivazione QA05 + auth/budget | Q4 | Mock prima; prima chiamata reale separatamente autorizzata |
+| [QA07](../superpowers/plans/2026-10-11-qa07-fix-review-loop.md) | Correzione circoscritta, nuova QA e review indipendente | QA06; policy di mutazione approvata | Q5 | Nessun merge/push/deploy; fix rifiutati conservati |
+| [QA08](../superpowers/plans/2026-10-11-qa08-unattended-acceptance.md) | Recupero interruzioni, risultati protetti, pilot e handoff | QA05; QA06/07 solo se abilitati | Q6 | Mac disconnesso, report consultabili, gate e limiti espliciti |
+
+Ordine normale: **QA01 -> QA02 -> QA03 -> QA04 -> QA05 -> QA06 -> QA07 -> QA08**.
+Se un gate umano blocca l'applicazione remota, terminare/revisionare il relativo
+codice locale; sono consentiti soltanto i lavori indipendenti esplicitamente indicati
+qui (QA06/07 mock, QA08 test locali). Non simulare un PASS remoto per avanzare.
+La modalità deterministica può essere accettata con QA08 prima di attivare QA06/07.
+
+## Regole per il ciclo di implementazione
+
+1. Codex verifica checkout pulito, dipendenze e gate del piano corrente. Non creare
+   una nuova worktree se quella isolata attuale è ancora adatta; non usare Desktop.
+2. Avviare un solo implementatore `gpt-6-luna`, contesto breve: piano, spec, contratti,
+   file interessati, autorità e criteri. Nessun agente parallelo o sostituto.
+3. Luna implementa in piccoli cicli RED/GREEN e consegna diff, test, limiti e gate.
+   Non avvia altri agenti. Codex revisiona a fine piano e verifica indipendentemente
+   i criteri critici, non soltanto il messaggio finale.
+4. Se la review fallisce, riprendere lo stesso implementatore con rilievi circoscritti.
+   Non partire con il piano dipendente. Commit locale quando verde; niente push.
+5. Registrare nel ledger sotto il risultato e poi avviare un nuovo Luna per il
+   piano successivo eseguibile. Non rileggere tutta la cronologia ad ogni handoff.
+6. Arrestarsi per credenziali, scelte, nuovi rischi o scope diverso; riportare
+   precisamente quale gate serve. Nessun loop di retry, installazione o reboot
+   implicito. L'avvio della futura pipeline non migra automaticamente questa chat.
+
+Stati del piano: PLANNED, IMPLEMENTING, REVIEW_PENDING, REVIEWED,
+REVIEWED_LOCAL_REMOTE_BLOCKED, NEEDS_DECISION. Distinti dai risultati dei test.
+Un'infrastruttura non verificata non può avere lo stato REVIEWED remoto.
+
+## Decisioni/autorizzazioni che rimangono umane
+
+| Gate | Quando serve | Cosa può preparare Codex |
+| --- | --- | --- |
+| G-PLAN | Prima di QA01 | Piani completi e mapping requisiti, metodo già scelto |
+| G-VPS | Prima delle mutazioni QA04/05 | Dry-run, accessi/recovery, package list e impatti del reboot |
+| G-BACKUP | QA04 remoto | Due adapter cifrati: S3-compatible oppure SFTP; destinazione/retention/chiave restano da scegliere |
+| G-CODE | QA05 | Trasferimento verificato in checkout nuovo; scegliere push o bundle, senza cambiare i vecchi clone |
+| G-VISUAL | Comparazione accettata QA02/08 | Immagini candidate e indice dei diff; Davide approva i riferimenti del relativo ambiente |
+| G-AI | Prima chiamata reale QA06 | Auth API oppure account supportato, disponibilità Luna, tetti di consumo e sandbox |
+| G-FIX | QA07 reale | Scope scrivibile e massimo tentativi; nessun permesso di pubblicazione implicito |
+| G-DELIVERY | QA08 consultazione/notifica live | Accesso Tailscale ristretto; notifica inizialmente disabilitata |
+
+Una conferma generica non popola automaticamente questi gate. Prove, approvazioni
+e parametri non segreti viaggiano separati dalle credenziali. Non chiedere segreti
+in chat, non leggere environment/credenziali per dimostrare che esistono.
+
+## Ledger iniziale
+
+Tutti i piani sono PLANNED; nessun implementatore è stato avviato durante la stesura.
+Ogni implementazione aggiungerà una riga con piano, commit, test, review, gate e next.
+Punto di partenza: G-PLAN aperto; QA01 è il primo piano senza prerequisiti live.
+
+Promemoria da ripetere finché Davide dichiara chiusi i punti: design/contenuti;
+dominio/rotte e privacy; prove reali; bucket privati, protezioni, eventuale migrazione
+messaggi e staging da autorizzare/accettare. Nessun piano qui chiude H1–H5/C1–C5.

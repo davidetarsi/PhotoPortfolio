@@ -2,9 +2,10 @@
 
 Data: 11 ottobre 2026. Autore: Codex.
 
-**Stato: direzione approvata; specifica da rivedere prima dei piani esecutivi.**
-La richiesta corrente autorizza questo documento e un audit remoto di sola lettura,
-non installazioni, autenticazioni nuove, servizi, riavvii, push o deploy.
+**Stato: direzione/specifica approvate per la pianificazione da Davide l'11 ottobre;
+piani esecutivi scritti, da confermare prima dell'implementazione.**
+La richiesta autorizza documentazione, audit remoto di sola lettura già svolto e
+pianificazione, non installazioni, autenticazioni nuove, servizi, riavvii, push o deploy.
 
 ## Obiettivo e decisioni confermate
 
@@ -145,7 +146,7 @@ senza interrompere gli altri agenti o servizi personali.
 
 | Step | Dipende da | Criterio di completamento | Stato |
 | --- | --- | --- | --- |
-| Q0 — audit e specifica | accesso read-only | Rilievi, confini e gate documentati | Audit eseguito; specifica da approvare |
+| Q0 — audit e specifica | accesso read-only | Rilievi, confini e gate documentati | Audit eseguito; specifica approvata per pianificazione |
 | Q1 — preparazione operativa | specifica e piano approvati | Backup off-machine recente, recovery verificato, decisione manutenzione/reboot; risorse e isolamento pianificati | OPEN |
 | Q2 — runner deterministico VPS | Q1, SHA disponibile e autorizzazione installazioni | Job dedicato indipendente da SSH/Mac, versioni fissate, suite esistenti, report protetti e limiti misurati | OPEN |
 | Q3 — copertura aggiuntiva | Q2 | Golden approvati, integrazione Worker locale e failure/timeout/cleanup provati | OPEN |
@@ -164,7 +165,8 @@ attese per decisioni, incidenti di aggiornamento o nuovi difetti applicativi.
 
 ## Decisioni ancora di Davide
 
-1. Approvare questa specifica e, successivamente, i piani/installazioni remote.
+1. Confermare il pacchetto dei piani esecutivi e autorizzare separatamente le
+   installazioni remote; la specifica è già approvata per la pianificazione.
 2. Autorizzare eventuale manutenzione/reboot e confermare recovery Netcup VNC.
 3. Scegliere destinazione, policy e budget del backup indipendente dal Mac.
 4. Autorizzare come rendere disponibile il codice corrente; nessun push ora.
@@ -181,6 +183,8 @@ collaudo ripetitivo, non chiude automaticamente questi gate.
 
 ## Riferimenti
 
+- [Indice dei piani QA01–QA08 e gate di esecuzione](../../roadmaps/2026-10-11-autonomous-qa-execution-index.md).
+- [Contratti condivisi per implementatori e review](../../qa/2026-10-11-autonomous-qa-contracts.md).
 - [Audit VPS di sola lettura](../../qa/2026-10-11-vps-readonly-audit.md).
 - [Readiness locale e responsabilità](../../roadmaps/2026-10-08-local-readiness.md).
 - [Checklist staging/release](../../release/personal-release-checklist.md).
