@@ -210,6 +210,10 @@ Codex, strumento backup e nuovi servizi isolati previsti. Nessuna porta pubblica
 o modifica ai servizi esistenti. Presentare separatamente gli eventuali pacchetti
 di sistema prima dell'installazione; nessun upgrade generale automatico.
 Restano necessari i gate di backup, recovery e isolamento previsti dai piani.
+Avvio iniziale approvato su richiesta autenticata via SSH/Tailscale, anche dal
+telefono, senza timer periodico, webhook o esecuzione a ogni push. Il job deve
+proseguire autonomamente sulla VPS dopo il lancio, senza SSH o Mac acceso; questa
+proprietà resta da provare nel pilot. Nessuna nuova porta, dashboard o bot autorizzati.
 
 1. Chiudere le scelte necessarie prima dell'avvio; preparazione isolata autorizzata
    per i relativi piani. Pacchetto e metodo di esecuzione sono già confermati.
@@ -222,7 +226,8 @@ Restano necessari i gate di backup, recovery e isolamento previsti dai piani.
    lo SHA nel checkout dedicato; nessun push ora durante la raccolta dei parametri.
 5. Verificare accesso account già scelto, disponibilità modello e sandbox prima di
    Q4/Q5; limiti e perimetro frontend delle correzioni già approvati.
-6. Scegliere avvio/schedulazione e policy notifiche; retention dei risultati già approvata.
+6. Confermare consultazione dei report e policy notifiche; avvio su richiesta e
+   retention dei risultati già approvati. Schedulazione automatica esclusa per ora.
 
 L'agente può predisporre opzioni e svolgere le operazioni tecniche dopo approvazione:
 non sono tutti passi da eseguire manualmente. Le scelte non bloccano questo audit.

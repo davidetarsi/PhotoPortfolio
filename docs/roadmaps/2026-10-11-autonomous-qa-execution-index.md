@@ -177,8 +177,14 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
   nessun bucket o credenziale creati ora. Se il nome risulta occupato o la verifica
   quota non consente di rispettare il budget concordato, fermarsi e chiedere una
   decisione: non riusare un bucket esistente né cambiare nome/account implicitamente.
-- Prossima scelta: conferma della modalità iniziale di avvio su richiesta,
-  senza timer o webhook automatici. Recovery VPS, verifica auth e delivery restano aperti.
+- Avvio iniziale approvato: **su richiesta autenticata via SSH/Tailscale**,
+  anche dal telefono. Dopo il lancio il job deve proseguire sulla VPS senza sessione
+  SSH o Mac acceso; indipendenza da provare nel pilot, non già verificata.
+  Nessun timer periodico, webhook GitHub o esecuzione automatica a ogni push.
+  La conferma non autorizza nuove porte, dashboard o bot di comando.
+- Prossima scelta: consultazione iniziale dei report via SSH/SFTP su Tailscale,
+  senza notifiche push. Recovery VPS, verifica auth e accettazione visuale rimangono
+  gate da soddisfare nei relativi piani, non scelte implicitamente chiuse.
 
 ## Ledger iniziale
 
