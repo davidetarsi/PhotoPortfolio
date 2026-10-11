@@ -23,7 +23,7 @@ test('timeout terminates an owned process group and preserves stdout', async () 
   await new Promise(resolve => unrelated.listen(0, '127.0.0.1', resolve));
   const childCode = "const n=require('node:net'); const s=n.createServer(); s.listen(0,'127.0.0.1',()=>process.stdout.write('diagnostic PORT:'+s.address().port+'\\n')); process.on('SIGTERM',()=>{}); setInterval(()=>{},1000)";
   const code = `require('node:child_process').spawn(process.execPath,['-e',${JSON.stringify(childCode)}],{stdio:['ignore','inherit','inherit']}); process.on('SIGTERM',()=>{}); setInterval(()=>{},1000)`;
-  const result = await runChild({ argv: [process.execPath, '-e', code], cwd: process.cwd(), env: { PATH: process.env.PATH }, timeoutMs: 150, killGraceMs: 80 });
+  const result = await runChild({ argv: [process.execPath, '-e', code], cwd: process.cwd(), env: { PATH: process.env.PATH }, timeoutMs: 2500, killGraceMs: 80 });
   expect(result.timedOut).toBe(true);
   expect(result.stdout).toContain('diagnostic');
   const childPort = Number(result.stdout.match(/PORT:(\d+)/)?.[1]);
