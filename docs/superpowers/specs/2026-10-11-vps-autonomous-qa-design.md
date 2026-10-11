@@ -187,6 +187,9 @@ Trasferimento codice approvato tramite GitHub: solo branch
 `codex/personal-autonomous-prep-2026-10-05` di `davidetarsi/PhotoPortfolio`, dopo
 preflight di pubblicazione, seguito da checkout dedicato sulla VPS. Nessun merge
 main, force-push o trasferimento oggi.
+Accesso AI scelto: abbonamento ChatGPT/Codex (`authMode:'account'`), quota condivisa,
+nessun fallback a API a pagamento/acquisto crediti. Auth/modello/quota non disponibili
+fermano la fase AI; login e disponibilità Luna 6 sulla VPS ancora da verificare.
 
 1. Chiudere le scelte necessarie prima dell'avvio; autorizzare separatamente le
    installazioni remote. Pacchetto e metodo di esecuzione sono già confermati.
@@ -196,7 +199,8 @@ main, force-push o trasferimento oggi.
    backend, budget, retention e luogo della copia di recupero sono già scelti.
 4. Eseguire i controlli prima della pubblicazione GitHub già scelta, poi verificare
    lo SHA nel checkout dedicato; nessun push ora durante la raccolta dei parametri.
-5. Definire autenticazione/budget agente e limite ai tentativi prima di Q4/Q5.
+5. Verificare accesso account già scelto e disponibilità modello, definire i limiti
+   del ciclo prima di Q4/Q5; nessuna autenticazione remota eseguita oggi.
 6. Scegliere avvio/schedulazione e policy notifiche; retention dei risultati già approvata.
 
 L'agente può predisporre opzioni e svolgere le operazioni tecniche dopo approvazione:

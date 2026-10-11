@@ -76,7 +76,7 @@ Un'infrastruttura non verificata non può avere lo stato REVIEWED remoto.
 | G-BACKUP | QA04 remoto | R2 privato/cifrato, 1 GB, VPS 30 giorni, risultati PASS 7/FAIL 30, patch protette; copia recupero nel gestore password. Destinazione concreta e provisioning/prova chiave ancora aperti |
 | G-CODE | QA05 | Scelto GitHub: push del solo branch concordato dopo preflight, poi checkout nuovo sulla VPS. Nessun merge main o cambio dei vecchi clone |
 | G-VISUAL | Comparazione accettata QA02/08 | Immagini candidate e indice dei diff; Davide approva i riferimenti del relativo ambiente |
-| G-AI | Prima chiamata reale QA06 | Auth API oppure account supportato, disponibilità Luna, tetti di consumo e sandbox |
+| G-AI | Prima chiamata reale QA06 | Scelto account ChatGPT/Codex; niente fallback API. Login, disponibilità Luna, limiti del ciclo e sandbox da verificare |
 | G-FIX | QA07 reale | Scope scrivibile e massimo tentativi; nessun permesso di pubblicazione implicito |
 | G-DELIVERY | QA08 consultazione/notifica live | Accesso Tailscale ristretto; notifica inizialmente disabilitata |
 
@@ -140,7 +140,17 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
   poi clone/checkout dedicato sulla VPS con confronto dello SHA. Nessun merge su
   main, force-push, push di altri branch/tag o modifica dei vecchi clone. Scelta
   registrata durante la raccolta parametri: nessun push/trasferimento eseguito ora.
-- Prossima scelta: modalità di autenticazione/consumo dell'agente AI remoto. Recovery VPS,
+- Autenticazione/consumo AI scelti: **abbonamento ChatGPT/Codex (opzione A)**,
+  `AgentPolicy.authMode:'account'`. La quota è condivisa con gli altri usi dell'account;
+  nessun fallback automatico ad API a pagamento, acquisto crediti o altro provider.
+  Errori auth/quota/modello fermano la fase AI e richiedono risoluzione esplicita.
+  I test deterministici restano separati e non avviano un modello sui run verdi.
+- Prima dell'attivazione verificare login e disponibilità esatta di Luna 6 sulla
+  VPS, senza leggere/stampare credenziali. Configurazione fidata vincola il metodo
+  ChatGPT, evita chiavi API nell'ambiente e verifica che il vincolo sia effettivo
+  nella CLI installata. Nessun login, credenziale o chiamata AI remota eseguiti ora.
+  Riferimento: [autenticazione Codex](https://learn.chatgpt.com/docs/auth).
+- Prossima scelta: limiti del futuro ciclo AI di diagnosi/correzione. Recovery VPS,
   manutenzione, disponibilità codice, auth/budget AI e delivery restano aperti.
 
 ## Ledger iniziale
