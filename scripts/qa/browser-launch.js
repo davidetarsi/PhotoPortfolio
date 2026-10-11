@@ -6,3 +6,7 @@ export function launchOptions({ engine = 'chromium', channel, platform = process
   if (engine === 'chromium' && platform === 'linux') options.chromiumSandbox = true;
   return options;
 }
+
+export function keyboardTraversalKey({ browser = 'chromium', platform = process.platform } = {}) {
+  return platform === 'darwin' && String(browser).toLowerCase().includes('webkit') ? 'Alt+Tab' : 'Tab';
+}

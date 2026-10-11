@@ -14,7 +14,7 @@ import { makeCompositionFixtures } from './composition-fixtures.js';
 import { atlasMapConfig } from '../../custom/data/atlas-map.config.js';
 import { createWideCases, readOptionValues, selectQaCases } from './viewport-cases.js';
 import { waitForPhotographyReadiness } from './page-readiness.js';
-import { launchOptions } from './browser-launch.js';
+import { keyboardTraversalKey, launchOptions } from './browser-launch.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const defaultOutputDir = path.join(repoRoot, '.superpowers/qa/photography-f2');
@@ -267,7 +267,7 @@ async function inspectPage(page, routeInfo, viewport, outputDir, report, scenari
   const axe = await new AxeBuilder({ page }).analyze();
   if (routeInfo.path === '/fotografia') await page.locator('.photo-atlas__brand').focus();
   else await page.evaluate(() => document.activeElement?.blur());
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(keyboardTraversalKey({ browser: report.browser }));
   const keyboard = await page.evaluate(() => {
     const el = document.activeElement;
     if (!el || !['A', 'BUTTON', 'INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return { operable: false };
