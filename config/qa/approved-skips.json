@@ -14,7 +14,7 @@
     {
       "file": "src/core/custom-slots.test.js",
       "fullName": "custom slots wiring resolves the template landing when custom/ is absent",
-      "reason": "The checked-in repository intentionally has no custom slot directory."
+      "reason": "This fallback-specific case is skipped when a custom slot is present; the separate custom-slot contract test runs in that configuration."
     }
   ]
 }

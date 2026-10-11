@@ -1,17 +1,21 @@
-import { access, readFile } from 'node:fs/promises';
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
+import { childEnvironment } from './pipeline/process.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const outputDir = path.join(repoRoot, '.superpowers/qa/photography-geometry-failure');
+const args = process.argv.slice(2);
+const outIndex = args.indexOf('--out');
+if (outIndex >= 0 && (!args[outIndex + 1] || args.length !== 2)) throw new Error('Usage: page-readiness-smoke.js [--out <dir>]');
+const outputDir = outIndex >= 0 ? path.resolve(process.cwd(), args[outIndex + 1]) : path.join(repoRoot, '.superpowers/qa/photography-geometry-failure');
 const reportPath = path.join(outputDir, 'report.json');
 const child = spawn(process.execPath, [
   path.join(repoRoot, 'scripts/qa/public-pages-browser.js'),
   '--only', 'photography-geometry-failure', 'photography-missing-svg-failure', 'photography-raf-stall-failure', '--out', outputDir,
-], { cwd: repoRoot, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env,
-  QA_BROWSER_ENGINE: 'chromium', QA_BROWSER_CHANNEL: process.env.QA_BROWSER_CHANNEL ?? 'chrome' } });
+], { cwd: repoRoot, stdio: ['ignore', 'pipe', 'pipe'], env: { ...childEnvironment(process.env),
+  QA_BROWSER_ENGINE: 'chromium', ...(process.env.QA_BROWSER_CHANNEL ? { QA_BROWSER_CHANNEL: process.env.QA_BROWSER_CHANNEL } : {}) } });
 let stdout = '';
 let stderr = '';
 child.stdout.setEncoding('utf8').on('data', chunk => { stdout += chunk; });
@@ -48,6 +52,9 @@ const stillListening = await new Promise((resolve) => {
   socket.once('timeout', () => { socket.destroy(); resolve(false); });
 });
 if (stillListening) throw new Error(`Preview server still accepts connections on 127.0.0.1:${port}`);
-process.stdout.write(`${JSON.stringify({ result: 'PASS controlled failure contract', qaResult: report.result,
+const contract = { result: 'PASS controlled failure contract', qaResult: report.result,
   exitCode, failures: failures.map(({ phase, error, failureScreenshot }) => ({ phase, error, screenshot: path.join(outputDir, failureScreenshot) })),
-  previewServerClosed: report.previewServerClosed }, null, 2)}\n`);
+  previewServerClosed: report.previewServerClosed };
+await mkdir(outputDir, { recursive: true });
+await writeFile(path.join(outputDir, 'contract.json'), `${JSON.stringify(contract, null, 2)}\n`);
+process.stdout.write(`${JSON.stringify(contract, null, 2)}\n`);

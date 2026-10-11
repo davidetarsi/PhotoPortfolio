@@ -1,15 +1,16 @@
-import { mkdir } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { preview } from 'vite';
 import { chromium } from 'playwright';
 import { makeProjectFixtures, browserFixtures } from './browser-fixtures.js';
+import { launchOptions } from './browser-launch.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const viewports = [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
 const errors = [];
 const report = {
-  browser: 'Chrome headless (channel chrome)', fixtureOnly: true, viewports,
+  browser: 'Chromium headless', fixtureOnly: true, viewports,
   coldRuns: {}, scenarios: {}, screenshots: [], externalOriginsBlocked: [], errors,
 };
 let server;
@@ -135,7 +136,9 @@ try {
   if (!address || typeof address === 'string') throw new Error('Preview locale non disponibile');
   const origin = 'http://127.0.0.1:' + address.port;
   report.origin = origin;
-  browser = await chromium.launch({ headless: true, channel: 'chrome' });
+  const channel = process.env.QA_BROWSER_CHANNEL || undefined;
+  browser = await chromium.launch(launchOptions({ engine: 'chromium', channel }));
+  report.browser = channel ? `chromium (${channel})` : 'chromium';
 
   for (const viewport of viewports) {
     const key = viewport.width + 'x' + viewport.height;
@@ -227,6 +230,7 @@ try {
   if (server) await server.close().catch(error => errors.push('preview.close: ' + error.message));
   report.result = errors.length === 0 ? 'PASS' : 'FAIL';
   process.stdout.write(JSON.stringify(report, null, 2) + '\n');
+  await writeFile(path.join(artifactDir, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
 }
 
 if (report.result !== 'PASS') process.exitCode = 1;

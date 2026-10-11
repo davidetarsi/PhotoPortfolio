@@ -2,7 +2,7 @@ import { mkdir, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 
-const esc = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('|', '&#124;').replaceAll('\n', ' ');
+const esc = value => String(value ?? '').replaceAll('\\', '\\\\').replaceAll('`', '\\`').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('|', '&#124;').replaceAll('\n', ' ');
 export async function writeReport({ manifest, outDir }) {
   await mkdir(outDir, { recursive: true });
   const manifestPath = path.join(outDir, 'manifest.json');

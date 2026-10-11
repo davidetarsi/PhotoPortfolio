@@ -14,6 +14,7 @@ import { makeCompositionFixtures } from './composition-fixtures.js';
 import { atlasMapConfig } from '../../custom/data/atlas-map.config.js';
 import { createWideCases, readOptionValues, selectQaCases } from './viewport-cases.js';
 import { waitForPhotographyReadiness } from './page-readiness.js';
+import { launchOptions } from './browser-launch.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const defaultOutputDir = path.join(repoRoot, '.superpowers/qa/photography-f2');
@@ -446,7 +447,7 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
     if (!['chromium', 'webkit'].includes(engine)) throw new Error(`Unsupported QA_BROWSER_ENGINE=${engine}; expected chromium or webkit`);
     if (engine === 'webkit' && process.env.QA_BROWSER_CHANNEL) throw new Error('QA_BROWSER_CHANNEL is supported only with QA_BROWSER_ENGINE=chromium');
     const channel = engine === 'chromium' ? process.env.QA_BROWSER_CHANNEL || undefined : undefined;
-    browser = await (engine === 'webkit' ? webkit : chromium).launch({ headless: true, ...(channel ? { channel } : {}) });
+    browser = await (engine === 'webkit' ? webkit : chromium).launch(launchOptions({ engine, channel }));
     report.browser = channel ? `chromium (${channel})` : engine;
     await mkdir(outputDir, { recursive: true });
     for (const { viewport, routeInfo, scenarioName, scenario } of selectedCases) {
@@ -654,6 +655,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const only = readOptionValues(process.argv, '--only');
   const outIndex = process.argv.indexOf('--out');
   const outputDir = outIndex < 0 ? defaultOutputDir : path.resolve(process.argv[outIndex + 1]);
+  const engineIndex = process.argv.indexOf('--engine');
+  if (engineIndex >= 0) process.env.QA_BROWSER_ENGINE = process.argv[engineIndex + 1];
   runPublicPagesQa({ strictA11y, matrix, wide, only, outputDir }).then((report) => {
     process.stdout.write(`${JSON.stringify({ result: report.result, browser: report.browser, pages: report.pages.length, errors: report.errors.length, a11y: report.a11y, outputDir }, null, 2)}\n`);
     if (report.result !== 'PASS') process.exitCode = 1;
