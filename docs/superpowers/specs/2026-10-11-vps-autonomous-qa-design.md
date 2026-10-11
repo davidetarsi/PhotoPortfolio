@@ -168,6 +168,10 @@ attese per decisioni, incidenti di aggiornamento o nuovi difetti applicativi.
 Backend scelto dopo la stesura: **R2 privato dedicato, cifratura prima dell'upload,
 budget remoto complessivo 1 GB decimale per backup/risultati**. Il registro delle
 risposte nell'indice dei piani è vincolante per QA04/QA08. Nessun bucket creato.
+Perimetro confermato: backup operativo VPS esistente e dati utili della pipeline,
+come insiemi distinguibili con retention separate. Foto, messaggi dei contatti e
+dati di produzione Cloudflare sono esclusi. Il budget di 1 GB copre entrambi;
+franchigia dell'account e operazioni vanno verificate prima di promettere costo zero.
 
 1. Chiudere le scelte necessarie prima dell'avvio; autorizzare separatamente le
    installazioni remote. Pacchetto e metodo di esecuzione sono già confermati.

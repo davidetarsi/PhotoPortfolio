@@ -93,9 +93,19 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
 - Backend scelto: Cloudflare R2, bucket nuovo dedicato e privato, distinto da foto
   e messaggi; restic cifra prima dell'upload. Nessuna modifica remota autorizzata
   o eseguita con questa risposta; bucket/credential reference saranno definiti dopo.
+- Perimetro confermato dopo chiarimento: **entrambi**, backup operativo della VPS
+  esistente (configurazioni e dati dei servizi) e dati utili della pipeline
+  (report/screenshot/tracce selezionati, configurazione necessaria e patch non
+  consegnate). Organizzarli come insiemi distinguibili, con retention separate.
+  Non è il backup completo del sito: foto, messaggi dei contatti e dati produzione
+  Cloudflare sono esclusi; niente copia di SDK, cache o dipendenze ricostruibili.
 - Budget approvato: **1 GB decimale (1,000,000,000 byte) complessivo su R2** per
-  backup e risultati della pipeline. Non una quota aggiuntiva gratuita, né un cap
+  entrambi gli insiemi insieme. Non una quota aggiuntiva gratuita, né un cap
   tecnico nativo di Cloudflare o un limite dei dati locali della VPS.
+- L'obiettivo è rimanere nella franchigia gratuita condivisa dell'account; non è
+  una gratuità verificata/garantita. Prima dell'attivazione controllare consumo
+  reale di storage e operazioni dell'account, foto incluse; eventuali costi richiedono
+  decisione esplicita. Non assumere che i 10 GB siano disponibili per questo bucket.
 - QA04/QA08 devono sommare archivi, oggetti restic/metadati e artefatti del bucket
   dedicato prima/dopo l'upload; riservare margine per dati temporanei e overhead.
   Se un upload non può rispettare il budget, bloccarlo e segnalare: mai cancellare
