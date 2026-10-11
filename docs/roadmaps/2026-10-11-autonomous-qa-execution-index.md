@@ -73,7 +73,7 @@ Un'infrastruttura non verificata non può avere lo stato REVIEWED remoto.
 | --- | --- | --- |
 | G-PLAN | Prima di QA01 | Pacchetto confermato; avvio differito fino alla chiusura delle scelte |
 | G-VPS | Prima delle mutazioni QA04/05 | Dry-run, accessi/recovery, package list e impatti del reboot |
-| G-BACKUP | QA04 remoto | Scelto R2 privato dedicato e cifratura prima dell'upload; budget 1 GB. Retention, destinazione concreta e chiave ancora aperte |
+| G-BACKUP | QA04 remoto | Scelto R2 privato/cifrato, budget 1 GB e storico VPS di 30 giorni. Retention risultati, destinazione concreta e chiave ancora aperte |
 | G-CODE | QA05 | Trasferimento verificato in checkout nuovo; scegliere push o bundle, senza cambiare i vecchi clone |
 | G-VISUAL | Comparazione accettata QA02/08 | Immagini candidate e indice dei diff; Davide approva i riferimenti del relativo ambiente |
 | G-AI | Prima chiamata reale QA06 | Auth API oppure account supportato, disponibilità Luna, tetti di consumo e sandbox |
@@ -99,6 +99,10 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
   consegnate). Organizzarli come insiemi distinguibili, con retention separate.
   Non è il backup completo del sito: foto, messaggi dei contatti e dati produzione
   Cloudflare sono esclusi; niente copia di SDK, cache o dipendenze ricostruibili.
+- Retention VPS confermata: **backup giornalieri conservati su R2 per 30 giorni**.
+  Si riferisce allo storico off-machine, non alla retention degli screenshot;
+  le sette copie locali del backup VPS esistente non vengono cambiate da questa
+  decisione. Nessuna cancellazione, timer o policy remota applicata oggi.
 - Budget approvato: **1 GB decimale (1,000,000,000 byte) complessivo su R2** per
   entrambi gli insiemi insieme. Non una quota aggiuntiva gratuita, né un cap
   tecnico nativo di Cloudflare o un limite dei dati locali della VPS.
@@ -112,7 +116,7 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
   automaticamente un ultimo backup valido o patch non consegnate per fare spazio.
 - Evitare video per default, scegliere risultati utili invece di archiviare ogni
   screenshot; cifratura/client e bucket privato non sostituiscono recovery della chiave.
-- Prossima scelta: giorni di conservazione dei backup. Retention risultati, recovery,
+- Prossima scelta: conservazione dei risultati dei test. Recovery,
   manutenzione, disponibilità codice, auth/budget AI e delivery restano aperti.
 
 ## Ledger iniziale

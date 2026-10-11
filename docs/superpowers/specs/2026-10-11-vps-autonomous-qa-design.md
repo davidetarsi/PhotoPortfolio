@@ -172,6 +172,8 @@ Perimetro confermato: backup operativo VPS esistente e dati utili della pipeline
 come insiemi distinguibili con retention separate. Foto, messaggi dei contatti e
 dati di produzione Cloudflare sono esclusi. Il budget di 1 GB copre entrambi;
 franchigia dell'account e operazioni vanno verificate prima di promettere costo zero.
+Retention off-machine VPS approvata: backup giornalieri per 30 giorni su R2.
+Retention locale della VPS invariata; la retention dei risultati QA resta da scegliere.
 
 1. Chiudere le scelte necessarie prima dell'avvio; autorizzare separatamente le
    installazioni remote. Pacchetto e metodo di esecuzione sono già confermati.
