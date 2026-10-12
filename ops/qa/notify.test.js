@@ -27,12 +27,29 @@ describe('deliverNotification', () => {
     expect(sendImpl).toHaveBeenCalledTimes(2);
   });
 
-  test('times out fake sends within the configured bounded attempt count', async () => {
+  test('does not retry or resend a fake delivery after an ambiguous timeout', async () => {
     const sendImpl = vi.fn(() => new Promise(() => {}));
-    const result = await deliverNotification({ event: { ...event, deliveryId: '00000000-0000-4000-8000-000000000007' }, sendImpl,
-      policy: { schemaVersion: 1, enabled: true, adapter: 'fake', maxAttempts: 2, timeoutMs: 2 } });
-    expect(result).toMatchObject({ status: 'FAILED_MOCK', attempts: 2, runStatus: 'PASS' });
-    expect(sendImpl).toHaveBeenCalledTimes(2);
+    const timedEvent = { ...event, deliveryId: '00000000-0000-4000-8000-000000000007' };
+    const policy = { schemaVersion: 1, enabled: true, adapter: 'fake', maxAttempts: 2, timeoutMs: 2 };
+    const result = await deliverNotification({ event: timedEvent, sendImpl, policy });
+    expect(result).toMatchObject({ status: 'UNVERIFIED', attempts: 1, runStatus: 'PASS' });
+    expect(sendImpl).toHaveBeenCalledTimes(1);
+    expect((await deliverNotification({ event: timedEvent, sendImpl, policy })).status).toBe('UNVERIFIED');
+    expect(sendImpl).toHaveBeenCalledTimes(1);
+  });
+
+  test('claims an in-flight delivery once across concurrent calls', async () => {
+    let release;
+    const sendImpl = vi.fn(() => new Promise(resolve => { release = resolve; }));
+    const delivery = { ...event, deliveryId: '00000000-0000-4000-8000-000000000010' };
+    const policy = { schemaVersion: 1, enabled: true, adapter: 'fake', maxAttempts: 2, timeoutMs: 1000 };
+    const first = deliverNotification({ event: delivery, policy, sendImpl });
+    await Promise.resolve();
+    const second = await deliverNotification({ event: delivery, policy, sendImpl });
+    release({ ok: true });
+    expect(second.status).toBe('DUPLICATE');
+    expect((await first).status).toBe('DELIVERED_MOCK');
+    expect(sendImpl).toHaveBeenCalledTimes(1);
   });
 
   test('rejects unsafe paths, unknown fields, and malformed identities', async () => {

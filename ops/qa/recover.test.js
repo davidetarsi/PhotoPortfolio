@@ -44,11 +44,38 @@ describe('recoverRun', () => {
   test('rejects malformed, duplicate, mismatched, and nonterminal QA01 manifests closed', () => {
     const manifest = runningManifest();
     manifest.suites = [{ id: 'unit' }, { id: 'unit' }];
-    expect(recoverRun({ manifest, unitState: unitState(), now: new Date('2026-10-12T10:06:00Z') }).status).toBe('UNVERIFIED');
+    expect(() => recoverRun({ manifest, unitState: unitState(), now: new Date('2026-10-12T10:06:00Z') })).toThrowError('Invalid recovery manifest');
     const invalidOutcome = runningManifest();
     invalidOutcome.suites = [{ id: 'unit', status: 'PASS' }];
-    expect(recoverRun({ manifest: invalidOutcome, unitState: unitState(), now: new Date('2026-10-12T10:06:00Z') }).status).toBe('UNVERIFIED');
-    expect(recoverRun({ manifest: { ...runningManifest(), extra: true }, unitState: unitState(), now: new Date('2026-10-12T10:06:00Z') }).status).toBe('UNVERIFIED');
+    expect(() => recoverRun({ manifest: invalidOutcome, unitState: unitState(), now: new Date('2026-10-12T10:06:00Z') })).toThrowError('Invalid recovery manifest');
+    expect(() => recoverRun({ manifest: { ...runningManifest(), extra: true }, unitState: unitState(), now: new Date('2026-10-12T10:06:00Z') })).toThrowError('Invalid recovery manifest');
     expect(recoverRun({ manifest: runningManifest(), unitState: unitState('dead', { expected: { runId, sha: 'b'.repeat(40) } }), now: new Date('2026-10-12T10:06:00Z') }).status).toBe('UNVERIFIED');
+  });
+
+  test('throws a documented TypeError for unrecoverable malformed input and rejects coercible identity arrays', () => {
+    const manifest = runningManifest();
+    delete manifest.gates;
+    expect(() => recoverRun({ manifest, unitState: unitState(), now: new Date('2026-10-12T10:06:00Z') })).toThrowError('Invalid recovery manifest');
+    const arraySha = runningManifest();
+    arraySha.sha = ['a'.repeat(40)];
+    expect(() => recoverRun({ manifest: arraySha, unitState: unitState(), now: new Date('2026-10-12T10:06:00Z') })).toThrowError('Invalid recovery manifest');
+    const malformedIdentity = unitState();
+    malformedIdentity.expected.sha = [sha];
+    expect(recoverRun({ manifest: runningManifest(), unitState: malformedIdentity, now: new Date('2026-10-12T10:06:00Z') }).status).toBe('UNVERIFIED');
+    expect(() => recoverRun({ manifest: null, unitState: unitState() })).toThrowError('Invalid recovery manifest');
+  });
+
+  test('preserves QA01 aggregation when recovery evidence is ambiguous', () => {
+    const outcome = (status, exitCode, reason) => ({ id: 'unit', status, exitCode,
+      startedAt: '2026-10-12T10:00:00.000Z', finishedAt: '2026-10-12T10:01:00.000Z', durationMs: 60000,
+      artifacts: [], reason, stats: null });
+    for (const [suiteStatus, exitCode, reason] of [['FAIL', 1, 'unit failure'], ['BLOCKED', null, 'preflight blocked']]) {
+      const manifest = { ...runningManifest(), suites: [outcome(suiteStatus, exitCode, reason)] };
+      const ambiguous = unitState('active');
+      ambiguous.observed.bootId = 'different-boot';
+      const recovered = recoverRun({ manifest, unitState: ambiguous, now: new Date('2026-10-12T10:06:00Z') });
+      expect(recovered.status).toBe(suiteStatus);
+      expect(recovered.gates).toContain('Recovery evidence is ambiguous; no dead/active claim or process action was made');
+    }
   });
 });

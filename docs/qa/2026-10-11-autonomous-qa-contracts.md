@@ -186,6 +186,12 @@ fresco (massimo cinque minuti) e non futuro. Identità ambigua/stale -> UNVERIFI
 unit dead confermata -> CANCELLED con `interrupted:true` e gate, senza kill/restart.
 `recoverRun` usa QA01 per RUNNING e QA06 `validateRunManifest` soltanto per manifest
 terminali, senza reinterpretare RUNNING come prova di processo vivo.
+Un manifest irrecuperabilmente malformato (inclusi gates o identità
+mancanti/non-stringa) causa `TypeError('Invalid recovery manifest')`; non vengono
+coerciti array o campi grezzi. Con UnitState incerta, QA01 finalizza l'aggregato e
+aggiunge un gate recovery: FAIL/BLOCKED preesistenti restano tali, mentre un PASS
+senza prova diventa UNVERIFIED. Solo la prova controller dead con identità completa
+e concorde dà CANCELLED; nessuna ambiguità è interpretata come processo morto.
 
 `AcceptanceProbeResult = {checkId,runId,sha,mode,status,evidencePath,kind}`;
 `kind` locale è sempre `MOCK`, il path è relativo e in-run e il file è regolare,
@@ -193,7 +199,10 @@ presente e senza symlink. La modalità deterministica richiede runner, report,
 recovery, serialità, retention e consultazione; quella agentic aggiunge diagnosi,
 fix/review e provenienza. Output path, ogni antenato e contenuto della directory
 sono ispezionati in sola lettura; HTML/SVG/JS e chiavi non previste invalidano la
-prova. Report acceptance è Markdown escaped e inerte: nessun server, porta o viewer.
+prova prima di invocare qualunque probe. Il renderer verifica schema completo,
+identità stringa UUID/SHA, check attesi unici e gate di provenienza; uno status PASS
+da solo o checks incompleti non è rendibile. Report acceptance è Markdown escaped e
+inerte: nessun server, porta o viewer.
 Ogni output locale include gate MOCK e non attesta Mac disconnesso o VPS remota.
 
 Retention usa policy esatta `{schemaVersion:1,passDays:7,otherTerminalDays:30,
@@ -203,7 +212,11 @@ verifiedMetadataSha256,bytes}` (i campi backup sono opzionali). Il controller de
 fornire runId/SHA concordi, path sotto la root, metadata digest osservato e verificato,
 data terminale e byte. Deve verificare SHA dei manifest e tutti gli
 antenati prima di fornire i flag root; il planner è puro. Patch non consegnate,
-run attivi e backup valido più recente restano protetti. Duplicati, metadati assenti
+run attivi e backup valido più recente restano protetti. Un backup ha retention
+minima 30 giorni anche se PASS; deve esserci esattamente un backup terminale PASS
+più recente marcato `lastValidBackup:true`. Inventario backup senza latest
+identificabile o con metadata ambiguo blocca tutto e conserva tutte le run. Date
+future, duplicati, metadati assenti
 o discordanti, link simbolici, policy legacy o budget elenco oltre 1 GB producono
 BLOCKED e nessuna quarantena. La misura dell'account remoto non è disponibile al
 planner locale (`budgetStatus:UNVERIFIED`): 1 GB è un tetto condiviso, non spazio
@@ -212,5 +225,8 @@ gratuito disponibile.
 Le notifiche sono disabilitate. L'unico adapter è iniettato e finto, con payload
 ristretto a delivery/run ID, SHA, status e path protetto; policy opt-in fake
 `{schemaVersion:1,enabled:true,adapter:'fake',maxAttempts:1..3,timeoutMs:1..5000}`.
-Deduplica in memoria del processo. Non è prova di persistenza tra reboot e non
-autorizza canali o invii reali. Errore notifica non altera lo status QA.
+Deduplica in memoria del processo. La delivery ID viene reclamata in-flight prima
+del primo await; chiamate concorrenti non inviano duplicati. Un timeout lascia esito
+incerto e non riprova né consente un nuovo invio con la stessa ID. Un rifiuto noto
+può usare retry bounded. Non è prova di persistenza tra reboot e non autorizza canali
+o invii reali. Errore notifica non altera lo status QA.

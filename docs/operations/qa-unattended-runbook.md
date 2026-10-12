@@ -15,8 +15,10 @@ web o una porta per leggere gli artefatti.
 
 L'acceptance locale richiede evidenza regolare presente sotto `outDir` per ogni
 check, senza symlink o escape. L'output ammette solo check e path noti; HTML/SVG/JS
-e campi sconosciuti rendono il risultato `UNVERIFIED`. Il renderer produce soltanto
-Markdown escaped. Tutti i probe locali sono `MOCK`: anche un risultato `PASS` è
+e campi sconosciuti rendono il risultato `UNVERIFIED` prima di invocare i probe. Il
+renderer richiede tutti i check unici e i gate di provenienza; uno status PASS
+forgiato non basta. Produce soltanto Markdown escaped. Tutti i probe locali sono
+`MOCK`: anche un risultato `PASS` è
 solo un pass dei probe sintetici. Mac disconnesso, VPS indipendente dalla sessione
 di lancio, consultazione reale e ripresa dopo reboot restano `UNVERIFIED`.
 
@@ -32,7 +34,10 @@ Il coordinatore confronta il manifest RUNNING con una `UnitState` fidata che por
 run ID/SHA, unit/cgroup, boot ID, PID e start time attesi e osservati. L'evidenza
 deve essere fresca entro cinque minuti e appartenere alla stessa run. Se stato o
 identità sono incompleti, diversi o obsoleti, il risultato è `UNVERIFIED` e si ferma
-per review. Una unit morta con identità concorde diventa `CANCELLED`, con gate e
+per review e gate aggiuntivo; eventuali FAIL/BLOCKED già presenti nell'aggregato
+restano invariati. Un manifest RUNNING irrecuperabilmente malformato produce un
+TypeError categorizzato (`Invalid recovery manifest`), mai un TypeError incidentale.
+Una unit morta con identità concorde diventa `CANCELLED`, con gate e
 report; non si riprende da metà run, non si termina un PID e non si rilancia. Una
 nuova richiesta usa un nuovo ID e uno SHA autorizzato. Lo stato terminale passa per
 il validatore QA06; il validatore terminale non viene usato per attestare RUNNING.
@@ -40,8 +45,10 @@ il validatore QA06; il validatore terminale non viene usato per attestare RUNNIN
 ## Retention e spazio
 
 Il planner è puro e genera soltanto un piano dry-run. `PASS` scade a sette giorni;
-ogni altro stato terminale a trenta. Run attivi, patch non consegnate e backup
-valido più recente rimangono protetti. Root o antenati non verificati, symlink,
+ogni altro stato terminale e ogni backup scadono a trenta, anche se il backup è
+PASS. Run attivi, patch non consegnate e backup valido più recente rimangono
+protetti. Latest backup assente/ambiguo o data futura blocca tutto e conserva ogni
+run. Root o antenati non verificati, symlink,
 duplicati, metadati assenti o digest/SHA discordanti, policy legacy e inventario
 malformato producono `BLOCKED`, senza quarantine plan. Il modulo non sposta né
 cancella file.
@@ -57,9 +64,10 @@ per recuperare spazio.
 
 Le notifiche sono `DISABLED` per default. Il solo adapter predisposto accetta un
 fake in test, con payload limitato a ID consegna/run, SHA, stato e path protetto.
-Il timeout fake è al massimo cinque secondi, i retry sono limitati a tre e la
-deduplica in memoria vale soltanto per il processo corrente. Un fallimento di
-consegna non modifica l'esito QA. Non configurare o
+Il timeout fake è al massimo cinque secondi, i retry dei rifiuti noti sono limitati
+a tre e la deduplica in memoria vale soltanto per il processo corrente. Timeout
+significa esito incerto: nessun retry e nessun nuovo invio con la stessa delivery ID.
+Un fallimento di consegna non modifica l'esito QA. Non configurare o
 chiamare un provider reale, non includere errori completi, messaggi o dati dei form.
 
 ## Arresto e gate residui

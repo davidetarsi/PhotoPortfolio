@@ -54,15 +54,23 @@ function makeResult(status, checks, gates, mode, runId, sha) {
 export async function runAcceptance(args = {}) {
   const allowed = ['mode', 'probeImpl', 'outDir', 'runId', 'sha', 'pathImpl'];
   if (!args || typeof args !== 'object' || Array.isArray(args) || Object.keys(args).some(key => !allowed.includes(key))
-    || !MODES.has(args.mode) || typeof args.probeImpl !== 'function' || !UUID.test(args.runId ?? '') || !SHA.test(args.sha ?? '')) {
-    return makeResult('UNVERIFIED', [], ['Acceptance input or probe adapter is missing or malformed'], args?.mode, args?.runId, args?.sha);
+    || !MODES.has(args.mode) || typeof args.probeImpl !== 'function' || typeof args.runId !== 'string' || !UUID.test(args.runId)
+    || typeof args.sha !== 'string' || !SHA.test(args.sha)) {
+    const mode = MODES.has(args?.mode) ? args.mode : null;
+    const runId = typeof args?.runId === 'string' && UUID.test(args.runId) ? args.runId : null;
+    const sha = typeof args?.sha === 'string' && SHA.test(args.sha) ? args.sha : null;
+    return makeResult('UNVERIFIED', [], ['Acceptance input or probe adapter is missing or malformed'], mode, runId, sha);
   }
   const { mode, probeImpl, outDir, runId, sha, pathImpl } = args;
   const outputSafe = await inspectOutput(outDir, pathImpl).catch(() => false);
   const ids = [...DETERMINISTIC, ...(mode === 'agentic' ? AGENTIC : [])];
+  if (!outputSafe) {
+    return makeResult('UNVERIFIED', ids.map(id => ({ id, status: 'UNVERIFIED', evidencePath: null, evidenceKind: 'MOCK' })),
+      ['MOCK probes only: not unattended VPS acceptance', 'Mac spento/disconnesso and remote consultation remain UNVERIFIED', 'Output directory ancestry or contents are unsafe or unverifiable'], mode, runId, sha);
+  }
   const checks = [];
   const seen = new Set();
-  let hasUnverified = !outputSafe || mode === 'agentic';
+  let hasUnverified = mode === 'agentic';
   let hasFailure = false;
   for (const id of ids) {
     let probe;
@@ -93,9 +101,20 @@ const md = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('\\'
 /** Renders inert Markdown text only; it never writes a file or emits HTML. */
 export function renderAcceptanceMarkdown(result) {
   const keys = ['status', 'mode', 'runId', 'sha', 'evidenceKind', 'checks', 'gates'];
+  const expected = result?.mode === 'agentic' ? [...DETERMINISTIC, ...AGENTIC] : DETERMINISTIC;
+  const checkValid = check => exact(check, ['id', 'status', 'evidencePath', 'evidenceKind']) && typeof check.id === 'string'
+    && expected.includes(check.id) && ['PASS', 'FAIL', 'UNVERIFIED'].includes(check.status)
+    && (check.evidencePath === null || validPath(check.evidencePath)) && check.evidenceKind === 'MOCK';
+  const checkIds = Array.isArray(result?.checks) ? result.checks.map(check => check?.id) : [];
+  const provenance = ['MOCK probes only: not unattended VPS acceptance', 'Mac spento/disconnesso and remote consultation remain UNVERIFIED'];
   if (!exact(result, keys) || !['PASS', 'FAIL', 'UNVERIFIED'].includes(result.status) || !MODES.has(result.mode)
-    || result.evidenceKind !== 'MOCK' || !Array.isArray(result.checks) || !Array.isArray(result.gates)
-    || !result.checks.every(check => exact(check, ['id', 'status', 'evidencePath', 'evidenceKind']) && typeof check.id === 'string' && ['PASS', 'FAIL', 'UNVERIFIED'].includes(check.status) && (check.evidencePath === null || validPath(check.evidencePath)) && check.evidenceKind === 'MOCK')
-    || !result.gates.every(gate => typeof gate === 'string')) throw new TypeError('Invalid acceptance report');
+    || typeof result.runId !== 'string' || !UUID.test(result.runId) || typeof result.sha !== 'string' || !SHA.test(result.sha)
+    || result.evidenceKind !== 'MOCK' || !Array.isArray(result.checks) || result.checks.length !== expected.length
+    || !result.checks.every(checkValid) || new Set(checkIds).size !== expected.length || expected.some(id => !checkIds.includes(id))
+    || !Array.isArray(result.gates) || !result.gates.every(gate => typeof gate === 'string' && gate.trim().length > 0)
+    || provenance.some(gate => !result.gates.includes(gate))
+    || result.status === 'PASS' && (result.mode !== 'deterministic' || result.checks.some(check => check.status !== 'PASS' || typeof check.evidencePath !== 'string'))
+    || result.status === 'FAIL' && !result.checks.some(check => check.status === 'FAIL')
+    || result.mode === 'agentic' && result.status !== 'UNVERIFIED') throw new TypeError('Invalid acceptance report');
   return `# Local QA acceptance: ${md(result.status)}\n\n- Mode: ${md(result.mode)}\n- Run: \`${md(result.runId)}\`\n- SHA: \`${md(result.sha)}\`\n- Evidence: ${md(result.evidenceKind)}\n\n| Check | Status | Evidence |\n| --- | --- | --- |\n${result.checks.map(check => `| ${md(check.id)} | ${md(check.status)} | ${md(check.evidencePath ?? 'missing')} |`).join('\n')}\n\nGates: ${result.gates.map(md).join('; ')}\n`;
 }

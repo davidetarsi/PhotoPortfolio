@@ -54,11 +54,33 @@ describe('planRetention', () => {
 
   test('uses thirty days for failed outcomes and preserves the newest valid backup', () => {
     const failed = oldPass({ runId: '00000000-0000-4000-8000-000000000004', status: 'FAIL', path: `${validPolicy.root}/00000000-0000-4000-8000-000000000004`, finishedAt: '2026-09-20T00:00:00.000Z' });
-    const olderBackup = oldPass({ runId: '00000000-0000-4000-8000-000000000005', kind: 'backup', lastValidBackup: true, path: `${validPolicy.root}/00000000-0000-4000-8000-000000000005` });
+    const olderBackup = oldPass({ runId: '00000000-0000-4000-8000-000000000005', kind: 'backup', lastValidBackup: false, path: `${validPolicy.root}/00000000-0000-4000-8000-000000000005` });
     const newestBackup = oldPass({ runId: '00000000-0000-4000-8000-000000000006', kind: 'backup', lastValidBackup: true, path: `${validPolicy.root}/00000000-0000-4000-8000-000000000006`, finishedAt: '2026-10-10T00:00:00.000Z' });
     const result = planRetention({ runs: [failed, olderBackup, newestBackup], policy: validPolicy, now: new Date('2026-10-12T00:00:00Z') });
     expect(result.quarantine).toContain(olderBackup.runId);
     expect(result.retain).toContain(newestBackup.runId);
     expect(result.retain).toContain(failed.runId);
+  });
+
+  test('uses thirty days for every backup even when its manifest status is PASS', () => {
+    const oldBackup = oldPass({ runId: '00000000-0000-4000-8000-000000000007', kind: 'backup', lastValidBackup: false,
+      path: `${validPolicy.root}/00000000-0000-4000-8000-000000000007`, finishedAt: '2026-10-01T00:00:00.000Z' });
+    const latestBackup = oldPass({ runId: '00000000-0000-4000-8000-000000000008', kind: 'backup', lastValidBackup: true,
+      path: `${validPolicy.root}/00000000-0000-4000-8000-000000000008`, finishedAt: '2026-10-11T00:00:00.000Z' });
+    const result = planRetention({ runs: [oldBackup, latestBackup], policy: validPolicy, now: new Date('2026-10-12T00:00:00Z') });
+    expect(result.quarantine).toEqual([]);
+    expect(result.retain).toContain(oldBackup.runId);
+    expect(result.retain).toContain(latestBackup.runId);
+  });
+
+  test('blocks ambiguous backup inventories and future timestamps without quarantine', () => {
+    const ambiguous = oldPass({ runId: '00000000-0000-4000-8000-000000000009', kind: 'backup', lastValidBackup: false,
+      path: `${validPolicy.root}/00000000-0000-4000-8000-000000000009` });
+    const missingLatest = planRetention({ runs: [oldPass(), ambiguous], policy: validPolicy, now: new Date('2026-10-12T00:00:00Z') });
+    expect(missingLatest).toMatchObject({ blocked: true, quarantine: [] });
+    const future = oldPass({ finishedAt: '2026-10-13T00:00:00.000Z' });
+    const futurePlan = planRetention({ runs: [future], policy: validPolicy, now: new Date('2026-10-12T00:00:00Z') });
+    expect(futurePlan).toMatchObject({ blocked: true, quarantine: [] });
+    expect(futurePlan.retain).toContain(id);
   });
 });

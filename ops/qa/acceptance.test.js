@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { renderAcceptanceMarkdown, runAcceptance } from './acceptance.js';
 
 const runId = '00000000-0000-4000-8000-000000000001';
@@ -56,14 +56,30 @@ describe('runAcceptance', () => {
     expect(entrySymlink.status).toBe('UNVERIFIED');
   });
 
-  test('renders escaped inert Markdown and rejects unknown report fields', () => {
-    const result = { status: 'UNVERIFIED', mode: 'deterministic', runId, sha, evidenceKind: 'MOCK',
-      checks: [{ id: '[click](javascript:alert(1)) <img src=x>', status: 'UNVERIFIED', evidencePath: 'evidence/a|b.txt', evidenceKind: 'MOCK' }], gates: ['<script>x</script> | `code`'] };
+  test('does not invoke probes when output ancestry is unsafe', async () => {
+    const probe = vi.fn(probeImpl);
+    const result = await runAcceptance({ mode: 'deterministic', probeImpl: probe, outDir, runId, sha,
+      pathImpl: { inspect: async target => target === '/private/tmp' ? 'symlink' : 'directory', entries: async () => [], file: async () => true } });
+    expect(result.status).toBe('UNVERIFIED');
+    expect(probe).not.toHaveBeenCalled();
+  });
+
+  test('renders escaped inert Markdown and rejects unknown report fields', async () => {
+    const accepted = await runAcceptance({ mode: 'deterministic', probeImpl, outDir, runId, sha, pathImpl: safePathImpl });
+    const result = { ...accepted, status: 'UNVERIFIED', checks: accepted.checks.map((check, index) => index === 0
+      ? { ...check, status: 'UNVERIFIED', evidencePath: 'evidence/a|b.txt' } : check), gates: [...accepted.gates, '<script>x</script> | `code`'] };
     const markdown = renderAcceptanceMarkdown(result);
-    expect(markdown).toContain('&lt;img src=x&gt;');
+    expect(markdown).toContain('&lt;script&gt;x&lt;/script&gt;');
     expect(markdown).toContain('&#124;');
-    expect(markdown).toContain('\\[click\\]\\(javascript:alert');
     expect(markdown).not.toContain('<script>');
     expect(() => renderAcceptanceMarkdown({ ...result, html: '<script>' })).toThrow();
+  });
+
+  test('rejects forged PASS reports with missing checks or coercible identities', async () => {
+    const accepted = await runAcceptance({ mode: 'deterministic', probeImpl, outDir, runId, sha, pathImpl: safePathImpl });
+    expect(accepted.status).toBe('PASS');
+    expect(() => renderAcceptanceMarkdown({ ...accepted, checks: [] })).toThrowError('Invalid acceptance report');
+    expect(() => renderAcceptanceMarkdown({ ...accepted, runId: [runId] })).toThrowError('Invalid acceptance report');
+    expect(() => renderAcceptanceMarkdown({ ...accepted, sha: [sha] })).toThrowError('Invalid acceptance report');
   });
 });
