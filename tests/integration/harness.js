@@ -11,7 +11,7 @@ import { createLocalTlsCertificate } from './tls.js';
 
 const credentialKey = /^(?:CLOUDFLARE_(?:API_TOKEN|API_KEY|ACCOUNT_ID)|CF_API_(?:TOKEN|KEY)|GITHUB_TOKEN|GH_TOKEN|ANTHROPIC_API_KEY|OPENAI_API_KEY|NTFY_.*)$/i;
 
-async function withoutCredentials(callback, isolatedHome, tlsCertificate) {
+export async function withIsolatedWranglerEnvironment(callback, isolatedHome, tlsCertificate) {
   const removed = new Map();
   for (const key of Object.keys(process.env)) {
     if (credentialKey.test(key)) {
@@ -25,7 +25,9 @@ async function withoutCredentials(callback, isolatedHome, tlsCertificate) {
   const priorXdgData = process.env.XDG_DATA_HOME;
   const priorTlsKey = process.env.WRANGLER_HTTPS_KEY_PATH;
   const priorTlsCert = process.env.WRANGLER_HTTPS_CERT_PATH;
+  const priorWriteLogs = process.env.WRANGLER_WRITE_LOGS;
   process.env.WRANGLER_SEND_METRICS = 'false';
+  process.env.WRANGLER_WRITE_LOGS = 'false';
   if (isolatedHome) {
     process.env.HOME = isolatedHome;
     process.env.XDG_CONFIG_HOME = path.join(isolatedHome, '.config');
@@ -51,6 +53,8 @@ async function withoutCredentials(callback, isolatedHome, tlsCertificate) {
     else process.env.WRANGLER_HTTPS_KEY_PATH = priorTlsKey;
     if (priorTlsCert === undefined) delete process.env.WRANGLER_HTTPS_CERT_PATH;
     else process.env.WRANGLER_HTTPS_CERT_PATH = priorTlsCert;
+    if (priorWriteLogs === undefined) delete process.env.WRANGLER_WRITE_LOGS;
+    else process.env.WRANGLER_WRITE_LOGS = priorWriteLogs;
   }
 }
 
@@ -146,11 +150,11 @@ export async function startWorkerHarness({ root, outDir, protections = true, see
   let server;
   let candidateServer;
   try {
-    tlsCertificate = await withoutCredentials(
+    tlsCertificate = await withIsolatedWranglerEnvironment(
       () => createLocalTlsCertificate({ artifactRoot: isolatedRoot }),
       isolatedRoot,
     );
-    server = await withoutCredentials(async () => {
+    server = await withIsolatedWranglerEnvironment(async () => {
       candidateServer = createTestHarness({
         root: isolatedRoot,
         workers: [{
@@ -195,7 +199,7 @@ export async function startWorkerHarness({ root, outDir, protections = true, see
       await outbound?.close();
     } finally {
       try {
-        await withoutCredentials(() => server.close(), isolatedRoot, tlsCertificate);
+        await withIsolatedWranglerEnvironment(() => server.close(), isolatedRoot, tlsCertificate);
       } finally {
         try {
           await notifySink.close();
@@ -228,7 +232,7 @@ export async function startWorkerHarness({ root, outDir, protections = true, see
     async reset() {
       try {
         await outbound?.close();
-        await withoutCredentials(async () => {
+        await withIsolatedWranglerEnvironment(async () => {
           await server.reset();
           await attachSession();
           await seedPublicDataImpl(env, { origin });
@@ -245,7 +249,7 @@ export async function startWorkerHarness({ root, outDir, protections = true, see
         await outbound?.close();
       } finally {
         try {
-          await withoutCredentials(() => server.close(), isolatedRoot, tlsCertificate);
+          await withIsolatedWranglerEnvironment(() => server.close(), isolatedRoot, tlsCertificate);
         } finally {
           try {
             await notifySink.close();

@@ -64,6 +64,20 @@ test('suite artifacts are actual relative paths inside the run directory', async
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
+test('suite artifact collection excludes Wrangler logs and TLS key material', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'qa-root-sensitive-artifacts-'));
+  const reportDir = path.join(root, 'worker');
+  await mkdir(path.join(reportDir, '.wrangler', 'logs'), { recursive: true });
+  await writeFile(path.join(reportDir, 'report.json'), '{}');
+  await writeFile(path.join(reportDir, '.wrangler', 'logs', 'wrangler.log'), 'synthetic path');
+  await writeFile(path.join(reportDir, 'certificate.pem'), 'synthetic certificate');
+  await writeFile(path.join(reportDir, 'private.key'), 'synthetic key');
+  try {
+    expect(await collectSuiteArtifacts({ reportPath: path.join(reportDir, 'report.json') }, root))
+      .toEqual(['worker/report.json']);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
 test('build suite adapter emits a strict SuiteOutcome accepted by the manifest', () => {
   const startedAt = '2026-10-11T00:00:00.000Z';
   const outcome = suiteAdapter({ id: 'build' }, { exitCode: 0, timedOut: false, stderr: '' }, { startedAt, finishedAt: startedAt }, null);

@@ -4,7 +4,7 @@ import { connect } from 'node:net';
 import { mkdir, mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { startWorkerHarness } from './harness.js';
+import { startWorkerHarness, withIsolatedWranglerEnvironment } from './harness.js';
 
 const payload = {
   name: 'QA User',
@@ -46,12 +46,52 @@ function portReachable(port) {
   });
 }
 
+test('disables Wrangler log files only inside the isolated environment and restores prior values', async () => {
+  const scratch = await mkdtemp(path.join(os.tmpdir(), 'qa03-harness-env-'));
+  const envKeys = ['HOME', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'WRANGLER_SEND_METRICS', 'WRANGLER_WRITE_LOGS', 'WRANGLER_HTTPS_KEY_PATH', 'WRANGLER_HTTPS_CERT_PATH'];
+  const original = new Map(envKeys.map(key => [key, process.env[key]]));
+  const before = {
+    HOME: '/private/tmp/qa03-original-home',
+    XDG_CONFIG_HOME: '/private/tmp/qa03-original-xdg-config',
+    XDG_DATA_HOME: '/private/tmp/qa03-original-xdg-data',
+    WRANGLER_SEND_METRICS: 'qa-original-metrics',
+    WRANGLER_WRITE_LOGS: 'true',
+    WRANGLER_HTTPS_KEY_PATH: '/private/tmp/qa03-original-key-path',
+    WRANGLER_HTTPS_CERT_PATH: '/private/tmp/qa03-original-cert-path',
+  };
+  Object.assign(process.env, before);
+  try {
+    await withIsolatedWranglerEnvironment(() => {
+      expect(process.env.HOME).toBe(scratch);
+      expect(process.env.XDG_CONFIG_HOME).toBe(path.join(scratch, '.config'));
+      expect(process.env.XDG_DATA_HOME).toBe(path.join(scratch, '.local', 'share'));
+      expect(process.env.WRANGLER_SEND_METRICS).toBe('false');
+      expect(process.env.WRANGLER_WRITE_LOGS).toBe('false');
+      expect(process.env.WRANGLER_HTTPS_KEY_PATH).toBe('/private/tmp/qa03-generated-key');
+      expect(process.env.WRANGLER_HTTPS_CERT_PATH).toBe('/private/tmp/qa03-generated-cert');
+    }, scratch, { keyPath: '/private/tmp/qa03-generated-key', certPath: '/private/tmp/qa03-generated-cert' });
+    expect(Object.fromEntries(envKeys.map(key => [key, process.env[key]]))).toEqual(before);
+    await expect(withIsolatedWranglerEnvironment(() => {
+      expect(process.env.WRANGLER_WRITE_LOGS).toBe('false');
+      throw new Error('synthetic scoped failure');
+    }, scratch)).rejects.toThrow('synthetic scoped failure');
+    expect(Object.fromEntries(envKeys.map(key => [key, process.env[key]]))).toEqual(before);
+  } finally {
+    for (const [key, value] of original) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    await rm(scratch, { recursive: true, force: true });
+  }
+});
+
 test('contact failures are rejected and successful contact stays in the private local bucket', async () => {
   const managedEnv = {
     HOME: '/private/tmp/qa03-original-home',
     XDG_CONFIG_HOME: '/private/tmp/qa03-original-xdg-config',
     XDG_DATA_HOME: '/private/tmp/qa03-original-xdg-data',
     WRANGLER_SEND_METRICS: 'qa-original-metrics',
+    WRANGLER_WRITE_LOGS: 'qa-original-write-logs',
     WRANGLER_HTTPS_KEY_PATH: '/private/tmp/qa03-original-key-path',
     WRANGLER_HTTPS_CERT_PATH: '/private/tmp/qa03-original-cert-path',
   };

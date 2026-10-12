@@ -30,17 +30,26 @@ export async function collectSuiteArtifacts(descriptor, outDir) {
   const canonicalOutDir = await realpath(outDir);
   const directory = path.dirname(descriptor.reportPath);
   const collected = [];
+  const sensitiveArtifact = file => {
+    const relative = path.relative(outDir, file);
+    const parts = relative.split(path.sep);
+    const extension = path.extname(file).toLowerCase();
+    return parts.includes('.wrangler') || ['.pem', '.key', '.crt', '.cer', '.p12', '.pfx'].includes(extension);
+  };
   async function walk(current) {
     let entries;
     try { entries = await readdir(current, { withFileTypes: true }); } catch (error) { if (error.code === 'ENOENT') return; throw error; }
     for (const entry of entries) {
+      if (entry.name === '.wrangler') continue;
       const full = path.join(current, entry.name);
       const info = await lstat(full);
       if (info.isSymbolicLink()) continue;
       if (info.isDirectory()) await walk(full);
       else if (info.isFile()) {
         const real = await realpath(full);
-        if (real.startsWith(canonicalOutDir + path.sep)) collected.push(path.relative(outDir, full).split(path.sep).join('/'));
+        if (real.startsWith(canonicalOutDir + path.sep) && !sensitiveArtifact(full)) {
+          collected.push(path.relative(outDir, full).split(path.sep).join('/'));
+        }
       }
     }
   }
