@@ -72,7 +72,7 @@ Un'infrastruttura non verificata non può avere lo stato REVIEWED remoto.
 | Gate | Quando serve | Cosa può preparare Codex |
 | --- | --- | --- |
 | G-PLAN | Prima di QA01 | Pacchetto e scelte iniziali confermati; ciclo sequenziale Luna 6 -> review Codex autorizzato |
-| G-VPS | Prima delle mutazioni QA04/05 | Riavvio condizionato e provisioning isolato autorizzati per i rispettivi piani, non ora; backup/recovery da provare. Pacchetti OS da presentare separatamente; nessun upgrade generale |
+| G-VPS | Prima delle mutazioni QA04/05 | Riavvio condizionato e provisioning isolato autorizzati per i rispettivi piani, non ora; accesso console Netcup e terminale visibile confermati da Davide il 12 ottobre. Backup esterno e preflight live da verificare; pacchetti OS da presentare separatamente; nessun upgrade generale |
 | G-BACKUP | QA04 remoto | Autorizzata futura creazione di `vps-portfolio-qa-backups` privato nello stesso account foto, previa verifica quota; cifratura e budget 1 GB, retention approvate. Accesso ristretto e provisioning/prova chiave da verificare |
 | G-CODE | QA05 | Scelto GitHub: push del solo branch concordato dopo preflight, poi checkout nuovo sulla VPS. Nessun merge main o cambio dei vecchi clone |
 | G-VISUAL | Comparazione accettata QA02/08 | Immagini candidate e indice dei diff; Davide approva i riferimenti del relativo ambiente |
@@ -133,10 +133,12 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
   attività da interrompere. Prima di applicarlo rileggere lo stato live e verificare
   che il riavvio sia ancora necessario; non fermare agenti o build altrui per forzarlo.
   Nessun consenso implicito ad apt upgrade/full-upgrade, aggiornamenti dei 33 pacchetti,
-  riavvii aggiuntivi per test o modifiche a SSH/firewall. Recovery reale ancora da provare.
-  Il 12 ottobre Davide segnala che la console Netcup è molto scomoda: questo non
-  conferma né smentisce che sia utilizzabile. Serve confermare accesso e terminale
-  visibile, senza simulare guasti o modificare SSH/Tailscale. Gate recovery aperto.
+  riavvii aggiuntivi per test o modifiche a SSH/firewall. Il 12 ottobre Davide
+  conferma di poter accedere alla console Netcup e vedere il terminale, pur trovandola
+  scomoda. Prerequisito umano di disponibilità della console soddisfatto; conferma
+  dell'utente, non prova tecnica eseguita da Codex. Nessuna simulazione di guasto,
+  restore drill o modifica SSH/Tailscale. Il gate complessivo G-VPS resta aperto
+  finché backup esterno, lavori attivi e necessità del riavvio non sono verificati.
 - Trasferimento codice scelto: **GitHub (opzione A)**, repository
   `davidetarsi/PhotoPortfolio`, branch `codex/personal-autonomous-prep-2026-10-05`.
   Pubblicazione solo dopo controlli su diff, secret, dati/artefatti e stato remoto;
@@ -194,8 +196,9 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
   dashboard pubblica o nuova porta. Permessi readonly di consultazione da provare
   nel pilot; nessuna directory remota creata durante la raccolta delle scelte.
 - Scelte iniziali chiuse: avviare QA01 e proseguire con un Luna 6 per piano e review
-  Codex prima del successivo. Recovery VPS, quota/chiave, auth e accettazione visuale
-  rimangono gate da soddisfare nei relativi piani, non implicitamente verificati.
+  Codex prima del successivo. Accesso alla console di recovery confermato da Davide;
+  backup VPS, quota/chiave, auth, isolamento e accettazione visuale rimangono gate
+  da soddisfare nei relativi piani, non implicitamente verificati.
 
 ## Ledger iniziale
 
