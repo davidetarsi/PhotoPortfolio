@@ -219,9 +219,9 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
 ## Aggiornamento operativo read-only
 
 [Metadati Restic per il bootstrap](../operations/qa-restic-installation-preflight.md):
-versione/asset Linux e checksum ufficiali verificati; nessuna installazione. Il
-runtime Node amministrativo indipendente va predisposto senza riusare Claude,
-prima di poter eseguire il nuovo export; non confonderlo con il runner QA05.
+versioni, archivi e binari verificati; bootstrap Node/Restic concluso il 12 ottobre,
+servizi preesistenti invariati. Helper, libreria S3 e credenziali restano da
+predisporre prima dell'export; non confonderlo con il runner QA05.
 
 [Preflight del 12 ottobre](../qa/2026-10-12-vps-preflight-readonly.md): accesso
 Tailscale e backup locale fresco osservati; restic non nel PATH amministrativo,
@@ -240,7 +240,7 @@ Punto di partenza: G-PLAN confermato; QA01 è il primo piano senza prerequisiti 
 | QA01 | REVIEWED_LOCAL | Luna `5228dbf..a28ca04`; review Codex: 43 test mirati PASS, WebKit 16 pagine PASS, Chrome opt-in footer/readiness PASS. [Dettagli](../qa/2026-10-11-qa01-review.md) | Vecchio core FAIL conservato, cache Chromium assente, nessuna prova Linux/VPS; QA02 può iniziare |
 | QA02 | REVIEWED_LOCAL | Luna `5c50417..3908a11`; core PASS su `5c50417` con Chrome opt-in; 20 candidate e diff sintetico; re-review Codex 28 test mirati PASS. [Dettagli](../qa/2026-10-11-qa02-review.md) | Nessuna baseline prodotto approvata; trust Mac same-UID non è enforcement Linux. QA03 può iniziare |
 | QA03 | REVIEWED_LOCAL | Luna `fd06d07..97813d0`; browser HTTPS 4/4 PASS su `d1224c8`, FAIL storici conservati. Review Codex: 69 test mirati PASS su `97813d0`, adapter rivalida il report storico. [Dettagli](../qa/2026-10-11-qa03-review.md) | Ripresa dopo limite quota; log/export, output esterni e falsi PASS corretti. Nessun nuovo core/browser o prova Linux/live. G-VISUAL e gate umani aperti. QA04 locale può iniziare; remoto resta condizionato. |
-| QA04 | TASK1–3_REVIEWED_LOCAL / REMOTE_BLOCKED | Luna `45d0766..3864304`, review Codex: 14 file/78 test PASS (6,50 s). [Report](../qa/2026-10-11-qa04-review.md), [runbook](../operations/qa-vps-maintenance.md) | Export manuale revisionato, non prova live. Selezione/refresh archivio giornaliero ancora da implementare; credenziali/quota/restore reale aperti. Bootstrap soli Node/Restic autorizzato; nessun helper/servizio/timer/reboot. QA05 non avviato. |
+| QA04 | TASK1–3_REVIEWED_LOCAL / REMOTE_BLOCKED | Luna `45d0766..3864304`, review Codex: 14 file/78 test PASS (6,50 s). [Report](../qa/2026-10-11-qa04-review.md), [runbook](../operations/qa-vps-maintenance.md). Bootstrap Node/Restic verificato in seconda sessione SSH il 12 ottobre. | Export manuale revisionato, non prova live. Selezione/refresh archivio giornaliero ancora da implementare; helper/SDK/credenziali/quota/restore reale aperti. Nessun servizio/timer/reboot. QA05 non avviato. |
 
 QA01 distingue il vecchio FAIL del controllo Tab WebKit dalla causa diagnosticata
 e dagli audit successivi. Ruling: Option-Tab solo su WebKit/darwin, senza ridurre
