@@ -2,9 +2,10 @@
 
 Questo documento descrive il comportamento locale preparato da QA04; non attesta
 un backup remoto, una copia di recupero o un aggiornamento della VPS. Il bucket R2
-privato `vps-portfolio-qa-backups` e il limite complessivo di 1.000.000.000 byte
-sono decisioni già prese, ma quota, credenziali ristrette, custodia della password
-Restic, prima copia offsite e avvio/collaudo del servizio non sono provati. Davide
+privato `vps-portfolio-qa-backups` è ora creato e il margine account è stato
+osservato in dashboard; resta il budget complessivo di 1.000.000.000 byte.
+Accesso ristretto, password Restic operativa, prima copia offsite e
+avvio/collaudo del servizio non sono provati. Davide
 ha approvato l'orario export giornaliero delle 05:00 Europe/Rome (dopo le 04:30);
 il timer resta comunque non installato e non abilitato.
 Finché questi gate restano aperti, l'export e la manutenzione remoti restano
@@ -157,12 +158,22 @@ ora verificato; non autorizza implicitamente il deployment di questo controller.
 
 ## Prossimi passaggi operativi — checkpoint del 12 ottobre
 
-1. Davide accede a Cloudflare nel browser integrato: la sessione osservata da Codex
-   è scaduta. Non fornire credenziali in chat. Codex potrà poi leggere consumo R2
-   account e verificare il margine prima del bucket dedicato già concordato.
-2. Dopo quota/prerequisiti verificati: predisporre solo `vps-portfolio-qa-backups`
-   privato, senza URL pubblico. Davide genera l'accesso R2 ristretto al solo bucket;
-   nessun riuso di chiavi generali o segreti dei servizi esistenti.
+1. **Login e margine verificati il 12 ottobre** nel browser integrato: dashboard
+   R2 con 7,86 MB totali (3,91 MB foto prod + 3,95 MB staging), Class A 0,
+   Class B 50, consumo fatturabile 0 USD nel periodo 9 ottobre–9 novembre.
+   Sono valori visualizzati dalla dashboard, non una quota hard o una garanzia
+   di gratuità futura. La [franchigia Standard](https://developers.cloudflare.com/r2/pricing/)
+   è condivisa dall'account; resta il nostro budget complessivo di 1 GB decimale.
+2. **Bucket `vps-portfolio-qa-backups` creato e verificato**: Standard, 0 B,
+   Public Access Disabled; location Automatic, senza giurisdizione specifica,
+   nessun dominio pubblico, binding, upload o modifica ai bucket del sito.
+   Il repo Restic non è ancora inizializzato. Davide deve ora generare una
+   credenziale S3 dedicata con **Object Read & Write**, applicata soltanto a
+   questo bucket (non Admin, non tutti i bucket), e salvare Access Key ID e
+   Secret Access Key nel gestore password. Nessun riuso di chiavi generali.
+   La [guida ufficiale R2](https://developers.cloudflare.com/r2/api/tokens/)
+   distingue queste credenziali S3 dal normale API token Cloudflare. Non inviare
+   valori o screenshot con segreti a Codex; l'accesso ristretto è ancora da provare.
 3. Inserimento password Restic e credenziali R2 da parte di Davide nel proprio
    terminale, con file protetti sul server e prompt verificato. Codex prepara i
    passaggi ma non riceve/stampa/salva i valori; controlla soltanto esiti/metadati.

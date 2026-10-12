@@ -224,7 +224,9 @@ servizi preesistenti invariati. Helper, libreria S3 e credenziali restano da
 predisporre prima dell'export; non confonderlo con il runner QA05.
 Aggiornamento successivo: controller/SDK autorizzati e installati inattivi, con
 dry-run bloccato e controllo permessi/servizi in seconda sessione; credenziali,
-quota e copia/restore R2 restano mancanti. Login Cloudflare richiesto all'utente.
+quota e copia/restore R2 restano mancanti a quel checkpoint. Aggiornamento dopo
+login: margine account osservato e bucket dedicato privato creato; accesso S3
+ristretto, configurazione privata, prima copia/restore restano mancanti.
 
 [Preflight del 12 ottobre](../qa/2026-10-12-vps-preflight-readonly.md): accesso
 Tailscale e backup locale fresco osservati; restic non nel PATH amministrativo,
@@ -243,7 +245,7 @@ Punto di partenza: G-PLAN confermato; QA01 è il primo piano senza prerequisiti 
 | QA01 | REVIEWED_LOCAL | Luna `5228dbf..a28ca04`; review Codex: 43 test mirati PASS, WebKit 16 pagine PASS, Chrome opt-in footer/readiness PASS. [Dettagli](../qa/2026-10-11-qa01-review.md) | Vecchio core FAIL conservato, cache Chromium assente, nessuna prova Linux/VPS; QA02 può iniziare |
 | QA02 | REVIEWED_LOCAL | Luna `5c50417..3908a11`; core PASS su `5c50417` con Chrome opt-in; 20 candidate e diff sintetico; re-review Codex 28 test mirati PASS. [Dettagli](../qa/2026-10-11-qa02-review.md) | Nessuna baseline prodotto approvata; trust Mac same-UID non è enforcement Linux. QA03 può iniziare |
 | QA03 | REVIEWED_LOCAL | Luna `fd06d07..97813d0`; browser HTTPS 4/4 PASS su `d1224c8`, FAIL storici conservati. Review Codex: 69 test mirati PASS su `97813d0`, adapter rivalida il report storico. [Dettagli](../qa/2026-10-11-qa03-review.md) | Ripresa dopo limite quota; log/export, output esterni e falsi PASS corretti. Nessun nuovo core/browser o prova Linux/live. G-VISUAL e gate umani aperti. QA04 locale può iniziare; remoto resta condizionato. |
-| QA04 | TASK1–4_REVIEWED_LOCAL / CONTROLLER_INSTALLED_INACTIVE / REMOTE_BLOCKED | Task4 Luna `bae25fd`; review Codex: 15 file/96 PASS (6,83 s), payload/Git byte-match. Controller e 26 dipendenze installati inattivi, seconda sessione SSH17:50:46UTC. [Report](../qa/2026-10-11-qa04-review.md), [runbook](../operations/qa-vps-maintenance.md). | Selezione giornaliera, credenziali/quota/R2 restore reali aperti. Login Cloudflare necessario. Nessun servizio/timer/reboot. QA05 remoto non avviato; QA06 mock indipendente autorizzato. |
+| QA04 | TASK1–4_REVIEWED_LOCAL / CONTROLLER_INSTALLED_INACTIVE / REMOTE_BLOCKED | Task4 Luna `bae25fd`; review Codex: 15 file/96 PASS (6,83 s), payload/Git byte-match. Controller e 26 dipendenze installati inattivi, seconda sessione SSH17:50:46UTC. Dopo login: margine account osservato, bucket backup privato creato e vuoto. [Report](../qa/2026-10-11-qa04-review.md), [runbook](../operations/qa-vps-maintenance.md). | Selezione giornaliera, credenziali S3 ristrette/configurazione e R2 restore reali aperti. Nessun servizio/timer/reboot. QA05 remoto non avviato; QA06 mock indipendente autorizzato. |
 | QA05 | PLANNED / READINESS_BLOCKED | Piano già scritto; codice/provisioning/pilot non avviati. | Serve QA04 offsite/restore reale e relativo preflight. Non avviare installazione runner prima del gate. |
 | QA06 | TASK1_REVIEWED_LOCAL / REMOTE_BLOCKED | Luna `fddbfc8..a0e0610`; review Codex: 16 file/138 test PASS (7,16 s). [Report](../qa/2026-10-11-qa06-review.md) | Core/build NOT_RUN; Task2/G-AI bloccati da QA05. Nessun login/servizio/inferenza remoti; QA07 mock può procedere. |
 | QA07 | TASK1_REVIEWED_LOCAL / REMOTE_BLOCKED | Luna `352ab39..21222a4`; review Codex: 19 file/168 test PASS (7,65 s). [Report](../qa/2026-10-11-qa07-review.md) | Core/build NOT_RUN; Task2 Git/delivery non avviato, live QA04/05/G-AI bloccati. QA08 mock indipendente può procedere. |
@@ -259,7 +261,9 @@ offsite service/timer assenti. Nessun push, merge, deploy sito o riavvio eseguit
 
 Per riprendere:
 
-1. Login Cloudflare e consumo account verificato; bucket privato/accesso ristretto
+1. **Login/consumo verificati e bucket privato creato** il 12 ottobre:
+   dashboard 7,86 MB totali / 0 USD; `vps-portfolio-qa-backups` Standard,
+   vuoto, Public Access Disabled. Restano accesso S3 ristretto al solo bucket
    e inserimento credenziali da parte di Davide, senza valori in chat.
 2. QA04 configurazione/init condizionale del repository nuovo, export e restore
    hash-match reali; completare selezione/refresh giornaliero prima del timer.
