@@ -1,0 +1,9 @@
+[Unit]
+Description=Disabled schedule template for Portfolio QA offsite backup
+Documentation=file:/usr/share/doc/portfolio-qa/qa-vps-maintenance.md
+
+[Timer]
+Unit=portfolio-qa-offsite.service
+# Intentionally no OnCalendar: operator must approve and add a real schedule.
+# This template must not be installed or enabled before that approval.
+Persistent=false
