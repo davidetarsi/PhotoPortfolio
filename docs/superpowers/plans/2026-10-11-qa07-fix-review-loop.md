@@ -34,6 +34,16 @@ Test/runner/baseline e risultato atteso non sono modificabili per rendere verde 
 
 ## Task 1 — State machine testata con implementatore/reviewer finti
 
+Chiarimenti di esecuzione Codex: Task1 solo locale/mock, indipendente da attivazione
+VPS, nessun subprocess AI reale. Usare configurazione Vitest standalone QA; core/build
+è un gate di integrazione distinto. Consuma la policy digest-bound e il risultato
+QA06, non permette di imporre un modello/timeout tramite risposta dell'implementatore.
+Gli adapter possono produrre solo evidenze sintetiche nei test: senza adapter o
+attestazione RED protetta già approvata ritorna NEEDS_HUMAN, non prova a crearla.
+Una path allowlist non dimostra semanticamente l'assenza di modifiche a contenuti,
+design o sicurezza: la review resta obbligatoria e un dubbio su questi ambiti deve
+fermare l'accettazione. Non usare regex su sorgente come certificazione di sicurezza.
+
 **Files:** creare `ops/qa/agent/{fix-loop,patch-policy,review}.js`, relativi test,
 `ops/qa/agent/prompts/{fix,review}.md`, `ops/qa/agent/review.schema.json`.
 
@@ -69,6 +79,11 @@ test('agent cannot rewrite the oracle', () => {
 - [ ] Prima del fix riprodurre il difetto con test candidato: verificare failure
   dell'assertion attesa su base, non crash/import. Poi lo stesso test + suite precedenti
   sul candidato. Test finto assert true, skip o baseline cambiata deve essere rifiutato.
+  Il contratto sintetico RED_CHECK identifica stessa baseSha, oracleSha256, assertionId
+  e failureKind:'assertion' con oracleApproved:true; oracleApproved è attestazione
+  del controller trusted iniettato nei test, mai campo fornito dall'implementatore.
+  QA sul candidato riporta stesso oracle/hash/assertion più manifest completo e SHA.
+  Questo è solo modello locale di interfaccia, non prova di approvazione umana reale.
 - [ ] Review consuma solo diff/acceptance/evidenze e ha snapshot read-only, task nuovo
   senza conversazione dell'implementatore. Reviewer/model da policy approvata, non
   dall'implementatore. Se indisponibile -> UNVERIFIED, non self-approval.

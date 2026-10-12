@@ -33,6 +33,22 @@ QA06/07 opzionali. I test locali mock dipendono da QA01.
 
 ## Task 1 — Recovery, retention sicura e acceptance locale
 
+Chiarimenti Codex: usare suite Vitest standalone QA e probe iniettati; core/build
+separato. Nessuna chiamata SSH/systemd/notifica reale nei test locali. UnitState è
+evidenza del controller esterno fidato: identità attiva confermata soltanto con runId,
+SHA, unit/cgroup, bootId e process starttime concordi, non dal solo PID. Identità
+ambigua -> UNVERIFIED, senza kill o rilancio. Dead/interrupted confermato -> CANCELLED.
+`recoverRun` restituisce manifest e non tocca filesystem/processi; la persistenza
+report è compito del coordinatore con `writeReport` QA01.
+Retention specifica: PASS 7 giorni, tutti gli altri esiti terminali 30 giorni;
+run attivi, patch non consegnate e ultimo backup valido protetti. La policy
+retentionDays:7 dell'esempio sotto non sostituisce i due valori approvati o il budget
+remoto complessivo 1.000.000.000 byte. Default nessuna quarantena o cancellazione reale.
+Notifiche disabilitate per scelta di Davide: il modulo copre soltanto gli stub.
+Acceptance richiede evidenza per ogni check, stessa identità run/SHA e modalità;
+probe mancante/malformed o evidenza esterna/HTML eseguibile -> UNVERIFIED, non PASS.
+Un report con probe sintetici deve restare etichettato MOCK, non unattended reale.
+
 **Files:** creare `ops/qa/{recover,acceptance,retention,notify}.js`, rispettivi test;
 `docs/operations/qa-unattended-runbook.md`.
 
