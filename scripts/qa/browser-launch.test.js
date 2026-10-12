@@ -2,7 +2,17 @@ import { expect, test } from 'vitest';
 import { keyboardTraversalKey, launchOptions } from './browser-launch.js';
 
 test('defaults to bundled Chromium without a channel', () => {
-  expect(launchOptions({})).toEqual({ headless: true });
+  const expected = process.platform === 'linux'
+    ? { headless: true, chromiumSandbox: true }
+    : { headless: true };
+  expect(launchOptions({})).toEqual(expected);
+});
+
+test.each([
+  ['darwin', { headless: true }],
+  ['linux', { headless: true, chromiumSandbox: true }],
+])('uses the expected bundled Chromium defaults on %s', (platform, expected) => {
+  expect(launchOptions({ platform })).toEqual(expected);
 });
 
 test('rejects a channel for WebKit', () => {

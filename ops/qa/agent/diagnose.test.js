@@ -1,8 +1,9 @@
 import { expect, test, vi } from 'vitest';
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
+import { URL as NodeURL } from 'node:url';
 import { createManifest, finalizeManifest, recordSuite } from '../../../scripts/qa/pipeline/manifest.js';
 import { runDiagnosis } from './diagnose.js';
 import { buildDiagnosisInput } from './input.js';
@@ -300,7 +301,7 @@ test('finding for a passing suite or an unverified path is rejected', async () =
 });
 
 test('schema rejects extra properties at every response object level', async () => {
-  const schema = JSON.parse(await import('node:fs/promises').then(({ readFile }) => readFile(new URL('./diagnosis.schema.json', import.meta.url), 'utf8')));
+  const schema = JSON.parse(await readFile(new NodeURL('./diagnosis.schema.json', import.meta.url), 'utf8'));
   expect(schema.additionalProperties).toBe(false);
   expect(schema.properties.findings.items.additionalProperties).toBe(false);
   expect(schema.properties.usage.additionalProperties).toBe(false);
