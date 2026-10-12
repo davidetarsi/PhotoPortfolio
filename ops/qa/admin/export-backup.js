@@ -92,7 +92,7 @@ async function runAuthorizedExport(kind, nativeContext) {
   return runExportTransaction({ kind, archivePath: request.archivePath, sha256: request.sha256,
     destination: nativeContext.destination, approval: nativeContext.approval, client: nativeContext.client,
     execImpl: nativeContext.execImpl, archiveCheckImpl: nativeContext.archiveCheckImpl,
-    fsImpl: nativeContext.fsImpl, now: new Date() });
+    fsImpl: nativeContext.fsImpl });
 }
 
 export function exportBackup({ registeredDestination, approval, execImpl, mode = 'dry-run',

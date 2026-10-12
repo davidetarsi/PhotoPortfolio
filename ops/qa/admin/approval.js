@@ -6,6 +6,8 @@ export function validOperationalApproval(approval) {
     && Object.keys(approval).length === keys.length && keys.every(key => Object.hasOwn(approval, key))
     && approval.schemaVersion === 1 && typeof approval.approvalId === 'string' && approval.approvalId.trim()
     && typeof approval.approvedBy === 'string' && approval.approvedBy.trim()
+    && typeof approval.approvedAt === 'string'
+    && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(approval.approvedAt)
     && Number.isFinite(Date.parse(approval.approvedAt)) && /^[a-f0-9]{64}$/.test(approval.planDigest ?? '')
     && approval.recoveryConfirmed === true && ['defer', 'reboot', 'selected-packages-and-reboot'].includes(approval.maintenanceMode)
     && typeof approval.maintenanceReason === 'string' && approval.maintenanceReason.trim()

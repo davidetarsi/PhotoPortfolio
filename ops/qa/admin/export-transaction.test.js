@@ -163,4 +163,14 @@ describe('runExportTransaction', () => {
     expect(result).toMatchObject({ status: 'PASS', artifactSha256: digest });
     expect(result).not.toHaveProperty('archiveSha256');
   });
+
+  test('timestamps verification after the post-export probe using the advancing native clock', async () => {
+    const { execImpl } = execFactory();
+    let tick = 0;
+    const clockImpl = () => new Date(Date.UTC(2026, 9, 12, 12, tick++));
+    const result = await runExportTransaction({ kind: 'backup', archivePath, sha256: digest, destination,
+      approval, client: clientFactory(), execImpl, fsImpl: fsFactory(), clockImpl,
+      lockImpl: async (_args, callback) => callback() });
+    expect(result).toMatchObject({ status: 'PASS', offsiteVerifiedAt: '2026-10-12T12:03:00.000Z' });
+  });
 });

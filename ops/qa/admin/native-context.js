@@ -159,6 +159,7 @@ export function safeSpawn(file, argv, { env = {}, timeoutMs = 600_000, maxOutput
     let child;
     let stdout = '';
     let timedOut = false;
+    let stopped = false;
     let killTimer;
     try {
       child = spawn(file, argv, { cwd: '/', shell: false, detached: process.platform !== 'win32', env, stdio: ['ignore', 'pipe', 'ignore'] });
@@ -173,6 +174,8 @@ export function safeSpawn(file, argv, { env = {}, timeoutMs = 600_000, maxOutput
       }
     };
     const stopChild = () => {
+      if (stopped) return;
+      stopped = true;
       timedOut = true;
       killOwnedProcess('SIGTERM');
       killTimer = setTimeout(() => killOwnedProcess('SIGKILL'), 2_000);
@@ -184,8 +187,18 @@ export function safeSpawn(file, argv, { env = {}, timeoutMs = 600_000, maxOutput
       if (Buffer.byteLength(stdout) + chunk.length <= maxOutputBytes) stdout += chunk.toString('utf8');
       else if (maxOutputBytes !== 0) stopChild();
     });
-    child.on('error', () => { clearTimeout(timeout); clearTimeout(killTimer); resolve({ exitCode: 127, stdout: '', timedOut }); });
-    child.on('close', code => { clearTimeout(timeout); clearTimeout(killTimer); resolve({ exitCode: code ?? 1, stdout: timedOut ? '' : stdout, timedOut }); });
+    child.on('error', () => {
+      clearTimeout(timeout);
+      clearTimeout(killTimer);
+      if (timedOut) killOwnedProcess('SIGKILL');
+      resolve({ exitCode: 127, stdout: '', timedOut });
+    });
+    child.on('close', code => {
+      clearTimeout(timeout);
+      clearTimeout(killTimer);
+      if (timedOut) killOwnedProcess('SIGKILL');
+      resolve({ exitCode: code ?? 1, stdout: timedOut ? '' : stdout, timedOut });
+    });
   });
 }
 
@@ -212,8 +225,8 @@ export async function loadNativeContext({ uid = process.getuid?.(), fsImpl = { l
   if (paths !== undefined) throw new Error('NATIVE_OVERRIDE_REJECTED');
   if (uid !== 0) throw new Error('NATIVE_ROOT_REQUIRED');
   if (!programPath || path.resolve(programPath) !== path.resolve(process.argv[1] ?? '')) throw new Error('NATIVE_PROGRAM_MISMATCH');
-  const files = Object.fromEntries(Object.entries(FIXED_FILES).map(([key, file]) => [key,
-    parseJson(validateFixedFile(file, fsImpl), `NATIVE_${key.toUpperCase()}_MALFORMED`)]));
+  const files = Object.fromEntries(['approval', 'registry', 'request', 'runtime'].map(key => [key,
+    parseJson(validateFixedFile(FIXED_FILES[key], fsImpl), `NATIVE_${key.toUpperCase()}_MALFORMED`)]));
   const request = files.request;
   if (!requestValid(request)) throw new Error('NATIVE_REQUEST_INVALID');
   const packet = files.approval;
@@ -229,19 +242,13 @@ export async function loadNativeContext({ uid = process.getuid?.(), fsImpl = { l
   } catch { throw new Error('NATIVE_AUTHORIZATION_BLOCKED'); }
   if (!validOperationalApproval(packet.approval)) throw new Error('NATIVE_APPROVAL_INVALID');
   const destination = authorized.destinations.find(item => item?.id === packet.approval.offsite?.registeredDestinationId);
-  if (!destination || destination.backend !== 's3' || destination.repository !== `s3:${files.credentials.endpoint}/${BUCKET}`
+  if (!destination || destination.backend !== 's3'
+    || !/^s3:https:\/\/[a-z0-9.-]+\.r2\.cloudflarestorage\.com\/vps-portfolio-qa-backups$/.test(destination.repository)
     || packet.approval.offsite.backend !== 's3') throw new Error('NATIVE_DESTINATION_INVALID');
   if (sha256Json({ schemaVersion: 1, operation: request.kind === 'artifact' ? 'backup-artifact' : 'backup',
     archivePath: request.archivePath, sha256: request.sha256, destinationId: destination.id,
     maintenanceMode: packet.approval.maintenanceMode, retentionDays: packet.approval.offsite.retentionDays }) !== packet.approval.planDigest) {
     throw new Error('NATIVE_REQUEST_DIGEST_MISMATCH');
-  }
-  const credentials = files.credentials;
-  if (Object.keys(credentials).sort().join(',') !== 'accessKeyId,endpoint,secretAccessKey'
-    || typeof credentials.accessKeyId !== 'string' || !credentials.accessKeyId
-    || typeof credentials.secretAccessKey !== 'string' || !credentials.secretAccessKey
-    || !/^https:\/\/[a-z0-9.-]+\.r2\.cloudflarestorage\.com$/.test(credentials.endpoint ?? '')) {
-    throw new Error('NATIVE_CREDENTIALS_INVALID');
   }
   const runtime = files.runtime;
   if (Object.keys(runtime).sort().join(',') !== 'schemaVersion,sha256,version'
@@ -254,6 +261,15 @@ export async function loadNativeContext({ uid = process.getuid?.(), fsImpl = { l
   const passwordFile = destination.passwordFile;
   const passwordStat = checkRootFile(passwordFile, fsImpl);
   if ((passwordStat.mode & 0o077) !== 0) throw new Error('NATIVE_PASSWORD_PERMISSIONS_INVALID');
+  files.credentials = parseJson(validateFixedFile(FIXED_FILES.credentials, fsImpl), 'NATIVE_CREDENTIALS_MALFORMED');
+  const credentials = files.credentials;
+  if (Object.keys(credentials).sort().join(',') !== 'accessKeyId,endpoint,secretAccessKey'
+    || typeof credentials.accessKeyId !== 'string' || !credentials.accessKeyId
+    || typeof credentials.secretAccessKey !== 'string' || !credentials.secretAccessKey
+    || !/^https:\/\/[a-z0-9.-]+\.r2\.cloudflarestorage\.com$/.test(credentials.endpoint ?? '')
+    || destination.repository !== `s3:${credentials.endpoint}/${BUCKET}`) {
+    throw new Error('NATIVE_CREDENTIALS_INVALID');
+  }
   const client = s3ClientFactory({ endpoint: credentials.endpoint, region: 'auto', forcePathStyle: true,
     maxAttempts: 1, credentials: { accessKeyId: credentials.accessKeyId, secretAccessKey: credentials.secretAccessKey } });
   const resticEnv = { AWS_ACCESS_KEY_ID: credentials.accessKeyId, AWS_SECRET_ACCESS_KEY: credentials.secretAccessKey,

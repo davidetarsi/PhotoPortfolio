@@ -57,7 +57,7 @@ function safeRunId(value) { return typeof value === 'string' && UUID.test(value)
  */
 export async function runExportTransaction({ kind, archivePath, sha256, destination, approval,
   client, execImpl, archiveCheckImpl = execImpl, fsImpl, now, lockImpl = withExportLock,
-  lockPath = LOCK_PATH, runId, uuidImpl = randomUUID } = {}) {
+  clockImpl = () => new Date(), lockPath = LOCK_PATH, runId, uuidImpl = randomUUID } = {}) {
   const blocked = reason => failure(reason, null, kind);
   if (!['backup', 'artifact'].includes(kind) || !archiveValid(kind, archivePath) || !HASH.test(sha256 ?? '')) return blocked('ARCHIVE_REQUEST_INVALID');
   if (!destination || destination.backend !== 's3' || !destination.repository.endsWith('/vps-portfolio-qa-backups')
@@ -65,7 +65,8 @@ export async function runExportTransaction({ kind, archivePath, sha256, destinat
     || typeof archiveCheckImpl !== 'function' || typeof fsImpl?.inspectArchive !== 'function'
     || typeof fsImpl?.prepareRestoreDirectory !== 'function' || typeof fsImpl?.inspectRestoredFile !== 'function'
     || typeof fsImpl?.cleanupRestoreDirectory !== 'function') return blocked('NATIVE_ADAPTER_INVALID');
-  const startedAt = now === undefined ? new Date() : now;
+  const clockNow = () => now === undefined ? clockImpl() : now;
+  const startedAt = clockNow();
   if (!(startedAt instanceof Date) || !Number.isFinite(startedAt.getTime())) return blocked('CLOCK_INVALID');
   if (!approval || approval.offsite?.backend !== 's3' || !Number.isInteger(approval.offsite.retentionDays)
     || approval.offsite.retentionDays < 30 || !['reboot', 'defer', 'selected-packages-and-reboot'].includes(approval.maintenanceMode)) {
@@ -88,8 +89,9 @@ export async function runExportTransaction({ kind, archivePath, sha256, destinat
       if (source.sha256 !== sha256) return fail('ARCHIVE_HASH_MISMATCH');
       if (!Number.isSafeInteger(source.size * 2)) return fail('ARCHIVE_SIZE_INVALID');
 
-      const before = await measureR2Usage({ client, bucket: 'vps-portfolio-qa-backups', now: startedAt });
-      const beforeBudget = budget({ measured: before, estimatedUploadBytes: source.size * 2, now: startedAt });
+      const beforeAt = clockNow();
+      const before = await measureR2Usage({ client, bucket: 'vps-portfolio-qa-backups', now: beforeAt });
+      const beforeBudget = budget({ measured: before, estimatedUploadBytes: source.size * 2, now: beforeAt });
       if (beforeBudget.status !== 'PASS') return fail(beforeBudget.reason === 'BUDGET_INSUFFICIENT'
         ? 'REMOTE_BUDGET_INSUFFICIENT' : beforeBudget.reason);
 
@@ -136,15 +138,15 @@ export async function runExportTransaction({ kind, archivePath, sha256, destinat
       if (!restored || restored.path !== restoredPath || restored.isFile !== true || restored.symlinkFree !== true) return fail('RESTORE_PATH_INVALID');
       if (restored.sha256 !== sha256) return fail('RESTORE_HASH_MISMATCH');
 
-      const verifiedAt = now === undefined ? new Date() : new Date(now.getTime());
-      const after = await measureR2Usage({ client, bucket: 'vps-portfolio-qa-backups', now: verifiedAt });
+      const after = await measureR2Usage({ client, bucket: 'vps-portfolio-qa-backups', now: clockNow() });
+      const verifiedAt = clockNow();
       const afterBudget = budget({ measured: after, estimatedUploadBytes: 0, now: verifiedAt });
       if (afterBudget.status !== 'PASS') return fail(afterBudget.reason === 'BUDGET_INSUFFICIENT'
         ? 'REMOTE_BUDGET_INSUFFICIENT' : afterBudget.reason);
       try { await fsImpl.cleanupRestoreDirectory({ restoreTarget, runId: transactionRunId }); }
       catch { return fail('RESTORE_CLEANUP_FAILED'); }
       return Object.freeze({ snapshotId, ...(kind === 'artifact' ? { artifactSha256: sha256 } : { archiveSha256: sha256 }),
-        offsiteVerifiedAt: after.measuredAt, status: 'PASS', reason: null });
+        offsiteVerifiedAt: verifiedAt.toISOString(), status: 'PASS', reason: null });
     });
   } catch (error) {
     const reason = error?.message === 'EXPORT_LOCK_BUSY' ? 'EXPORT_LOCK_BUSY' : 'EXPORT_TRANSACTION_FAILED';

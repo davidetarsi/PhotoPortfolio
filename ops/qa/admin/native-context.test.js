@@ -42,13 +42,14 @@ function fixture({ omitRuntime = false, invalidApproval = false } = {}) {
   const directories = new Set(['/','/etc','/etc/portfolio-qa','/opt','/opt/portfolio-qa',
     '/opt/portfolio-qa/restic','/opt/portfolio-qa/restic/0.19.1']);
   for (let parent = path.dirname(programPath); parent !== '/'; parent = path.dirname(parent)) directories.add(parent);
+  const readPaths = [];
   const fsImpl = {
     lstatSync: file => ({ isSymbolicLink: () => false, isDirectory: () => directories.has(file),
       isFile: () => !directories.has(file), uid: 0, mode: directories.has(file) ? 0o40755 : file === paths.binary ? 0o100755 : 0o100600 }),
     realpathSync: file => file,
-    readFileSync: file => files.get(file) ?? Buffer.from('fixture binary'),
+    readFileSync: file => { readPaths.push(file); return files.get(file) ?? Buffer.from('fixture binary'); },
   };
-  return { fsImpl, programPath };
+  return { fsImpl, programPath, readPaths };
 }
 
 describe('loadNativeContext', () => {
@@ -87,6 +88,7 @@ describe('loadNativeContext', () => {
     await expect(loadNativeContext({ uid: 0, fsImpl: setup.fsImpl, programPath: setup.programPath,
       s3ClientFactory: () => { constructed = true; return {}; } })).rejects.toThrow('NATIVE_APPROVAL_INVALID');
     expect(constructed).toBe(false);
+    expect(setup.readPaths).not.toContain(paths.credentials);
   });
 
   test('native executor rejects destructive/unapproved restic argv before spawn', async () => {
@@ -138,4 +140,15 @@ describe('native restore cleanup and bounded process runner', () => {
     expect(result.timedOut).toBe(true);
     expect(result.exitCode).not.toBe(127);
   }, 5_000);
+
+  test('stops a child on output overflow and leaves no owned process running', async () => {
+    const start = Date.now();
+    const result = await safeSpawn(process.execPath,
+      ['-e', "process.on('SIGTERM',()=>{});process.stdout.write('x'.repeat(200000));setInterval(()=>{},1000)"],
+      { timeoutMs: 10_000, maxOutputBytes: 64 });
+    expect(result.timedOut).toBe(true);
+    expect(result.exitCode).not.toBe(127);
+    expect(result.stdout).toBe('');
+    expect(Date.now() - start).toBeLessThan(5_000);
+  }, 6_000);
 });

@@ -102,6 +102,12 @@ remoto è stato eseguito in QA04 locale. Per il pilot
 sono necessari l'accesso recovery verificato, lavori salvati, necessità attuale del
 riavvio, backup offsite verificato e approvazione separata per i pacchetti OS.
 
+Il file `offsite-request` e l'approvazione/digest sono legati a path e SHA statici:
+il timer, quando sarà abilitato, non sceglie da solo un backup giornaliero nuovo.
+Prima dell'attivazione serve un refresh/picker root-trusted, approvato, che identifichi
+l'archivio corrente e produca una nuova approval digest-bound. Questo gap è fuori da
+Task3; non aggiungere helper privilegiati o usare input del job per aggirarlo.
+
 Fonti ufficiali: [preparazione repository Restic](https://restic.readthedocs.io/en/stable/030_preparing_a_new_repo.html),
 [ripristino Restic](https://restic.readthedocs.io/en/stable/050_restore.html),
 [formati JSON/NDJSON](https://restic.readthedocs.io/en/stable/075_scripting.html).
