@@ -246,6 +246,7 @@ Punto di partenza: G-PLAN confermato; QA01 è il primo piano senza prerequisiti 
 | QA04 | TASK1–4_REVIEWED_LOCAL / CONTROLLER_INSTALLED_INACTIVE / REMOTE_BLOCKED | Task4 Luna `bae25fd`; review Codex: 15 file/96 PASS (6,83 s), payload/Git byte-match. Controller e 26 dipendenze installati inattivi, seconda sessione SSH17:50:46UTC. [Report](../qa/2026-10-11-qa04-review.md), [runbook](../operations/qa-vps-maintenance.md). | Selezione giornaliera, credenziali/quota/R2 restore reali aperti. Login Cloudflare necessario. Nessun servizio/timer/reboot. QA05 remoto non avviato; QA06 mock indipendente autorizzato. |
 | QA06 | TASK1_REVIEWED_LOCAL / REMOTE_BLOCKED | Luna `fddbfc8..a0e0610`; review Codex: 16 file/138 test PASS (7,16 s). [Report](../qa/2026-10-11-qa06-review.md) | Core/build NOT_RUN; Task2/G-AI bloccati da QA05. Nessun login/servizio/inferenza remoti; QA07 mock può procedere. |
 | QA07 | TASK1_REVIEWED_LOCAL / REMOTE_BLOCKED | Luna `352ab39..21222a4`; review Codex: 19 file/168 test PASS (7,65 s). [Report](../qa/2026-10-11-qa07-review.md) | Core/build NOT_RUN; Task2 Git/delivery non avviato, live QA04/05/G-AI bloccati. QA08 mock indipendente può procedere. |
+| QA08 | TASK1_IMPLEMENTING_LOCAL | Un Luna 6 su recovery/retention/acceptance con probe finti. Baseline168PASS. | Nessun collaudo VPS/Mac-spento/telefono, notifica o timer. Task2 pilot bloccato da readiness QA04/QA05. |
 
 QA01 distingue il vecchio FAIL del controllo Tab WebKit dalla causa diagnosticata
 e dagli audit successivi. Ruling: Option-Tab solo su WebKit/darwin, senza ridurre
