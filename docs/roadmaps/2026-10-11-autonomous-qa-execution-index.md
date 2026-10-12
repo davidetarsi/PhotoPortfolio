@@ -213,6 +213,11 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
 
 ## Aggiornamento operativo read-only
 
+[Metadati Restic per il bootstrap](../operations/qa-restic-installation-preflight.md):
+versione/asset Linux e checksum ufficiali verificati; nessuna installazione. Il
+runtime Node amministrativo indipendente va predisposto senza riusare Claude,
+prima di poter eseguire il nuovo export; non confonderlo con il runner QA05.
+
 [Preflight del 12 ottobre](../qa/2026-10-12-vps-preflight-readonly.md): accesso
 Tailscale e backup locale fresco osservati; restic non nel PATH amministrativo,
 backup esterno/chiave non verificati e riavvio non eseguito. La disponibilità
