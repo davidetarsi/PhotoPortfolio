@@ -175,3 +175,42 @@ QA01/02/03/04/06/07/08 hanno test locali con servizi/CLI finti e non chiamano mo
 Cloudflare o notifiche reali. QA04/05/06/07/08 hanno anche sezioni remote, eseguibili
 solo con gate del [ledger](../roadmaps/2026-10-11-autonomous-qa-execution-index.md).
 Ogni report separa risultati locali/remoti e non applica automaticamente config.
+
+## QA08 locale — recovery, acceptance e retention
+
+`UnitState` è un'osservazione sintetica emessa dal controller fidato, non dal job:
+`{schemaVersion:1,trust:'controller',observedAt:ISO8601,state:'active'|'dead',expected:UnitIdentity,observed:UnitIdentity}`.
+`UnitIdentity = {runId,sha,unit,cgroup,bootId,pid,processStartTime}`; tutte le
+identità devono essere esatte e concordare. Il dato deve riferirsi alla run, essere
+fresco (massimo cinque minuti) e non futuro. Identità ambigua/stale -> UNVERIFIED;
+unit dead confermata -> CANCELLED con `interrupted:true` e gate, senza kill/restart.
+`recoverRun` usa QA01 per RUNNING e QA06 `validateRunManifest` soltanto per manifest
+terminali, senza reinterpretare RUNNING come prova di processo vivo.
+
+`AcceptanceProbeResult = {checkId,runId,sha,mode,status,evidencePath,kind}`;
+`kind` locale è sempre `MOCK`, il path è relativo e in-run e il file è regolare,
+presente e senza symlink. La modalità deterministica richiede runner, report,
+recovery, serialità, retention e consultazione; quella agentic aggiunge diagnosi,
+fix/review e provenienza. Output path, ogni antenato e contenuto della directory
+sono ispezionati in sola lettura; HTML/SVG/JS e chiavi non previste invalidano la
+prova. Report acceptance è Markdown escaped e inerte: nessun server, porta o viewer.
+Ogni output locale include gate MOCK e non attesta Mac disconnesso o VPS remota.
+
+Retention usa policy esatta `{schemaVersion:1,passDays:7,otherTerminalDays:30,
+maxBytes:1000000000,root,rootVerified:true,ancestorsVerified:true}` e inventario
+`{runId,sha,verifiedSha,finishedAt,status,hasPatch,delivered,path,metadataSha256,
+verifiedMetadataSha256,bytes}` (i campi backup sono opzionali). Il controller deve
+fornire runId/SHA concordi, path sotto la root, metadata digest osservato e verificato,
+data terminale e byte. Deve verificare SHA dei manifest e tutti gli
+antenati prima di fornire i flag root; il planner è puro. Patch non consegnate,
+run attivi e backup valido più recente restano protetti. Duplicati, metadati assenti
+o discordanti, link simbolici, policy legacy o budget elenco oltre 1 GB producono
+BLOCKED e nessuna quarantena. La misura dell'account remoto non è disponibile al
+planner locale (`budgetStatus:UNVERIFIED`): 1 GB è un tetto condiviso, non spazio
+gratuito disponibile.
+
+Le notifiche sono disabilitate. L'unico adapter è iniettato e finto, con payload
+ristretto a delivery/run ID, SHA, status e path protetto; policy opt-in fake
+`{schemaVersion:1,enabled:true,adapter:'fake',maxAttempts:1..3,timeoutMs:1..5000}`.
+Deduplica in memoria del processo. Non è prova di persistenza tra reboot e non
+autorizza canali o invii reali. Errore notifica non altera lo status QA.
