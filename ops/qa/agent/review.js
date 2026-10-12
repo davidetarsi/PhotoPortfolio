@@ -31,7 +31,8 @@ export async function runIndependentReview({ baseSha, candidateSha, diff, qaMani
   } catch { return result('UNVERIFIED', candidateSha, ['Policy or QA manifest is invalid']); }
   if (policy.mode !== 'fix' || !policy.enabled || qaManifest.status !== 'PASS' || qaManifest.sha !== candidateSha) return result('UNVERIFIED', candidateSha, ['Complete PASS QA at the candidate SHA is required']);
   if (typeof execImpl !== 'function') return result('UNVERIFIED', candidateSha, ['Independent reviewer adapter is unavailable']);
-  const payload = JSON.stringify({ baseSha, candidateSha, diff: redactPromptText(diff, MAX_REVIEW_OUTPUT_BYTES), qaManifest: reviewManifest(qaManifest) });
+  if (redactPromptText(diff, MAX_REVIEW_OUTPUT_BYTES) !== diff) return result('UNVERIFIED', candidateSha, ['Diff contains sensitive data and requires human review']);
+  const payload = JSON.stringify({ baseSha, candidateSha, diff, qaManifest: reviewManifest(qaManifest) });
   let instructions;
   let schema;
   try {

@@ -59,7 +59,8 @@ export async function runFixLoop({ diagnosis, policy, baseSha, worktreeRoot, exe
     try { candidate = await inspectCandidateImpl({ worktreeRoot, baseSha, attempt, phase: 'inspect-candidate' }); }
     catch { return result('NEEDS_HUMAN', baseSha, null, attempt, last.review); }
     if (!exactKeys(candidate, ['candidateSha', 'changedPaths', 'diff']) || typeof candidate.diff !== 'string' || !candidate.diff.trim() || candidate.diff.length > 65536 || !Array.isArray(candidate.changedPaths) || candidate.changedPaths.length > 100) return result('NEEDS_HUMAN', baseSha, null, attempt, last.review);
-    const safeDiff = redactPromptText(candidate.diff, 65536);
+    if (redactPromptText(candidate.diff, 65536) !== candidate.diff) return result('NEEDS_HUMAN', baseSha, candidate.candidateSha, attempt, emptyReview());
+    const safeDiff = candidate.diff;
     const patchFindings = validatePatch({ changedPaths: candidate.changedPaths, policy: safePolicy, baseSha, candidateSha: candidate.candidateSha });
     if (patchFindings.length) return result('NEEDS_HUMAN', baseSha, candidate.candidateSha, attempt, { status: 'UNVERIFIED', findings: patchFindings });
 

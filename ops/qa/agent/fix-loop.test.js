@@ -47,6 +47,7 @@ test('requires exact approved RED oracle and same QA oracle on the candidate', a
   const reviewImpl = vi.fn(async () => ({ status: 'APPROVED', candidateSha, findings: [] }));
   const result = await runFixLoop({ diagnosis, policy: await fixPolicy(), baseSha, worktreeRoot: '/mock/worktree', execImpl, inspectCandidateImpl, qaImpl, reviewImpl });
   expect(result.status).toBe('ACCEPTED');
+  expect(reviewImpl.mock.calls[0][0].diff).toBe('<nav>layout change</nav>');
   expect(qaImpl).toHaveBeenCalledTimes(2);
   expect(inspectCandidateImpl).toHaveBeenCalledWith({ worktreeRoot: '/mock/worktree', baseSha, attempt: 1, phase: 'inspect-candidate' });
   expect(execImpl.mock.calls[0][0]).not.toHaveProperty('candidateSha');
@@ -113,9 +114,20 @@ test('rejects extra diagnosis fields and redacts sensitive prompt text without s
   const result = await runFixLoop({ diagnosis: taintedDiagnosis, policy: await fixPolicy(), baseSha, worktreeRoot: '/mock/worktree', execImpl: candidateExec, inspectCandidateImpl: inspector, qaImpl, reviewImpl });
   expect(result.status).toBe('NEEDS_HUMAN');
   expect(candidateExec.mock.calls[0][0].stdin).not.toContain('synthetic_sensitive_marker');
-  expect(candidateExec.mock.calls[1][0].stdin).not.toContain('synthetic_sensitive_marker');
-  expect(reviewImpl.mock.calls[0][0].diff).toContain('<nav');
-  expect(reviewImpl.mock.calls[0][0].diff).not.toContain('synthetic_sensitive_marker');
+  expect(candidateExec).toHaveBeenCalledTimes(1);
+  expect(qaImpl).toHaveBeenCalledTimes(1);
+  expect(reviewImpl).not.toHaveBeenCalled();
+});
+
+test('diff containing sensitive data is human-gated before candidate QA or review', async () => {
+  const execImpl = vi.fn(async () => ({ exitCode: 0, stdout: '', stderr: '', timedOut: false }));
+  const inspectCandidateImpl = vi.fn(async () => ({ changedPaths: ['src/components/Nav.js'], candidateSha, diff: 'email davide@example.test api_key=synthetic_token_marker' }));
+  const qaImpl = vi.fn(async ({ phase }) => phase === 'red' ? oracle : { ...oracle, candidateSha, manifest: manifest(candidateSha) });
+  const reviewImpl = vi.fn(async () => ({ status: 'APPROVED', candidateSha, findings: [] }));
+  const result = await runFixLoop({ diagnosis, policy: await fixPolicy(), baseSha, worktreeRoot: '/mock/worktree', execImpl, inspectCandidateImpl, qaImpl, reviewImpl });
+  expect(result.status).toBe('NEEDS_HUMAN');
+  expect(qaImpl).toHaveBeenCalledTimes(1);
+  expect(reviewImpl).not.toHaveBeenCalled();
 });
 
 test('does not accept approval carrying findings or extra reviewer fields', async () => {

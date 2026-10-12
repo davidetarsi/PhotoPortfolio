@@ -159,11 +159,15 @@ ferma con `NEEDS_HUMAN`; nei test Task 1 tutti gli adapter sono finti. `phase` p
 essere passato come metadato ai fake adapter, non è parte del payload serializzato.
 
 Il prompt fix usa soltanto l'envelope QA06 con chiavi esatte, riepiloghi/redazioni
-mirati e path whitelisted. Il diff mantiene markup e codice mentre il redactor
-rimuove segreti/PII noti senza applicare lo sanitizer HTML dei log QA06.
+mirati e path whitelisted. Il diff mantiene markup e codice senza redazione: se il
+redactor rileva segreti/PII noti nel diff, il loop si ferma con `NEEDS_HUMAN`
+prima di QA candidata/review; `runIndependentReview` torna `UNVERIFIED` senza
+invocare l'adapter. Evita così di valutare codice alterato dalla redazione.
 `runIndependentReview` e il loop accettano una review solo con chiavi esatte,
 candidateSha concorde, massimo 20 findings da 1000 caratteri e findings vuoti in
-caso di `APPROVED`; stdout oltre 64 KiB, campi extra o JSONL restano UNVERIFIED.
+caso di `APPROVED`; stdout/stderr oltre 64 KiB UTF-8, campi extra o JSONL restano
+UNVERIFIED. I limiti di path proteggono anche segmenti token/theme (singolare e
+plurale), `.git`, `.codex`, `.env`, hook e QA oracle senza distinzione di maiuscole.
 
 ## Frontiere dei piani
 

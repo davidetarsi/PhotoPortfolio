@@ -48,15 +48,29 @@ test.each([
   const qaManifest = passManifest();
   qaManifest.versions.node = 'debugSecret=synthetic_sensitive_marker';
   const execImpl = vi.fn(async () => ({ exitCode: 0, stdout: JSON.stringify(body), stderr: '', timedOut: false }));
-  const result = await runIndependentReview({ baseSha: 'a'.repeat(40), candidateSha: sha, diff: '<nav>api_key=synthetic_sensitive_marker</nav>', qaManifest, policy: await fixPolicy(), execImpl });
+  const result = await runIndependentReview({ baseSha: 'a'.repeat(40), candidateSha: sha, diff: '<nav>safe markup</nav>', qaManifest, policy: await fixPolicy(), execImpl });
   expect(result.status).toBe('UNVERIFIED');
   expect(result.findings).not.toContain('Security change requires human approval');
   expect(execImpl.mock.calls[0][0].stdin).toContain('<nav>');
   expect(execImpl.mock.calls[0][0].stdin).not.toContain('synthetic_sensitive_marker');
 });
 
+test('sensitive diff is UNVERIFIED without invoking the reviewer', async () => {
+  const execImpl = vi.fn(async () => ({ exitCode: 0, stdout: JSON.stringify({ status: 'APPROVED', candidateSha: sha, findings: [] }), stderr: '', timedOut: false }));
+  const result = await runIndependentReview({ baseSha: 'a'.repeat(40), candidateSha: sha, diff: '<nav>email davide@example.test</nav>', qaManifest: passManifest(), policy: await fixPolicy(), execImpl });
+  expect(result.status).toBe('UNVERIFIED');
+  expect(execImpl).not.toHaveBeenCalled();
+});
+
 test('rejects oversized reviewer output before JSON parsing', async () => {
   const execImpl = vi.fn(async () => ({ exitCode: 0, stdout: `{"status":"APPROVED"}${' '.repeat(65536)}`, stderr: '', timedOut: false }));
   const result = await runIndependentReview({ baseSha: 'a'.repeat(40), candidateSha: sha, diff: 'diff', qaManifest: passManifest(), policy: await fixPolicy(), execImpl });
   expect(result.status).toBe('UNVERIFIED');
+});
+
+test('rejects output exceeding 64 KiB in UTF-8 bytes before parsing', async () => {
+  const execImpl = vi.fn(async () => ({ exitCode: 0, stdout: 'é'.repeat(32769), stderr: '', timedOut: false }));
+  const result = await runIndependentReview({ baseSha: 'a'.repeat(40), candidateSha: sha, diff: 'diff', qaManifest: passManifest(), policy: await fixPolicy(), execImpl });
+  expect(result.status).toBe('UNVERIFIED');
+  expect(execImpl).toHaveBeenCalledTimes(1);
 });

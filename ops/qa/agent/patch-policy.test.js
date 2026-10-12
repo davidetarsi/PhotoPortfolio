@@ -22,6 +22,17 @@ test('requires exact relative allowlisted files and matching SHA forms', () => {
   expect(isAllowedFrontendPath('src/styles/nav.css')).toBe(true);
   expect(isAllowedFrontendPath('src/styles/footer.css')).toBe(true);
   expect(isAllowedFrontendPath('src/styles/photo-grid.css')).toBe(true);
+  expect(isAllowedFrontendPath('src/styles/themes/personal.css')).toBe(false);
+  expect(isAllowedFrontendPath('src/styles/tokens/palette.css')).toBe(false);
+  expect(isAllowedFrontendPath('src/styles/THEMES/personal.css')).toBe(false);
+  expect(isAllowedFrontendPath('src/components/.git/hooks/pre-commit.js')).toBe(false);
+  expect(isAllowedFrontendPath('src/styles/.codex/config.css')).toBe(false);
+  expect(isAllowedFrontendPath('src/styles/.env.css')).toBe(false);
+  expect(isAllowedFrontendPath('src/styles/hook/update.css')).toBe(false);
+  expect(isAllowedFrontendPath('src/styles/qa-oracles/expected.css')).toBe(false);
+  expect(isAllowedFrontendPath('src/styles/QAoracles/expected.css')).toBe(false);
+  expect(isAllowedFrontendPath('src/styles/QAoracles.css')).toBe(false);
+  expect(isAllowedFrontendPath('src/styles/hooks.css')).toBe(false);
   expect(isAllowedFrontendPath('src/styles/tokens.css')).toBe(false);
   expect(isAllowedFrontendPath('src/styles/theme.css')).toBe(false);
   expect(isAllowedFrontendPath('src/styles/admin.css')).toBe(false);
