@@ -134,6 +134,9 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
   che il riavvio sia ancora necessario; non fermare agenti o build altrui per forzarlo.
   Nessun consenso implicito ad apt upgrade/full-upgrade, aggiornamenti dei 33 pacchetti,
   riavvii aggiuntivi per test o modifiche a SSH/firewall. Recovery reale ancora da provare.
+  Il 12 ottobre Davide segnala che la console Netcup è molto scomoda: questo non
+  conferma né smentisce che sia utilizzabile. Serve confermare accesso e terminale
+  visibile, senza simulare guasti o modificare SSH/Tailscale. Gate recovery aperto.
 - Trasferimento codice scelto: **GitHub (opzione A)**, repository
   `davidetarsi/PhotoPortfolio`, branch `codex/personal-autonomous-prep-2026-10-05`.
   Pubblicazione solo dopo controlli su diff, secret, dati/artefatti e stato remoto;
@@ -205,7 +208,7 @@ Punto di partenza: G-PLAN confermato; QA01 è il primo piano senza prerequisiti 
 | --- | --- | --- | --- |
 | QA01 | REVIEWED_LOCAL | Luna `5228dbf..a28ca04`; review Codex: 43 test mirati PASS, WebKit 16 pagine PASS, Chrome opt-in footer/readiness PASS. [Dettagli](../qa/2026-10-11-qa01-review.md) | Vecchio core FAIL conservato, cache Chromium assente, nessuna prova Linux/VPS; QA02 può iniziare |
 | QA02 | REVIEWED_LOCAL | Luna `5c50417..3908a11`; core PASS su `5c50417` con Chrome opt-in; 20 candidate e diff sintetico; re-review Codex 28 test mirati PASS. [Dettagli](../qa/2026-10-11-qa02-review.md) | Nessuna baseline prodotto approvata; trust Mac same-UID non è enforcement Linux. QA03 può iniziare |
-| QA03 | REVIEW_PENDING_BROWSER_FAIL | Luna `fd06d07`; test focalizzati PASS 12/12; browser finale FAIL (Chromium 1/2, WebKit 0/2). [Dettagli](../qa/2026-10-11-qa03-review.md) | Stub Turnstile non attivato in Chromium; WebKit blocca richieste loopback; full unit/build/core non eseguiti per vincolo config/dist. Nessun fallback; review Codex deve decidere scope. |
+| QA03 | REVIEW_PENDING_CODEX | Luna baseline `fd06d07` FAIL conservata; follow-up `d1224c8` con HTTPS nativo: integration config 20/20 PASS, browser Chromium 2/2 + WebKit 2/2 PASS; Siteverify/notifica/bucket/cleanup verificati. [Dettagli](../qa/2026-10-11-qa03-review.md) | Ciclo fermato per limite di utilizzo Luna; patch log non committata e non certificata dal controller. Review Codex pending; nessun QA04/fallback avviato. G-VISUAL e gate umani/live aperti; full unit checkout/build/core non eseguiti. |
 
 QA01 distingue il vecchio FAIL del controllo Tab WebKit dalla causa diagnosticata
 e dagli audit successivi. Ruling: Option-Tab solo su WebKit/darwin, senza ridurre
