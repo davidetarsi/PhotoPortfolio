@@ -49,6 +49,27 @@ test('run unit is private-networked and does not bind host resolver or certifica
   expect(argv).toContain('run');
 });
 
+test.each(['prepare-chromium', 'canary-chromium', 'run-chromium'])('%s uses the fixed chromium runner command', mode => {
+  const argv = buildPilotArgv({ ...request, mode });
+  expect(argv.slice(-8)).toEqual(['/runtime/bin/node', '/input/ops/qa/pilot/chromium.js', '--mode', mode, '--run-id', request.runId, '--sha', request.sha]);
+  expect(argv).toContain(`--unit=portfolio-qa-pilot-${request.runId}-${mode}`);
+  expect(argv).toContain(`--property=StateDirectory=portfolio-qa-pilot-${request.runId}`);
+  expect(argv.find(value => value.startsWith('--property=Environment='))).toContain('QA_BROWSER_CHANNEL=');
+  const mounts = argv.find(value => value.startsWith('--property=BindReadOnlyPaths=')).slice('--property=BindReadOnlyPaths='.length);
+  if (mode === 'prepare-chromium') {
+    expect(argv.find(value => value.startsWith('--property=Environment='))).toContain(`PLAYWRIGHT_BROWSERS_PATH=/var/lib/portfolio-qa-pilot-${request.runId}/browsers`);
+    expect(argv).toContain('--property=PrivateNetwork=no');
+    expect(mounts).toContain('/etc/ssl/certs');
+    expect(mounts).toContain('/etc/resolv.conf');
+  } else {
+    expect(argv.find(value => value.startsWith('--property=Environment='))).toContain('PLAYWRIGHT_BROWSERS_PATH=/browsers');
+    expect(argv).toContain('--property=PrivateNetwork=yes');
+    expect(mounts).toContain(`/var/lib/private/portfolio-qa-pilot-${request.runId}/browsers:/browsers`);
+    expect(argv).toContain('--property=ReadOnlyPaths=/var/lib/portfolio-qa-pilot-' + request.runId + '/browsers');
+    expect(mounts).not.toMatch(/\/etc\/resolv\.conf|\/etc\/ssl\/certs/);
+  }
+});
+
 test('prepare argv includes the fixed systemd resource and read-only mount policy', () => {
   const argv = buildPilotArgv(request);
   for (const property of [
