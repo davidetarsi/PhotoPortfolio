@@ -1,0 +1,77 @@
+import { expect, test } from 'vitest';
+import { randomBytes } from 'node:crypto';
+import { mkdtemp, rm, symlink, unlink } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { buildPilotArgv } from './sandbox.js';
+
+const request = {
+  mode: 'prepare',
+  runId: '00000000-0000-4000-8000-000000000001',
+  sha: 'a'.repeat(40),
+  stageRoot: '/var/tmp/portfolio-qa-pilot.A1b2C3d4',
+};
+
+test.each([
+  ['non-string mode', { mode: 1 }],
+  ['invalid run id', { runId: 'not-a-uuid' }],
+  ['invalid SHA', { sha: 'z'.repeat(40) }],
+  ['unsupported mode', { mode: 'shell' }],
+  ['path traversal', { stageRoot: '/var/tmp/portfolio-qa-pilot.A1b2C3d4/../outside' }],
+  ['spaces', { stageRoot: '/var/tmp/portfolio-qa-pilot.A1b2C3d4 space' }],
+  ['non-canonical path', { stageRoot: '/var/tmp/portfolio-qa-pilot.A1b2C3d4/.' }],
+  ['extra command fields', { command: ['/bin/sh'] }],
+])('rejects %s before producing argv', (_name, override) => {
+  expect(() => buildPilotArgv({ ...request, ...override })).toThrow();
+});
+
+test('builds a fixed prepare unit with only the fixed runner command and mounts', () => {
+  const argv = buildPilotArgv(request);
+  expect(argv[0]).toBe('/usr/bin/systemd-run');
+  expect(argv).toContain('--unit=portfolio-qa-pilot-00000000-0000-4000-8000-000000000001-prepare');
+  expect(argv).toContain('--property=DynamicUser=yes');
+  expect(argv).toContain('--property=User=qa-pilot');
+  expect(argv).toContain('--property=RootDirectory=/var/tmp/portfolio-qa-pilot.A1b2C3d4/root');
+  expect(argv).toContain('--property=StateDirectory=portfolio-qa-pilot-00000000-0000-4000-8000-000000000001');
+  expect(argv).toContain('--property=StateDirectoryMode=0700');
+  expect(argv).toContain('--property=PrivateNetwork=no');
+  expect(argv.at(-8)).toBe('/runtime/bin/node');
+  expect(argv.slice(-8)).toEqual(['/runtime/bin/node', '/input/ops/qa/pilot/runner.js', '--mode', 'prepare', '--run-id', request.runId, '--sha', request.sha]);
+  expect(argv).not.toContain('--collect');
+  expect(argv).not.toContain('bash');
+});
+
+test('run unit is private-networked and does not bind host resolver or certificates', () => {
+  const argv = buildPilotArgv({ ...request, mode: 'run' });
+  expect(argv).toContain('--property=PrivateNetwork=yes');
+  expect(argv.find(value => value.startsWith('--property=BindReadOnlyPaths='))).not.toMatch(/\/etc\/resolv\.conf|\/etc\/ssl\/certs/);
+  expect(argv).toContain('--mode');
+  expect(argv).toContain('run');
+});
+
+test('prepare argv includes the fixed systemd resource and read-only mount policy', () => {
+  const argv = buildPilotArgv(request);
+  for (const property of [
+    'Type=exec', 'UMask=0077', 'NoNewPrivileges=yes', 'CapabilityBoundingSet=', 'ProtectSystem=strict',
+    'ProtectHome=yes', 'PrivateTmp=yes', 'PrivateDevices=yes', 'ProtectProc=invisible', 'ProcSubset=pid',
+    'MountAPIVFS=yes', 'KillMode=control-group', 'MemoryHigh=2G', 'MemoryMax=3G', 'CPUQuota=200%',
+    'TasksMax=256', 'RuntimeMaxSec=20min', 'TimeoutStopSec=10s', 'Restart=no',
+    'StandardOutput=null', 'StandardError=null',
+  ]) expect(argv).toContain(`--property=${property}`);
+  const mounts = argv.find(value => value.startsWith('--property=BindReadOnlyPaths='));
+  for (const mount of ['/usr', '/bin', '/lib', '/lib64', `${request.stageRoot}/runtime:/runtime`, `${request.stageRoot}/source:/input`, '/etc/ssl/certs', '/etc/resolv.conf']) expect(mounts).toContain(mount);
+  expect(argv).not.toContain('--collect');
+});
+
+test('rejects a symlink at the exact stage-root path', async () => {
+  const suffix = randomBytes(4).toString('hex');
+  const stageRoot = `/var/tmp/portfolio-qa-pilot.${suffix}`;
+  const target = await mkdtemp(path.join(os.tmpdir(), 'qa05-pilot-stage-'));
+  try {
+    await symlink(target, stageRoot, 'dir');
+    expect(() => buildPilotArgv({ ...request, stageRoot })).toThrow(/symlink|canonical/i);
+  } finally {
+    await unlink(stageRoot).catch(() => {});
+    await rm(target, { recursive: true, force: true });
+  }
+});

@@ -1,0 +1,47 @@
+import { lstatSync, realpathSync } from 'node:fs';
+import path from 'node:path';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const SHA = /^[0-9a-f]{40}$/;
+const STAGE = /^\/var\/tmp\/portfolio-qa-pilot\.[A-Za-z0-9]{8}$/;
+
+function validateRequest({ mode, runId, sha, stageRoot }) {
+  if (typeof mode !== 'string' || !['prepare', 'run'].includes(mode)) throw new TypeError('Invalid pilot mode');
+  if (typeof runId !== 'string' || !UUID.test(runId)) throw new TypeError('Invalid pilot run ID');
+  if (typeof sha !== 'string' || !SHA.test(sha)) throw new TypeError('Invalid pilot SHA');
+  if (typeof stageRoot !== 'string' || !STAGE.test(stageRoot) || path.resolve(stageRoot) !== stageRoot) throw new TypeError('Invalid or non-canonical pilot stage root');
+  try {
+    const stat = lstatSync(stageRoot);
+    if (stat.isSymbolicLink() || !stat.isDirectory() || realpathSync(stageRoot) !== stageRoot) throw new TypeError('Pilot stage root must be a canonical directory, not a symlink');
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+}
+
+export function buildPilotArgv(request) {
+  if (!request || typeof request !== 'object' || Array.isArray(request)) throw new TypeError('Pilot request must be an object');
+  if (Object.keys(request).length !== 4 || !['mode', 'runId', 'sha', 'stageRoot'].every(key => Object.hasOwn(request, key))) throw new TypeError('Pilot request has unknown or missing fields');
+  validateRequest(request);
+  const { mode, runId, sha, stageRoot } = request;
+  const unit = `portfolio-qa-pilot-${runId}-${mode}`;
+  const stateDirectory = `portfolio-qa-pilot-${runId}`;
+  const mounts = ['/usr', '/bin', '/lib', '/lib64', `${stageRoot}/runtime:/runtime`, `${stageRoot}/source:/input`];
+  if (mode === 'prepare') mounts.push('/etc/ssl/certs', '/etc/resolv.conf');
+  const argv = [
+    '/usr/bin/systemd-run', '--wait', `--unit=${unit}`,
+    '--property=Type=exec', '--property=DynamicUser=yes', '--property=User=qa-pilot',
+    `--property=RootDirectory=${stageRoot}/root`, `--property=StateDirectory=${stateDirectory}`,
+    '--property=StateDirectoryMode=0700', '--property=UMask=0077', '--property=NoNewPrivileges=yes',
+    '--property=CapabilityBoundingSet=', '--property=ProtectSystem=strict', '--property=ProtectHome=yes',
+    '--property=PrivateTmp=yes', '--property=PrivateDevices=yes', '--property=ProtectProc=invisible',
+    '--property=ProcSubset=pid', '--property=MountAPIVFS=yes', '--property=KillMode=control-group',
+    '--property=MemoryHigh=2G', '--property=MemoryMax=3G', '--property=CPUQuota=200%',
+    '--property=TasksMax=256', '--property=RuntimeMaxSec=20min', '--property=TimeoutStopSec=10s',
+    '--property=Restart=no', '--property=StandardOutput=null', '--property=StandardError=null',
+    `--property=BindReadOnlyPaths=${mounts.join(' ')}`,
+    `--property=PrivateNetwork=${mode === 'run' ? 'yes' : 'no'}`,
+    '--', '/runtime/bin/node', '/input/ops/qa/pilot/runner.js', '--mode', mode,
+    '--run-id', runId, '--sha', sha,
+  ];
+  return argv;
+}
