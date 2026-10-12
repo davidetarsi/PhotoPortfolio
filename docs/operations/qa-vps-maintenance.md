@@ -60,6 +60,17 @@ Questo è un pacchetto locale da revisionare. Non attesta un archivio, l'install
 Linux, permessi sul target, dry-run root o stato dei servizi VPS. Nessun deployment
 è stato eseguito da Luna; Codex lo valuterà solo dopo review indipendente e preflight.
 
+Aggiornamento Codex, 12 ottobre: review locale accettata e deployment **inattivo**
+autorizzato/eseguito in `/opt/portfolio-qa/backup-controller`, SDK e 26 dipendenze
+esatte del lock. Permessi/root ownership verificati da una seconda sessione; dry-run
+exit2 BLOCKED atteso. [Evidenza completa](../qa/2026-10-11-qa04-review.md).
+Nessuna configurazione credential, servizio, timer o prima copia R2 ancora attivi.
+Per trasferimenti macOS/Linux usare archivio senza metadati:
+`COPYFILE_DISABLE=1 tar --no-xattrs --format=ustar`, verificando elenco esatto/hash.
+Per npm usare userconfig e globalconfig **distinti**, in staging isolato: usare due
+volte `/dev/null` causa errore di double-loading. Ambiente minimo, registry ufficiale,
+lock/integrity verificati e `--ignore-scripts`; non installare le dipendenze del sito.
+
 Usare `vitest.qa.config.js` per i test standalone QA04. Non carica la configurazione
 Vite, `wrangler.json` o file `.env` del checkout:
 
