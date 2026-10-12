@@ -2,32 +2,13 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { buildResticArgs } from '../backup-args.js';
 import { executeRestic } from './exec-restic.js';
-import { assertApplyAuthorization, sha256Json } from './apply-guard.js';
-import { evaluateRemoteBudget } from './remote-budget.js';
+import { isNativeContext } from './native-context.js';
+import { runExportTransaction } from './export-transaction.js';
+import { validOperationalApproval } from './approval.js';
 
 const VPS_ROOT = '/var/backups/vps';
 const DELIVERY_ROOT = '/var/lib/portfolio-qa-admin/delivery';
 const hashPattern = /^[a-f0-9]{64}$/;
-
-function validApproval(approval) {
-  const keys = ['schemaVersion', 'approvalId', 'approvedBy', 'approvedAt', 'planDigest', 'recoveryConfirmed',
-    'maintenanceMode', 'maintenanceReason', 'packageNames', 'offsite', 'sourceTransfer'];
-  return approval && typeof approval === 'object' && !Array.isArray(approval)
-    && Object.keys(approval).length === keys.length && keys.every(key => Object.hasOwn(approval, key))
-    && approval.schemaVersion === 1 && typeof approval.approvalId === 'string'
-    && typeof approval.approvedBy === 'string' && Number.isFinite(Date.parse(approval.approvedAt))
-    && hashPattern.test(approval.planDigest) && approval.recoveryConfirmed === true
-    && ['reboot', 'selected-packages-and-reboot', 'defer'].includes(approval.maintenanceMode)
-    && typeof approval.maintenanceReason === 'string' && approval.maintenanceReason.trim()
-    && Array.isArray(approval.packageNames) && approval.packageNames.every(name => typeof name === 'string'
-      && /^[a-z0-9][a-z0-9+.-]{0,63}$/.test(name)) && new Set(approval.packageNames).size === approval.packageNames.length
-    && approval.offsite && Object.keys(approval.offsite).length === 3
-    && ['s3', 'sftp'].includes(approval.offsite.backend)
-    && typeof approval.offsite.registeredDestinationId === 'string'
-    && /^[a-z0-9][a-z0-9-]{0,62}$/.test(approval.offsite.registeredDestinationId)
-    && approval.offsite.retentionDays === 30
-    && ['bundle', 'github'].includes(approval.sourceTransfer);
-}
 
 function validArchivePath(archivePath, kind) {
   if (typeof archivePath !== 'string' || !path.isAbsolute(archivePath)) return false;
@@ -48,7 +29,7 @@ async function performExport({ archivePath, sha256, kind, approval, registeredDe
   applyAuthorization, budgetEvidence, trigger = 'manual', now, execImpl, fsImpl }) {
   const failure = reason => Object.freeze({ snapshotId: null, archiveSha256: null, offsiteVerifiedAt: null,
     status: 'BLOCKED', reason });
-  if (!validApproval(approval)) return failure('APPROVAL_INVALID');
+  if (!validOperationalApproval(approval)) return failure('APPROVAL_INVALID');
   if (!validArchivePath(archivePath, kind) || !hashPattern.test(sha256 ?? '')) {
     return failure(kind === 'artifact' ? 'ARTIFACT_PATH_INVALID' : 'ARCHIVE_PATH_INVALID');
   }
@@ -98,33 +79,33 @@ async function performExport({ archivePath, sha256, kind, approval, registeredDe
       status: 'SIMULATED', reason: 'LOCAL_MOCK_TRANSACTION_ONLY' });
   }
 
-  const planDigest = sha256Json({ schemaVersion: 1, operation, archivePath, sha256, destinationId: registeredDestination?.id,
-    maintenanceMode: approval.maintenanceMode, retentionDays: approval.offsite.retentionDays });
-  const requiredGates = ['restrictedCredentialsVerified', 'quotaVerified', 'passwordCustodyVerified'];
-  if (kind === 'artifact') requiredGates.push('offsiteCopyVerified');
-  if (trigger === 'timer') requiredGates.push('scheduleApproved');
-  const authorized = assertApplyAuthorization({ approval, expectedPlanDigest: planDigest,
-    authorization: applyAuthorization, requiredGates });
-  try {
-    buildResticArgs({ operation, destination: registeredDestination, trustedDestinations: authorized.destinations, archivePath });
-  } catch {
-    throw new Error('APPLY_DESTINATION_UNREGISTERED');
-  }
-  const budget = evaluateRemoteBudget({ evidence: budgetEvidence, now: now ?? new Date() });
-  if (budget.status !== 'PASS') throw new Error('REMOTE_BUDGET_UNVERIFIED');
-  // No live R2 account-usage probe exists, so a local estimate cannot authorize any upload.
-  throw new Error('R2_BUDGET_PROBE_NOT_IMPLEMENTED');
+  return failure('NATIVE_CONTEXT_REQUIRED');
+}
+
+async function runAuthorizedExport(kind, nativeContext) {
+  const blocked = reason => Object.freeze({ snapshotId: null, ...(kind === 'artifact' ? { artifactSha256: null } : { archiveSha256: null }),
+    offsiteVerifiedAt: null, status: 'BLOCKED', reason });
+  if (!isNativeContext(nativeContext)) return blocked('NATIVE_CONTEXT_REQUIRED');
+  const request = nativeContext.request;
+  if (request.kind !== kind || !validArchivePath(request.archivePath, kind)
+    || !hashPattern.test(request.sha256 ?? '')) return blocked('NATIVE_REQUEST_MISMATCH');
+  return runExportTransaction({ kind, archivePath: request.archivePath, sha256: request.sha256,
+    destination: nativeContext.destination, approval: nativeContext.approval, client: nativeContext.client,
+    execImpl: nativeContext.execImpl, archiveCheckImpl: nativeContext.archiveCheckImpl,
+    fsImpl: nativeContext.fsImpl, now: new Date() });
 }
 
 export function exportBackup({ registeredDestination, approval, execImpl, mode = 'dry-run',
   archivePath = '/var/backups/vps/current.tar.gz', sha256 = '0'.repeat(64), applyAuthorization,
-  budgetEvidence, trigger = 'manual', now, fsImpl } = {}) {
+  budgetEvidence, trigger = 'manual', now, fsImpl, nativeContext } = {}) {
+  if (mode === 'apply') return runAuthorizedExport('backup', nativeContext);
   return performExport({ archivePath, sha256, kind: 'backup', approval, registeredDestination,
     mode, applyAuthorization, budgetEvidence, trigger, now, execImpl, fsImpl });
 }
 
 export function exportArtifact({ artifactPath, sha256, approval, registeredDestination, execImpl,
-  mode = 'dry-run', applyAuthorization, budgetEvidence, now, fsImpl } = {}) {
+  mode = 'dry-run', applyAuthorization, budgetEvidence, now, fsImpl, nativeContext } = {}) {
+  if (mode === 'apply') return runAuthorizedExport('artifact', nativeContext);
   return performExport({ archivePath: artifactPath, sha256, kind: 'artifact', approval, registeredDestination,
     mode, applyAuthorization, budgetEvidence, now, execImpl, fsImpl }).then(result => ({
     snapshotId: result.snapshotId, artifactSha256: result.archiveSha256,

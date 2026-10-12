@@ -4,7 +4,9 @@ Questo documento descrive il comportamento locale preparato da QA04; non attesta
 un backup remoto, una copia di recupero o un aggiornamento della VPS. Il bucket R2
 privato `vps-portfolio-qa-backups` e il limite complessivo di 1.000.000.000 byte
 sono decisioni già prese, ma quota, credenziali ristrette, custodia della password
-Restic, prima copia offsite e approvazione dell'orario del timer non sono provate.
+Restic, prima copia offsite e avvio/collaudo del servizio non sono provati. Davide
+ha approvato l'orario export giornaliero delle 05:00 Europe/Rome (dopo le 04:30);
+il timer resta comunque non installato e non abilitato.
 Finché questi gate restano aperti, l'export e la manutenzione remoti restano
 bloccati.
 
@@ -58,11 +60,27 @@ npm exec -- vitest run --config vitest.qa.config.js ops/qa --maxWorkers=1
   seguono 7 giorni per PASS e 30 per gli altri esiti; patch non consegnate e ultimo
   backup valido restano protetti. Se budget o margine non bastano, bloccare upload
   e avvisare: non cancellare dati per rientrare nel limite.
-- Prima di ogni upload il controller deve misurare l'uso complessivo R2 corrente,
-  aggiungere la stima dell'upload e l'overhead, e fermarsi se il totale supera il
-  budget decimale di 1 GB o se i metadati sono assenti/stale. QA04 include il calcolo
-  conservativo ma non interroga l'account Cloudflare: per questo `apply` resta
-  bloccato anche con flag booleani verdi. Il budget non è un hard cap Cloudflare.
+- Il probe nativo enumera tutte le pagine `ListObjectsV2` senza prefix, somma oggetti
+  e metadati Restic, e blocca se trova multipart upload incompleti, risposte malformate,
+  timeout o superamento del limite di 100 richieste/60 secondi. Nessuna key o errore SDK
+  viene riportato. Il factory S3 usa endpoint e credenziali espliciti e `maxAttempts: 1`.
+- Sotto un lock esclusivo il controller controlla file root-owned 0600, hash e freschezza
+  massima 24 ore, poi gzip/tar, backup, snapshot, restore in directory UUID nuova e hash.
+  Preflight: `uso corrente + (dimensione archivio × 2) + 67.108.864 byte`; dopo l'export
+  misura di nuovo l'uso e conserva lo snapshot id se il probe fallisce. È una stima
+  conservativa, non un hard cap Cloudflare né una garanzia di costo zero. Nessun prune,
+  abort multipart o retry automatico per recuperare spazio.
+- Il lock verifica la catena completa degli antenati, non solo la directory
+  immediata; non ruba né sostituisce lock esistenti. Cleanup restore richiede UUID
+  e marker del run proprietario. L'executor accetta solo argv Restic costruiti
+  per backup, snapshots e restore della request; `forget`, `prune`, `key` e altri
+  comandi non sono eseguibili dal context export.
+- Questi controlli sono stati provati solo con client/FS/processi finti. Non attestano
+  quota, credenziali, copia offsite o restore reali. Il comando CLI senza argomenti e
+  `--mode dry-run` non caricano contesto/segreti né eseguono processi; `apply` richiede
+  il programma effettivamente root-owned e i soli file fissi `/etc/portfolio-qa/*`.
+  Anche dopo il collaudo locale, il remoto resta bloccato finché bootstrap e prova reale
+  della copia offsite non siano completati e verificati.
 
 ## Manutenzione
 
@@ -76,11 +94,11 @@ Un'applicazione futura richiede packet, programma e registro root-owned, senza
 symlink, con digest invariato e i relativi gate remoti esplicitamente verificati.
 Il primo export può produrre la prova offsite richiesta per i passi successivi;
 non richiede che la prova esista già. Manutenzione e export di artefatti richiedono
-invece la prova offsite. Il template systemd resta da copiare e configurare solo
-dopo i gate; il timer non contiene una cadenza ed è deliberatamente un template
-non installabile/non abilitabile finché l'owner non approva un orario.
-L'entrypoint restituisce `BLOCKED` con exit 2
-finché il probe live del budget non esiste, quindi non dà un falso exit 0. Per il pilot
+invece la prova offsite. Il timer non contiene ancora `OnCalendar`: la cadenza 05:00
+Europe/Rome è approvata ma resta non installabile/non abilitabile fino al bootstrap e
+collaudo isolato del servizio. Il template service usa Node dedicato e timeout runtime;
+non presume che Node o Restic siano installati. Nessun install, attivazione o accesso
+remoto è stato eseguito in QA04 locale. Per il pilot
 sono necessari l'accesso recovery verificato, lavori salvati, necessità attuale del
 riavvio, backup offsite verificato e approvazione separata per i pacchetti OS.
 

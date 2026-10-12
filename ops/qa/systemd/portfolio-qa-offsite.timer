@@ -4,6 +4,7 @@ Documentation=file:/usr/share/doc/portfolio-qa/qa-vps-maintenance.md
 
 [Timer]
 Unit=portfolio-qa-offsite.service
-# Intentionally no OnCalendar: operator must approve and add a real schedule.
-# This template must not be installed or enabled before that approval.
+# Davide approved daily export at 05:00 Europe/Rome, after 04:30.
+# Keep OnCalendar absent until isolated bootstrap and service collaudo pass.
+# This template must not be installed or enabled yet.
 Persistent=false

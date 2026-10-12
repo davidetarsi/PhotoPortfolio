@@ -98,21 +98,22 @@ describe('offsite export adapters', () => {
     expect(result).not.toHaveProperty('archiveSha256');
   });
 
-  test('apply is rejected before exec when ownership, registry, or remote gates are missing', async () => {
+  test('apply is rejected before exec without the non-serializable native context', async () => {
     let calls = 0;
-    await expect(exportBackup({ registeredDestination: destination, approval, mode: 'apply',
-      archivePath: '/var/backups/vps/backup-20261011.tar.gz', applyAuthorization: {},
-      execImpl: async () => { calls += 1; } })).rejects.toThrow(/operator|root|packet|gate/i);
+    const result = await exportBackup({ registeredDestination: destination, approval, mode: 'apply',
+      archivePath: '/var/backups/vps/backup-20261011.tar.gz', nativeContext: { native: true },
+      execImpl: async () => { calls += 1; } });
+    expect(result.reason).toBe('NATIVE_CONTEXT_REQUIRED');
     expect(calls).toBe(0);
   });
 
   test('apply rejects an unknown backend and missing recovery before invoking the adapter', async () => {
     let calls = 0;
     const invalidBackend = await exportBackup({ registeredDestination: { ...destination, backend: 'unknown' },
-      approval, mode: 'apply', archivePath: '/var/backups/vps/backup-20261011.tar.gz',
+      approval, mode: 'simulate', archivePath: '/var/backups/vps/backup-20261011.tar.gz',
       execImpl: async () => { calls += 1; } });
     const noRecovery = await exportBackup({ registeredDestination: destination,
-      approval: { ...approval, recoveryConfirmed: false }, mode: 'apply',
+      approval: { ...approval, recoveryConfirmed: false }, mode: 'simulate',
       archivePath: '/var/backups/vps/backup-20261011.tar.gz', execImpl: async () => { calls += 1; } });
 
     expect(invalidBackend.reason).toBe('DESTINATION_INVALID');

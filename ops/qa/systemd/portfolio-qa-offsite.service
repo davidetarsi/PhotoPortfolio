@@ -3,7 +3,7 @@ Description=Portfolio QA offsite backup export
 Documentation=file:/usr/share/doc/portfolio-qa/qa-vps-maintenance.md
 
 [Service]
-# Deliberately not installable until operator-owned runtime and schedule are approved.
+# Do not install/enable until isolated bootstrap and service collaudo are reviewed.
 Type=exec
 User=root
 Group=root

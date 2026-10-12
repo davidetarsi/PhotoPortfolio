@@ -6,6 +6,11 @@ const VPS_BACKUP_ROOT = '/var/backups/vps';
 const protectedPathPattern = /^\/etc\/portfolio-qa\/[A-Za-z0-9._/-]+$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+function canonicalProtectedPath(value) {
+  return typeof value === 'string' && protectedPathPattern.test(value)
+    && path.resolve(value) === value && !value.split(path.sep).includes('..');
+}
+
 function isInside(root, candidate) {
   const relative = path.relative(root, candidate);
   return relative !== '' && relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
@@ -23,8 +28,7 @@ function validateDestination(destination, trustedDestinations) {
   if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(destination.id)
     || !['s3', 'sftp'].includes(destination.backend)
     || typeof destination.repository !== 'string'
-    || typeof destination.passwordFile !== 'string'
-    || !protectedPathPattern.test(destination.passwordFile)) {
+    || !canonicalProtectedPath(destination.passwordFile)) {
     throw new Error('Registered backup destination is malformed');
   }
   if (destination.backend === 's3') {
@@ -32,7 +36,7 @@ function validateDestination(destination, trustedDestinations) {
       || destination.knownHostsFile !== null) throw new Error('Registered R2 repository is malformed');
   } else {
     if (!/^sftp:[a-z_][a-z0-9_-]{0,31}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+:\/[A-Za-z0-9/_-]+$/.test(destination.repository)
-      || typeof destination.knownHostsFile !== 'string' || !protectedPathPattern.test(destination.knownHostsFile)) {
+      || !canonicalProtectedPath(destination.knownHostsFile)) {
       throw new Error('Registered SFTP destination is malformed');
     }
   }

@@ -73,4 +73,18 @@ describe('buildResticArgs', () => {
     expect(argv.join(' ')).toContain('StrictHostKeyChecking=yes');
     expect(argv.join(' ')).not.toContain('StrictHostKeyChecking=no');
   });
+
+  test.each(['/etc/portfolio-qa/../restic-password', '/etc/portfolio-qa/nested/../restic-password'])
+    ('rejects non-canonical password paths: %s', passwordFile => {
+      const unsafe = { ...destination, passwordFile };
+      expect(() => buildResticArgs({ operation: 'backup', destination: unsafe,
+        trustedDestinations: [unsafe], archivePath: '/var/backups/vps/backup.tgz' })).toThrow();
+    });
+
+  test('rejects non-canonical SFTP known_hosts path', () => {
+    const sftp = { id: 'remote', backend: 'sftp', repository: 'sftp:backup@host.invalid:/backup/qa',
+      passwordFile: destination.passwordFile, knownHostsFile: '/etc/portfolio-qa/../known_hosts' };
+    expect(() => buildResticArgs({ operation: 'backup', destination: sftp, trustedDestinations: [sftp],
+      archivePath: '/var/backups/vps/backup.tgz' })).toThrow();
+  });
 });
