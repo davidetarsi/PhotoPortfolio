@@ -95,6 +95,12 @@ locale Cloudflare e dati temporanei; mockare notifiche, anti-spam e servizi este
 senza leggere bucket o secret reali. Queste prove non certificano il comportamento
 di Cloudflare in staging o produzione.
 
+Chiarimento QA03 (12 ottobre): il harness browser usa HTTPS nativo loopback con
+certificato sintetico temporaneo per rispettare `upgrade-insecure-requests` senza
+modificare la CSP o relaying delle API. La CA è accettata solo nel contesto test;
+nessuna truststore/validazione TLS globale modificata, key/cert esclusi da artefatti
+e backup. Lo smoke ha verificato TLS e HTTP 200 del Worker locale: non è prova live.
+
 Baseline visive separate per ambiente/engine, dati e font stabili, approvazione umana
 iniziale. Nessun aggiornamento automatico dei riferimenti per nascondere un difetto.
 Preferire artefatti approvati/locali e rendere esplicite le richieste di rete per

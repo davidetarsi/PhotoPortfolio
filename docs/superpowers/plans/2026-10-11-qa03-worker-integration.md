@@ -23,6 +23,9 @@ usano lo stesso harness, che viene resettato e chiuso anche in errore.
 - Non leggere `wrangler.json`, `.env`, `.dev.vars` personali per costruire i test:
   config QA autonoma in directory isolata; nessun binding remoto o account ID.
 - Una nuova dipendenza solo dev; se la versione non è reperibile, fermarsi e riportarlo.
+- Il browser usa HTTPS nativo del harness su loopback per rispettare la CSP di
+  produzione; vietati relay `route.fetch/fulfill` o downgrade delle API a HTTP.
+  Certificati sono sintetici/temporanei, senza modifica della truststore o TLS globale.
 
 ## Review Focus
 
@@ -108,6 +111,29 @@ condividono root di persistenza o server; `tests/e2e/visual.spec.js` resta fixtu
 - [ ] Testare eccezione dopo listen e cancellazione: finally deve chiudere harness,
   mock e browser, con porta non più raggiungibile. Il runner preserva report FAIL
   e non elimina lo storage utile alla diagnosi prima del report.
+- [ ] **Chiarimento di review Codex, 12 ottobre — HTTPS locale:** `dev.local_protocol:
+  'https'` e `WRANGLER_HTTPS_KEY_PATH`/`WRANGLER_HTTPS_CERT_PATH` sono opzioni
+  Wrangler documentate; lo smoke del SDK 4.149 ha provato origin HTTPS e GET
+  `/api/data/config` 200 con TLS verificato. Nessun cambiamento al Worker/CSP.
+  Configurare il solo harness tramite questi valori, con HOME/XDG isolati.
+  Generare certificato localhost/127.0.0.1 sintetico usando OpenSSL già disponibile,
+  in directory temporanea privata distinta dal run artifact root; key/cert 0600,
+  nessun byte/key nei log, Git, trace attachments o backup degli artifact.
+  Per il solo progetto Playwright `worker`, `ignoreHTTPSErrors:true` accetta la
+  CA di test; il guard egress ammette soltanto l'origin HTTPS/porta registrati e
+  lo stub Turnstile esistente. Non impostare `NODE_TLS_REJECT_UNAUTHORIZED=0`,
+  non aggiungere CA al portachiavi/OS, non fare proxy delle API.
+- [ ] Testare la configurazione sintetica unica build/runtime: R2 URL non vuoto
+  e sitekey identici, schema config valido e CSP permette Turnstile; Vite usa
+  `envDir` scratch e config build locale. Canary in un SOURCE TEMP con `.env`,
+  `.dev.vars` e `wrangler.json` dimostra che i dati personali non vengono letti;
+  non leggere/modificare quelli veri per provare il caso.
+- [ ] Test TLS lifecycle: origin `https:` su loopback, risposta e TLS verificati
+  usando la sola CA sintetica; reset conserva configurazione e rinnova env/mocks;
+  errori dopo listen e close/cancel chiudono server/sink, rimuovono soltanto la
+  directory TLS generata dal test e ripristinano le variabili di processo precedenti.
+  Artifact scan non include directory TLS o key/cert. Se HTTPS nativo non funziona
+  nell'ambiente, marcare WebKit UNVERIFIED: non usare relay/downgrade per ottenere PASS.
 - [ ] Eseguire build, suite unit e integration; browser Chromium/WebKit in serie.
   Extended combina visual (può restare UNVERIFIED senza G-VISUAL) e worker senza
   far scomparire uno dei due. Nessuna dichiarazione di sicurezza live.
