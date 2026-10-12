@@ -27,6 +27,24 @@ proposta da approvare/verificare prima dell'installazione. Nessuna AI.
 - Locale/mocked eseguibile; remoto bloccato senza backend, chiave, retention e
   autorizzazione. Non scegliere R2 né creare bucket per conto di Davide.
 
+Chiarimenti di review Codex, 12 ottobre, coerenti con le decisioni nell'indice:
+
+- Backend R2 privato già scelto dall'utente; il divieto iniziale vieta scelte nuove,
+  non annulla quella confermata. Nessuna attivazione remota nel ciclo locale.
+- Bootstrap dell'upload e manutenzione sono due gate distinti: la copia offsite
+  verificata è prodotta dall'export/restore, quindi non può essere un suo prerequisito
+  iniziale. Rimane obbligatoria prima di riavvio/provisioning live.
+- Budget remoto totale `1_000_000_000` byte per backup VPS e risultati QA insieme.
+  Un booleano quotaVerified non è misura del consumo. Senza probe budget reale,
+  stima conservativa dell'upload/overhead e serializzazione verificata, l'apply
+  export resta BLOCKED, anche con policy formalmente approvata. Questo prerequisito
+  tecnico va completato prima del primo export, non sostituito con consenso umano.
+- Il template service punta a una CLI implementata, mai a un modulo che termina
+  exit 0 senza lavoro. Finché apply resta bloccato, la CLI termina exit 2 e spiega
+  la categoria del blocco, senza dati privati. Timer non attivo e senza orario scelto.
+- Config Vitest QA standalone, nessuna lettura config/env personali del checkout;
+  clock invalido produce BLOCKED e antenati symlink rifiutati prima di mkdir.
+
 ## Review Focus
 
 1. Backup vecchio/solo locale: BLOCKED anche se timer dice success.
