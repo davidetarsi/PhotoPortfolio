@@ -87,6 +87,67 @@ e `writeReport` esistenti. Report dettagliato dell'implementatore nel ledger ign
   Nessuna cancellazione automatica di state/stage o unità altrui, nessun reboot.
 
 
+## Task 0B — Chromium privato e canary sandbox, approvato13ottobre
+
+Estensione circoscritta del pilot, non provisioning permanente. Un Luna6,
+Codex review prima di ogni esecuzione reale; download del solo Chromium bundlato
+previsto da Playwright nel lock, non Chrome globale. Browser/site test dopo
+canary sandbox PASS; AppArmor o libreria mancante => BLOCKED, niente bypass.
+
+**Files:** creare `ops/qa/pilot/chromium.js`, `chromium.test.js`; modificare
+soltanto `sandbox.js`, `sandbox.test.js` per le tre modalità fisse aggiuntive.
+Nessun prodotto/dependency/schema, runner unit/build o policy OS modificato.
+**Interfaces:** `prepareChromium`, `canaryChromium`, `runChromium` e CLI
+`--mode prepare-chromium|canary-chromium|run-chromium --run-id UUID --sha SHA`;
+`buildPilotArgv` resta producer di soli argv, non esegue processi.
+
+- [ ] Reuse `preparePilot` per nuova snapshot/npm/fakeWrangler, nessun overwrite.
+  Download via CLI Playwright installata dal lock, argv fisso `install chromium
+  --no-remove --no-progress` (include headless shell per script esistenti).
+  Mai `install-deps`, `--with-deps`, browser branded, update o npx remoto.
+  PLAYWRIGHT_BROWSERS_PATH nella sola StateDirectory/browsers, HOME/TMPDIR/cache
+  privati, env child allowlist+valori QA letterali; nessuna eredità env/overrideCDN.
+  Log0600 e manifest wx con runID/SHA/versione Playwright/revisioni browsers.json;
+  stato assente/fallito blocca gli stadi successivi. Download max10min.
+- [ ] Builder usa identiche protezioni DynamicUser/RootDirectory, limiti e mount
+  del Task0. Soltanto prepare-chromium ha resolver/cert pubblici e rete esterna.
+  Canary/run hanno PrivateNetwork=yes, BindReadOnlyPaths aggiuntivo fisso
+  `/var/lib/private/portfolio-qa-pilot-<UUID>/browsers:/browsers` e ReadOnlyPaths
+  della copia state `/var/lib/portfolio-qa-pilot-<UUID>/browsers` (non solo alias).
+  Environment fissa PLAYWRIGHT_BROWSERS_PATH=/browsers, HOME/TMPDIR propri.
+  Dopo download Codex sigilla root-owned browser e sidecar prima della canary;
+  nessun gruppo Docker/sudo, nessuna modifica a AppArmor/sysctl.
+- [ ] Canary/run rifiutano uid0, source non valido, marker IDs/SHA/versione
+  diversi, link/path traversal, binario mancante o W_OK sulle due copie browser.
+  Reuse `probeIsolation`: source/protected-path checks prima dello spawn.
+  Importare Playwright dalla snapshot, non dalla home utente o node_modules/input.
+  Launch tramite `launchOptions({engine:'chromium',platform:'linux'})` condiviso,
+  chromiumSandbox deve essere true; niente --no-sandbox/ignoreDefaultArgs,
+  esecutablePath arbitrario, proxy, argomenti o ambienti dal job.
+  Canary timeout10s su una pagina statica sintetica senza HTTP esterno, titolo
+  e heading verificati; screenshot/report/log privati wx, browser chiuso in finally.
+  Errori bootstrap/sandbox in report BLOCKED con categoria e log diagnostico;
+  non chiamarli bug del sito. Versione/browser path/digest osservati registrati:
+  digest è inventario misurato, non firma/checksum ufficiale del vendor.
+- [ ] Solo dopo canary PASS dello stesso SHA/run: `runChromium` avvia via runChild
+  script QA esistente `scripts/qa/public-pages-browser.js --engine chromium --out
+  <state>/chromium-site`, env BROWSERS_PATH=/browsers e QA_BROWSER_CHANNEL vuoto.
+  Nessun form reale/API/R2/dati produzione: fixture script e loopback nella rete
+  privata; log e report0600, seriale, timeout10min. Adapter browser QA01 invariato
+  valida il report; assente/malformed non PASS. Questo stadio attesta soltanto
+  Chromium/site, non unit/build/WebKit/footer/readiness/Worker o baseline approvate.
+  Gli ultimi rimangono NOT_RUN/BLOCKED nel riepilogo parziale, non PASS globale.
+- [ ] RED/GREEN per modalità/request nonstringa/extrafields; Download scoped e
+  flags vietati; marker mismatch/overwrite/symlink; source/protected path/UID0;
+  browser writable => zero launch; sandboxtrue/assertions page; failure=>BLOCKED,
+  canaryfailed=>zero sitechild; report siteassente=>UNVERIFIED. Test FS temporanei
+  e adapter fake; focus+aggregata QA, commit esatto dei4file, scratch ignorato.
+- [ ] Codex review, preflight fresco, source archive SHA/hash controllati meno
+  wrangler.json; nuovo UUID/stage. Esecuzioni prepare/canary/site separati, source
+  e browser readonly; categoria errore reali conservata. Stop su security gate,
+  no loop di retry per AppArmor, nessuna installazione OS. Solo dopo canary PASS
+  reale procedere ai test sito; conservare report e artefatti privati.
+
 ## Review Focus
 
 1. SHA/request non autorizzati e symlink: rifiuto prima di creare/eseguire il job.

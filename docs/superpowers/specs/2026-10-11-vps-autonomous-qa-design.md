@@ -45,6 +45,14 @@ Installazione npm isolata dal lock con `--ignore-scripts`; rete consentita solta
 nel passo di preparazione senza segreti, disabilitata nel job di test. Report
 globale non PASS finché il profilo core completo non è eseguito e verificato.
 
+Il13ottobre Davide autorizza il passo successivo circoscritto: Chromium bundlato
+da Playwright del lock in una directory QA privata, separando preparazione,
+canary con sandbox attiva e test sito Chromium. Source/runtime/browser readonly
+nel test, rete privata, nessun browser globale o dipendenza OS installata.
+AppArmor/sysctl invariati: se la sandbox fallisce, riportare BLOCKED e chiedere
+prima di qualunque policy di sistema. La canary non certifica il sito; la suite
+Chromium non certifica WebKit, Worker, baseline visuali o accettazione umana.
+
 
 ```text
 Richiesta autenticata / pianificazione approvata
