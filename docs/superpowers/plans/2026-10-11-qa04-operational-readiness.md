@@ -139,6 +139,138 @@ Default dry-run; apply richiede digest approvato e proprietà root del packet/pr
 - [ ] Test locali, `git diff --check`, report `docs/qa/2026-10-11-qa04-review.md`, commit
   e ledger. Senza decisioni marcare REVIEWED_LOCAL_REMOTE_BLOCKED, non Q1 completato.
 
+## Task 3 — Completare il probe R2 e la transazione amministrativa
+
+Ripresa del 12 ottobre: Task 1 e simulazione Task 2 sono già presenti e verificati;
+non reimplementarli. Questo task colma i gap del checkpoint `7611d90`, senza
+installazioni, accessi remoti o dati reali nella fase di sviluppo.
+
+**Files:** creare `ops/qa/admin/{r2-usage,export-lock,export-transaction,native-context}.js`
+e relativi test; modificare `export-backup.js`, `offsite-service.js`, `apply-guard.js`,
+`backup-args.js` e i test coinvolti. Aggiornare runbook e report canonico QA04.
+Non aggiungere dipendenze: `@aws-sdk/client-s3` è già nel lock del progetto.
+
+**Interfaces:**
+
+- `measureR2Usage({client,bucket,now,signal,maxRequests=100})` ->
+  `{status:'PASS'|'BLOCKED',currentBytes:number|null,measuredAt:string|null,reason:string|null}`.
+- `withExportLock({lockPath,runId},callback)` -> risultato callback; un lock
+  occupato blocca senza retry/steal e senza chiamare il callback.
+- `runExportTransaction({kind,archivePath,sha256,destination,client,execImpl,fsImpl,now})`
+  -> stesso envelope exportBackup/exportArtifact; funzioni iniettate sono solo
+  oggetti del controller amministrativo, mai dati serializzabili di JobRequest.
+- `loadNativeContext()` -> contesto ottenuto dai soli file amministrativi fissi,
+  oppure errore categorizzato. La CLI non accetta endpoint, file o comandi liberi.
+  `runOffsiteService(args)` diventa async; aggiornare i suoi test/consumer.
+
+### Probe e budget
+
+- [ ] RED: simulare due pagine ListObjectsV2 con Sizes 120 e 80, più una pagina
+  ListMultipartUploads vuota; deve tornare currentBytes 200. Nessuna rete:
+
+```js
+const responses = [
+  {IsTruncated:true,NextContinuationToken:'page-2',Contents:[{Key:'data/a',Size:120}]},
+  {IsTruncated:false,Contents:[{Key:'data/b',Size:80}]},
+  {IsTruncated:false,Uploads:[]},
+];
+const client = {send: async () => responses.shift()};
+const result = await measureR2Usage({client,bucket:'vps-portfolio-qa-backups',now:new Date('2026-10-12T12:00:00Z')});
+expect(result).toMatchObject({status:'PASS',currentBytes:200});
+```
+
+- [ ] Usare ListObjectsV2Command e ListMultipartUploadsCommand della libreria già
+  installata, nessun ListBuckets/GetObject di foto o altri bucket. Bucket esatto
+  `vps-portfolio-qa-backups`, niente Prefix/Delimiter che nasconda dati. Sommare
+  tutti gli oggetti (inclusi pack, indici e metadati Restic) con safe integer.
+  Pagine troncate richiedono token successivo nuovo/non vuoto; token ripetuto,
+  size mancante/negativa/frazionaria, key duplicata, shape malformata -> BLOCKED.
+- [ ] Se esiste anche un solo multipart upload, BLOCKED senza upload, abort o
+  cancellazioni automatiche. Non trattare le parti incomplete come zero byte.
+  L'assenza deve provenire da risposta completa, non da errore/auth denied.
+- [ ] Max 100 richieste complessive, timeout totale 60 secondi, AbortSignal,
+  nessun retry SDK (`maxAttempts:1` nel factory nativo). Errori espongono soltanto
+  categorie: nessun key, endpoint con firme, header o messaggio SDK nei report.
+  Nel test simulare timeout/auth error/limite senza chiamare Internet.
+- [ ] L'evidenza budget viene costruita dal controller usando il probe appena
+  eseguito, non dal job o da un booleano quotaVerified: `currentBytes` misurati,
+  `estimatedUploadBytes = archiveSize * 2`, `overheadBytes = 67_108_864`,
+  `budgetBytes = 1_000_000_000`, source `account-usage-review`. Stima conservativa
+  da documentare, non tetto tecnico Cloudflare o promessa di costo zero.
+- [ ] RED per budget oltre limite e prova mancante: zero backup exec. Dopo
+  l'export misurare di nuovo sotto lo stesso lock; superamento/multipart/errore
+  -> BLOCKED conservando snapshotId quando noto, mai cancellare il lavoro.
+
+### Lock, file e transazione
+
+- [ ] Lock esclusivo globale `/var/lib/portfolio-qa-admin/export.lock` con creazione
+  O_EXCL/O_NOFOLLOW 0600, parent amministrativo non symlink; runId UUID. Due
+  export concorrenti -> un solo callback; se lock esiste, bloccare. In finally
+  rimuovere soltanto il lock creato con identità/inode verificati, non un lock
+  sostituito. Un lock stale richiede intervento/recovery separato, niente steal.
+  Test reale su directory temporanea privata, nessun /var/lib reale su Mac.
+- [ ] Backup solo nel root `/var/backups/vps`, artefatto solo sotto
+  `/var/lib/portfolio-qa-admin/delivery/<UUID>`. File regolare root-owned 0600,
+  antenati non symlink/non scrivibili dal job; SHA sorgente concorde, dimensione
+  e mtime <= 24h controllati prima di upload. Gzip/tar -t con argv fissi e output
+  scartato. Test FS/exec sintetici; non leggere archivi reali per fare GREEN.
+- [ ] Correggere RED del builder: passwordFile e knownHostsFile contenenti `..`
+  o percorsi non canonici devono fallire, non solo passare regex di prefisso.
+- [ ] Backup NDJSON -> una summary valida con snapshotId esplicito -> snapshots
+  JSON con tag giusto -> restore sotto UUID amministrativo nuovo -> SHA del file
+  nel suo albero originale. Ripristino in directory nuova e contenuta, rifiutare
+  symlink della destinazione/file ripristinato, non importare/eseguire l'archivio.
+  Cleanup solo directory posseduta da quel run; su errore preservare diagnosi
+  protetta senza includere dati d'archivio nei report/backup QA.
+- [ ] L'esito PASS richiede source/restore hash uguali, post-budget verificato,
+  timestamp reale e snapshot id. Simulazione resta SIMULATED con verifiedAt null;
+  non può soddisfare readiness operativa. Provare nonzero, timeout, JSON incompleto,
+  summary dry_run/multipla, snapshot mancante, mismatch e fallimento post-probe.
+
+### Factory nativo e CLI fail-closed
+
+- [ ] Loader solo per processo amministrativo root, default non attivato. File
+  fissi root-only sotto `/etc/portfolio-qa`: `offsite-approval.json`,
+  `offsite-registry.json`, `offsite-request.json`, `r2-credentials.json`.
+  Nessun file personale (.env, auth.json, .aws) o secret di altri servizi.
+  Request amministrativo: `{schemaVersion:1,kind:'backup'|'artifact',archivePath,sha256}`,
+  chiavi extra rifiutate. Destinazione del registro coincide con quella dell'approval.
+- [ ] Credenziali lette soltanto dal programma nativo, non dall'implementatore;
+  test con fixture/mock. SDK S3Client con endpoint R2 registrato, region auto,
+  forcePathStyle true, credentials esplicite, maxAttempts 1; mai credential chain
+  automatica. Controllare file password tramite metadati, non leggerne il valore.
+- [ ] Executor nativo accetta soltanto argv Restic costruiti dal builder e gzip/tar
+  di verifica. Restic fisso `/opt/portfolio-qa/restic/0.19.1/restic`, versione/hash
+  da manifest operator-owned `/etc/portfolio-qa/restic-runtime.json`, non dati
+  della request. Nessuna shell, exec bounded, ambiente minimo con sole credenziali
+  R2 protette necessarie; segreti non passati in argv, prompt o payload pubblico.
+  Missing runtime/registry/permissions -> BLOCKED, non installare in automatico.
+- [ ] CLI default dry-run non esegue rete/processi/credential loading. Apply legge
+  il solo contesto fisso e passa l'authorization/root-owned del programma realmente
+  eseguito; nessun bypass per utenti test. Approval digest collega kind, source
+  SHA/path e destinazione; bootstrap manuale non richiede offsite precedente,
+  artefatti/manutenzione sì. Il timer resta non installato, senza cadenza; export
+  manuale amministrativo non equivale a schedulazione giornaliera implementata.
+- [ ] Test CLI default/invalid flags/non-root/missing runtime -> exit 2 e zero
+  client/exec. Test transazione positiva con stub e FS sintetico -> envelope valido;
+  nessun run reale, credenziale, chiamata R2, installazione o riavvio per questo task.
+
+### Verifica e documentazione
+
+- [ ] Eseguire RED/GREEN dei file cambiati con vitest.qa.config.js; suite QA04
+  aggregata una sola volta finale. Non full browser/core/build checkout.
+- [ ] Report completo e checkpoint aggiornati, risultati locali/remoti separati;
+  se codice pronto ma bootstrap/live non provato, REVIEWED_LOCAL_REMOTE_BLOCKED,
+  mai Q1 completato. Registrare orario/timer e installazione ancora pendenti.
+- [ ] `git diff --check`, commit exact files quando verde, scratch ignorata;
+  review Codex prima di QA05. Se tool reviewer torna 429, fermare dopo il primo
+  nuovo errore, conservare lavoro e segnalare: nessun modello/API alternativo.
+
+Fonti verificate per la ripresa:
+[SDK R2](https://developers.cloudflare.com/r2/examples/aws/aws-sdk-js-v3/),
+[operazioni S3 compatibili](https://developers.cloudflare.com/r2/api/s3/api/),
+[JSON/NDJSON Restic](https://restic.readthedocs.io/en/stable/075_scripting.html).
+
 Un restore drill completo su host separato resta una decisione esplicita: non
 eseguirlo sulla VPS in uso o includerlo nel significato del PASS di export.
 Fonti: [restic repository](https://restic.readthedocs.io/en/stable/030_preparing_a_new_repo.html),
