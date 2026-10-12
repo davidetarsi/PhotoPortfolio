@@ -139,6 +139,11 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
   ogni giorno alle **05:00 Europe/Rome**, dopo il backup locale delle 04:30.
   Attivazione soltanto dopo collaudo e prerequisiti reali; non autorizza avvio
   periodico dei test QA, che rimangono su richiesta. Nessun timer installato/abilitato.
+- Bootstrap iniziale dei soli Node 24.21.0 e Restic 0.19.1 autorizzato il 12 ottobre,
+  in directory dedicate `/opt/portfolio-qa`, prima della prima copia offsite;
+  esecuzione solo dopo review del codice e nuovo preflight VPS. Non modifica
+  runtime esistenti e non installa servizi/timer, upgrade, reboot, helper privilegiati
+  o runner. [Versioni/checksum/perimetro](../operations/qa-restic-installation-preflight.md).
 - Riavvio VPS autorizzato per il passo QA04, **non adesso**, soltanto con backup
   esterno verificato, conferma di accesso alla console Netcup e lavori salvati senza
   attività da interrompere. Prima di applicarlo rileggere lo stato live e verificare

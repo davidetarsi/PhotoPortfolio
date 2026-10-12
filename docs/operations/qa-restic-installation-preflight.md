@@ -38,6 +38,20 @@ predisposto sulla VPS. Non eseguire il programma dalla home/runtime di Claude pe
 aggirare l'isolamento; concordare il bootstrap dei soli strumenti necessari prima
 della prima copia offsite, distinto dall'installazione del runner/servizi QA05.
 
+Aggiornamento umano del 12 ottobre: Davide autorizza **soltanto** il bootstrap
+isolato di Node 24.21.0 e Restic 0.19.1, dopo review del codice e nuovo preflight
+VPS. Nessun runtime esistente modificato; nessun servizio, timer, upgrade o
+riavvio. Questa eccezione permette predisporre i due strumenti prima della prima
+copia offsite, non installare implicitamente runner, helper privilegiati o login AI.
+
+Node verificato nel file checksum ufficiale:
+`https://nodejs.org/dist/v24.21.0/SHASUMS256.txt`.
+Archivio `node-v24.21.0-linux-x64.tar.xz`, SHA-256
+`fd8e59d5a511510f6a298afb548f18c7d2b1be404d8b4a27d94fbe49f56cb2d6`.
+URL `https://nodejs.org/dist/v24.21.0/node-v24.21.0-linux-x64.tar.xz`.
+Destinazione prevista `/opt/portfolio-qa/runtime`, non un Node nella home Claude
+o una sostituzione di `/usr/bin/node`. Nessun archivio scaricato in questa verifica.
+
 Orario export approvato: 05:00 Europe/Rome, dopo backup locale 04:30. Attivazione
 soltanto dopo collaudo; job QA sempre on-demand. La manutenzione/reboot richiede
 la copia offsite già verificata, mentre il bootstrap produce quella prima prova.
