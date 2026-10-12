@@ -62,6 +62,19 @@ test.each(['BLOCKED', 'UNVERIFIED', 'CANCELLED'])('%s manifest does not call mod
   expect(result.status).toBe('NOT_NEEDED');
 });
 
+test('QA01 mixed BLOCKED and UNVERIFIED manifest preserves BLOCKED precedence', async () => {
+  const base = manifestFor('PASS');
+  const suites = base.suites.map(suite => suite.id === 'unit'
+    ? { ...suite, status: 'BLOCKED', exitCode: null, reason: 'environment unavailable' }
+    : suite.id === 'build' ? { ...suite, status: 'UNVERIFIED', reason: 'report could not be verified' } : suite);
+  const mixed = finalizeManifest({ ...base, suites }, { finishedAt: at });
+  expect(mixed.status).toBe('BLOCKED');
+  const execImpl = vi.fn();
+  const result = await runDiagnosis({ manifest: mixed, policy: await policy(), execImpl });
+  expect(result.status).toBe('NOT_NEEDED');
+  expect(execImpl).not.toHaveBeenCalled();
+});
+
 test('disabled policy does not call model', async () => {
   const execImpl = vi.fn();
   const result = await runDiagnosis({ manifest: manifestFor('FAIL'), logs: [], policy: await policy({ enabled: false }), execImpl });
@@ -186,6 +199,22 @@ test('invalid non-failing manifest is rejected without leaking identifiers', asy
   const malformed = { ...manifestFor('PASS'), runId: 'private-run-id', sha: 'secret-sha' };
   const execImpl = vi.fn();
   await expect(runDiagnosis({ manifest: malformed, policy: await policy(), execImpl })).rejects.toThrow(/manifest/i);
+  expect(execImpl).not.toHaveBeenCalled();
+});
+
+test.each(['FAIL', 'PASS', 'BLOCKED', 'UNVERIFIED', 'CANCELLED'])('%s manifest runId must be a string', async status => {
+  const malformed = manifestFor(status);
+  const manifest = { ...malformed, runId: [malformed.runId] };
+  const execImpl = vi.fn();
+  await expect(runDiagnosis({ manifest, policy: await policy(), execImpl })).rejects.toThrow(/manifest/i);
+  expect(execImpl).not.toHaveBeenCalled();
+});
+
+test.each(['FAIL', 'PASS', 'BLOCKED', 'UNVERIFIED', 'CANCELLED'])('%s manifest sha must be a string', async status => {
+  const malformed = manifestFor(status);
+  const manifest = { ...malformed, sha: [malformed.sha] };
+  const execImpl = vi.fn();
+  await expect(runDiagnosis({ manifest, policy: await policy(), execImpl })).rejects.toThrow(/manifest/i);
   expect(execImpl).not.toHaveBeenCalled();
 });
 
