@@ -7,10 +7,11 @@ import { assertProjectAssets } from '../../custom/software/project-assets.js';
 import { buildViteAssetsIsolated } from './build-assets.js';
 import { installOutboundMocks } from './network.js';
 import { seedPublicData } from './seed.js';
+import { createLocalTlsCertificate } from './tls.js';
 
 const credentialKey = /^(?:CLOUDFLARE_(?:API_TOKEN|API_KEY|ACCOUNT_ID)|CF_API_(?:TOKEN|KEY)|GITHUB_TOKEN|GH_TOKEN|ANTHROPIC_API_KEY|OPENAI_API_KEY|NTFY_.*)$/i;
 
-async function withoutCredentials(callback, isolatedHome) {
+async function withoutCredentials(callback, isolatedHome, tlsCertificate) {
   const removed = new Map();
   for (const key of Object.keys(process.env)) {
     if (credentialKey.test(key)) {
@@ -22,11 +23,17 @@ async function withoutCredentials(callback, isolatedHome) {
   const priorHome = process.env.HOME;
   const priorXdgConfig = process.env.XDG_CONFIG_HOME;
   const priorXdgData = process.env.XDG_DATA_HOME;
+  const priorTlsKey = process.env.WRANGLER_HTTPS_KEY_PATH;
+  const priorTlsCert = process.env.WRANGLER_HTTPS_CERT_PATH;
   process.env.WRANGLER_SEND_METRICS = 'false';
   if (isolatedHome) {
     process.env.HOME = isolatedHome;
     process.env.XDG_CONFIG_HOME = path.join(isolatedHome, '.config');
     process.env.XDG_DATA_HOME = path.join(isolatedHome, '.local', 'share');
+  }
+  if (tlsCertificate) {
+    process.env.WRANGLER_HTTPS_KEY_PATH = tlsCertificate.keyPath;
+    process.env.WRANGLER_HTTPS_CERT_PATH = tlsCertificate.certPath;
   }
   try {
     return await callback();
@@ -40,6 +47,10 @@ async function withoutCredentials(callback, isolatedHome) {
     else process.env.XDG_CONFIG_HOME = priorXdgConfig;
     if (priorXdgData === undefined) delete process.env.XDG_DATA_HOME;
     else process.env.XDG_DATA_HOME = priorXdgData;
+    if (priorTlsKey === undefined) delete process.env.WRANGLER_HTTPS_KEY_PATH;
+    else process.env.WRANGLER_HTTPS_KEY_PATH = priorTlsKey;
+    if (priorTlsCert === undefined) delete process.env.WRANGLER_HTTPS_CERT_PATH;
+    else process.env.WRANGLER_HTTPS_CERT_PATH = priorTlsCert;
   }
 }
 
@@ -65,12 +76,20 @@ function isWithin(parent, child) {
   return relative !== '' && relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
 }
 
+function qaConfigVars({ protections }) {
+  return {
+    R2_PUBLIC_URL: 'https://qa-images.invalid',
+    TURNSTILE_SITEKEY: protections ? 'qa-sitekey' : '',
+  };
+}
+
 async function makeHarnessConfig({ root, outDir, notifyUrl, protections }) {
   const main = path.resolve(root, 'src/worker.js');
   const assetsDirectory = './dist';
   const config = {
     name: 'photo-portfolio-qa-worker',
     compatibility_date: '2026-07-07',
+    dev: { local_protocol: 'https' },
     main,
     assets: { directory: assetsDirectory, binding: 'ASSETS' },
     r2_buckets: [
@@ -83,8 +102,7 @@ async function makeHarnessConfig({ root, outDir, notifyUrl, protections }) {
       simple: { limit: 1, period: 60 },
     }],
     vars: {
-      R2_PUBLIC_URL: 'https://qa-images.invalid',
-      TURNSTILE_SITEKEY: protections ? 'qa-sitekey' : '',
+      ...qaConfigVars({ protections }),
       CONTACT_NOTIFY_URL: notifyUrl,
       ACCESS_TEAM_DOMAIN: 'qa.invalid',
       ACCESS_AUD: 'qa-audience',
@@ -101,15 +119,12 @@ async function buildLocalAssets(root, outDir, { protections }) {
   await assertProjectAssets(projects, path.join(root, 'public'));
   await writeProjectArtifacts(projects, path.join(buildRoot, 'public/generated/software'));
   await writeFile(path.join(buildRoot, 'wrangler.json'), `${JSON.stringify({
-    vars: {
-      R2_PUBLIC_URL: 'https://qa-images.invalid',
-      TURNSTILE_SITEKEY: protections ? 'qa-sitekey' : '',
-    },
+    vars: qaConfigVars({ protections }),
   }, null, 2)}\n`, { mode: 0o600 });
   return buildViteAssetsIsolated({ sourceRoot: root, outDir: buildRoot, assetsOutDir: path.join(outDir, 'dist') });
 }
 
-export async function startWorkerHarness({ root, outDir, protections = true }) {
+export async function startWorkerHarness({ root, outDir, protections = true, seedPublicDataImpl = seedPublicData }) {
   const sourceRoot = await realpath(root);
   const requestedOutDir = path.resolve(sourceRoot, outDir);
   if (!isWithin(sourceRoot, requestedOutDir)) throw new Error('Harness output directory must be inside the source root');
@@ -118,26 +133,47 @@ export async function startWorkerHarness({ root, outDir, protections = true }) {
   if (!isWithin(sourceRoot, isolatedRoot)) throw new Error('Harness output directory resolves outside the source root');
 
   const notifySink = await createNotifySink();
-  const { configPath } = await makeHarnessConfig({ root: sourceRoot, outDir: isolatedRoot, notifyUrl: notifySink.url, protections });
+  let configPath;
   let buildIsolation;
   try {
+    ({ configPath } = await makeHarnessConfig({ root: sourceRoot, outDir: isolatedRoot, notifyUrl: notifySink.url, protections }));
     buildIsolation = await buildLocalAssets(sourceRoot, isolatedRoot, { protections });
   } catch (error) {
     await notifySink.close();
     throw error;
   }
-  const server = await withoutCredentials(async () => {
-    const harness = createTestHarness({
-      root: isolatedRoot,
-      workers: [{
-        configPath,
-        vars: { TURNSTILE_SITEKEY: protections ? 'qa-sitekey' : '' },
-        ...(protections ? { secrets: { TURNSTILE_SECRET: 'qa-not-a-secret' } } : {}),
-      }],
-    });
-    await harness.listen();
-    return harness;
-  }, isolatedRoot);
+  let tlsCertificate;
+  let server;
+  let candidateServer;
+  try {
+    tlsCertificate = await withoutCredentials(
+      () => createLocalTlsCertificate({ artifactRoot: isolatedRoot }),
+      isolatedRoot,
+    );
+    server = await withoutCredentials(async () => {
+      candidateServer = createTestHarness({
+        root: isolatedRoot,
+        workers: [{
+          configPath,
+          vars: qaConfigVars({ protections }),
+          ...(protections ? { secrets: { TURNSTILE_SECRET: 'qa-not-a-secret' } } : {}),
+        }],
+      });
+      await candidateServer.listen();
+      return candidateServer;
+    }, isolatedRoot, tlsCertificate);
+  } catch (error) {
+    try {
+      await (server ?? candidateServer)?.close();
+    } finally {
+      try {
+        await tlsCertificate?.close();
+      } finally {
+        await notifySink.close();
+      }
+    }
+    throw error;
+  }
 
   let origin;
   let env;
@@ -148,16 +184,26 @@ export async function startWorkerHarness({ root, outDir, protections = true }) {
     const { url } = await server.listen();
     origin = url.origin;
     env = await server.getWorker().getEnv();
-    outbound = installOutboundMocks({ expectedHostname: url.hostname, notifyUrl: notifySink.url });
+    outbound = installOutboundMocks({ expectedHostname: url.hostname, expectedOrigin: url.origin, notifyUrl: notifySink.url });
   };
 
   try {
     await attachSession();
-    await seedPublicData(env);
+    await seedPublicDataImpl(env, { origin });
   } catch (error) {
-    await outbound?.close();
-    await withoutCredentials(() => server.close(), isolatedRoot);
-    await notifySink.close();
+    try {
+      await outbound?.close();
+    } finally {
+      try {
+        await withoutCredentials(() => server.close(), isolatedRoot, tlsCertificate);
+      } finally {
+        try {
+          await notifySink.close();
+        } finally {
+          await tlsCertificate.close();
+        }
+      }
+    }
     throw error;
   }
 
@@ -169,6 +215,8 @@ export async function startWorkerHarness({ root, outDir, protections = true }) {
       viteWranglerConfigPath: buildIsolation.wranglerConfigPath,
       viteConfigPath: buildIsolation.configPath,
       envDir: buildIsolation.envDir,
+      tlsDirectory: tlsCertificate.directory,
+      tlsCertificatePath: tlsCertificate.certPath,
     },
     get origin() { return origin; },
     get env() { return env; },
@@ -178,17 +226,34 @@ export async function startWorkerHarness({ root, outDir, protections = true }) {
     setVerificationResponse(value) { outbound.setVerificationResponse(value); },
     setNotificationStatus(value) { outbound.setNotificationStatus(value); },
     async reset() {
-      await outbound.close();
-      await withoutCredentials(() => server.reset(), isolatedRoot);
-      await attachSession();
-      await seedPublicData(env);
+      try {
+        await outbound?.close();
+        await withoutCredentials(async () => {
+          await server.reset();
+          await attachSession();
+          await seedPublicDataImpl(env, { origin });
+        }, isolatedRoot, tlsCertificate);
+      } catch (error) {
+        await this.close();
+        throw error;
+      }
     },
     async close() {
       if (closed) return;
       closed = true;
-      await outbound.close();
-      await withoutCredentials(() => server.close(), isolatedRoot);
-      await notifySink.close();
+      try {
+        await outbound?.close();
+      } finally {
+        try {
+          await withoutCredentials(() => server.close(), isolatedRoot, tlsCertificate);
+        } finally {
+          try {
+            await notifySink.close();
+          } finally {
+            await tlsCertificate.close();
+          }
+        }
+      }
     },
   };
 }

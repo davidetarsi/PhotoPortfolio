@@ -3,7 +3,7 @@ import { setupServer } from 'msw/node';
 
 const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
-export function installOutboundMocks({ expectedHostname, notifyUrl }) {
+export function installOutboundMocks({ expectedHostname, expectedOrigin, notifyUrl }) {
   const siteverifyCalls = [];
   const notificationCalls = [];
   let verificationResponse = null;
@@ -28,7 +28,12 @@ export function installOutboundMocks({ expectedHostname, notifyUrl }) {
       return new HttpResponse(null, { status: notificationStatus });
     }),
   );
-  network.listen({ onUnhandledRequest: 'error' });
+  network.listen({
+    onUnhandledRequest(request) {
+      if (expectedOrigin && new URL(request.url).origin === expectedOrigin) return;
+      throw new Error('Blocked unhandled outbound request');
+    },
+  });
 
   return {
     network,

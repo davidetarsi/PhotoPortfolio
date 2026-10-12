@@ -1,4 +1,8 @@
 import { expect, test } from 'vitest';
+import https from 'node:https';
+import { connect } from 'node:net';
+import { mkdir, mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { startWorkerHarness } from './harness.js';
 
@@ -17,9 +21,48 @@ function contact(h, ip, body = payload) {
   });
 }
 
+async function getJsonOverVerifiedTls(url, certificatePath) {
+  const ca = await readFile(certificatePath);
+  return new Promise((resolve, reject) => {
+    https.get(url, { ca, timeout: 5000 }, response => {
+      let body = '';
+      response.setEncoding('utf8');
+      response.on('data', chunk => { body += chunk; });
+      response.on('end', () => {
+        try { resolve({ status: response.statusCode, body: JSON.parse(body) }); }
+        catch (error) { reject(error); }
+      });
+    }).on('timeout', () => reject(new Error('Verified TLS request timed out'))).on('error', reject);
+  });
+}
+
+function portReachable(port) {
+  return new Promise(resolve => {
+    const socket = connect({ host: '127.0.0.1', port });
+    const finish = reachable => { socket.destroy(); resolve(reachable); };
+    socket.setTimeout(500, () => finish(true));
+    socket.once('connect', () => finish(true));
+    socket.once('error', () => finish(false));
+  });
+}
+
 test('contact failures are rejected and successful contact stays in the private local bucket', async () => {
-  const h = await startWorkerHarness({ root: process.cwd(), outDir: '.superpowers/qa/worker-contract' });
+  const managedEnv = {
+    HOME: '/private/tmp/qa03-original-home',
+    XDG_CONFIG_HOME: '/private/tmp/qa03-original-xdg-config',
+    XDG_DATA_HOME: '/private/tmp/qa03-original-xdg-data',
+    WRANGLER_SEND_METRICS: 'qa-original-metrics',
+    WRANGLER_HTTPS_KEY_PATH: '/private/tmp/qa03-original-key-path',
+    WRANGLER_HTTPS_CERT_PATH: '/private/tmp/qa03-original-cert-path',
+  };
+  const previousEnv = new Map(Object.keys(managedEnv).map(key => [key, process.env[key]]));
+  Object.assign(process.env, managedEnv);
+  let h;
   try {
+    h = await startWorkerHarness({ root: process.cwd(), outDir: '.superpowers/qa/worker-contract' });
+    expect(Object.fromEntries(Object.keys(managedEnv).map(key => [key, process.env[key]]))).toEqual(managedEnv);
+    expect(new URL(h.origin).protocol).toBe('https:');
+    expect(['127.0.0.1', 'localhost']).toContain(new URL(h.origin).hostname);
     expect(path.dirname(h.isolation.wranglerConfigPath)).toBe(h.isolation.harnessRoot);
     expect(path.dirname(h.isolation.viteConfigPath)).toBe(h.isolation.envDir);
     expect(path.dirname(h.isolation.viteWranglerConfigPath)).toBe(h.isolation.envDir);
@@ -28,10 +71,16 @@ test('contact failures are rejected and successful contact stays in the private 
     expect(pageResponse.headers.get('Content-Security-Policy')).toContain('https://challenges.cloudflare.com');
     const configResponse = await h.server.fetch('/api/data/config');
     expect(configResponse.status).toBe(200);
-    expect(await configResponse.json()).toEqual({
+    const expectedConfig = {
       r2PublicUrl: 'https://qa-images.invalid',
       turnstileSitekey: 'qa-sitekey',
-    });
+    };
+    expect(await configResponse.json()).toEqual(expectedConfig);
+    const tlsConfig = await getJsonOverVerifiedTls(`${h.origin}/api/data/config`, h.isolation.tlsCertificatePath);
+    expect(tlsConfig).toEqual({ status: 200, body: expectedConfig });
+    expect(path.dirname(h.isolation.tlsCertificatePath)).toBe(h.isolation.tlsDirectory);
+    expect((await fetch('https://qa-outbound.invalid/unhandled')).status).toBe(500);
+    expect((await fetch(`https://127.0.0.1:${Number(new URL(h.origin).port) + 1}/unregistered-port`)).status).toBe(500);
 
     expect((await contact(h, '192.0.2.10', {})).status).toBe(400);
     expect(h.siteverifyCalls).toHaveLength(0);
@@ -68,11 +117,26 @@ test('contact failures are rejected and successful contact stays in the private 
     expect((await h.server.fetch('/api/data/albums/missing/manifest')).status).toBe(404);
 
     await h.reset();
+    expect(Object.fromEntries(Object.keys(managedEnv).map(key => [key, process.env[key]]))).toEqual(managedEnv);
+    expect(new URL(h.origin).protocol).toBe('https:');
+    expect(h.siteverifyCalls).toHaveLength(0);
+    expect(h.notificationCalls).toHaveLength(0);
+    expect(await getJsonOverVerifiedTls(`${h.origin}/api/data/config`, h.isolation.tlsCertificatePath))
+      .toEqual({ status: 200, body: expectedConfig });
     expect((await h.env.MESSAGES_BUCKET.list()).objects).toHaveLength(0);
     const site = await h.env.BUCKET.get('_site/site.json');
     expect(await site.json()).toHaveProperty('name', 'Davide Tarsi');
   } finally {
-    await h.close();
+    try {
+      await h?.close();
+      if (h) await expect(stat(h.isolation.tlsDirectory)).rejects.toMatchObject({ code: 'ENOENT' });
+      expect(Object.fromEntries(Object.keys(managedEnv).map(key => [key, process.env[key]]))).toEqual(managedEnv);
+    } finally {
+      for (const [key, value] of previousEnv) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
   }
 });
 
@@ -84,5 +148,29 @@ test('contact returns 503 when anti-abuse protection is missing', async () => {
     expect((await h.env.MESSAGES_BUCKET.list()).objects).toHaveLength(0);
   } finally {
     await h.close();
+  }
+});
+
+test('post-listen cancellation closes the HTTPS listener and removes its private TLS directory', async () => {
+  const scratchRoot = path.join(process.cwd(), '.superpowers', 'qa');
+  await mkdir(scratchRoot, { recursive: true });
+  const tempRoot = await mkdtemp(path.join(scratchRoot, 'worker-seed-failure-'));
+  const tlsNamesBefore = (await readdir(os.tmpdir())).filter(name => name.startsWith('qa03-worker-tls-')).sort();
+  let failedOrigin;
+  try {
+    await expect(startWorkerHarness({
+      root: process.cwd(),
+      outDir: path.join(tempRoot, 'harness'),
+      seedPublicDataImpl: async (_env, { origin }) => {
+        failedOrigin = origin;
+        throw new DOMException('synthetic post-listen cancellation', 'AbortError');
+      },
+    })).rejects.toMatchObject({ name: 'AbortError', message: 'synthetic post-listen cancellation' });
+    expect(new URL(failedOrigin).protocol).toBe('https:');
+    expect(await portReachable(Number(new URL(failedOrigin).port))).toBe(false);
+    expect((await readdir(os.tmpdir())).filter(name => name.startsWith('qa03-worker-tls-')).sort())
+      .toEqual(tlsNamesBefore);
+  } finally {
+    await rm(tempRoot, { recursive: true, force: true });
   }
 });

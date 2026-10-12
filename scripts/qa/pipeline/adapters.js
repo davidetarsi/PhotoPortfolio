@@ -144,7 +144,10 @@ export function normalizeWorkerReport(input) {
         return item.status !== 'PASS' || !evidence || evidence.contactPost !== true || evidence.contactPostHasQaToken !== true || evidence.publicApi !== true
           || evidence.siteverifyMockHits < 1 || evidence.notificationMockHits < 1
           || evidence.privateMessageStored !== true || evidence.publicBucketClean !== true
-          || evidence.harnessClosed !== true || evidence.portClosed !== true;
+          || evidence.harnessClosed !== true || evidence.portClosed !== true
+          || evidence.nativeHttpsOrigin !== true || evidence.browserWorkerRequestsHttps !== true
+          || evidence.browserWorkerOriginMatches !== true
+          || !Array.isArray(evidence.cspUpgradedWorkerRequests) || evidence.cspUpgradedWorkerRequests.length !== 0;
       })) return error(out, 'Worker browser evidence is incomplete or unverified');
     return { ...out, status: 'PASS' };
   } catch (e) { return error(out, `Invalid Worker JSON: ${e.message}`); }

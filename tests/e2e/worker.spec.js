@@ -25,6 +25,9 @@ const evidence = {
   finalPageUrls: [],
   workerRequests: [],
   blockedExternalHosts: [],
+  nativeHttpsOrigin: false,
+  browserWorkerRequestsHttps: false,
+  browserWorkerOriginMatches: true,
 };
 
 async function preparePage(page) {
@@ -34,6 +37,8 @@ async function preparePage(page) {
     if (resolveRegisteredWorkerUrl(request.url(), localOrigin)) {
       evidence.browserRequestOrigins.push(url.origin);
       evidence.workerRequests.push({ method: request.method(), path: url.pathname });
+      evidence.browserWorkerOriginMatches &&= isRegisteredWorkerOrigin(request.url(), localOrigin);
+      if (url.protocol === 'https:' && url.origin === localOrigin) evidence.browserWorkerRequestsHttps = true;
       if (url.pathname.startsWith('/api/data/')) evidence.publicApi = true;
       if (url.pathname === '/api/contact' && request.method() === 'POST') {
         evidence.contactPost = true;
@@ -44,11 +49,12 @@ async function preparePage(page) {
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     const workerUrl = resolveRegisteredWorkerUrl(url.href, localOrigin);
-    if (workerUrl) {
-      if (workerUrl === url.href) return route.continue();
-      evidence.cspUpgradedWorkerRequests.push({ source: url.origin, target: new URL(workerUrl).origin, path: url.pathname });
-      const response = await route.fetch({ url: workerUrl, maxRedirects: 0, maxRetries: 0 });
-      return route.fulfill({ response });
+    if (workerUrl) return route.continue();
+    if (url.port === new URL(localOrigin).port && ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) {
+      evidence.browserWorkerOriginMatches = false;
+      evidence.cspUpgradedWorkerRequests.push({ source: url.origin, registered: localOrigin, path: url.pathname });
+      evidence.blockedExternalRequests.push({ origin: url.origin, path: url.pathname, reason: 'Unregistered loopback origin rejected by egress guard' });
+      return route.abort('blockedbyclient');
     }
     if (url.hostname === 'challenges.cloudflare.com' && url.pathname === '/turnstile/v0/api.js') {
       evidence.turnstileScriptMocked = true;
@@ -116,6 +122,10 @@ test.afterAll(async () => {
   } catch (error) {
     testErrors.push(`Evidence collection failed: ${error.message}`);
   } finally {
+    if (new URL(harness.origin).protocol !== 'https:') testErrors.push('Worker browser harness did not use native HTTPS');
+    if (!evidence.browserWorkerRequestsHttps) testErrors.push('Browser made no request to the Worker over HTTPS');
+    if (!evidence.browserWorkerOriginMatches) testErrors.push('Browser Worker request did not match the registered origin');
+    if (evidence.cspUpgradedWorkerRequests.length) testErrors.push('CSP-upgraded Worker request bypassed the registered HTTPS origin');
     try {
       await harness.close();
       evidence.harnessClosed = true;
@@ -134,6 +144,8 @@ test('Worker serves public data and its custom About and album asset routes', as
   await preparePage(page);
   const registeredOrigin = harness.origin;
   evidence.registeredWorkerOrigin = registeredOrigin;
+  evidence.nativeHttpsOrigin = new URL(registeredOrigin).protocol === 'https:';
+  expect(evidence.nativeHttpsOrigin).toBe(true);
   const about = await page.goto(`${harness.origin}/about`);
   expect(about?.status()).toBe(200);
   expect(isRegisteredWorkerOrigin(page.url(), registeredOrigin)).toBe(true);
@@ -173,6 +185,8 @@ test('browser contact form posts to the Worker and stores the message privately'
   await preparePage(page);
   const registeredOrigin = harness.origin;
   evidence.registeredWorkerOrigin = registeredOrigin;
+  evidence.nativeHttpsOrigin = new URL(registeredOrigin).protocol === 'https:';
+  expect(evidence.nativeHttpsOrigin).toBe(true);
   const about = await page.goto(`${harness.origin}/about`);
   expect(about?.status()).toBe(200);
   expect(isRegisteredWorkerOrigin(page.url(), registeredOrigin)).toBe(true);

@@ -18,6 +18,10 @@ function engine(name, overrides = {}) {
       publicBucketClean: true,
       harnessClosed: true,
       portClosed: true,
+      nativeHttpsOrigin: true,
+      browserWorkerRequestsHttps: true,
+      browserWorkerOriginMatches: true,
+      cspUpgradedWorkerRequests: [],
     },
     ...overrides,
   };
@@ -31,6 +35,14 @@ test('normalizes complete Chromium and WebKit Worker evidence as worker PASS', (
   expect(normalizeWorkerReport(input(report))).toMatchObject({
     id: 'worker', status: 'PASS', stats: { passed: 4, failed: 0, skipped: 0 },
   });
+});
+
+test('keeps browser traffic outside the registered HTTPS origin UNVERIFIED', () => {
+  const report = { schemaVersion: 1, result: 'PASS', engines: [
+    engine('chromium', { evidence: { ...engine('chromium').evidence, browserWorkerOriginMatches: false } }),
+    engine('webkit'),
+  ], errors: [] };
+  expect(normalizeWorkerReport(input(report)).status).toBe('UNVERIFIED');
 });
 
 test('keeps missing outbound mock evidence UNVERIFIED', () => {

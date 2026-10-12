@@ -16,6 +16,7 @@ const workerProject = workerRun ? [{
   testMatch: '**/worker.spec.js',
   use: {
     browserName: workerBrowser,
+    ignoreHTTPSErrors: true,
     launchOptions: launchOptions({ engine: workerBrowser, channel: workerBrowser === 'chromium' ? process.env.QA_BROWSER_CHANNEL : undefined }),
   },
 }] : visualProjects({ channel: process.env.QA_BROWSER_CHANNEL });

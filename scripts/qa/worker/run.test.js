@@ -14,6 +14,10 @@ const evidence = {
   publicBucketClean: true,
   harnessClosed: true,
   portClosed: true,
+  nativeHttpsOrigin: true,
+  browserWorkerRequestsHttps: true,
+  browserWorkerOriginMatches: true,
+  cspUpgradedWorkerRequests: [],
 };
 const playwrightReport = {
   suites: [{ title: 'Worker', specs: [{ title: 'worker contact', tests: [{ results: [{ status: 'passed' }] }] }] }],
@@ -37,6 +41,23 @@ test('runs Chromium and WebKit sequentially and preserves evidence in the report
     expect(result.report.result).toBe('PASS');
     expect(result.report.engines).toHaveLength(2);
     expect(JSON.parse(await readFile(path.join(outDir, 'report.json'), 'utf8')).result).toBe('PASS');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('does not pass when browser Worker origin evidence mismatches', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'qa03-worker-http-only-'));
+  const outDir = path.join(root, 'run');
+  try {
+    const result = await runWorker({ outDir, runChildImpl: async ({ env }) => {
+      const { mkdir, writeFile } = await import('node:fs/promises');
+      await mkdir(path.dirname(env.QA_WORKER_REPORT_PATH), { recursive: true });
+      await writeFile(env.QA_WORKER_REPORT_PATH, JSON.stringify(playwrightReport));
+      await writeFile(env.QA_WORKER_EVIDENCE_PATH, JSON.stringify({ ...evidence, browserWorkerOriginMatches: false }));
+      return { exitCode: 0, stdout: '', stderr: '', timedOut: false };
+    } });
+    expect(result.report.result).toBe('UNVERIFIED');
   } finally {
     await rm(root, { recursive: true, force: true });
   }
