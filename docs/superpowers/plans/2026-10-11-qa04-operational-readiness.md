@@ -274,6 +274,60 @@ Fonti verificate per la ripresa:
 [operazioni S3 compatibili](https://developers.cloudflare.com/r2/api/s3/api/),
 [JSON/NDJSON Restic](https://restic.readthedocs.io/en/stable/075_scripting.html).
 
+## Task 4 — Pacchetto minimo del programma e installazione inattiva
+
+Ripresa autorizzata da Davide: installare programma di backup revisionato e sue
+dipendenze, **senza credenziali, servizi, timer o riavvio**. Node/Restic già installati
+e verificati. Non ripetere Task1–3. Codex esegue il deployment soltanto dopo review
+del pacchetto prodotto da Luna e nuovo preflight; Luna non accede alla VPS.
+
+**Files:** creare `ops/qa/admin/package-controller.js` e relativo test;
+aggiornare `docs/operations/qa-vps-maintenance.md` e report canonico QA04.
+Non modificare package.json/package-lock.json del sito né il comportamento export.
+
+**Interfaces:** `buildControllerPackage({lock,sourceFiles,sourceSha})` produce
+`{packageJson,packageLock,manifest}`. `sourceFiles` associa i soli percorsi consentiti
+ai byte del codice revisionato; manifest registra schemaVersion, sourceSha e hash
+per ogni file del payload. CLI `--source-sha SHA --out DIRECTORY` genera il payload
+in directory nuova esclusiva, senza rete/processi/lettura di configurazione privata.
+
+- [ ] RED: source SHA invalido, file extra/.env/symlink, dipendenza non risolta,
+  registry non ufficiale, integrity assente, link/workspace e lifecycle hook
+  dichiarato dal lock -> rifiuto, mai payload parziale dichiarato valido.
+- [ ] Proiettare la chiusura delle dipendenze di `@aws-sdk/client-s3` dalla versione
+  **3.1083.0 già nel package-lock.json v3**. Conservare esattamente versioni,
+  risoluzioni e integrity degli entry selezionati; risolvere dipendenze/peer rispetto
+  al percorso npm originale, inclusi eventuali nested. Non aggiornare lock o risolvere
+  versioni nuove. Manifest principale type:module, private:true, una sola dependency
+  esatta SDK S3; niente scripts. Rifiutare vincoli non risolvibili, binari nativi,
+  URL fuori `https://registry.npmjs.org/` e integrità diverse da SHA512.
+- [ ] Payload codice consentito: `ops/qa/backup-args.js`; sotto `ops/qa/admin/`
+  soltanto `approval.js`, `apply-guard.js`, `exec-restic.js`, `export-backup.js`,
+  `export-lock.js`, `export-transaction.js`, `native-context.js`, `offsite-service.js`,
+  `r2-usage.js`, `remote-budget.js`. Nessun test, app, contenuto, env, credential,
+  node_modules macOS, systemd o archivio VPS nel payload. Copia i byte, non le symlink.
+- [ ] Test positivi su lock sintetico con nested/peer e lock reale: tutto il grafo
+  richiesto incluso, tutte le versioni/integrity conservate, Vite/React/Playwright/
+  Wrangler esclusi. FS test directory temporanea owned, rifiuto directory già presente,
+  CLI default senza argomenti non genera file. Comando:
+  `node node_modules/vitest/vitest.mjs run --config vitest.qa.config.js ops/qa/admin/package-controller.test.js`.
+- [ ] Suite QA aggregata finale, diff-check e commit esatti; report scratch ignorato,
+  canonical report con stato locale e deployment ancora non eseguito da Luna.
+- [ ] Dopo review, Codex prepara archivio dal payload non segreto con elenco esplicito,
+  checksum trasporto e installazione in target **nuovo**
+  `/opt/portfolio-qa/backup-controller`. Target occupato/symlink -> stop, non overwrite.
+  Scaricare/installare su staging solo il grafo proiettato con Node dedicato e
+  `npm ci --ignore-scripts --omit=dev --no-audit --no-fund`, credenziali assenti,
+  configurazione npm isolata dal profilo personale e ambiente ridotto.
+- [ ] Verificare hash codice/manifest, versioni dependency installate corrispondenti
+  al lock, directory/binari root-owned e non scrivibili da claude/claudectl.
+  CLI root dry-run deve stampare BLOCKED/REMOTE_GATES_UNVERIFIED e terminare exit2,
+  senza tentare accesso R2 o caricare credenziali. Seconda sessione: servizi esistenti
+  invariati e nuove unit/config credential assenti. Documentare prova, non Q1 PASS.
+
+La selezione giornaliera resta residuo tecnico separato di QA04; il pacchetto
+statico manuale non abilita né dichiara pronta la schedulazione.
+
 Un restore drill completo su host separato resta una decisione esplicita: non
 eseguirlo sulla VPS in uso o includerlo nel significato del PASS di export.
 Fonti: [restic repository](https://restic.readthedocs.io/en/stable/030_preparing_a_new_repo.html),
