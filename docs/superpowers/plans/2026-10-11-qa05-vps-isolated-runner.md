@@ -22,7 +22,70 @@ dal lock, systemd. Non si riutilizza `/home/claude/node` per il nuovo utente.
 - Il servizio sulla VPS deve continuare senza una sessione SSH o un'app aperta sul Mac.
 - L'utente non deve avere sudo, gruppo/socket Docker, accesso agli altri workspace, backup o secret dei servizi.
 - Un solo job alla volta. Nessuna modifica ai clone `photoportfolio`/`PhotoPortfolioTemplate`.
-- G-VPS/G-CODE e readiness QA04 prima di apply. Vietato usare `--no-sandbox`.
+- G-VPS/G-CODE e readiness QA04 prima di apply permanente. Eccezione Task0
+  temporanea approvata il 12 ottobre, senza backup offsite. Vietato usare `--no-sandbox`.
+
+## Task 0 — Pilot temporaneo approvato, unit e build reali prima del backup
+
+**Files:** creare `ops/qa/pilot/{sandbox,runner}.js` e i rispettivi test.
+Nessuna modifica al prodotto, ai moduli QA01 o al provisioning permanente.
+**Interfaces:** `buildPilotArgv({mode,runId,sha,stageRoot})` produce array argv di
+`/usr/bin/systemd-run`, senza eseguirlo. `preparePilot` e `runPilot` sono funzioni
+del runner non privilegiato; CLI `--mode prepare|run --run-id UUID --sha SHA`.
+Input readonly `/input`; runtime readonly `/runtime`; state deterministico
+`/var/lib/portfolio-qa-pilot-<UUID>`. Consuma `suiteDescriptors`, `runChild`,
+`suiteAdapter`, `normalizeUnitReport`, `createManifest/recordSuite/finalizeManifest`
+e `writeReport` esistenti. Report dettagliato dell'implementatore nel ledger ignorato.
+
+- [ ] RED: argomenti non stringa, UUID/SHA invalidi, modalità arbitraria, path
+  stageRoot con traversal/spazi/symlink-path non canonico; nessun argv prodotto.
+  Stage ammesso `/var/tmp/portfolio-qa-pilot.` + esattamente 8 caratteri alfanumerici.
+- [ ] Builder con unit `portfolio-qa-pilot-<UUID>-prepare|run`, Type=exec,
+  DynamicUser=yes, User=qa-pilot, RootDirectory=<stageRoot>/root,
+  StateDirectory=portfolio-qa-pilot-<UUID>, StateDirectoryMode=0700,
+  UMask=0077, NoNewPrivileges=yes, CapabilityBoundingSet vuoto,
+  ProtectSystem=strict, ProtectHome=yes, PrivateTmp=yes, PrivateDevices=yes,
+  ProtectProc=invisible, ProcSubset=pid, MountAPIVFS=yes, KillMode=control-group,
+  MemoryHigh=2G/MemoryMax=3G, CPUQuota=200%, TasksMax=256, RuntimeMaxSec=20min,
+  TimeoutStopSec=10s, Restart=no, StandardOutput=null/StandardError=null.
+  Non usare `--collect`: il controller raccoglie metadati finali prima del GC.
+  BindReadOnlyPaths solo /usr, /bin, /lib, /lib64, runtime Node e stage/source:/input.
+  Preparazione aggiunge solo /etc/ssl/certs e /etc/resolv.conf e rete esterna;
+  run ha PrivateNetwork=yes e nessun file host /etc, home, /srv, /data o socket.
+  Il builder non eredita env e non accetta comandi, uid o mount dal job.
+- [ ] Il runner rifiuta uid0 nel CLI e verifica argv, state non symlink,
+  directory nuova per snapshot, source readonly e assenza di .git, node_modules,
+  .env reali, .dev.vars, .npmrc e file credential. Copia solo snapshot sorgente
+  già revisionato; input con symlink/file speciali fallisce, mai seguili.
+  Genera wrangler.json soltanto da wrangler.example.json nel snapshot nuovo:
+  valori R2/Access fittizi, nessun dominio/dato reale. Non modificare i sorgenti.
+  `npm ci --ignore-scripts --no-audit --no-fund`, cache nella propria state,
+  due percorsi config npm nuovi/assenti distinti. Niente browser download/apt.
+  Env dei child whitelist PATH=/runtime/bin:/usr/bin:/bin, HOME e TMPDIR nella
+  propria state, PUBLIC_SITE_ORIGIN=https://qa.invalid, ALLOW_PLACEHOLDER_CSP=1,
+  CI=1; nessuna eredità da process.env o credential di altri utenti.
+- [ ] `runPilot` esegue serialmente SOLO unit descriptor (maxWorkers=1) e build
+  di QA01 in snapshot, timeout invariati salvo massimo job 20min. Unità usa la
+  stessa allowlist skip di QA01. Report/artefatti/log privati dentro state;
+  riusare adapter e report, non inventare conteggi. Quattro suite browser/footer/
+  readiness richieste dal core sono BLOCKED con motivo esplicito: runtime browser
+  non predisposto in questo pilot; Worker/visual NOT_RUN. Non ridurre requiredSuites
+  e non dichiarare PASS globale anche con unit/build verdi. Nessuna inferenza AI.
+- [ ] Test reali filesystem temporanei, env minimizzato, source vietato/symlink,
+  output nuovo e niente overwrite; test stub child per unit FAIL/PASS/report assente,
+  timeout e build FAIL, schema del manifest e mancata certificazione browser.
+  RED/GREEN del focus, poi `node node_modules/vitest/vitest.mjs run --config
+  vitest.qa.config.js`; commit esatto dei quattro file, niente scratch forzato.
+- [ ] Codex revisiona; solo poi bootstrap amministrativo temporaneo: nuovo stage
+  da mktemp, archive/hash Git verificati, source sigillato root-owned e mount
+  readonly. Usare esclusivamente argv revisionato, non eval/shell del job.
+  Testare come DynamicUser isolamento da /home,/root,/srv/claude,/data e socket
+  con controlli di visibilità, non lettura dei segreti; rete esterna bloccata nel
+  job e uid/cgroup osservati. Seconda sessione verifica servizi preesistenti.
+  Salvare risultati reali + SHA + stato systemd, lasciando FAIL/BLOCKED reali.
+  Se preparazione manca di OS dependency: fermarsi, niente installazione globale.
+  Nessuna cancellazione automatica di state/stage o unità altrui, nessun reboot.
+
 
 ## Review Focus
 

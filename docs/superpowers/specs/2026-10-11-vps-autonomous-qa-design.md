@@ -29,6 +29,23 @@ risorse plausibili per un pilot seriale, non una pipeline già installata o prov
 
 ## Componenti proposti, non ancora implementati
 
+### Eccezione approvata il 12 ottobre: pilot deterministico prima di R2
+
+Davide ha approvato anticipare test reali del sito su Linux e rimandare il
+backup R2. QA04 non è quindi un gate del solo pilot temporaneo QA05 Task0;
+resta requisito per il runner permanente, manutenzione e attivazione unattended.
+Il pilot usa un job systemd transitorio con DynamicUser, root filesystem
+dedicato, input/runtime readonly e soli dati sintetici. Nessun utente permanente,
+unit installata, timer, modifica a servizi/repo esistenti o pacchetto OS globale.
+Una copia `git archive` del commit locale revisionato, verificata con hash,
+è autorizzata come bootstrap verso una directory nuova: nessun push implicito.
+Partire da unit test e build; browser/Worker e baseline visuali restano non
+verificati se runtime o librerie mancano. Non disabilitare la sandbox per avanzarli.
+Installazione npm isolata dal lock con `--ignore-scripts`; rete consentita soltanto
+nel passo di preparazione senza segreti, disabilitata nel job di test. Report
+globale non PASS finché il profilo core completo non è eseguito e verificato.
+
+
 ```text
 Richiesta autenticata / pianificazione approvata
   -> coordinatore VPS: allowlist repository, ref e tipo di job; lock globale

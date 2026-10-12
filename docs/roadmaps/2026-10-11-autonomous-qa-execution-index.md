@@ -253,6 +253,12 @@ Punto di partenza: G-PLAN confermato; QA01 è il primo piano senza prerequisiti 
 
 ## Checkpoint operativo — 12 ottobre, fine della coda locale indipendente
 
+**Priorità aggiornata da Davide:** anticipare QA05 Task0 (pilot transitorio
+isolato, test unitari e build reali) prima di completare QA04 R2. Il backup
+resta aperto e necessario prima del runner permanente/unattended; questa
+eccezione non chiude Q1 né autorizza pacchetti OS globali, timer o manutenzione.
+Il bootstrap usa un archive del commit locale revisionato, senza push.
+
 QA06/07/08 Task1 sono revisionati in mock; non chiudono i rispettivi piani live.
 Il controller QA04 inattivo e SDK sono installati, non il runner QA05. Ultima
 verifica SSH **19:08:12 UTC (21:08 Europe/Rome)**: Docker/Tailscale/backup locale
