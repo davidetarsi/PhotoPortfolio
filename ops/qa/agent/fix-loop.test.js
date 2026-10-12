@@ -41,19 +41,23 @@ test.each([
 });
 
 test('requires exact approved RED oracle and same QA oracle on the candidate', async () => {
-  const execImpl = vi.fn(async () => ({ changedPaths: ['src/components/Nav.js'], candidateSha, diff: 'safe-looking diff' }));
+  const execImpl = vi.fn(async () => ({ exitCode: 0, stdout: 'candidateSha bbbbb changedPaths fake', stderr: '', timedOut: false }));
+  const inspectCandidateImpl = vi.fn(async () => ({ changedPaths: ['src/components/Nav.js'], candidateSha, diff: '<nav>layout change</nav>' }));
   const qaImpl = vi.fn(async ({ phase }) => phase === 'red' ? oracle : { ...oracle, manifest: manifest(candidateSha), candidateSha });
   const reviewImpl = vi.fn(async () => ({ status: 'APPROVED', candidateSha, findings: [] }));
-  const result = await runFixLoop({ diagnosis, policy: await fixPolicy(), baseSha, worktreeRoot: '/mock/worktree', execImpl, qaImpl, reviewImpl });
+  const result = await runFixLoop({ diagnosis, policy: await fixPolicy(), baseSha, worktreeRoot: '/mock/worktree', execImpl, inspectCandidateImpl, qaImpl, reviewImpl });
   expect(result.status).toBe('ACCEPTED');
   expect(qaImpl).toHaveBeenCalledTimes(2);
+  expect(inspectCandidateImpl).toHaveBeenCalledWith({ worktreeRoot: '/mock/worktree', baseSha, attempt: 1, phase: 'inspect-candidate' });
+  expect(execImpl.mock.calls[0][0]).not.toHaveProperty('candidateSha');
 });
 
 test('rejected review gets at most one retry and then NEEDS_HUMAN with findings', async () => {
-  const execImpl = vi.fn(async () => ({ changedPaths: ['src/components/Nav.js'], candidateSha, diff: 'diff' }));
+  const execImpl = vi.fn(async () => ({ exitCode: 0, stdout: '', stderr: '', timedOut: false }));
+  const inspectCandidateImpl = vi.fn(async () => ({ changedPaths: ['src/components/Nav.js'], candidateSha, diff: 'diff' }));
   const qaImpl = vi.fn(async ({ phase }) => phase === 'red' ? oracle : { ...oracle, candidateSha, manifest: manifest(candidateSha) });
   const reviewImpl = vi.fn(async ({ attempt }) => ({ status: 'REJECTED', candidateSha, findings: [`finding ${attempt}`] }));
-  const result = await runFixLoop({ diagnosis, policy: await fixPolicy(), baseSha, worktreeRoot: '/mock/worktree', execImpl, qaImpl, reviewImpl });
+  const result = await runFixLoop({ diagnosis, policy: await fixPolicy(), baseSha, worktreeRoot: '/mock/worktree', execImpl, inspectCandidateImpl, qaImpl, reviewImpl });
   expect(execImpl).toHaveBeenCalledTimes(2);
   expect(reviewImpl).toHaveBeenCalledTimes(2);
   expect(result.status).toBe('NEEDS_HUMAN');
@@ -64,14 +68,15 @@ test('rejected review gets at most one retry and then NEEDS_HUMAN with findings'
 });
 
 test('wrong candidate SHA, invalid fix policy, or QA failure cannot be accepted', async () => {
-  const execImpl = vi.fn(async () => ({ changedPaths: ['src/components/Nav.js'], candidateSha: 'c'.repeat(40), diff: 'diff' }));
+  const execImpl = vi.fn(async () => ({ exitCode: 0, stdout: '', stderr: '', timedOut: false }));
+  const inspectCandidateImpl = vi.fn(async () => ({ changedPaths: ['src/components/Nav.js'], candidateSha: 'c'.repeat(40), diff: 'diff' }));
   const qaImpl = vi.fn(async ({ phase }) => phase === 'red' ? oracle : { ...oracle, candidateSha: 'c'.repeat(40), manifest: manifest('c'.repeat(40), 'FAIL') });
   const reviewImpl = vi.fn(async () => ({ status: 'APPROVED', candidateSha: 'c'.repeat(40), findings: [] }));
-  const result = await runFixLoop({ diagnosis, policy: await fixPolicy(), baseSha, worktreeRoot: '/mock/worktree', execImpl, qaImpl, reviewImpl });
+  const result = await runFixLoop({ diagnosis, policy: await fixPolicy(), baseSha, worktreeRoot: '/mock/worktree', execImpl, inspectCandidateImpl, qaImpl, reviewImpl });
   expect(result.status).not.toBe('ACCEPTED');
   expect(reviewImpl).not.toHaveBeenCalled();
   const missingBudget = await fixPolicy({ budgetApproved: false });
-  expect((await runFixLoop({ diagnosis, policy: missingBudget, baseSha, worktreeRoot: '/mock/worktree', execImpl, qaImpl, reviewImpl })).status).toBe('NEEDS_HUMAN');
+  expect((await runFixLoop({ diagnosis, policy: missingBudget, baseSha, worktreeRoot: '/mock/worktree', execImpl, inspectCandidateImpl, qaImpl, reviewImpl })).status).toBe('NEEDS_HUMAN');
 });
 
 test.each([
@@ -85,10 +90,63 @@ test.each([
 });
 
 test('candidate QA must preserve oracle identity and the exact SHA', async () => {
-  const execImpl = vi.fn(async () => ({ changedPaths: ['src/components/Nav.js'], candidateSha, diff: 'diff' }));
+  const execImpl = vi.fn(async () => ({ exitCode: 0, stdout: '', stderr: '', timedOut: false }));
+  const inspectCandidateImpl = vi.fn(async () => ({ changedPaths: ['src/components/Nav.js'], candidateSha, diff: 'diff' }));
   const qaImpl = vi.fn(async ({ phase }) => phase === 'red' ? oracle : { ...oracle, oracleSha256: 'e'.repeat(64), candidateSha, manifest: manifest(candidateSha) });
   const reviewImpl = vi.fn();
-  const result = await runFixLoop({ diagnosis, policy: await fixPolicy(), baseSha, worktreeRoot: '/mock/worktree', execImpl, qaImpl, reviewImpl });
+  const result = await runFixLoop({ diagnosis, policy: await fixPolicy(), baseSha, worktreeRoot: '/mock/worktree', execImpl, inspectCandidateImpl, qaImpl, reviewImpl });
   expect(result.status).toBe('NEEDS_HUMAN');
   expect(reviewImpl).not.toHaveBeenCalled();
+});
+
+test('rejects extra diagnosis fields and redacts sensitive prompt text without stripping markup', async () => {
+  const execImpl = vi.fn(async () => ({ exitCode: 0, stdout: '', stderr: '', timedOut: false }));
+  const rejected = await runFixLoop({ diagnosis: { ...diagnosis, debugSecret: 'synthetic_sensitive_marker' }, policy: await fixPolicy(), baseSha, worktreeRoot: '/mock/worktree', execImpl, inspectCandidateImpl: vi.fn(), qaImpl: vi.fn(), reviewImpl: vi.fn() });
+  expect(rejected.status).toBe('NEEDS_HUMAN');
+  expect(execImpl).not.toHaveBeenCalled();
+
+  const taintedDiagnosis = { ...diagnosis, findings: [{ ...diagnosis.findings[0], summary: "debugSecret='synthetic_sensitive_marker'" }] };
+  const candidateExec = vi.fn(async () => ({ exitCode: 0, stdout: '', stderr: '', timedOut: false }));
+  const inspector = vi.fn(async () => ({ changedPaths: ['src/components/Nav.js'], candidateSha, diff: '<nav data-secret="api_key=synthetic_sensitive_marker">ok</nav>' }));
+  const qaImpl = vi.fn(async ({ phase }) => phase === 'red' ? oracle : { ...oracle, candidateSha, manifest: manifest(candidateSha) });
+  const reviewImpl = vi.fn(async ({ attempt }) => ({ status: 'REJECTED', candidateSha, findings: [attempt === 1 ? 'debugSecret=synthetic_sensitive_marker' : 'second finding'] }));
+  const result = await runFixLoop({ diagnosis: taintedDiagnosis, policy: await fixPolicy(), baseSha, worktreeRoot: '/mock/worktree', execImpl: candidateExec, inspectCandidateImpl: inspector, qaImpl, reviewImpl });
+  expect(result.status).toBe('NEEDS_HUMAN');
+  expect(candidateExec.mock.calls[0][0].stdin).not.toContain('synthetic_sensitive_marker');
+  expect(candidateExec.mock.calls[1][0].stdin).not.toContain('synthetic_sensitive_marker');
+  expect(reviewImpl.mock.calls[0][0].diff).toContain('<nav');
+  expect(reviewImpl.mock.calls[0][0].diff).not.toContain('synthetic_sensitive_marker');
+});
+
+test('does not accept approval carrying findings or extra reviewer fields', async () => {
+  const execImpl = vi.fn(async () => ({ exitCode: 0, stdout: '', stderr: '', timedOut: false }));
+  const inspectCandidateImpl = vi.fn(async () => ({ changedPaths: ['src/components/Nav.js'], candidateSha, diff: 'diff' }));
+  const qaImpl = vi.fn(async ({ phase }) => phase === 'red' ? oracle : { ...oracle, candidateSha, manifest: manifest(candidateSha) });
+  const reviewImpl = vi.fn(async () => ({ status: 'APPROVED', candidateSha, findings: ['Security change requires human approval'], needsHuman: true }));
+  const result = await runFixLoop({ diagnosis, policy: await fixPolicy(), baseSha, worktreeRoot: '/mock/worktree', execImpl, inspectCandidateImpl, qaImpl, reviewImpl });
+  expect(result.status).toBe('NEEDS_HUMAN');
+  expect(result.review.status).toBe('UNVERIFIED');
+});
+
+test('requires standard ExecImpl success and a trusted candidate inspector', async () => {
+  const timeoutExec = vi.fn(async () => ({ exitCode: 0, stdout: '', stderr: '', timedOut: true }));
+  const inspector = vi.fn();
+  const qaImpl = vi.fn(async ({ phase }) => phase === 'red' ? oracle : { ...oracle, candidateSha, manifest: manifest(candidateSha) });
+  const reviewImpl = vi.fn();
+  const result = await runFixLoop({ diagnosis, policy: await fixPolicy(), baseSha, worktreeRoot: '/mock/worktree', execImpl: timeoutExec, inspectCandidateImpl: inspector, qaImpl, reviewImpl });
+  expect(result.status).toBe('NEEDS_HUMAN');
+  expect(inspector).not.toHaveBeenCalled();
+  expect(qaImpl).toHaveBeenCalledTimes(1);
+  expect(qaImpl.mock.calls[0][0].phase).toBe('red');
+  expect(reviewImpl).not.toHaveBeenCalled();
+
+  const failedExec = vi.fn(async () => ({ exitCode: 1, stdout: 'untrusted candidate metadata', stderr: 'error', timedOut: false }));
+  const failedInspector = vi.fn();
+  const failedRun = await runFixLoop({ diagnosis, policy: await fixPolicy(), baseSha, worktreeRoot: '/mock/worktree', execImpl: failedExec, inspectCandidateImpl: failedInspector, qaImpl, reviewImpl });
+  expect(failedRun.status).toBe('NEEDS_HUMAN');
+  expect(failedInspector).not.toHaveBeenCalled();
+  expect(reviewImpl).not.toHaveBeenCalled();
+
+  const noInspector = await runFixLoop({ diagnosis, policy: await fixPolicy(), baseSha, worktreeRoot: '/mock/worktree', execImpl: vi.fn(async () => ({ exitCode: 0, stdout: '', stderr: '', timedOut: false })), qaImpl, reviewImpl });
+  expect(noInspector.status).toBe('NEEDS_HUMAN');
 });

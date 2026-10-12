@@ -16,9 +16,9 @@ function passManifest(runSha = sha) {
 }
 
 test('review requires complete PASS QA at the exact candidate SHA', async () => {
-  const execImpl = vi.fn(async () => ({ exitCode: 0, stdout: JSON.stringify({ status: 'APPROVED', candidateSha: sha, findings: [] }), timedOut: false }));
+  const execImpl = vi.fn(async () => ({ exitCode: 0, stdout: JSON.stringify({ status: 'APPROVED', candidateSha: sha, findings: [] }), stderr: '', timedOut: false }));
   const result = await runIndependentReview({ baseSha: 'a'.repeat(40), candidateSha: sha, diff: 'diff', qaManifest: passManifest(), policy: await fixPolicy(), execImpl });
-  expect(result.status).toBe('APPROVED');
+  expect(result).toEqual({ status: 'APPROVED', candidateSha: sha, findings: [] });
   expect(execImpl).toHaveBeenCalledTimes(1);
   expect(execImpl.mock.calls[0][0].stdin).toContain('diff');
 });
@@ -36,6 +36,27 @@ test.each([
 test('reviewer unavailable and malformed JSONL response are never approval', async () => {
   const qaManifest = passManifest();
   expect((await runIndependentReview({ baseSha: 'a'.repeat(40), candidateSha: sha, diff: 'd', qaManifest, policy: await fixPolicy() })).status).toBe('UNVERIFIED');
-  const execImpl = vi.fn(async () => ({ exitCode: 0, stdout: '{"status":"APPROVED"}\n{"event":"turn.completed"}', timedOut: false }));
+  const execImpl = vi.fn(async () => ({ exitCode: 0, stdout: '{"status":"APPROVED"}\n{"event":"turn.completed"}', stderr: '', timedOut: false }));
   expect((await runIndependentReview({ baseSha: 'a'.repeat(40), candidateSha: sha, diff: 'd', qaManifest, policy: await fixPolicy(), execImpl })).status).toBe('UNVERIFIED');
+});
+
+test.each([
+  ['approval with warning', { status: 'APPROVED', candidateSha: sha, findings: ['Security change requires human approval'] }],
+  ['approval with human gate', { status: 'APPROVED', candidateSha: sha, findings: [], needsHuman: true }],
+  ['approval with wrong SHA', { status: 'APPROVED', candidateSha: 'c'.repeat(40), findings: [] }],
+])('does not return APPROVED for %s', async (_name, body) => {
+  const qaManifest = passManifest();
+  qaManifest.versions.node = 'debugSecret=synthetic_sensitive_marker';
+  const execImpl = vi.fn(async () => ({ exitCode: 0, stdout: JSON.stringify(body), stderr: '', timedOut: false }));
+  const result = await runIndependentReview({ baseSha: 'a'.repeat(40), candidateSha: sha, diff: '<nav>api_key=synthetic_sensitive_marker</nav>', qaManifest, policy: await fixPolicy(), execImpl });
+  expect(result.status).toBe('UNVERIFIED');
+  expect(result.findings).not.toContain('Security change requires human approval');
+  expect(execImpl.mock.calls[0][0].stdin).toContain('<nav>');
+  expect(execImpl.mock.calls[0][0].stdin).not.toContain('synthetic_sensitive_marker');
+});
+
+test('rejects oversized reviewer output before JSON parsing', async () => {
+  const execImpl = vi.fn(async () => ({ exitCode: 0, stdout: `{"status":"APPROVED"}${' '.repeat(65536)}`, stderr: '', timedOut: false }));
+  const result = await runIndependentReview({ baseSha: 'a'.repeat(40), candidateSha: sha, diff: 'diff', qaManifest: passManifest(), policy: await fixPolicy(), execImpl });
+  expect(result.status).toBe('UNVERIFIED');
 });

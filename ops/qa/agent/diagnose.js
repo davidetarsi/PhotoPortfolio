@@ -5,21 +5,20 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildDiagnosisInput, sanitizeUntrustedText } from './input.js';
+import { validateDiagnosisEnvelope } from './diagnosis-validation.js';
 import { diagnosisArgv, validateAgentPolicy } from './policy.js';
 import { safeManifestPath, validateRunManifest } from './manifest.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const schemaSource = path.join(here, 'diagnosis.schema.json');
 const statuses = new Set(['NOT_NEEDED', 'DIAGNOSED', 'NEEDS_HUMAN', 'FAILED']);
-const hasExactKeys = (value, keys) => value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
 const safeRelativePath = safeManifestPath;
 
 function validateDiagnosis(value, manifest, verifiedPaths, workspacePaths) {
-  const diagnosisKeys = ['schemaVersion', 'runId', 'sha', 'status', 'findings', 'usage', 'reason'];
-  if (!hasExactKeys(value, diagnosisKeys) || value.schemaVersion !== 1 || value.runId !== manifest.runId || value.sha !== manifest.sha || !statuses.has(value.status) || !Array.isArray(value.findings) || !hasExactKeys(value.usage, ['inputTokens', 'outputTokens']) || !(value.usage.inputTokens === null || (Number.isInteger(value.usage.inputTokens) && value.usage.inputTokens >= 0)) || !(value.usage.outputTokens === null || (Number.isInteger(value.usage.outputTokens) && value.usage.outputTokens >= 0)) || (value.reason !== null && (typeof value.reason !== 'string' || value.reason.length > 1000))) return false;
+  if (!statuses.has(value?.status) || !validateDiagnosisEnvelope(value, { runId: manifest.runId, sha: manifest.sha, status: value?.status })) return false;
   const failedIds = new Set(manifest.suites.filter(suite => suite.status === 'FAIL').map(suite => suite.id));
   for (const finding of value.findings) {
-    if (!hasExactKeys(finding, ['suiteId', 'summary', 'evidencePaths', 'proposedPaths']) || !failedIds.has(finding.suiteId) || finding.suiteId.length > 100 || typeof finding.summary !== 'string' || !finding.summary.trim() || finding.summary.length > 1000 || !Array.isArray(finding.evidencePaths) || !Array.isArray(finding.proposedPaths)) return false;
+    if (!failedIds.has(finding.suiteId)) return false;
     const suiteEvidence = verifiedPaths.get(finding.suiteId) ?? new Set();
     if (finding.evidencePaths.some(file => !safeRelativePath(file) || !suiteEvidence.has(file))) return false;
     if (finding.proposedPaths.some(file => !safeRelativePath(file) || !workspacePaths.has(file))) return false;

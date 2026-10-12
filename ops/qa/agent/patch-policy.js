@@ -1,16 +1,19 @@
+import { isAllowedFrontendPath } from './frontend-path-policy.js';
+
 const SHA = /^[0-9a-f]{40}$/;
 
 function safeFile(value) {
-  return typeof value === 'string' && value.length > 0 && value.length <= 500 && !value.includes('\\') && !value.startsWith('/') && !/^[A-Za-z]:/.test(value) && !value.split('/').some(part => !part || part === '.' || part === '..');
+  return typeof value === 'string' && isAllowedFrontendPath(value);
 }
-const allowedFrontendFile = value => (/^src\/(?:components|pages)\//.test(value) || /^custom\/(?:landing|navigation)\//.test(value)) && /\.(?:js|jsx|css)$/.test(value) && !/(?:^|\/)(?:worker|api|security|auth|admin|data|config|tests?)(?:\/|\.)/i.test(value) && !/\.test\./i.test(value);
 
-export function validatePatch({ changedPaths, policy, baseSha, candidateSha }) {
+export function validatePatch(input) {
+  const { changedPaths, policy, baseSha, candidateSha } = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
   const findings = [];
-  if (!Array.isArray(policy?.allowedPaths) || policy.allowedPaths.length === 0 || !policy.allowedPaths.every(path => safeFile(path) && allowedFrontendFile(path))) findings.push('Policy allowlist is missing, malformed, or outside frontend source');
+  const allowedPaths = Array.isArray(policy?.allowedPaths) ? policy.allowedPaths : [];
+  if (allowedPaths.length === 0 || !allowedPaths.every(safeFile) || new Set(allowedPaths).size !== allowedPaths.length) findings.push('Policy allowlist is missing, malformed, or outside frontend source');
   if (!Array.isArray(changedPaths) || changedPaths.length === 0 || !changedPaths.every(safeFile)) findings.push('Changed paths are missing or unsafe');
   else {
-    const allowed = new Set(policy.allowedPaths);
+    const allowed = new Set(allowedPaths);
     if (new Set(changedPaths).size !== changedPaths.length) findings.push('Changed paths contain duplicates');
     for (const changed of changedPaths) if (!allowed.has(changed)) findings.push(`Path outside exact allowlist: ${changed}`);
   }

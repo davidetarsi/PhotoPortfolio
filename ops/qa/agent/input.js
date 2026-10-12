@@ -28,6 +28,22 @@ export function sanitizeUntrustedText(value) {
   return text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+const promptRedactions = [
+  /\b(?:sk|rk|ghp|github_pat|xox[baprs])-[-A-Za-z0-9_]{8,}\b/gi,
+  /\bAKIA[0-9A-Z]{16}\b/g,
+  /\b[A-Za-z0-9_-]*(?:token|secret|password|credential|api[_-]?key)[A-Za-z0-9_-]*\s*[:=]\s*(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s,;<>]+)/gi,
+  /\bBearer\s+[-A-Za-z0-9._~+/]+=*/gi,
+  /https?:\/\/[^\s/@:]+:[^\s/@]+@/gi,
+  /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,
+];
+
+export function redactPromptText(value, maxLength = 8000) {
+  let text = String(value ?? '');
+  for (const pattern of promptRedactions) text = text.replace(pattern, '[REDACTED]');
+  text = text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, ' ');
+  return text.slice(0, maxLength);
+}
+
 async function verifiedArtifact(runRoot, artifact) {
   if (!safeRelativePath(artifact)) return false;
   const root = await realpath(runRoot);

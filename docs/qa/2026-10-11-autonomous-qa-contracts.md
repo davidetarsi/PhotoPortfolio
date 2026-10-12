@@ -144,11 +144,26 @@ BLOCKED/UNVERIFIED vanno risolti dal preflight, non dal modello correttore.
 QA06 produce `buildDiagnosisInput({manifest,logs,policy})` e
 `runDiagnosis({manifest,logs,policy,execImpl})` in `ops/qa/agent/diagnose.js`;
 output validato con `ops/qa/agent/diagnosis.schema.json`.
-QA07 produce `runFixLoop({diagnosis,policy,baseSha,worktreeRoot,execImpl,qaImpl,reviewImpl})`
-in `ops/qa/agent/fix-loop.js`, risultato
+QA07 produce `runFixLoop({diagnosis,policy,baseSha,worktreeRoot,execImpl,
+inspectCandidateImpl,qaImpl,reviewImpl})` in `ops/qa/agent/fix-loop.js`, risultato
 `{status:'ACCEPTED'|'REJECTED'|'NEEDS_HUMAN',baseSha,candidateSha:string|null,
 attempts:number,review:{status:'APPROVED'|'REJECTED'|'UNVERIFIED',findings:string[]},
 evidencePaths:string[]}`. APPROVED richiede QA completa e stessa candidateSha.
+
+`execImpl` mantiene la firma `ExecImpl` comune e restituisce esclusivamente
+`{exitCode:number|null,stdout:string,stderr:string,timedOut:boolean}`. Solo exit 0
+senza timeout abilita il callback controller-owned `inspectCandidateImpl`, che
+restituisce `{candidateSha,changedPaths,diff}` dalla snapshot. Il fix loop non
+interpreta stdout/stderr come SHA, diff o path Git. Senza inspector attendibile si
+ferma con `NEEDS_HUMAN`; nei test Task 1 tutti gli adapter sono finti. `phase` può
+essere passato come metadato ai fake adapter, non è parte del payload serializzato.
+
+Il prompt fix usa soltanto l'envelope QA06 con chiavi esatte, riepiloghi/redazioni
+mirati e path whitelisted. Il diff mantiene markup e codice mentre il redactor
+rimuove segreti/PII noti senza applicare lo sanitizer HTML dei log QA06.
+`runIndependentReview` e il loop accettano una review solo con chiavi esatte,
+candidateSha concorde, massimo 20 findings da 1000 caratteri e findings vuoti in
+caso di `APPROVED`; stdout oltre 64 KiB, campi extra o JSONL restano UNVERIFIED.
 
 ## Frontiere dei piani
 
