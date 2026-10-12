@@ -135,6 +135,10 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
   La copia operativa sul server e la prova di ripristino restano da predisporre.
   Mai chiedere il valore in chat: l'inserimento sul server avverrà in modo protetto
   nel setup, non tramite messaggio o file del repository.
+- Orario dell'export cifrato dei backup VPS approvato da Davide il 12 ottobre:
+  ogni giorno alle **05:00 Europe/Rome**, dopo il backup locale delle 04:30.
+  Attivazione soltanto dopo collaudo e prerequisiti reali; non autorizza avvio
+  periodico dei test QA, che rimangono su richiesta. Nessun timer installato/abilitato.
 - Riavvio VPS autorizzato per il passo QA04, **non adesso**, soltanto con backup
   esterno verificato, conferma di accesso alla console Netcup e lavori salvati senza
   attività da interrompere. Prima di applicarlo rileggere lo stato live e verificare
@@ -226,7 +230,7 @@ Punto di partenza: G-PLAN confermato; QA01 è il primo piano senza prerequisiti 
 | QA01 | REVIEWED_LOCAL | Luna `5228dbf..a28ca04`; review Codex: 43 test mirati PASS, WebKit 16 pagine PASS, Chrome opt-in footer/readiness PASS. [Dettagli](../qa/2026-10-11-qa01-review.md) | Vecchio core FAIL conservato, cache Chromium assente, nessuna prova Linux/VPS; QA02 può iniziare |
 | QA02 | REVIEWED_LOCAL | Luna `5c50417..3908a11`; core PASS su `5c50417` con Chrome opt-in; 20 candidate e diff sintetico; re-review Codex 28 test mirati PASS. [Dettagli](../qa/2026-10-11-qa02-review.md) | Nessuna baseline prodotto approvata; trust Mac same-UID non è enforcement Linux. QA03 può iniziare |
 | QA03 | REVIEWED_LOCAL | Luna `fd06d07..97813d0`; browser HTTPS 4/4 PASS su `d1224c8`, FAIL storici conservati. Review Codex: 69 test mirati PASS su `97813d0`, adapter rivalida il report storico. [Dettagli](../qa/2026-10-11-qa03-review.md) | Ripresa dopo limite quota; log/export, output esterni e falsi PASS corretti. Nessun nuovo core/browser o prova Linux/live. G-VISUAL e gate umani aperti. QA04 locale può iniziare; remoto resta condizionato. |
-| QA04 | PARTIAL_LOCAL / REMOTE_BLOCKED | Implementazione Luna, review mirata Codex: 9 file/33 test PASS. [Checkpoint](../qa/2026-10-11-qa04-review.md), [runbook](../operations/qa-vps-maintenance.md) | Simulazioni e guardie pronte; 429 su salvataggi Luna, report/ledger da completare. Probe R2/serializzazione/export reale/restore ancora da implementare e provare; password/credenziali/quota/orario non verificati. QA05 non avviato. |
+| QA04 | IMPLEMENTING_LOCAL / REMOTE_BLOCKED | Checkpoint iniziale: 9 file/33 test PASS. Ripresa Task3 con Luna sul piano `88ce520`. [Checkpoint](../qa/2026-10-11-qa04-review.md), [runbook](../operations/qa-vps-maintenance.md) | Probe R2/serializzazione/export/restore in implementazione locale. Password custodita secondo conferma umana; orario export 05:00 Europe/Rome approvato. Copia operativa, credenziali ristrette, quota e collaudo remoto non verificati; QA05 non avviato. |
 
 QA01 distingue il vecchio FAIL del controllo Tab WebKit dalla causa diagnosticata
 e dagli audit successivi. Ruling: Option-Tab solo su WebKit/darwin, senza ridurre

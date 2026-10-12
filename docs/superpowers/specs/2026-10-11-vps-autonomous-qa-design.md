@@ -194,6 +194,9 @@ e copia operativa protetta per il servizio backup sulla VPS. Il 12 ottobre David
 conferma generazione e salvataggio personale della password di recupero; Codex non
 ne ha letto o registrato il valore. Copia operativa sul server e prova di ripristino
 ancora da predisporre: la conferma umana non certifica un backup già recuperabile.
+Orario export backup approvato il 12 ottobre: ogni giorno alle 05:00 Europe/Rome,
+dopo il backup locale delle 04:30; attivazione soltanto dopo collaudo. Questo timer
+non avvia i job QA, che rimangono on-demand; nessun timer installato o abilitato.
 Riavvio condizionato approvato per QA04: backup esterno verificato, console Netcup
 confermata, lavori salvati/nessuna attività da interrompere e necessità ancora presente.
 Nessun riavvio ora; aggiornamenti/installazioni non autorizzati da questo consenso.

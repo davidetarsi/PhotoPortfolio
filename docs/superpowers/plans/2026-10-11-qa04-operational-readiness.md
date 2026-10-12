@@ -251,6 +251,9 @@ expect(result).toMatchObject({status:'PASS',currentBytes:200});
   SHA/path e destinazione; bootstrap manuale non richiede offsite precedente,
   artefatti/manutenzione sì. Il timer resta non installato, senza cadenza; export
   manuale amministrativo non equivale a schedulazione giornaliera implementata.
+  Aggiornamento umano: orario backup export 05:00 Europe/Rome approvato, dopo
+  backup locale 04:30. Il template può documentare/riportare questo calendario,
+  ma resta non installato/abilitato prima del collaudo. Test QA sempre on-demand.
 - [ ] Test CLI default/invalid flags/non-root/missing runtime -> exit 2 e zero
   client/exec. Test transazione positiva con stub e FS sintetico -> envelope valido;
   nessun run reale, credenziale, chiamata R2, installazione o riavvio per questo task.
