@@ -28,6 +28,38 @@ da non più di 24 ore, hash sorgente/ripristino concorde, recovery confermato,
 destinazione registrata e policy valida. Il differimento manutenzione conserva
 la motivazione e lascia `postBootVerified` falso.
 
+## Pacchetto locale del controller
+
+Task4 prepara un pacchetto npm separato per il controller di backup, senza deploy.
+Da una checkout revisionata, passare uno SHA Git di 40 caratteri e una directory di
+output che non esista. La CLI valida il formato e registra il valore, ma non verifica
+che coincida con il commit della checkout: chi prepara il payload deve fornire lo SHA
+revisionato corrispondente ai byte copiati.
+
+```sh
+node ops/qa/admin/package-controller.js --source-sha <SHA> --out <directory-nuova>
+```
+
+La CLI copia soltanto `ops/qa/backup-args.js` e i dieci moduli amministrativi
+allowlistati dal brief Task4. Il package principale è `private`, `type: module`,
+senza script e dichiara una sola dipendenza runtime: `@aws-sdk/client-s3` esatta
+alla versione `3.1083.0`. Il lock separato contiene solo la chiusura selezionata
+dal lock v3 già revisionato: 26 pacchetti, con versioni, URL registry e integrity
+conservati. Vite, React, Playwright, Wrangler e le dipendenze del sito restano fuori.
+
+La CLI copia byte da file regolari, rifiuta symlink e non sovrascrive directory
+esistenti. Il manifest registra lo SHA fornito e gli hash SHA-256 dei file di codice,
+`package.json` e `package-lock.json`; il manifest non include un hash di sé stesso.
+Lock incompleto, range peer/dependency non soddisfatto, registry diverso da
+`https://registry.npmjs.org/`, integrity assente o non SHA-512, link/workspace,
+hook lifecycle e pacchetti nativi bloccano la generazione. La CLI non usa rete,
+processi, configurazioni private o credenziali; senza argomenti stampa l'uso e termina
+con exit 2 senza creare file.
+
+Questo è un pacchetto locale da revisionare. Non attesta un archivio, l'installazione
+Linux, permessi sul target, dry-run root o stato dei servizi VPS. Nessun deployment
+è stato eseguito da Luna; Codex lo valuterà solo dopo review indipendente e preflight.
+
 Usare `vitest.qa.config.js` per i test standalone QA04. Non carica la configurazione
 Vite, `wrangler.json` o file `.env` del checkout:
 
