@@ -92,6 +92,9 @@ test('successful contact writes only private local bucket', async () => {
 **Files:** creare `tests/e2e/worker.spec.js`, `scripts/qa/worker/run.js`,
 `scripts/qa/worker/run.test.js`; aggiornare configurazione Playwright con progetto
 `worker` separato dal visual, adapter/extended profile, README.
+Per il setup HTTPS locale, aggiungere `tests/integration/tls.js` e
+`tests/integration/tls.test.js`, aggiornare `harness.js` e i relativi test; il modulo
+TLS possiede soltanto generazione temporanea/cleanup dei certificati di test.
 
 **Interfaces:** CLI `node scripts/qa/worker/run.js --out DIR`, adapter
 `normalizeWorkerReport` con contratto QA01 e `id:'worker'`. Suite unit e worker non
