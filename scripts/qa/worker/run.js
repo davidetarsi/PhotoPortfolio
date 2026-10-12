@@ -10,6 +10,31 @@ const require = createRequire(import.meta.url);
 const engines = ['chromium', 'webkit'];
 const EXIT = { PASS: 0, FAIL: 1, UNVERIFIED: 3, CANCELLED: 4 };
 
+async function resolveWithoutSymlinkAncestors(target) {
+  const original = path.resolve(target);
+  let absolute = original;
+  if (process.platform === 'darwin') {
+    if (absolute === '/var' || absolute.startsWith('/var/')) absolute = absolute.replace(/^\/var(?=\/|$)/, '/private/var');
+    else if (absolute === '/tmp' || absolute.startsWith('/tmp/')) absolute = absolute.replace(/^\/tmp(?=\/|$)/, '/private/tmp');
+    if (absolute !== original) {
+      const alias = original.startsWith('/var') ? '/var' : '/tmp';
+      const expected = alias === '/var' ? '/private/var' : '/private/tmp';
+      if (await realpath(alias) !== expected) throw new Error('Worker output path has an unexpected system alias');
+    }
+  }
+  let cursor = path.parse(absolute).root;
+  for (const part of absolute.slice(cursor.length).split(path.sep).filter(Boolean)) {
+    cursor = path.join(cursor, part);
+    try {
+      if ((await lstat(cursor)).isSymbolicLink()) throw new Error('Worker output path cannot contain symlinks');
+    } catch (error) {
+      if (error.code === 'ENOENT') break;
+      throw error;
+    }
+  }
+  return absolute;
+}
+
 export function parseWorkerArgs(args) {
   let outDir;
   for (let index = 0; index < args.length; index += 1) {
@@ -22,20 +47,16 @@ export function parseWorkerArgs(args) {
 }
 
 async function prepareOutput(outDir) {
-  const requested = path.resolve(outDir);
+  const requested = await resolveWithoutSymlinkAncestors(outDir);
   await mkdir(path.dirname(requested), { recursive: true, mode: 0o700 });
-  const absolute = path.join(await realpath(path.dirname(requested)), path.basename(requested));
+  const parent = await realpath(path.dirname(requested));
+  if (parent !== path.dirname(requested)) throw new Error('Worker output path cannot contain symlinks');
+  const absolute = path.join(parent, path.basename(requested));
   const internalRoot = path.join(repoRoot, '.superpowers', 'qa');
   const insideRepo = absolute === repoRoot || absolute.startsWith(`${repoRoot}${path.sep}`);
   if ((insideRepo && absolute !== internalRoot && !absolute.startsWith(`${internalRoot}${path.sep}`))
     || absolute === repoRoot || repoRoot.startsWith(`${absolute}${path.sep}`)) {
     throw new Error('Worker output must be outside source files or under .superpowers/qa');
-  }
-  let cursor = path.parse(absolute).root;
-  for (const part of absolute.slice(cursor.length).split(path.sep).filter(Boolean)) {
-    cursor = path.join(cursor, part);
-    try { if ((await lstat(cursor)).isSymbolicLink()) throw new Error('Worker output path cannot contain symlinks'); }
-    catch (error) { if (error.code !== 'ENOENT') throw error; }
   }
   try {
     const info = await lstat(absolute);
@@ -44,7 +65,10 @@ async function prepareOutput(outDir) {
     if (error.code !== 'ENOENT') throw error;
     await mkdir(absolute, { mode: 0o700 });
   }
-  return realpath(absolute);
+  await resolveWithoutSymlinkAncestors(absolute);
+  const canonical = await realpath(absolute);
+  if (canonical !== absolute) throw new Error('Worker output path cannot contain symlinks');
+  return canonical;
 }
 
 function reportStats(report) {
@@ -111,7 +135,8 @@ function engineStatus({ execution, stats, evidence, errors, cancelled }) {
   if (execution.exitCode !== 0 && stats.failed > 0) return 'FAIL';
   if (execution.exitCode !== 0 || stats.passed === 0 || stats.failed || stats.skipped || errors.length
     || !evidence || evidence.contactPost !== true || evidence.contactPostHasQaToken !== true || evidence.publicApi !== true
-    || evidence.siteverifyMockHits < 1 || evidence.notificationMockHits < 1
+    || !Number.isInteger(evidence.siteverifyMockHits) || evidence.siteverifyMockHits < 1
+    || !Number.isInteger(evidence.notificationMockHits) || evidence.notificationMockHits < 1
     || evidence.privateMessageStored !== true || evidence.publicBucketClean !== true
     || evidence.harnessClosed !== true || evidence.portClosed !== true
     || evidence.nativeHttpsOrigin !== true || evidence.browserWorkerRequestsHttps !== true

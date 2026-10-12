@@ -50,6 +50,25 @@ test('keeps missing outbound mock evidence UNVERIFIED', () => {
   expect(normalizeWorkerReport(input(report)).status).toBe('UNVERIFIED');
 });
 
+test.each([
+  ['siteverifyMockHits', undefined],
+  ['notificationMockHits', undefined],
+  ['siteverifyMockHits', 1.5],
+  ['notificationMockHits', 1.5],
+])('requires positive integer %s evidence', (field, value) => {
+  const chromium = engine('chromium');
+  const evidence = { ...chromium.evidence };
+  if (value === undefined) delete evidence[field];
+  else evidence[field] = value;
+  const report = { schemaVersion: 1, result: 'PASS', engines: [engine('chromium', { evidence }), engine('webkit')], errors: [] };
+  expect(normalizeWorkerReport(input(report)).status).toBe('UNVERIFIED');
+});
+
+test('does not pass a report whose engine process exited non-zero', () => {
+  const report = { schemaVersion: 1, result: 'PASS', engines: [engine('chromium', { exitCode: 1 }), engine('webkit')], errors: [] };
+  expect(normalizeWorkerReport(input(report)).status).toBe('UNVERIFIED');
+});
+
 test('keeps a browser POST without the QA Turnstile token UNVERIFIED', () => {
   const report = { schemaVersion: 1, result: 'PASS', engines: [engine('chromium', { evidence: { ...engine('chromium').evidence, contactPostHasQaToken: false } }), engine('webkit')], errors: [] };
   expect(normalizeWorkerReport(input(report)).status).toBe('UNVERIFIED');

@@ -1,5 +1,5 @@
 import { createServer as createHttpServer } from 'node:http';
-import { mkdir, mkdtemp, realpath, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, realpath, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createTestHarness } from 'wrangler';
 import { loadProjects, writeProjectArtifacts } from '../../custom/software/project-content.js';
@@ -80,6 +80,37 @@ function isWithin(parent, child) {
   return relative !== '' && relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
 }
 
+function normalizeSystemPath(value) {
+  const absolute = path.resolve(value);
+  if (process.platform !== 'darwin') return absolute;
+  if (absolute === '/var' || absolute.startsWith('/var/')) return absolute.replace(/^\/var(?=\/|$)/, '/private/var');
+  if (absolute === '/tmp' || absolute.startsWith('/tmp/')) return absolute.replace(/^\/tmp(?=\/|$)/, '/private/tmp');
+  return absolute;
+}
+
+async function resolveWithoutSymlinkAncestors(value) {
+  const original = path.resolve(value);
+  const absolute = normalizeSystemPath(original);
+  if (absolute !== original) {
+    const alias = original.startsWith('/var') ? '/var' : '/tmp';
+    const expected = alias === '/var' ? '/private/var' : '/private/tmp';
+    if (await realpath(alias) !== expected) throw new Error('Harness output path has an unexpected system alias');
+  }
+  let cursor = path.parse(absolute).root;
+  for (const part of absolute.slice(cursor.length).split(path.sep).filter(Boolean)) {
+    cursor = path.join(cursor, part);
+    try {
+      if ((await lstat(cursor)).isSymbolicLink()) {
+        throw new Error('Harness output path cannot contain symlinks');
+      }
+    } catch (error) {
+      if (error.code === 'ENOENT') break;
+      throw error;
+    }
+  }
+  return absolute;
+}
+
 function qaConfigVars({ protections }) {
   return {
     R2_PUBLIC_URL: 'https://qa-images.invalid',
@@ -125,16 +156,23 @@ async function buildLocalAssets(root, outDir, { protections }) {
   await writeFile(path.join(buildRoot, 'wrangler.json'), `${JSON.stringify({
     vars: qaConfigVars({ protections }),
   }, null, 2)}\n`, { mode: 0o600 });
-  return buildViteAssetsIsolated({ sourceRoot: root, outDir: buildRoot, assetsOutDir: path.join(outDir, 'dist') });
+  return buildViteAssetsIsolated({ sourceRoot: root, outDir: buildRoot, assetsOutDir: path.join(outDir, 'dist'), ownerRoot: outDir });
 }
 
 export async function startWorkerHarness({ root, outDir, protections = true, seedPublicDataImpl = seedPublicData }) {
   const sourceRoot = await realpath(root);
-  const requestedOutDir = path.resolve(sourceRoot, outDir);
-  if (!isWithin(sourceRoot, requestedOutDir)) throw new Error('Harness output directory must be inside the source root');
+  const requestedOutDir = await resolveWithoutSymlinkAncestors(path.resolve(sourceRoot, outDir));
+  if (!isWithin(sourceRoot, requestedOutDir)) {
+    const ownerValue = process.env.QA_WORKER_OUT_DIR;
+    if (!ownerValue || !path.isAbsolute(ownerValue)) throw new Error('External harness output requires a runner-owned artifact root');
+    const ownerRoot = await resolveWithoutSymlinkAncestors(ownerValue);
+    if (await realpath(ownerRoot) !== ownerRoot || !isWithin(ownerRoot, requestedOutDir)) {
+      throw new Error('Harness output must be beneath the runner-owned artifact root');
+    }
+  }
   await mkdir(requestedOutDir, { recursive: true, mode: 0o700 });
-  const isolatedRoot = await realpath(requestedOutDir);
-  if (!isWithin(sourceRoot, isolatedRoot)) throw new Error('Harness output directory resolves outside the source root');
+  const isolatedRoot = await resolveWithoutSymlinkAncestors(requestedOutDir);
+  if (await realpath(isolatedRoot) !== isolatedRoot) throw new Error('Harness output directory resolves through a symlink');
 
   const notifySink = await createNotifySink();
   let configPath;

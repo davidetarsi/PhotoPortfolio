@@ -63,6 +63,50 @@ test('does not pass when browser Worker origin evidence mismatches', async () =>
   }
 });
 
+test.each([
+  ['siteverifyMockHits', undefined],
+  ['notificationMockHits', undefined],
+  ['siteverifyMockHits', 1.5],
+  ['notificationMockHits', 1.5],
+])('does not pass without integer outbound hit count for %s', async (field, value) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'qa03-worker-missing-mock-count-'));
+  const outDir = path.join(root, 'run');
+  const incomplete = { ...evidence };
+  if (value === undefined) delete incomplete[field];
+  else incomplete[field] = value;
+  try {
+    const result = await runWorker({ outDir, runChildImpl: async ({ env }) => {
+      const { mkdir, writeFile } = await import('node:fs/promises');
+      await mkdir(path.dirname(env.QA_WORKER_REPORT_PATH), { recursive: true });
+      await writeFile(env.QA_WORKER_REPORT_PATH, JSON.stringify(playwrightReport));
+      await writeFile(env.QA_WORKER_EVIDENCE_PATH, JSON.stringify(incomplete));
+      return { exitCode: 0, stdout: '', stderr: '', timedOut: false };
+    } });
+    expect(result.report.result).toBe('UNVERIFIED');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('rejects a symlink ancestor before resolving a worker output directory', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'qa03-worker-output-link-'));
+  const actual = path.join(root, 'actual');
+  const alias = path.join(root, 'alias');
+  await import('node:fs/promises').then(({ mkdir, symlink }) => mkdir(actual).then(() => symlink(actual, alias, 'dir')));
+  let childStarted = false;
+  try {
+    const result = await runWorker({ outDir: path.join(alias, 'run'), runChildImpl: async () => {
+      childStarted = true;
+      return { exitCode: 0, stdout: '', stderr: '', timedOut: false };
+    } });
+    expect(result.report.result).toBe('UNVERIFIED');
+    expect(result.report.errors.join('\n')).toMatch(/symlink/i);
+    expect(childStarted).toBe(false);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('keeps a failed browser run as FAIL and writes its report', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'qa03-worker-fail-'));
   const outDir = path.join(root, 'run');

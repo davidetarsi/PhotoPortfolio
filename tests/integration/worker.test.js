@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import https from 'node:https';
 import { connect } from 'node:net';
-import { mkdir, mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { startWorkerHarness, withIsolatedWranglerEnvironment } from './harness.js';
@@ -177,6 +177,43 @@ test('contact failures are rejected and successful contact stays in the private 
         else process.env[key] = value;
       }
     }
+  }
+});
+
+test('starts the real HTTPS Worker under the runner-owned external artifact root', async () => {
+  const ownerRoot = await mkdtemp(path.join(os.tmpdir(), 'qa03-external-artifacts-'));
+  const priorOwnerRoot = process.env.QA_WORKER_OUT_DIR;
+  process.env.QA_WORKER_OUT_DIR = ownerRoot;
+  let h;
+  try {
+    h = await startWorkerHarness({ root: process.cwd(), outDir: path.join(ownerRoot, 'harness') });
+    expect(path.relative(await realpath(ownerRoot), h.isolation.harnessRoot)).not.toMatch(/^\.\./);
+    expect(new URL(h.origin).protocol).toBe('https:');
+    const config = await h.server.fetch('/api/data/config');
+    expect(config.status).toBe(200);
+    expect(await config.json()).toMatchObject({ r2PublicUrl: 'https://qa-images.invalid', turnstileSitekey: 'qa-sitekey' });
+  } finally {
+    try { await h?.close(); }
+    finally {
+      if (priorOwnerRoot === undefined) delete process.env.QA_WORKER_OUT_DIR;
+      else process.env.QA_WORKER_OUT_DIR = priorOwnerRoot;
+      await rm(ownerRoot, { recursive: true, force: true });
+    }
+  }
+});
+
+test('rejects an external harness output without a runner-owned artifact root', async () => {
+  const externalRoot = await mkdtemp(path.join(os.tmpdir(), 'qa03-unowned-artifacts-'));
+  const priorOwnerRoot = process.env.QA_WORKER_OUT_DIR;
+  delete process.env.QA_WORKER_OUT_DIR;
+  try {
+    await expect(startWorkerHarness({ root: process.cwd(), outDir: path.join(externalRoot, 'harness') }))
+      .rejects.toThrow('runner-owned artifact root');
+    expect(await readdir(externalRoot)).toEqual([]);
+  } finally {
+    if (priorOwnerRoot === undefined) delete process.env.QA_WORKER_OUT_DIR;
+    else process.env.QA_WORKER_OUT_DIR = priorOwnerRoot;
+    await rm(externalRoot, { recursive: true, force: true });
   }
 });
 
