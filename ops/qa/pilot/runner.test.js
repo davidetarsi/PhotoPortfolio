@@ -2,11 +2,17 @@ import { expect, test } from 'vitest';
 import { chmod, lstat, mkdtemp, mkdir, readFile, readdir, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { buildChildEnvironment, inspectSnapshot, pilotSpawn, preparePilot, runPilot, writePrivateCliDiagnostic } from './runner.js';
+import { buildChildEnvironment, inspectSnapshot, pilotSpawn, preparePilot, probeIsolation, runPilot, writePrivateCliDiagnostic } from './runner.js';
 import { childEnvironment } from '../../../scripts/qa/pipeline/process.js';
 
 const runId = '00000000-0000-4000-8000-000000000001';
 const sha = 'a'.repeat(40);
+const safeIsolation = {
+  uid: 1000,
+  paths: { '/home': false, '/root': false, '/srv/claude': false, '/data': false, '/run/docker.sock': false },
+  metadataVisible: { '/home': false, '/root': false, '/srv/claude': false, '/data': false, '/run/docker.sock': false },
+  method: 'lstat metadata + access(R_OK|X_OK)',
+};
 
 async function fixture() {
   const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'qa05-pilot-')));
@@ -177,7 +183,7 @@ test('run records unit/build results and explicit browser BLOCKED statuses in th
         }
         return { exitCode: 0, timedOut: false, stdout: options.argv[1]?.includes('vitest.mjs') ? 'unit stdout' : 'build stdout', stderr: '' };
       },
-      isolationProbe: async () => ({ uid: 1000, paths: { '/home': false, '/root': false, '/srv/claude': false, '/data': false, '/run/docker.sock': false } }),
+      isolationProbe: async () => ({ ...safeIsolation, metadataVisible: { ...safeIsolation.metadataVisible, '/root': true } }),
     });
     expect(output.status).toBe('BLOCKED');
     expect(output.requiredSuites).toEqual(['unit', 'build', 'browser-chromium', 'browser-webkit', 'footer', 'readiness-contract']);
@@ -188,6 +194,9 @@ test('run records unit/build results and explicit browser BLOCKED statuses in th
     const pilot = JSON.parse(await readFile(path.join(f.state, 'pilot-run.json'), 'utf8'));
     expect(pilot.optionalSuites).toEqual([{ id: 'visual', status: 'NOT_RUN' }, { id: 'worker', status: 'NOT_RUN' }]);
     expect(pilot.isolation.uid).toBe(1000);
+    expect(pilot.isolation.paths['/root']).toBe(false);
+    expect(pilot.isolation.metadataVisible['/root']).toBe(true);
+    expect(pilot.isolation.method).toBe('lstat metadata + access(R_OK|X_OK)');
     expect(JSON.parse(await readFile(path.join(f.state, 'qa/manifest.json'), 'utf8')).status).toBe('BLOCKED');
     expect(await readFile(path.join(f.state, 'qa/logs/unit.log'), 'utf8')).toContain('unit stdout');
     expect(await readFile(path.join(f.state, 'qa/logs/build.log'), 'utf8')).toContain('build stdout');
@@ -206,12 +215,49 @@ test('run rejects root and fails closed when a sensitive host path is visible', 
     await mkdir(path.join(f.state, 'snapshot'));
     await writeFile(path.join(f.state, 'pilot-prepare.json'), JSON.stringify({ runId, sha, status: 'PASS' }));
     const blocked = await runPilot({ runId, sha, inputRoot: f.input, stateRoot: f.state, uid: 1000,
-      isolationProbe: async () => ({ uid: 1000, paths: { '/home': true, '/root': false, '/srv/claude': false, '/data': false, '/run/docker.sock': false } }),
+      isolationProbe: async () => ({ ...safeIsolation, paths: { ...safeIsolation.paths, '/home': true }, metadataVisible: { ...safeIsolation.metadataVisible, '/home': true } }),
       runChildImpl: async () => { calls += 1; } });
     expect(blocked.status).toBe('BLOCKED');
     expect(blocked.suites.every(item => item.status === 'BLOCKED')).toBe(true);
     expect(calls).toBe(0);
   } finally { await f.cleanup(); }
+});
+
+test('probe allows an existing protected directory when metadata is visible but R_OK and X_OK are denied', async () => {
+  const target = '/root';
+  const info = { isDirectory: () => true, isSymbolicLink: () => false };
+  const observation = await probeIsolation(62815, [target], {
+    lstatImpl: async () => info,
+    accessImpl: async (_path, mode) => { throw Object.assign(new Error('denied'), { code: 'EACCES', mode }); },
+  });
+  expect(observation.paths).toEqual({ [target]: false });
+  expect(observation.metadataVisible).toEqual({ [target]: true });
+  expect(observation.method).toBe('lstat metadata + access(R_OK|X_OK)');
+});
+
+test.each([['readable', 4], ['executable', 1]])('probe marks a protected path accessible when %s', async (_name, allowedMode) => {
+  const target = '/root';
+  const info = { isDirectory: () => true, isSymbolicLink: () => false };
+  const observation = await probeIsolation(62815, [target], {
+    lstatImpl: async () => info,
+    accessImpl: async (_path, mode) => { if (mode !== allowedMode) throw Object.assign(new Error('denied'), { code: 'EACCES' }); },
+  });
+  expect(observation.paths[target]).toBe(true);
+});
+
+test('probe fails closed on unexpected access errors and anomalous protected paths', async () => {
+  await expect(probeIsolation(62815, ['/root'], {
+    lstatImpl: async () => ({ isDirectory: () => true, isSymbolicLink: () => false }),
+    accessImpl: async () => { throw Object.assign(new Error('io'), { code: 'EIO' }); },
+  })).rejects.toMatchObject({ code: 'EIO' });
+  await expect(probeIsolation(62815, ['/root'], {
+    lstatImpl: async () => { throw Object.assign(new Error('stat io'), { code: 'EIO' }); },
+    accessImpl: async () => { throw Object.assign(new Error('denied'), { code: 'EACCES' }); },
+  })).rejects.toMatchObject({ code: 'EIO' });
+  await expect(probeIsolation(62815, ['/root'], {
+    lstatImpl: async () => ({ isDirectory: () => false, isSymbolicLink: () => false }),
+    accessImpl: async () => {},
+  })).rejects.toThrow(/anomalous/i);
 });
 
 test.each([
@@ -224,7 +270,7 @@ test.each([
   try {
     await preparedState(f);
     const result = await runPilot({ runId, sha, inputRoot: f.input, stateRoot: f.state, uid: 1000,
-      isolationProbe: async () => ({ uid: 1000, paths: { '/home': false, '/root': false, '/srv/claude': false, '/data': false, '/run/docker.sock': false } }),
+      isolationProbe: async () => safeIsolation,
       runChildImpl: async ({ argv }) => {
         const isUnit = argv[1]?.includes('vitest.mjs');
         if (isUnit && scenario.unitReport) {

@@ -185,25 +185,41 @@ export async function preparePilot({ runId, sha, inputRoot = '/input', stateRoot
   } catch (error) { throw error; }
 }
 
-async function defaultIsolationProbe(uid) {
+export async function probeIsolation(uid, protectedPaths = PROTECTED_PATHS, { lstatImpl = lstat, accessImpl = access } = {}) {
   const paths = {};
-  for (const target of ['/home', '/root', '/srv/claude', '/data', '/run/docker.sock']) {
-    let visible = false;
-    try { await lstat(target); visible = true; }
-    catch (error) { if (error.code !== 'ENOENT') visible = true; }
-    if (!visible) {
-      try { await access(target, fsConstants.F_OK); visible = true; }
-      catch (error) { if (error.code !== 'ENOENT') visible = true; }
+  const metadataVisible = {};
+  for (const target of protectedPaths) {
+    let info;
+    try {
+      info = await lstatImpl(target);
+      metadataVisible[target] = true;
+    } catch (error) {
+      if (!['ENOENT', 'EACCES'].includes(error.code)) throw error;
+      metadataVisible[target] = false;
     }
-    paths[target] = visible;
+    if (info) {
+      const anomalous = info.isSymbolicLink()
+        || (target === '/run/docker.sock' ? !info.isSocket() : !info.isDirectory());
+      if (anomalous) throw new Error(`Protected path has anomalous type: ${target}`);
+    }
+    let accessible = false;
+    for (const mode of [fsConstants.R_OK, fsConstants.X_OK]) {
+      try { await accessImpl(target, mode); accessible = true; }
+      catch (error) { if (!['ENOENT', 'EACCES'].includes(error.code)) throw error; }
+    }
+    paths[target] = accessible;
   }
-  return { uid, paths, checkedAt: now(), method: 'lstat/access only' };
+  return { uid, paths, metadataVisible, checkedAt: now(), method: 'lstat metadata + access(R_OK|X_OK)' };
 }
+
+const defaultIsolationProbe = probeIsolation;
 
 function validateIsolation(observation, uid) {
   if (!observation || observation.uid !== uid || uid < 1 || !observation.paths
-    || PROTECTED_PATHS.some(target => !Object.hasOwn(observation.paths, target) || observation.paths[target] !== false)) {
-    throw new Error('Isolation probe is incomplete, uid is root, or a protected host path is visible/accessibile');
+    || observation.method !== 'lstat metadata + access(R_OK|X_OK)' || !observation.metadataVisible
+    || PROTECTED_PATHS.some(target => !Object.hasOwn(observation.paths, target) || observation.paths[target] !== false
+      || typeof observation.metadataVisible[target] !== 'boolean')) {
+    throw new Error('Isolation probe is incomplete, uid is root, or a protected host path is accessible');
   }
 }
 
