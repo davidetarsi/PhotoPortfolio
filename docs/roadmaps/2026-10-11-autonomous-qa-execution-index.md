@@ -246,7 +246,7 @@ Punto di partenza: G-PLAN confermato; QA01 è il primo piano senza prerequisiti 
 | QA02 | REVIEWED_LOCAL | Luna `5c50417..3908a11`; core PASS su `5c50417` con Chrome opt-in; 20 candidate e diff sintetico; re-review Codex 28 test mirati PASS. [Dettagli](../qa/2026-10-11-qa02-review.md) | Nessuna baseline prodotto approvata; trust Mac same-UID non è enforcement Linux. QA03 può iniziare |
 | QA03 | REVIEWED_LOCAL | Luna `fd06d07..97813d0`; browser HTTPS 4/4 PASS su `d1224c8`, FAIL storici conservati. Review Codex: 69 test mirati PASS su `97813d0`, adapter rivalida il report storico. [Dettagli](../qa/2026-10-11-qa03-review.md) | Ripresa dopo limite quota; log/export, output esterni e falsi PASS corretti. Nessun nuovo core/browser o prova Linux/live. G-VISUAL e gate umani aperti. QA04 locale può iniziare; remoto resta condizionato. |
 | QA04 | TASK1–4_REVIEWED_LOCAL / CONTROLLER_INSTALLED_INACTIVE / REMOTE_BLOCKED | Task4 Luna `bae25fd`; review Codex: 15 file/96 PASS (6,83 s), payload/Git byte-match. Controller e 26 dipendenze installati inattivi, seconda sessione SSH17:50:46UTC. Dopo login: margine account osservato, bucket backup privato creato e vuoto. [Report](../qa/2026-10-11-qa04-review.md), [runbook](../operations/qa-vps-maintenance.md). | Selezione giornaliera, credenziali S3 ristrette/configurazione e R2 restore reali aperti. Nessun servizio/timer/reboot. QA05 remoto non avviato; QA06 mock indipendente autorizzato. |
-| QA05 | PLANNED / READINESS_BLOCKED | Piano già scritto; codice/provisioning/pilot non avviati. | Serve QA04 offsite/restore reale e relativo preflight. Non avviare installazione runner prima del gate. |
+| QA05 | TASK0_REVIEWED / NATIVE_UNIT_BUILD_PASS / CORE_BLOCKED / PERMANENT_BLOCKED | Luna `caf556b..cd0552a`; Codex 226 QA locali PASS e 51 focus Vite/jsdom PASS. Pilot finale reale su `cd0552a`: unit1400 PASS / 0 FAIL / 3 skip previsti, build PASS, 5min6s. Isolamento osservato, rete esterna bloccata; FAIL precedenti conservati. [Report](../qa/2026-10-12-qa05-temporary-pilot.md). | Browser/footer/readiness BLOCKED; Worker/visual NOT_RUN. Next: browser privato e sandbox reale senza bypass, indipendenti da R2. Per Task1/2 permanente serve ancora QA04 offsite/restore. |
 | QA06 | TASK1_REVIEWED_LOCAL / REMOTE_BLOCKED | Luna `fddbfc8..a0e0610`; review Codex: 16 file/138 test PASS (7,16 s). [Report](../qa/2026-10-11-qa06-review.md) | Core/build NOT_RUN; Task2/G-AI bloccati da QA05. Nessun login/servizio/inferenza remoti; QA07 mock può procedere. |
 | QA07 | TASK1_REVIEWED_LOCAL / REMOTE_BLOCKED | Luna `352ab39..21222a4`; review Codex: 19 file/168 test PASS (7,65 s). [Report](../qa/2026-10-11-qa07-review.md) | Core/build NOT_RUN; Task2 Git/delivery non avviato, live QA04/05/G-AI bloccati. QA08 mock indipendente può procedere. |
 | QA08 | TASK1_REVIEWED_LOCAL / REMOTE_BLOCKED | Luna `04ce81a..d1df215`; review Codex: 23 file/197 test PASS (8,19 s). [Report](../qa/2026-10-11-qa08-review.md), [runbook](../operations/qa-unattended-runbook.md) | Nessun collaudo VPS/Mac-spento/telefono, notifica o timer. Task2 pilot bloccato da readiness QA04/QA05. |
@@ -265,7 +265,12 @@ verifica SSH **19:08:12 UTC (21:08 Europe/Rome)**: Docker/Tailscale/backup local
 attivi, nessuna unità fallita; controller root-owned, `/etc/portfolio-qa` e unit
 offsite service/timer assenti. Nessun push, merge, deploy sito o riavvio eseguito.
 
-Per riprendere:
+Priorità corrente: unit/build reali verificati verdi sullo SHA `cd0552a`;
+predisporre browser privato e verificare sandbox, poi controlli browser/Worker.
+R2 è rimandato per il pilot; la coda seguente resta necessaria per l'attivazione
+permanente, non per anticipare test. Nessuna equivalenza con accettazione umana.
+
+Per l'attivazione permanente:
 
 1. **Login/consumo verificati e bucket privato creato** il 12 ottobre:
    dashboard 7,86 MB totali / 0 USD; `vps-portfolio-qa-backups` Standard,

@@ -11,6 +11,13 @@ il timer resta comunque non installato e non abilitato.
 Finché questi gate restano aperti, l'export e la manutenzione remoti restano
 bloccati.
 
+**Eccezione approvata12ottobre, verificata13ottobre:** i test deterministici
+temporanei del sito non dipendono dal backup offsite. Il pilot QA05 ha eseguito
+unit/build reali in sandbox transitoria, senza installare runner permanente o
+modificare servizi esistenti. [Risultati e limiti](../qa/2026-10-12-qa05-temporary-pilot.md).
+QA04 rimane aperto/rimandato; non riutilizzare i risultati del pilot come prova
+di backup recuperabile o autorizzazione alla manutenzione/attivazione permanente.
+
 ## Controllo locale
 
 Eseguire il controllo soltanto su una fixture o su un packet non segreto:
