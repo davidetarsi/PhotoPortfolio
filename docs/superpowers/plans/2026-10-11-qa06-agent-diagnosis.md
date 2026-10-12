@@ -33,6 +33,15 @@ QA01; attivazione dipende da QA05 e G-AI.
 
 ## Task 1 — Input e risposta con CLI finta
 
+Chiarimenti Codex prima dell'esecuzione: questo Task1 è indipendente dal pilot VPS
+ed è consentito in mock mentre QA04/05 remoti sono bloccati. Auth scelta da Davide:
+**account**, nessun fallback API o altro modello. Il token sintetico dei test non
+autorizza accesso a credenziali reali. I flag sotto sono verificati nella
+[CLI ufficiale](https://learn.chatgpt.com/docs/cli/reference) e nell'help locale
+0.162.0-alpha.17.2; la versione/installazione remota resta non verificata.
+Usare config Vitest standalone QA per evitare env/config personali. Il core/build
+completo resta gate di integrazione separato, non motivo per caricare segreti nei mock.
+
 **Files:** creare `ops/qa/agent/{diagnose,input,policy}.js`, relativi test,
 `ops/qa/agent/diagnosis.schema.json`, `ops/qa/agent/prompts/diagnose.md`;
 report `docs/qa/2026-10-11-qa06-review.md`.
@@ -55,7 +64,7 @@ test('green run does not call model', async () => {
   for(const id of manifest.requiredSuites) manifest=recordSuite(manifest,{id,status:'PASS',exitCode:0,startedAt:at,finishedAt:at,durationMs:0,artifacts:[],reason:null,stats:{passed:1,failed:0,skipped:0}});
   manifest=finalizeManifest(manifest,{finishedAt:at});
   const result=await runDiagnosis({manifest,logs:[],
-    policy:{schemaVersion:1,enabled:true,mode:'diagnose',model:'gpt-6-luna',reviewerModel:null,maxAttempts:1,maxWallMs:600000,maxInputChars:8000,authMode:'api',budgetApproved:true,allowedPaths:[],policyDigest:'b'.repeat(64)},execImpl});
+    policy:{schemaVersion:1,enabled:true,mode:'diagnose',model:'gpt-6-luna',reviewerModel:null,maxAttempts:1,maxWallMs:600000,maxInputChars:8000,authMode:'account',budgetApproved:true,allowedPaths:[],policyDigest:'b'.repeat(64)},execImpl});
   expect(execImpl).not.toHaveBeenCalled();
   expect(result.status).toBe('NOT_NEEDED');
 });
@@ -83,13 +92,24 @@ function diagnosisArgv({policy,schemaPath,outputPath}) {
 ```
 
   `execImpl` usa la firma ExecImpl dei contratti, passando prompt via stdin. Config fidata
-  imposta approval_policy=never; snapshot sorgente senza `.codex`, hook/MCP/skills non
+  imposta approval_policy=never e forced_login_method='chatgpt'; nessuna chiave API
+  nell'ambiente ridotto. Il digest della policy è verificato su tutti i campi escluso
+  policyDigest, non basta controllare che abbia 64 caratteri. Il test verde sopra
+  non invoca il modello; un FAIL richiede policy con digest calcolato correttamente.
+  File schema/output sotto temp UUID owned dal controller, fuori dallo snapshot;
+  execImpl finto scrive il last-message JSON nello stesso percorso. Il coordinatore
+  legge il last-message file validato, non scambia gli eventi JSONL per Diagnosis;
+  i soli eventi turn.completed validati possono fornire usage. Nessuna esecuzione
+  nativa della CLI in Task1; senza execImpl la funzione resta bloccata.
+  Snapshot sorgente senza `.codex`, hook/MCP/skills non
   autorizzati. Non usare bypass, ignore-rules o --skip-git-repo-check per aggirare errori.
 - [ ] Test di argv exact/nessuna shell, output json schema invalido, uso senza dati,
   rate limit, errore auth e timeout. STOP al primo tentativo diagnosi, nessun fallback
   ad altro modello. Usage non osservato resta null/UNVERIFIED nel report, non zero.
 - [ ] `npm exec -- vitest run ops/qa/agent --maxWorkers=1`, suite/build core. Tutto
   mocked; un fake token non viene pubblicato nel report. Commit locale e review Codex.
+  Le directory temporanee create dal task sono ripulite soltanto dopo validazione
+  UUID/ownership; nessuna directory del chiamante o risultato finale viene cancellato.
 
 ## Task 2 — Abilitazione remota condizionale
 
