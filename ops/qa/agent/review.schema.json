@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "QA07 Independent Review",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "candidateSha", "findings"],
+  "properties": {
+    "status": { "enum": ["APPROVED", "REJECTED", "UNVERIFIED"] },
+    "candidateSha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "findings": { "type": "array", "items": { "type": "string", "maxLength": 1000 } }
+  }
+}
