@@ -155,6 +155,32 @@ usare input del job per aggirarlo. Il bootstrap autorizzato dei soli Node/Restic
 ora verificato; non autorizza implicitamente il deployment di questo controller.
 [Evidenza e limiti del bootstrap](qa-restic-installation-preflight.md).
 
+## Prossimi passaggi operativi — checkpoint del 12 ottobre
+
+1. Davide accede a Cloudflare nel browser integrato: la sessione osservata da Codex
+   è scaduta. Non fornire credenziali in chat. Codex potrà poi leggere consumo R2
+   account e verificare il margine prima del bucket dedicato già concordato.
+2. Dopo quota/prerequisiti verificati: predisporre solo `vps-portfolio-qa-backups`
+   privato, senza URL pubblico. Davide genera l'accesso R2 ristretto al solo bucket;
+   nessun riuso di chiavi generali o segreti dei servizi esistenti.
+3. Inserimento password Restic e credenziali R2 da parte di Davide nel proprio
+   terminale, con file protetti sul server e prompt verificato. Codex prepara i
+   passaggi ma non riceve/stampa/salva i valori; controlla soltanto esiti/metadati.
+   Non scrivere packet di approval con gate veri per supposizione.
+4. Configurazione amministrativa revisionata, primo export manuale cifrato e restore
+   del singolo archivio con hash concorde. Repo Restic non inizializzato: inizializzare
+   solo dopo verifica della destinazione nuova/vuota e autorizzazione del passo,
+   mai come fallback a un errore di autenticazione. Nessun restore di servizi live.
+5. Completare selection/refresh giornaliero e collaudo prima del timer delle 05:00
+   Europe/Rome. Il controller attualmente installato è la variante manuale statica:
+   non abilitarne il timer per simulare una schedulazione completa.
+6. Solo con readiness reale QA04: QA05 provisioning/pilot isolato, poi attivazione
+   condizionale delle parti agentiche e QA08 unattended. Nel frattempo QA06/07 mock
+   e QA08 locale possono procedere secondo l'indice; non sono prova Mac-spento.
+
+Stato corrente: strumenti e controller inattivo installati; credential/config/unit
+assenti. Sito, produzione, altri servizi VPS e timer del backup locale invariati.
+
 Fonti ufficiali: [preparazione repository Restic](https://restic.readthedocs.io/en/stable/030_preparing_a_new_repo.html),
 [ripristino Restic](https://restic.readthedocs.io/en/stable/050_restore.html),
 [formati JSON/NDJSON](https://restic.readthedocs.io/en/stable/075_scripting.html).
