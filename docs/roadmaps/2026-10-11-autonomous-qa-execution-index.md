@@ -128,6 +128,10 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
   letta, trasmessa o salvata alcuna password; nessun segreto in chat, repo o report.
   Prima del primo export serve conferma che la copia di recupero sia effettivamente
   salvata e utilizzabile: la scelta del luogo non è la prova del recupero.
+  Risposta esplicita di Davide il 12 ottobre: era stato scelto soltanto dove
+  conservarla. Generazione e salvataggio nel gestore password ancora da fare;
+  anche la copia operativa sul server non è predisposta. Mai chiedere il valore
+  in chat; basta conferma dell'azione e successivo inserimento sicuro nel setup.
 - Riavvio VPS autorizzato per il passo QA04, **non adesso**, soltanto con backup
   esterno verificato, conferma di accesso alla console Netcup e lavori salvati senza
   attività da interrompere. Prima di applicarlo rileggere lo stato live e verificare
