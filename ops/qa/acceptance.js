@@ -115,6 +115,7 @@ export function renderAcceptanceMarkdown(result) {
     || provenance.some(gate => !result.gates.includes(gate))
     || result.status === 'PASS' && (result.mode !== 'deterministic' || result.checks.some(check => check.status !== 'PASS' || typeof check.evidencePath !== 'string'))
     || result.status === 'FAIL' && !result.checks.some(check => check.status === 'FAIL')
-    || result.mode === 'agentic' && result.status !== 'UNVERIFIED') throw new TypeError('Invalid acceptance report');
+    || result.status === 'UNVERIFIED' && result.checks.some(check => check.status === 'FAIL')
+    || result.mode === 'agentic' && result.status === 'PASS') throw new TypeError('Invalid acceptance report');
   return `# Local QA acceptance: ${md(result.status)}\n\n- Mode: ${md(result.mode)}\n- Run: \`${md(result.runId)}\`\n- SHA: \`${md(result.sha)}\`\n- Evidence: ${md(result.evidenceKind)}\n\n| Check | Status | Evidence |\n| --- | --- | --- |\n${result.checks.map(check => `| ${md(check.id)} | ${md(check.status)} | ${md(check.evidencePath ?? 'missing')} |`).join('\n')}\n\nGates: ${result.gates.map(md).join('; ')}\n`;
 }

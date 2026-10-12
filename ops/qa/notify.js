@@ -26,25 +26,23 @@ export async function deliverNotification({ event, policy, sendImpl } = {}) {
   try {
     for (let attempts = 1; attempts <= policy.maxAttempts; attempts += 1) {
       let timer;
-      let didTimeout = false;
       try {
         const response = await Promise.race([
           Promise.resolve().then(() => sendImpl(payload)),
-          new Promise((_, reject) => { timer = setTimeout(() => { didTimeout = true; reject(new Error('Fake adapter timeout')); }, policy.timeoutMs); }),
+          new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Fake adapter timeout')), policy.timeoutMs); }),
         ]);
-        if (!exact(response, ['ok'])) {
+        if (!exact(response, ['ok']) || typeof response.ok !== 'boolean') {
           uncertain.add(event.deliveryId);
           return { status: 'UNVERIFIED', attempts, runStatus: event.status };
         }
-        if (response.ok !== true) throw new Error('Fake adapter rejected delivery');
-        sent.add(event.deliveryId);
-        return { status: 'DELIVERED_MOCK', attempts, runStatus: event.status };
-      } catch {
-        if (didTimeout) {
-          uncertain.add(event.deliveryId);
-          return { status: 'UNVERIFIED', attempts, runStatus: event.status };
+        if (response.ok === true) {
+          sent.add(event.deliveryId);
+          return { status: 'DELIVERED_MOCK', attempts, runStatus: event.status };
         }
         if (attempts === policy.maxAttempts) return { status: 'FAILED_MOCK', attempts, runStatus: event.status };
+      } catch {
+        uncertain.add(event.deliveryId);
+        return { status: 'UNVERIFIED', attempts, runStatus: event.status };
       } finally { clearTimeout(timer); }
     }
     return { status: 'FAILED_MOCK', attempts: policy.maxAttempts, runStatus: event.status };

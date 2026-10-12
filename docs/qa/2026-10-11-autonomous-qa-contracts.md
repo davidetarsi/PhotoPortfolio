@@ -201,7 +201,9 @@ fix/review e provenienza. Output path, ogni antenato e contenuto della directory
 sono ispezionati in sola lettura; HTML/SVG/JS e chiavi non previste invalidano la
 prova prima di invocare qualunque probe. Il renderer verifica schema completo,
 identità stringa UUID/SHA, check attesi unici e gate di provenienza; uno status PASS
-da solo o checks incompleti non è rendibile. Report acceptance è Markdown escaped e
+da solo o checks incompleti non è rendibile. FAIL prevale se almeno un check fallisce
+(anche agentic); senza FAIL agentic resta UNVERIFIED, PASS è ammesso solo per
+deterministic completo. Report acceptance è Markdown escaped e
 inerte: nessun server, porta o viewer.
 Ogni output locale include gate MOCK e non attesta Mac disconnesso o VPS remota.
 
@@ -226,7 +228,8 @@ Le notifiche sono disabilitate. L'unico adapter è iniettato e finto, con payloa
 ristretto a delivery/run ID, SHA, status e path protetto; policy opt-in fake
 `{schemaVersion:1,enabled:true,adapter:'fake',maxAttempts:1..3,timeoutMs:1..5000}`.
 Deduplica in memoria del processo. La delivery ID viene reclamata in-flight prima
-del primo await; chiamate concorrenti non inviano duplicati. Un timeout lascia esito
-incerto e non riprova né consente un nuovo invio con la stessa ID. Un rifiuto noto
+del primo await; chiamate concorrenti non inviano duplicati. Timeout, eccezioni del
+send e risposte malformate lasciano esito incerto e non riprovano né consentono un
+nuovo invio con la stessa ID. Soltanto `{ok:false}` booleano è rifiuto confermato e
 può usare retry bounded. Non è prova di persistenza tra reboot e non autorizza canali
 o invii reali. Errore notifica non altera lo status QA.

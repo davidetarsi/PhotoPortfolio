@@ -25,7 +25,7 @@ di lancio, consultazione reale e ripresa dopo reboot restano `UNVERIFIED`.
 La modalità `deterministic` comprende continuità dopo il lancio, persistenza del
 report, recovery, serialità, retention e consultazione. `agentic` aggiunge diagnosi,
 fix/review e provenienza; i probe locali agentic restano `UNVERIFIED` fino al pilot
-autorizzato. Non inferire l'attivazione del modello da policy booleane o dalla
+autorizzato, salvo un check FAIL che prevale. Non inferire l'attivazione del modello da policy booleane o dalla
 presenza di artefatti sintetici.
 
 ## Recovery
@@ -65,8 +65,9 @@ per recuperare spazio.
 Le notifiche sono `DISABLED` per default. Il solo adapter predisposto accetta un
 fake in test, con payload limitato a ID consegna/run, SHA, stato e path protetto.
 Il timeout fake è al massimo cinque secondi, i retry dei rifiuti noti sono limitati
-a tre e la deduplica in memoria vale soltanto per il processo corrente. Timeout
-significa esito incerto: nessun retry e nessun nuovo invio con la stessa delivery ID.
+a tre e la deduplica in memoria vale soltanto per il processo corrente. Solo risposta
+esatta `{ok:false}` booleana consente retry; throw, risposta malformata e timeout
+significano esito incerto: nessun retry e nessun nuovo invio con la stessa delivery ID.
 Un fallimento di consegna non modifica l'esito QA. Non configurare o
 chiamare un provider reale, non includere errori completi, messaggi o dati dei form.
 

@@ -20,7 +20,7 @@ describe('deliverNotification', () => {
   });
 
   test('bounds retry, deduplicates successful delivery, and keeps report status independent', async () => {
-    const sendImpl = vi.fn().mockRejectedValueOnce(new Error('timeout')).mockResolvedValue({ ok: true });
+    const sendImpl = vi.fn().mockResolvedValueOnce({ ok: false }).mockResolvedValue({ ok: true });
     const policy = { schemaVersion: 1, enabled: true, adapter: 'fake', maxAttempts: 2, timeoutMs: 1000 };
     expect(await deliverNotification({ event, policy, sendImpl })).toMatchObject({ status: 'DELIVERED_MOCK', attempts: 2, runStatus: 'PASS' });
     expect((await deliverNotification({ event, policy, sendImpl })).status).toBe('DUPLICATE');
@@ -36,6 +36,20 @@ describe('deliverNotification', () => {
     expect(sendImpl).toHaveBeenCalledTimes(1);
     expect((await deliverNotification({ event: timedEvent, sendImpl, policy })).status).toBe('UNVERIFIED');
     expect(sendImpl).toHaveBeenCalledTimes(1);
+  });
+
+  test('does not retry or resend after a thrown or malformed unknown outcome', async () => {
+    const policy = { schemaVersion: 1, enabled: true, adapter: 'fake', maxAttempts: 3, timeoutMs: 1000 };
+    for (const [deliveryId, sendImpl] of [
+      ['00000000-0000-4000-8000-000000000011', vi.fn(() => { throw new Error('unknown outcome after publish'); })],
+      ['00000000-0000-4000-8000-000000000012', vi.fn(async () => ({ ok: 'false' }))],
+    ]) {
+      const delivery = { ...event, deliveryId };
+      expect(await deliverNotification({ event: delivery, policy, sendImpl })).toMatchObject({ status: 'UNVERIFIED', attempts: 1 });
+      expect(sendImpl).toHaveBeenCalledTimes(1);
+      expect((await deliverNotification({ event: delivery, policy, sendImpl })).status).toBe('UNVERIFIED');
+      expect(sendImpl).toHaveBeenCalledTimes(1);
+    }
   });
 
   test('claims an in-flight delivery once across concurrent calls', async () => {

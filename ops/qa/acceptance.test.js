@@ -82,4 +82,13 @@ describe('runAcceptance', () => {
     expect(() => renderAcceptanceMarkdown({ ...accepted, runId: [runId] })).toThrowError('Invalid acceptance report');
     expect(() => renderAcceptanceMarkdown({ ...accepted, sha: [sha] })).toThrowError('Invalid acceptance report');
   });
+
+  test('renders producer FAIL in agentic mode but rejects inconsistent status', async () => {
+    const failed = await runAcceptance({ mode: 'agentic', probeImpl: args => ({ ...probeImpl(args),
+      status: args.checkId === 'agent-diagnosis' ? 'FAIL' : 'PASS' }), outDir, runId, sha, pathImpl: safePathImpl });
+    expect(failed.status).toBe('FAIL');
+    expect(() => renderAcceptanceMarkdown(failed)).not.toThrow();
+    expect(() => renderAcceptanceMarkdown({ ...failed, status: 'UNVERIFIED' })).toThrowError('Invalid acceptance report');
+    expect(() => renderAcceptanceMarkdown({ ...failed, status: 'PASS' })).toThrowError('Invalid acceptance report');
+  });
 });
