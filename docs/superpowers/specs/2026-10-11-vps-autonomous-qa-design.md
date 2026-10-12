@@ -190,8 +190,10 @@ falliti 30 giorni; patch non consegnate protette dalla cancellazione automatica.
 Gli altri stati non riusciti conservano le evidenze per 30 giorni. Se il budget
 complessivo non basta, fermare gli upload e segnalare; non cancellare lavoro protetto.
 Custodia chiave scelta: copia di recupero nel gestore password personale di Davide
-e copia operativa protetta per il servizio backup sulla VPS. Nessuna chiave creata;
-prima dell'export verificare il salvataggio esterno senza leggerne o stamparne il valore.
+e copia operativa protetta per il servizio backup sulla VPS. Il 12 ottobre Davide
+conferma generazione e salvataggio personale della password di recupero; Codex non
+ne ha letto o registrato il valore. Copia operativa sul server e prova di ripristino
+ancora da predisporre: la conferma umana non certifica un backup già recuperabile.
 Riavvio condizionato approvato per QA04: backup esterno verificato, console Netcup
 confermata, lavori salvati/nessuna attività da interrompere e necessità ancora presente.
 Nessun riavvio ora; aggiornamenti/installazioni non autorizzati da questo consenso.

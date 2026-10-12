@@ -124,14 +124,17 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
   screenshot; cifratura/client e bucket privato non sostituiscono recovery della chiave.
 - Custodia della password di cifratura confermata: copia di recupero nel **gestore
   password personale di Davide**, indipendente dalla VPS. Copia operativa protetta
-  sul server per il solo servizio backup, non gli utenti test/AI. Non generata,
-  letta, trasmessa o salvata alcuna password; nessun segreto in chat, repo o report.
+  sul server per il solo servizio backup, non gli utenti test/AI. Nessuna password
+  letta, generata, trasmessa o salvata da Codex; nessun segreto in chat, repo o report.
   Prima del primo export serve conferma che la copia di recupero sia effettivamente
   salvata e utilizzabile: la scelta del luogo non è la prova del recupero.
-  Risposta esplicita di Davide il 12 ottobre: era stato scelto soltanto dove
-  conservarla. Generazione e salvataggio nel gestore password ancora da fare;
-  anche la copia operativa sul server non è predisposta. Mai chiedere il valore
-  in chat; basta conferma dell'azione e successivo inserimento sicuro nel setup.
+  Il 12 ottobre Davide chiarisce inizialmente che era stato scelto soltanto dove
+  conservarla; successivamente conferma "fatto" alla generazione e al salvataggio
+  nel proprio gestore password. Custodia della copia di recupero confermata
+  dall'utente, senza accesso al gestore o verifica del valore da parte di Codex.
+  La copia operativa sul server e la prova di ripristino restano da predisporre.
+  Mai chiedere il valore in chat: l'inserimento sul server avverrà in modo protetto
+  nel setup, non tramite messaggio o file del repository.
 - Riavvio VPS autorizzato per il passo QA04, **non adesso**, soltanto con backup
   esterno verificato, conferma di accesso alla console Netcup e lavori salvati senza
   attività da interrompere. Prima di applicarlo rileggere lo stato live e verificare
