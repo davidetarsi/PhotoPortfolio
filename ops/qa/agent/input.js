@@ -1,9 +1,10 @@
 import { lstat, readFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { safeManifestPath, validateRunManifest } from './manifest.js';
 
 const SUITE_CATEGORIES = Object.freeze({ unit: 'unit', build: 'build', 'browser-chromium': 'browser', 'browser-webkit': 'browser', footer: 'browser', 'readiness-contract': 'readiness', visual: 'visual', worker: 'worker' });
-const safeRelativePath = value => typeof value === 'string' && value.length > 0 && value.length <= 500 && !value.includes('\\') && !/^[A-Za-z]:/.test(value) && !path.isAbsolute(value) && !value.split('/').some(part => part === '.' || part === '..');
+const safeRelativePath = safeManifestPath;
 const promptSource = path.join(path.dirname(fileURLToPath(import.meta.url)), 'prompts', 'diagnose.md');
 const secretPatterns = [
   /\b(?:sk|rk|ghp|github_pat|xox[baprs])-[-A-Za-z0-9_]{8,}\b/gi,
@@ -30,17 +31,21 @@ export function sanitizeUntrustedText(value) {
 async function verifiedArtifact(runRoot, artifact) {
   if (!safeRelativePath(artifact)) return false;
   const root = await realpath(runRoot);
-  const candidate = path.resolve(root, artifact);
-  if (!candidate.startsWith(`${root}${path.sep}`)) return false;
+  let candidate = root;
   try {
-    const info = await lstat(candidate);
-    if (info.isSymbolicLink() || !info.isFile()) return false;
+    const parts = artifact.split('/');
+    for (let index = 0; index < parts.length; index += 1) {
+      candidate = path.join(candidate, parts[index]);
+      const info = await lstat(candidate);
+      if (info.isSymbolicLink() || (index < parts.length - 1 ? !info.isDirectory() : !info.isFile())) return false;
+    }
     return (await realpath(candidate)).startsWith(`${root}${path.sep}`);
   } catch { return false; }
 }
 
 export async function buildDiagnosisInput({ manifest, logs = [], policy, runRoot }) {
-  if (!manifest || !Array.isArray(manifest.suites) || manifest.status !== 'FAIL' || typeof manifest.runId !== 'string' || !/^[0-9a-f-]{36}$/i.test(manifest.runId) || !/^[0-9a-f]{40}$/.test(manifest.sha)) throw new TypeError('A valid failed run manifest is required');
+  try { validateRunManifest(manifest); } catch { throw new TypeError('A valid terminal QA manifest is required'); }
+  if (manifest.status !== 'FAIL') throw new TypeError('A valid failed run manifest is required');
   const failed = manifest.suites.filter(suite => suite.status === 'FAIL');
   if (!failed.length) throw new TypeError('No failed suite is available for diagnosis');
   const maxChars = Math.min(8000, Number.isInteger(policy?.maxInputChars) ? policy.maxInputChars : 8000);

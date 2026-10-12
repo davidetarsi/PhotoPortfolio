@@ -1,34 +1,22 @@
 import { randomUUID } from 'node:crypto';
-import { lstat, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, open, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { constants as fsConstants } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildDiagnosisInput, sanitizeUntrustedText } from './input.js';
 import { diagnosisArgv, validateAgentPolicy } from './policy.js';
+import { safeManifestPath, validateRunManifest } from './manifest.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const schemaSource = path.join(here, 'diagnosis.schema.json');
 const statuses = new Set(['NOT_NEEDED', 'DIAGNOSED', 'NEEDS_HUMAN', 'FAILED']);
 const hasExactKeys = (value, keys) => value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
-const safeRelativePath = value => typeof value === 'string' && value.length > 0 && value.length <= 500 && !value.includes('\\') && !/^[A-Za-z]:/.test(value) && !path.isAbsolute(value) && !value.split('/').some(part => part === '.' || part === '..');
-
-function validManifest(manifest) {
-  const manifestKeys = ['schemaVersion', 'runId', 'sha', 'profile', 'startedAt', 'finishedAt', 'status', 'requiredSuites', 'suites', 'versions', 'gates', 'interrupted'];
-  if (!hasExactKeys(manifest, manifestKeys) || manifest.schemaVersion !== 1 || manifest.status !== 'FAIL' || !['core', 'extended'].includes(manifest.profile) || typeof manifest.runId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(manifest.runId) || !/^[0-9a-f]{40}$/.test(manifest.sha) || typeof manifest.startedAt !== 'string' || !Number.isFinite(Date.parse(manifest.startedAt)) || typeof manifest.finishedAt !== 'string' || !Number.isFinite(Date.parse(manifest.finishedAt)) || manifest.interrupted !== false || !Array.isArray(manifest.requiredSuites) || !Array.isArray(manifest.suites) || !Array.isArray(manifest.gates) || !manifest.gates.every(gate => typeof gate === 'string') || !manifest.versions || typeof manifest.versions !== 'object' || Array.isArray(manifest.versions)) return false;
-  const expectedSuites = manifest.profile === 'core' ? ['unit', 'build', 'browser-chromium', 'browser-webkit', 'footer', 'readiness-contract'] : ['unit', 'build', 'browser-chromium', 'browser-webkit', 'footer', 'readiness-contract', 'visual', 'worker'];
-  if (manifest.requiredSuites.length !== expectedSuites.length || expectedSuites.some(id => !manifest.requiredSuites.includes(id))) return false;
-  const ids = new Set();
-  for (const suite of manifest.suites) {
-    const keys = ['id', 'status', 'exitCode', 'startedAt', 'finishedAt', 'durationMs', 'artifacts', 'reason', 'stats'];
-  if (!hasExactKeys(suite, keys) || typeof suite.id !== 'string' || ids.has(suite.id) || !manifest.requiredSuites.includes(suite.id) || !['PASS', 'FAIL', 'BLOCKED', 'UNVERIFIED', 'CANCELLED'].includes(suite.status) || !Array.isArray(suite.artifacts) || !suite.artifacts.every(safeRelativePath) || !Number.isFinite(Date.parse(suite.startedAt)) || !Number.isFinite(Date.parse(suite.finishedAt)) || !Number.isFinite(suite.durationMs) || suite.durationMs < 0 || (suite.status === 'PASS' && (suite.exitCode !== 0 || suite.reason !== null)) || (suite.status === 'FAIL' && (!Number.isInteger(suite.exitCode) || suite.exitCode === 0 || typeof suite.reason !== 'string' || !suite.reason.trim())) || (suite.status !== 'PASS' && suite.status !== 'FAIL' && typeof suite.reason !== 'string')) return false;
-    ids.add(suite.id);
-  }
-  return manifest.requiredSuites.every(id => ids.has(id)) && manifest.suites.some(suite => suite.status === 'FAIL' && Number.isInteger(suite.exitCode) && suite.exitCode !== 0);
-}
+const safeRelativePath = safeManifestPath;
 
 function validateDiagnosis(value, manifest, verifiedPaths, workspacePaths) {
   const diagnosisKeys = ['schemaVersion', 'runId', 'sha', 'status', 'findings', 'usage', 'reason'];
-  if (!hasExactKeys(value, diagnosisKeys) || value.schemaVersion !== 1 || value.runId !== manifest.runId || value.sha !== manifest.sha || !statuses.has(value.status) || !Array.isArray(value.findings) || !hasExactKeys(value.usage, ['inputTokens', 'outputTokens']) || ![null, value.usage.inputTokens].includes(value.usage.inputTokens) || ![null, value.usage.outputTokens].includes(value.usage.outputTokens) || (value.usage.inputTokens !== null && (!Number.isInteger(value.usage.inputTokens) || value.usage.inputTokens < 0)) || (value.usage.outputTokens !== null && (!Number.isInteger(value.usage.outputTokens) || value.usage.outputTokens < 0)) || (value.reason !== null && (typeof value.reason !== 'string' || value.reason.length > 1000))) return false;
+  if (!hasExactKeys(value, diagnosisKeys) || value.schemaVersion !== 1 || value.runId !== manifest.runId || value.sha !== manifest.sha || !statuses.has(value.status) || !Array.isArray(value.findings) || !hasExactKeys(value.usage, ['inputTokens', 'outputTokens']) || !(value.usage.inputTokens === null || (Number.isInteger(value.usage.inputTokens) && value.usage.inputTokens >= 0)) || !(value.usage.outputTokens === null || (Number.isInteger(value.usage.outputTokens) && value.usage.outputTokens >= 0)) || (value.reason !== null && (typeof value.reason !== 'string' || value.reason.length > 1000))) return false;
   const failedIds = new Set(manifest.suites.filter(suite => suite.status === 'FAIL').map(suite => suite.id));
   for (const finding of value.findings) {
     if (!hasExactKeys(finding, ['suiteId', 'summary', 'evidencePaths', 'proposedPaths']) || !failedIds.has(finding.suiteId) || finding.suiteId.length > 100 || typeof finding.summary !== 'string' || !finding.summary.trim() || finding.summary.length > 1000 || !Array.isArray(finding.evidencePaths) || !Array.isArray(finding.proposedPaths)) return false;
@@ -41,22 +29,27 @@ function validateDiagnosis(value, manifest, verifiedPaths, workspacePaths) {
   return true;
 }
 
+async function verifiedFileUnderRoot(base, relative) {
+  if (!safeRelativePath(relative)) return false;
+  const root = await realpath(base);
+  let current = root;
+  const parts = relative.split('/');
+  for (let index = 0; index < parts.length; index += 1) {
+    current = path.join(current, parts[index]);
+    let info;
+    try { info = await lstat(current); } catch { return false; }
+    if (info.isSymbolicLink() || (index < parts.length - 1 ? !info.isDirectory() : !info.isFile())) return false;
+  }
+  return (await realpath(current)).startsWith(`${root}${path.sep}`);
+}
+
 async function verifiedRunPaths(manifest, runRoot) {
   const evidence = new Map();
   const addExisting = async (base, files) => {
     if (!base) return [];
-    const root = await realpath(base);
     const verified = [];
     for (const relative of files) {
-      if (!safeRelativePath(relative)) continue;
-      const candidate = path.resolve(root, relative);
-      if (!candidate.startsWith(`${root}${path.sep}`)) continue;
-      try {
-        const info = await lstat(candidate);
-        if (info.isSymbolicLink() || !info.isFile()) continue;
-        const canonical = await realpath(candidate);
-        if (canonical.startsWith(`${root}${path.sep}`)) verified.push(relative);
-      } catch { /* Missing evidence is never forwarded. */ }
+      if (await verifiedFileUnderRoot(base, relative)) verified.push(relative);
     }
     return verified;
   };
@@ -67,19 +60,26 @@ async function verifiedRunPaths(manifest, runRoot) {
 async function verifiedWorkspacePaths(diagnosis, workspaceRoot) {
   const paths = new Set();
   if (!workspaceRoot) return paths;
-  const root = await realpath(workspaceRoot);
   for (const relative of diagnosis.findings.flatMap(item => item.proposedPaths)) {
-    if (!safeRelativePath(relative)) continue;
-    const candidate = path.resolve(root, relative);
-    if (!candidate.startsWith(`${root}${path.sep}`)) continue;
-    try {
-      const info = await lstat(candidate);
-      if (info.isSymbolicLink() || !info.isFile()) continue;
-      const canonical = await realpath(candidate);
-      if (canonical.startsWith(`${root}${path.sep}`)) paths.add(relative);
-    } catch { /* Missing proposed paths are rejected. */ }
+    if (await verifiedFileUnderRoot(workspaceRoot, relative)) paths.add(relative);
   }
   return paths;
+}
+
+async function readLastMessage(owned, outputPath) {
+  if (path.dirname(outputPath) !== owned.directory || path.basename(outputPath) !== 'last-message.json' || await realpath(owned.directory) !== owned.directory || path.dirname(owned.directory) !== owned.root) throw new Error('Unsafe output path');
+  const dirInfo = await lstat(owned.directory);
+  const markerInfo = await lstat(owned.marker);
+  if (!dirInfo.isDirectory() || dirInfo.isSymbolicLink() || markerInfo.isSymbolicLink() || !markerInfo.isFile() || markerInfo.uid !== process.getuid?.() || (markerInfo.mode & 0o077) !== 0 || await readFile(owned.marker, 'utf8') !== owned.ownerId) throw new Error('Invalid temp ownership marker');
+  const handle = await open(outputPath, fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0));
+  try {
+    const info = await handle.stat();
+    if (!info.isFile() || info.uid !== process.getuid?.() || (info.mode & 0o077) !== 0 || info.nlink !== 1 || info.size > 65536) throw new Error('Unsafe last-message file');
+    const buffer = Buffer.alloc(65537);
+    const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
+    if (bytesRead > 65536) throw new Error('Oversized last-message file');
+    return JSON.parse(buffer.subarray(0, bytesRead).toString('utf8'));
+  } finally { await handle.close(); }
 }
 
 function usageFromEvents(stdout) {
@@ -134,10 +134,40 @@ async function assertSnapshotHasNoCodexConfig(snapshotRoot) {
   }
 }
 
+async function cliPath(root, value, { directory = false, create = false } = {}) {
+  if (!safeRelativePath(value)) throw new TypeError('CLI paths must be safe relative paths');
+  const parts = value.split('/');
+  let current = root;
+  for (let index = 0; index < parts.length; index += 1) {
+    current = path.join(current, parts[index]);
+    try {
+      const info = await lstat(current);
+      if (info.isSymbolicLink() || (index < parts.length - 1 || directory ? !info.isDirectory() : !info.isFile())) throw new TypeError('Symlink o tipo path CLI non valido');
+    } catch (error) {
+      if (error.code !== 'ENOENT' || !create || !directory) throw error;
+      await mkdir(current, { mode: 0o700 });
+      const info = await lstat(current);
+      if (!info.isDirectory() || info.isSymbolicLink()) throw new TypeError('Output CLI non sicuro');
+    }
+  }
+  const canonical = await realpath(current);
+  if (!canonical.startsWith(`${root}${path.sep}`)) throw new TypeError('Path CLI fuori dalla directory fidata');
+  return current;
+}
+
+async function readCliJson(root, relative) {
+  const file = await cliPath(root, relative);
+  const handle = await open(file, fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0));
+  try {
+    const info = await handle.stat();
+    if (!info.isFile() || info.size > 1024 * 1024) throw new TypeError('Input CLI non valido');
+    return JSON.parse(await handle.readFile('utf8'));
+  } finally { await handle.close(); }
+}
+
 export async function runDiagnosis({ manifest, logs = [], policy, execImpl, tempRoot, runRoot, workspaceRoot, dryRun = false }) {
-  if (!manifest || !['FAIL', 'PASS', 'BLOCKED', 'UNVERIFIED', 'CANCELLED'].includes(manifest.status)) return resultFor(manifest ?? { runId: '', sha: '' }, 'FAILED', { reason: 'Invalid manifest' });
+  try { validateRunManifest(manifest); } catch { throw new TypeError('Invalid manifest'); }
   if (!policy?.enabled || manifest.status !== 'FAIL' || dryRun) return resultFor(manifest, 'NOT_NEEDED', { reason: dryRun ? 'Dry-run: inferenza disattivata' : null });
-  if (!validManifest(manifest)) return resultFor(manifest, 'FAILED', { reason: 'Manifest FAIL non valido o senza suite fallita verificabile' });
   try { policy = await validateAgentPolicy(policy); } catch { return resultFor(manifest, 'FAILED', { reason: 'Policy non valida' }); }
   if (typeof execImpl !== 'function') return resultFor(manifest, 'FAILED', { reason: 'ExecImpl mocked richiesto; adapter assente' });
   if (typeof runRoot !== 'string' || typeof workspaceRoot !== 'string') return resultFor(manifest, 'FAILED', { reason: 'Root verificabili richiesti' });
@@ -162,13 +192,13 @@ export async function runDiagnosis({ manifest, logs = [], policy, execImpl, temp
       return resultFor(manifest, 'FAILED', { reason: `${category}; nessun fallback o retry eseguito` });
     }
     let diagnosis;
-    try { diagnosis = JSON.parse(await readFile(outputPath, 'utf8')); } catch { return resultFor(manifest, 'FAILED', { reason: 'Last-message JSON assente o non valido' }); }
+    try { diagnosis = await readLastMessage(owned, outputPath); } catch { return resultFor(manifest, 'FAILED', { reason: 'Last-message assente, non valido o non sicuro' }); }
     const proposed = await verifiedWorkspacePaths(diagnosis, workspace);
     if (!validateDiagnosis(diagnosis, manifest, evidence, proposed)) return resultFor(manifest, 'FAILED', { reason: 'Diagnosis non conforme allo schema o alle evidenze del run' });
     const usage = usageFromEvents(response.stdout);
     return { ...diagnosis, findings: diagnosis.findings.map(finding => ({ ...finding, summary: sanitizeUntrustedText(finding.summary).slice(0, 1000) })), reason: diagnosis.reason === null ? null : sanitizeUntrustedText(diagnosis.reason).slice(0, 1000), usage };
   } catch (error) {
-    return resultFor(manifest, 'FAILED', { reason: `Errore coordinatore: ${error.message}` });
+    return resultFor(manifest, 'FAILED', { reason: 'Errore coordinatore; dettagli omessi' });
   } finally { await cleanupOwnedTemp(owned); }
 }
 
@@ -179,10 +209,11 @@ async function cli() {
     values[args[i].slice(2)] = args[++i];
   }
   if (!values.manifest || !values.policy || !values.out || values.mode !== 'dry-run') throw new Error('CLI locale consente soltanto --mode dry-run con manifest, policy e out espliciti');
-  const manifest = JSON.parse(await readFile(path.resolve(values.manifest), 'utf8'));
-  const policy = JSON.parse(await readFile(path.resolve(values.policy), 'utf8'));
-  const outputDir = path.resolve(values.out);
-  await mkdir(outputDir, { recursive: true, mode: 0o700 });
+  const root = await realpath(process.cwd());
+  const manifest = await readCliJson(root, values.manifest);
+  validateRunManifest(manifest);
+  const policy = await readCliJson(root, values.policy);
+  const outputDir = await cliPath(root, values.out, { directory: true, create: true });
   const result = await runDiagnosis({ manifest, policy, dryRun: true });
   const outputPath = path.join(outputDir, 'diagnosis.json');
   await writeFile(outputPath, `${JSON.stringify(result, null, 2)}\n`, { flag: 'wx', mode: 0o600 });

@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
@@ -94,7 +94,7 @@ test('failing diagnosis reads strict last-message output and does not publish ra
   const execImpl = vi.fn(async ({ argv }) => {
     const output = argv[argv.indexOf('--output-last-message') + 1];
     ownedTempDirectory = path.dirname(output);
-    await writeFile(output, JSON.stringify(diagnosisFor(context.manifest)));
+    await writeFile(output, JSON.stringify(diagnosisFor(context.manifest)), { mode: 0o600 });
     return { exitCode: 0, stdout: '', stderr: '', timedOut: false };
   });
   try {
@@ -148,7 +148,7 @@ test.each([
 test('invalid last-message JSON is rejected even when the CLI exits successfully', async () => {
   const context = await fixtureContext();
   const execImpl = vi.fn(async ({ argv }) => {
-    await writeFile(argv[argv.indexOf('--output-last-message') + 1], JSON.stringify(diagnosisFor(context.manifest, { extra: 'not allowed' })));
+    await writeFile(argv[argv.indexOf('--output-last-message') + 1], JSON.stringify(diagnosisFor(context.manifest, { extra: 'not allowed' })), { mode: 0o600 });
     return { exitCode: 0, stdout: '', stderr: '', timedOut: false };
   });
   try {
@@ -172,17 +172,83 @@ test('JSONL events alone are not treated as the last-message diagnosis', async (
 test.each([
   ['extra manifest property', manifest => ({ ...manifest, untrusted: 'value' })],
   ['absolute artifact path', manifest => ({ ...manifest, suites: manifest.suites.map(suite => suite.id === 'unit' ? { ...suite, artifacts: ['/outside.log'] } : suite) })],
+  ['invalid versions', manifest => ({ ...manifest, versions: { unexpected: 'invalid' } })],
+  ['invalid stats', manifest => ({ ...manifest, suites: manifest.suites.map(suite => suite.id === 'unit' ? { ...suite, stats: 'invalid-stats' } : suite) })],
+  ['inconsistent PASS exit code', manifest => ({ ...manifest, suites: manifest.suites.map(suite => suite.id === 'build' ? { ...suite, exitCode: 1 } : suite) })],
+  ['mismatched final status', manifest => ({ ...manifest, status: 'PASS' })],
 ])('%s manifest is rejected before exec', async (_label, tamper) => {
   const execImpl = vi.fn();
-  const result = await runDiagnosis({ manifest: tamper(manifestFor('FAIL')), policy: await policy(), execImpl });
-  expect(result.status).toBe('FAILED');
+  await expect(runDiagnosis({ manifest: tamper(manifestFor('FAIL')), policy: await policy(), execImpl })).rejects.toThrow(/manifest/i);
   expect(execImpl).not.toHaveBeenCalled();
+});
+
+test('invalid non-failing manifest is rejected without leaking identifiers', async () => {
+  const malformed = { ...manifestFor('PASS'), runId: 'private-run-id', sha: 'secret-sha' };
+  const execImpl = vi.fn();
+  await expect(runDiagnosis({ manifest: malformed, policy: await policy(), execImpl })).rejects.toThrow(/manifest/i);
+  expect(execImpl).not.toHaveBeenCalled();
+});
+
+test('last-message symlink and oversized output are rejected', async () => {
+  const context = await fixtureContext();
+  try {
+    const outside = path.join(context.tmp, 'outside.json');
+    const linked = vi.fn(async ({ argv }) => {
+      await writeFile(outside, JSON.stringify(diagnosisFor(context.manifest)), { mode: 0o600 });
+      await symlink(outside, argv[argv.indexOf('--output-last-message') + 1]);
+      return { exitCode: 0, stdout: '', stderr: '', timedOut: false };
+    });
+    let result = await runDiagnosis({ manifest: context.manifest, policy: await policy(), execImpl: linked, tempRoot: context.tmp, runRoot: context.runRoot, workspaceRoot: context.workspaceRoot });
+    expect(result.status).toBe('FAILED');
+    expect(result.status).not.toBe('DIAGNOSED');
+    const oversized = vi.fn(async ({ argv }) => {
+      await writeFile(argv[argv.indexOf('--output-last-message') + 1], 'x'.repeat(65537), { mode: 0o600 });
+      return { exitCode: 0, stdout: '', stderr: '', timedOut: false };
+    });
+    result = await runDiagnosis({ manifest: context.manifest, policy: await policy(), execImpl: oversized, tempRoot: context.tmp, runRoot: context.runRoot, workspaceRoot: context.workspaceRoot });
+    expect(result.status).toBe('FAILED');
+  } finally { await context.cleanup(); }
+});
+
+test('artifact paths with a symlink ancestor are never forwarded as evidence', async () => {
+  const context = await fixtureContext();
+  try {
+    const external = path.join(context.tmp, 'external-runs');
+    await mkdir(path.join(external, '00000000-0000-4000-8000-000000000001'), { recursive: true });
+    await writeFile(path.join(external, '00000000-0000-4000-8000-000000000001', 'unit.log'), 'external evidence');
+    await rm(path.join(context.runRoot, 'runs'), { recursive: true });
+    await symlink(external, path.join(context.runRoot, 'runs'));
+    const execImpl = vi.fn(async ({ argv }) => {
+      await writeFile(argv[argv.indexOf('--output-last-message') + 1], JSON.stringify(diagnosisFor(context.manifest)), { mode: 0o600 });
+      return { exitCode: 0, stdout: '', stderr: '', timedOut: false };
+    });
+    const result = await runDiagnosis({ manifest: context.manifest, policy: await policy(), execImpl, tempRoot: context.tmp, runRoot: context.runRoot, workspaceRoot: context.workspaceRoot });
+    expect(result.status).toBe('FAILED');
+    expect(execImpl.mock.calls[0][0].stdin).not.toContain('external evidence');
+  } finally { await context.cleanup(); }
+});
+
+test('CLI rejects symlink output directory without changing its target', async () => {
+  const tmp = await mkdtemp(path.join(os.tmpdir(), 'qa06-cli-link-'));
+  const target = path.join(tmp, 'owned');
+  const link = path.join(tmp, 'out-link');
+  try {
+    await mkdir(target);
+    await writeFile(path.join(target, 'sentinel'), 'unchanged');
+    await writeFile(path.join(tmp, 'manifest.json'), JSON.stringify(manifestFor('FAIL')));
+    await writeFile(path.join(tmp, 'policy.json'), JSON.stringify(await policy()));
+    await symlink(target, link);
+    const cli = spawnSync(process.execPath, [path.resolve('ops/qa/agent/diagnose.js'), '--manifest', 'manifest.json', '--policy', 'policy.json', '--out', 'out-link'], { cwd: tmp, env: { PATH: process.env.PATH }, encoding: 'utf8' });
+    expect(cli.status).not.toBe(0);
+    expect(await import('node:fs/promises').then(({ readdir }) => readdir(target))).toEqual(['sentinel']);
+    expect(await import('node:fs/promises').then(({ readFile }) => readFile(path.join(target, 'sentinel'), 'utf8'))).toBe('unchanged');
+  } finally { await rm(tmp, { recursive: true, force: true }); }
 });
 
 test('unobserved usage remains null rather than being invented as zero', async () => {
   const context = await fixtureContext();
   const execImpl = vi.fn(async ({ argv }) => {
-    await writeFile(argv[argv.indexOf('--output-last-message') + 1], JSON.stringify(diagnosisFor(context.manifest, { usage: { inputTokens: 0, outputTokens: 0 } })));
+    await writeFile(argv[argv.indexOf('--output-last-message') + 1], JSON.stringify(diagnosisFor(context.manifest, { usage: { inputTokens: 0, outputTokens: 0 } })), { mode: 0o600 });
     return { exitCode: 0, stdout: '{"type":"turn.completed"}\n', stderr: '', timedOut: false };
   });
   try {
@@ -195,7 +261,7 @@ test('unobserved usage remains null rather than being invented as zero', async (
 test('finding for a passing suite or an unverified path is rejected', async () => {
   const context = await fixtureContext();
   const execImpl = vi.fn(async ({ argv }) => {
-    await writeFile(argv[argv.indexOf('--output-last-message') + 1], JSON.stringify(diagnosisFor(context.manifest, { findings: [{ suiteId: 'build', summary: 'not failed', evidencePaths: [], proposedPaths: [] }] })));
+    await writeFile(argv[argv.indexOf('--output-last-message') + 1], JSON.stringify(diagnosisFor(context.manifest, { findings: [{ suiteId: 'build', summary: 'not failed', evidencePaths: [], proposedPaths: [] }] })), { mode: 0o600 });
     return { exitCode: 0, stdout: '', stderr: '', timedOut: false };
   });
   try {
@@ -245,7 +311,7 @@ test('CLI defaults to a local dry-run and writes a new report without invoking a
   try {
     await writeFile(manifestPath, JSON.stringify(manifestFor('FAIL')));
     await writeFile(policyPath, JSON.stringify(await policy()));
-    const cli = spawnSync(process.execPath, [path.resolve('ops/qa/agent/diagnose.js'), '--manifest', manifestPath, '--policy', policyPath, '--out', outDir], { cwd: process.cwd(), env: { PATH: process.env.PATH }, encoding: 'utf8' });
+    const cli = spawnSync(process.execPath, [path.resolve('ops/qa/agent/diagnose.js'), '--manifest', 'manifest.json', '--policy', 'policy.json', '--out', 'out'], { cwd: tmp, env: { PATH: process.env.PATH }, encoding: 'utf8' });
     expect(cli.status).toBe(0);
     expect(JSON.parse(cli.stdout).status).toBe('NOT_NEEDED');
     const output = JSON.parse(await import('node:fs/promises').then(({ readFile }) => readFile(path.join(outDir, 'diagnosis.json'), 'utf8')));
