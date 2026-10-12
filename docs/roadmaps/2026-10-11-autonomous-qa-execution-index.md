@@ -200,6 +200,13 @@ in chat, non leggere environment/credenziali per dimostrare che esistono.
   backup VPS, quota/chiave, auth, isolamento e accettazione visuale rimangono gate
   da soddisfare nei relativi piani, non implicitamente verificati.
 
+## Aggiornamento operativo read-only
+
+[Preflight del 12 ottobre](../qa/2026-10-12-vps-preflight-readonly.md): accesso
+Tailscale e backup locale fresco osservati; restic non nel PATH amministrativo,
+backup esterno/chiave non verificati e riavvio non eseguito. La disponibilità
+della console è confermata dall'utente, non una prova di restore completa.
+
 ## Ledger iniziale
 
 Alla stesura tutti i piani erano PLANNED; nessun implementatore era stato avviato.
