@@ -202,13 +202,17 @@ funzione di apply privilegiato.
   Seccomp=2, NoNewPrivs=1 e usernamespace separato dal Node sono necessari.
   La rete privata e protected-path probe devono ancora passare. Assenza o
   ambiguità dell'osservazione => UNVERIFIED/BLOCKED e niente sito.
-- [ ] Evidence JSON root-owned0600, file regolare/nosymlink, nel solo state di
+- [ ] Evidence JSON root-owned0444, file regolare/nosymlink, nel solo state di
   questo run: `schemaVersion:1`, `runId`, `sha`, `treeDigest`, `executableSha256`,
   `profile`, `policySha256`, `unitInvocationId`, `observedAt`,
   `browserProfileMatched:true`, `nodeProfileExcluded:true`,
   `rendererUsernsSeparated:true`, `rendererSeccomp:2`, `rendererNoNewPrivs:1`,
   `privateNetworkVerified:true`, `protectedPathsVerified:true`.
   È un'attestazione amministrativa osservata, non una firma vendor.
+  Correzione tecnica in review:0600root sarebbe illeggibile al DynamicUser.
+  I metadati nonsecret restano in StateDirectory0700, protetta lato host da
+  `/var/lib/private`; solo il file di prova è readonly leggibile nel job.
+  Nessuna directory resa pubblica o scrivibile e nessun valore segreto nel file.
 - [ ] `run-chromium-userns` esige nuova canaryPASS ed evidence completa sigillata
   dello stesso run/SHA/tree/policy. Codex verifica anche profilo ancora caricato
   prima di avviarlo. Nessuna evidenza arbitraria passata dalla CLI; percorso
