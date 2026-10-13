@@ -83,15 +83,24 @@ Per PID Node, browser e renderer leggere solo:
 - `/proc/<pid>/attr/current`;
 - `/proc/<pid>/status` per UID, `NoNewPrivs` e `Seccomp`;
 - `/proc/<pid>/uid_map`;
-- link `/proc/<pid>/ns/user` e `/proc/<pid>/ns/pid`.
+- link `/proc/<pid>/ns/user` e `/proc/<pid>/ns/pid`;
+- `/proc/<pid>/cmdline`, solo per processi canary nel cgroup con invocation ID
+  atteso, parsato in memoria e ridotto al ruolo `--type=renderer` o
+  `--type=browser`. Non stampare, copiare o conservare argv grezzo o altri
+  argomenti.
 
-Non leggere `cmdline`, `environ`, file descriptor, socket, home, log o processi
-fuori dal cgroup. Se ruoli, namespace o profilo non sono univoci, registrare
+Non leggere `environ`, file descriptor, socket, home, log o processi fuori dal
+cgroup. Il processo Node si identifica dal ruolo systemd; `cmdline` serve solo
+a distinguere renderer e browser che condividono il binario Chromium. Se ruoli,
+namespace o profilo non sono univoci, registrare
 `UNVERIFIED` e non avviare il sito. Per produrre evidence devono risultare tutti
 i gate: browser col profilo esatto, Node senza quel profilo, renderer
 `Seccomp: 2`, `NoNewPrivs: 1`, user namespace distinto da Node, rete privata e
 protected-path probe passati, identità/hash/invocation ID coincidenti. Verificare
 nuovamente che il profilo sia caricato subito prima di eseguire il sito.
+La unità canary deve avere un namespace di rete privato (`PrivateNetwork=yes`)
+attivo per i soli processi canary; verificarne la presenza prima del probe,
+senza cambiare configurazioni globali o condivise.
 
 Solo allora il controller crea `chromium-userns-evidence.json` nello state
 privato del run: file regolare non-symlink, root-owned `0444`, directory `0700`.
