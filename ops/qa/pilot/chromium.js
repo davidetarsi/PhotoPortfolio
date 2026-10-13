@@ -3,7 +3,7 @@ import { constants as fsConstants } from 'node:fs';
 import { access, chmod, lstat, mkdir, open, readFile, readdir, realpath, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { USERNS_BROWSER_EXE, USERNS_BROWSER_ROOT, USERNS_CHROMIUM_REVISION, USERNS_EXE_SHA256, USERNS_PLAYWRIGHT_VERSION } from './apparmor-policy.js';
+import { USERNS_BROWSER_EXE, USERNS_BROWSER_ROOT, USERNS_CHROMIUM_REVISION, USERNS_EXE_SHA256, USERNS_PLAYWRIGHT_VERSION, USERNS_PROFILE, renderUsernsProfile } from './apparmor-policy.js';
 import { launchOptions } from '../../../scripts/qa/browser-launch.js';
 import { normalizeBrowserReport } from '../../../scripts/qa/pipeline/adapters.js';
 import { runChild } from '../../../scripts/qa/pipeline/process.js';
@@ -11,6 +11,8 @@ import { buildChildEnvironment, inspectSnapshot, pilotSpawn, preparePilot, probe
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SHA = /^[0-9a-f]{40}$/;
+const SHA256 = /^[0-9a-f]{64}$/;
+const INVOCATION_ID = /^[0-9a-f]{32}$/i;
 const MODES = ['prepare-chromium', 'canary-chromium', 'run-chromium', 'prepare-chromium-reuse', 'canary-chromium-userns', 'run-chromium-userns'];
 const PROTECTED_PATHS = ['/home', '/root', '/srv/claude', '/data', '/run/docker.sock'];
 const now = () => new Date().toISOString();
@@ -34,8 +36,8 @@ function privateEnv(stateRoot, browsersRoot) {
   return Object.freeze({ ...buildChildEnvironment(stateRoot), PLAYWRIGHT_BROWSERS_PATH: browsersRoot, QA_BROWSER_CHANNEL: '' });
 }
 
-function setPrivatePlaywrightEnvironment(stateRoot) {
-  const values = { HOME: path.join(stateRoot, 'home'), TMPDIR: path.join(stateRoot, 'tmp'), PLAYWRIGHT_BROWSERS_PATH: '/browsers', QA_BROWSER_CHANNEL: '' };
+function setPrivatePlaywrightEnvironment(stateRoot, browsersRoot = '/browsers') {
+  const values = { HOME: path.join(stateRoot, 'home'), TMPDIR: path.join(stateRoot, 'tmp'), PLAYWRIGHT_BROWSERS_PATH: browsersRoot, QA_BROWSER_CHANNEL: '' };
   const previous = Object.fromEntries(Object.keys(values).map(key => [key, process.env[key]]));
   Object.assign(process.env, values);
   return () => { for (const [key, value] of Object.entries(previous)) value === undefined ? delete process.env[key] : process.env[key] = value; };
@@ -69,16 +71,17 @@ async function browserManifest(snapshotRoot, runId, sha, status, reason = null) 
 function resolveTestAdapters(testAdapters) {
   if (testAdapters === undefined) return { lstatImpl: lstat, accessImpl: access, realpathImpl: realpath, readFileImpl: readFile, readdirImpl: readdir, loadChromium: url => import(url), runtimeRoot: USERNS_BROWSER_ROOT, sha256FileImpl: async file => createHash('sha256').update(await readFile(file)).digest('hex') };
   if (!testAdapters || typeof testAdapters !== 'object' || Array.isArray(testAdapters)
-    || Object.keys(testAdapters).some(key => !['lstat', 'access', 'realpath', 'readFile', 'readdir', 'loadChromium', 'runtimeRoot', 'sha256File'].includes(key))) throw new TypeError('Invalid test adapter');
+    || Object.keys(testAdapters).some(key => !['lstat', 'access', 'realpath', 'readFile', 'readdir', 'loadChromium', 'runtimeRoot', 'sha256File', 'wait', 'invocationId'].includes(key))) throw new TypeError('Invalid test adapter');
   const pick = (key, fallback) => testAdapters[key] === undefined ? fallback : typeof testAdapters[key] === 'function' ? testAdapters[key] : (() => { throw new TypeError(`Invalid test adapter: ${key}`); })();
   const runtimeRoot = testAdapters.runtimeRoot === undefined ? USERNS_BROWSER_ROOT : testAdapters.runtimeRoot;
   if (typeof runtimeRoot !== 'string' || !path.isAbsolute(runtimeRoot) || path.resolve(runtimeRoot) !== runtimeRoot) throw new TypeError('Invalid test runtime root');
   return { lstatImpl: pick('lstat', lstat), accessImpl: pick('access', access), realpathImpl: pick('realpath', realpath), readFileImpl: pick('readFile', readFile), readdirImpl: pick('readdir', readdir), loadChromium: pick('loadChromium', url => import(url)), runtimeRoot, sha256FileImpl: pick('sha256File', async file => createHash('sha256').update(await readFile(file)).digest('hex')) };
 }
 
-async function readRegularJson(file, { lstatImpl, readFileImpl }, { sealed = false } = {}) {
+async function readRegularJson(file, { lstatImpl, readFileImpl }, { sealed = false, exactMode = false } = {}) {
   const info = await lstatImpl(file);
-  if (!info.isFile() || info.isSymbolicLink() || sealed && (info.uid !== 0 || (info.mode & 0o222))) throw new Error(`Unsafe marker file: ${path.basename(file)}`);
+  if (!info.isFile() || info.isSymbolicLink() || sealed && (info.uid !== 0 || (info.mode & 0o222))
+    || exactMode && (info.uid !== 0 || (info.mode & 0o777) !== 0o444)) throw new Error(`Unsafe marker file: ${path.basename(file)}`);
   const value = JSON.parse(await readFileImpl(file, 'utf8'));
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`Malformed marker file: ${path.basename(file)}`);
   return value;
@@ -161,14 +164,127 @@ export async function prepareChromiumReuse({ runId, sha, inputRoot = '/input', s
   }
 }
 
-export async function canaryChromiumUserns({ runId, sha, stateRoot = statePath(runId), uid = process.getuid?.() } = {}) {
-  identity({ runId, sha, uid });
-  return blockedReport(stateRoot, runId, sha, 'canary', new Error('AppArmor evidence gate is not implemented until Task 2'));
+function usernsPolicySha256() { return createHash('sha256').update(renderUsernsProfile()).digest('hex'); }
+
+function validateUsernsCanary(canary, { runId, sha, manifest }) {
+  if (!canary || canary.status !== 'PASS' || canary.scope !== 'chromium-render-canary-only'
+    || canary.runId !== runId || canary.sha !== sha || canary.treeDigest !== manifest.runtimeDigest
+    || canary.executableSha256 !== USERNS_EXE_SHA256 || canary.profile !== USERNS_PROFILE
+    || canary.policySha256 !== usernsPolicySha256() || !INVOCATION_ID.test(canary.unitInvocationId ?? '')
+    || canary.schemaVersion !== 1 || canary.engine !== 'chromium' || typeof canary.version !== 'string' || !canary.version
+    || canary.runtimePath !== USERNS_BROWSER_ROOT
+    || canary.title !== 'QA05 Chromium canary' || canary.heading !== 'Private browser sandbox'
+    || canary.observationWindowMs !== 8000 || typeof canary.startedAt !== 'string' || typeof canary.finishedAt !== 'string'
+    || !Number.isFinite(Date.parse(canary.startedAt)) || !Number.isFinite(Date.parse(canary.finishedAt))
+    || new Date(Date.parse(canary.startedAt)).toISOString() !== canary.startedAt
+    || new Date(Date.parse(canary.finishedAt)).toISOString() !== canary.finishedAt
+    || Date.parse(canary.finishedAt) < Date.parse(canary.startedAt)) {
+    throw new Error('A complete current rendering canary for this pinned runtime is required');
+  }
+  return canary;
 }
 
-export async function runChromiumUserns({ runId, sha, stateRoot = statePath(runId), uid = process.getuid?.() } = {}) {
+export function validateChromiumUsernsEvidence(evidence, canary, { runId, sha }) {
+  identity({ runId, sha, uid: 1 });
+  validateUsernsCanary(canary, { runId, sha, manifest: { runtimeDigest: canary?.treeDigest } });
+  const observedAt = typeof evidence?.observedAt === 'string' ? Date.parse(evidence.observedAt) : NaN;
+  const start = Date.parse(canary.startedAt); const finish = Date.parse(canary.finishedAt);
+  const expected = { schemaVersion: 1, runId, sha, treeDigest: canary.treeDigest,
+    executableSha256: USERNS_EXE_SHA256, profile: USERNS_PROFILE, policySha256: usernsPolicySha256(),
+    unitInvocationId: canary.unitInvocationId, browserProfileMatched: true, nodeProfileExcluded: true,
+    rendererUsernsSeparated: true, rendererSeccomp: 2, rendererNoNewPrivs: 1,
+    privateNetworkVerified: true, protectedPathsVerified: true, profileStillLoaded: true };
+  if (!evidence || typeof evidence !== 'object' || Array.isArray(evidence)
+    || Object.entries(expected).some(([key, value]) => evidence[key] !== value)
+    || !SHA256.test(evidence.treeDigest ?? '') || !SHA256.test(evidence.executableSha256 ?? '')
+    || !SHA256.test(evidence.policySha256 ?? '') || !INVOCATION_ID.test(evidence.unitInvocationId ?? '')
+    || !Number.isFinite(observedAt) || new Date(observedAt).toISOString() !== evidence.observedAt
+    || observedAt < start || observedAt > finish) {
+    throw new Error('Chromium userns administrative evidence is incomplete or does not match this canary');
+  }
+  return { status: 'PASS', observedAt: evidence.observedAt, runId, sha, profile: USERNS_PROFILE };
+}
+
+async function verifyUsernsPrepared({ runId, sha, inputRoot, stateRoot, uid, testAdapters }) {
+  const io = resolveTestAdapters(testAdapters);
   identity({ runId, sha, uid });
-  return blockedReport(stateRoot, runId, sha, 'site', new Error('AppArmor evidence gate is not implemented until Task 2'));
+  await inspectSnapshot(inputRoot);
+  for (const directory of [stateRoot, path.join(stateRoot, 'snapshot')]) {
+    const info = await io.lstatImpl(directory);
+    if (!info.isDirectory() || info.isSymbolicLink() || await io.realpathImpl(directory) !== directory) throw new Error('Chromium state or snapshot path is not canonical');
+  }
+  const pilot = await readRegularJson(path.join(stateRoot, 'pilot-prepare.json'), io);
+  if (pilot.status !== 'PASS' || pilot.runId !== runId || pilot.sha !== sha) throw new Error('Prepared snapshot marker identity does not match');
+  const manifest = await readRegularJson(path.join(stateRoot, 'chromium-prepare.json'), io, { sealed: true });
+  if (manifest.status !== 'PASS' || manifest.runId !== runId || manifest.sha !== sha
+    || manifest.runtimePath !== io.runtimeRoot || manifest.executableSha256 !== USERNS_EXE_SHA256
+    || manifest.playwrightVersion !== USERNS_PLAYWRIGHT_VERSION || !SHA256.test(manifest.runtimeDigest ?? '')) throw new Error('Pinned Chromium reuse manifest is incomplete or does not match');
+  const current = await verifyUsernsRuntime(path.join(stateRoot, 'snapshot'), runId, sha, io);
+  if (current.runtimeDigest !== manifest.runtimeDigest || current.executableSha256 !== USERNS_EXE_SHA256) throw new Error('Pinned Chromium runtime changed after preparation');
+  return { snapshot: path.join(stateRoot, 'snapshot'), manifest };
+}
+
+export async function canaryChromiumUserns({ runId, sha, inputRoot = '/input', stateRoot = statePath(runId), uid = process.getuid?.(), runChildImpl = runChild, isolationProbe = probeIsolation, testAdapters } = {}) {
+  try {
+    const prepared = await verifyUsernsPrepared({ runId, sha, inputRoot, stateRoot, uid, testAdapters });
+    const invocationId = testAdapters?.invocationId ?? process.env.INVOCATION_ID;
+    if (!INVOCATION_ID.test(invocationId ?? '')) throw new Error('Systemd invocation ID is unavailable or malformed');
+    const observation = await isolationProbe(uid);
+    if (observation.uid !== uid || uid < 1 || !observation.paths || !observation.metadataVisible
+      || observation.method !== 'lstat metadata + access(R_OK|X_OK)' || Object.keys(observation.paths).length !== PROTECTED_PATHS.length
+      || PROTECTED_PATHS.some(target => !Object.hasOwn(observation.paths, target) || observation.paths[target] !== false
+        || typeof observation.metadataVisible[target] !== 'boolean')) throw new Error('Isolation probe is incomplete or exposes a protected path');
+    const out = path.join(stateRoot, 'chromium-canary'); await mkdir(out, { mode: 0o700 });
+    const restoreEnvironment = setPrivatePlaywrightEnvironment(stateRoot, USERNS_BROWSER_ROOT);
+    const startedAt = now(); let browser;
+    try {
+      const moduleUrl = pathToFileURL(path.join(prepared.snapshot, 'node_modules/playwright/index.mjs')).href;
+      const { chromium } = await resolveTestAdapters(testAdapters).loadChromium(moduleUrl);
+      const launch = launchOptions({ engine: 'chromium', platform: 'linux' });
+      if (launch.chromiumSandbox !== true) throw new Error('Shared launch policy did not enable Chromium sandbox');
+      browser = await chromium.launch({ ...launch, timeout: 10000, env: privateEnv(stateRoot, USERNS_BROWSER_ROOT) });
+      const page = await browser.newPage();
+      await page.setContent('<!doctype html><title>QA05 Chromium canary</title><main><h1>Private browser sandbox</h1></main>', { waitUntil: 'domcontentloaded', timeout: 10000 });
+      const title = await page.title(); const heading = await page.locator('h1').textContent();
+      if (title !== 'QA05 Chromium canary' || heading !== 'Private browser sandbox') throw new Error('Synthetic canary page assertions failed');
+      await page.screenshot({ path: path.join(out, 'canary.png'), timeout: 10000 });
+      await (testAdapters?.wait ?? (ms => new Promise(resolve => setTimeout(resolve, ms))))(8000);
+      const finishedAt = now();
+      const report = { schemaVersion: 1, runId, sha, status: 'PASS', scope: 'chromium-render-canary-only',
+        engine: 'chromium', version: browser.version(), runtimePath: USERNS_BROWSER_ROOT,
+        treeDigest: prepared.manifest.runtimeDigest, executableSha256: USERNS_EXE_SHA256,
+        profile: USERNS_PROFILE, policySha256: usernsPolicySha256(), unitInvocationId: invocationId,
+        observationWindowMs: 8000, startedAt, finishedAt, title, heading };
+      await freshFile(path.join(out, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
+      await freshFile(path.join(stateRoot, 'chromium-canary.json'), `${JSON.stringify(report, null, 2)}\n`);
+      return report;
+    } finally { await browser?.close().catch(() => {}); restoreEnvironment(); }
+  } catch (error) { return blockedReport(stateRoot, runId, sha, 'canary', error); }
+}
+
+export async function runChromiumUserns({ runId, sha, inputRoot = '/input', stateRoot = statePath(runId), runChildImpl = runChild, uid = process.getuid?.(), isolationProbe = probeIsolation, testAdapters } = {}) {
+  try {
+    const io = resolveTestAdapters(testAdapters);
+    const prepared = await verifyUsernsPrepared({ runId, sha, inputRoot, stateRoot, uid, testAdapters });
+    const canary = validateUsernsCanary(await readRegularJson(path.join(stateRoot, 'chromium-canary.json'), io), { runId, sha, manifest: prepared.manifest });
+    const evidence = await readRegularJson(path.join(stateRoot, 'chromium-userns-evidence.json'), io, { exactMode: true });
+    validateChromiumUsernsEvidence(evidence, canary, { runId, sha });
+    const observation = await isolationProbe(uid);
+    if (observation.uid !== uid || uid < 1 || !observation.paths || !observation.metadataVisible
+      || observation.method !== 'lstat metadata + access(R_OK|X_OK)' || Object.keys(observation.paths).length !== PROTECTED_PATHS.length
+      || PROTECTED_PATHS.some(target => observation.paths[target] !== false || typeof observation.metadataVisible[target] !== 'boolean')) throw new Error('Isolation probe is incomplete or exposes a protected path');
+    const out = path.join(stateRoot, 'chromium-site'); await mkdir(out, { mode: 0o700 });
+    const env = { ...privateEnv(stateRoot, USERNS_BROWSER_ROOT), QA_BROWSER_CHANNEL: '' };
+    const startedAt = now();
+    const result = await runChildImpl({ argv: ['/runtime/bin/node', path.join(prepared.snapshot, 'scripts/qa/public-pages-browser.js'), '--engine', 'chromium', '--out', out], cwd: prepared.snapshot, env, timeoutMs: 10 * 60 * 1000, spawnImpl: pilotSpawn });
+    const finishedAt = now(); await writeLog(path.join(stateRoot, 'chromium-site.log'), result);
+    let raw; try { raw = JSON.parse(await readFile(path.join(out, 'report.json'), 'utf8')); } catch { raw = null; }
+    const outcome = normalizeBrowserReport({ report: raw, exitCode: result.exitCode, startedAt, finishedAt, id: 'browser-chromium' }, 'chromium');
+    const report = { schemaVersion: 1, runId, sha, status: result.timedOut ? 'UNVERIFIED' : outcome.status,
+      reason: result.timedOut ? 'Chromium site child timed out' : outcome.reason, suite: 'browser-chromium', scope: 'chromium-site-only', completeCore: false, startedAt, finishedAt };
+    await freshFile(path.join(stateRoot, 'chromium-site-result.json'), `${JSON.stringify(report, null, 2)}\n`);
+    return report;
+  } catch (error) { return blockedReport(stateRoot, runId, sha, 'site', error); }
 }
 
 async function checkTree(root, { lstatImpl, readdirImpl, realpathImpl, readFileImpl }) {

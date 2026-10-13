@@ -1,9 +1,11 @@
 import { expect, test } from 'vitest';
+import { createHash } from 'node:crypto';
 import { chmod, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { canaryChromium, parseChromiumArgs, prepareChromium, prepareChromiumReuse, runChromium } from './chromium.js';
+import { canaryChromium, canaryChromiumUserns, parseChromiumArgs, prepareChromium, prepareChromiumReuse, runChromium, runChromiumUserns, validateChromiumUsernsEvidence } from './chromium.js';
 import { USERNS_EXE_SHA256 } from './apparmor-policy.js';
+import { renderUsernsProfile, USERNS_PROFILE, USERNS_BROWSER_ROOT } from './apparmor-policy.js';
 
 const runId = '00000000-0000-4000-8000-000000000001';
 const sha = 'a'.repeat(40);
@@ -119,6 +121,7 @@ async function prepareReuseFixture(f, revision = '1243') {
       ] }));
       return { exitCode: 0, timedOut: false, stdout: '', stderr: '' };
     } });
+  await chmod(path.join(f.state, 'chromium-prepare.json'), 0o444);
   return { result, calls };
 }
 
@@ -165,6 +168,88 @@ test('userns reuse rejects uid0 before npm or runtime inspection', async () => {
     await expect(prepareChromiumReuse({ runId, sha, inputRoot: f.input, stateRoot: f.state, uid: 0,
       runChildImpl: async () => { calls += 1; return { exitCode: 0, timedOut: false }; } })).rejects.toThrow(/uid0/i);
     expect(calls).toBe(0);
+  } finally { await f.cleanup(); }
+});
+
+test('userns evidence rejects old render-only canaries and mismatched identity or incomplete observations', () => {
+  const canary = { schemaVersion: 1, status: 'PASS', scope: 'chromium-render-canary-only', engine: 'chromium', version: '153.0.8010.12',
+    title: 'QA05 Chromium canary', heading: 'Private browser sandbox', observationWindowMs: 8000, runtimePath: USERNS_BROWSER_ROOT, runId, sha, treeDigest: 'b'.repeat(64),
+    executableSha256: USERNS_EXE_SHA256, profile: USERNS_PROFILE, policySha256: createHash('sha256').update(renderUsernsProfile()).digest('hex'),
+    unitInvocationId: 'd'.repeat(32), startedAt: '2026-10-13T10:00:00.000Z', finishedAt: '2026-10-13T10:00:08.000Z' };
+  const evidence = { schemaVersion: 1, runId, sha, treeDigest: canary.treeDigest, executableSha256: USERNS_EXE_SHA256,
+    profile: USERNS_PROFILE, policySha256: canary.policySha256, unitInvocationId: canary.unitInvocationId,
+    observedAt: '2026-10-13T10:00:04.000Z', browserProfileMatched: true, nodeProfileExcluded: true,
+    rendererUsernsSeparated: true, rendererSeccomp: 2, rendererNoNewPrivs: 1,
+    privateNetworkVerified: true, protectedPathsVerified: true, profileStillLoaded: true };
+  expect(validateChromiumUsernsEvidence(evidence, canary, { runId, sha })).toMatchObject({ status: 'PASS' });
+  expect(() => validateChromiumUsernsEvidence(evidence, { ...canary, status: 'BLOCKED' }, { runId, sha })).toThrow();
+  expect(() => validateChromiumUsernsEvidence({ ...evidence, sha: 'e'.repeat(40) }, canary, { runId, sha })).toThrow();
+  expect(() => validateChromiumUsernsEvidence({ ...evidence, rendererSeccomp: 0 }, canary, { runId, sha })).toThrow();
+  expect(() => validateChromiumUsernsEvidence({ ...evidence, rendererUsernsSeparated: false }, canary, { runId, sha })).toThrow();
+  expect(() => validateChromiumUsernsEvidence({ ...evidence, observedAt: '2026-10-13T10:00:09.000Z' }, canary, { runId, sha })).toThrow();
+  expect(() => validateChromiumUsernsEvidence({ ...evidence, policySha256: 'f'.repeat(64) }, canary, { runId, sha })).toThrow();
+});
+
+test('userns canary reports rendering only and holds the browser for the fixed observation window', async () => {
+  const f = await makeReuseFixture();
+  try {
+    await prepareReuseFixture(f);
+    const result = await canaryChromiumUserns({ runId, sha, inputRoot: f.input, stateRoot: f.state, uid: 1000, isolationProbe: async () => safeIsolation,
+      testAdapters: { ...f.adapters, invocationId: 'd'.repeat(32), wait: async ms => { expect(ms).toBe(8000); },
+        loadChromium: async () => ({ chromium: { launch: async () => ({ version: () => '153.0.8010.12', newPage: async () => ({
+          setContent: async () => {}, title: async () => 'QA05 Chromium canary', locator: () => ({ textContent: async () => 'Private browser sandbox' }),
+          screenshot: async ({ path: target }) => writeFile(target, 'png'),
+        }), close: async () => {} }) } }) } });
+    expect(result.status, JSON.stringify(result)).toBe('PASS'); expect(result.scope).toBe('chromium-render-canary-only');
+    expect(result.profile).toBe(USERNS_PROFILE); expect(result.runtimePath).toBe(USERNS_BROWSER_ROOT);
+    expect(result).not.toHaveProperty('sandboxCertified', true);
+  } finally { await f.cleanup(); }
+});
+
+test('rendering PASS without root sealed administrative evidence cannot start the site', async () => {
+  const f = await makeReuseFixture(); let children = 0;
+  try {
+    await prepareReuseFixture(f);
+    const manifest = JSON.parse(await readFile(path.join(f.state, 'chromium-prepare.json'), 'utf8'));
+    const canary = { schemaVersion: 1, status: 'PASS', scope: 'chromium-render-canary-only', runId, sha, engine: 'chromium', version: '153.0.8010.12',
+      treeDigest: manifest.runtimeDigest, executableSha256: USERNS_EXE_SHA256, profile: USERNS_PROFILE,
+      policySha256: createHash('sha256').update(renderUsernsProfile()).digest('hex'), unitInvocationId: 'd'.repeat(32),
+      observationWindowMs: 8000, runtimePath: USERNS_BROWSER_ROOT, title: 'QA05 Chromium canary', heading: 'Private browser sandbox',
+      startedAt: '2026-10-13T10:00:00.000Z', finishedAt: '2026-10-13T10:00:08.000Z' };
+    await writeFile(path.join(f.state, 'chromium-canary.json'), JSON.stringify(canary));
+    const result = await runChromiumUserns({ runId, sha, inputRoot: f.input, stateRoot: f.state, uid: 1000,
+      testAdapters: { ...f.adapters, lstat: async target => {
+        if (target.endsWith('chromium-userns-evidence.json')) throw Object.assign(new Error('missing evidence'), { code: 'ENOENT' });
+        return f.adapters.lstat(target);
+      } }, runChildImpl: async () => { children += 1; return { exitCode: 0, timedOut: false }; } });
+    expect(result.status).toBe('BLOCKED'); expect(children).toBe(0);
+  } finally { await f.cleanup(); }
+});
+
+test('site starts only with matching root read-only evidence and returns scoped status', async () => {
+  const f = await makeReuseFixture(); let children = 0;
+  try {
+    await prepareReuseFixture(f);
+    const manifest = JSON.parse(await readFile(path.join(f.state, 'chromium-prepare.json'), 'utf8'));
+    const finishedAt = new Date().toISOString(); const startedAt = new Date(Date.now() - 8000).toISOString();
+    await writeFile(path.join(f.state, 'chromium-canary.json'), JSON.stringify({ schemaVersion: 1, status: 'PASS', scope: 'chromium-render-canary-only',
+      runId, sha, engine: 'chromium', version: '153.0.8010.12', treeDigest: manifest.runtimeDigest, executableSha256: USERNS_EXE_SHA256,
+      profile: USERNS_PROFILE, policySha256: createHash('sha256').update(renderUsernsProfile()).digest('hex'), unitInvocationId: 'd'.repeat(32),
+      observationWindowMs: 8000, runtimePath: USERNS_BROWSER_ROOT, title: 'QA05 Chromium canary', heading: 'Private browser sandbox', startedAt, finishedAt }));
+    const evidence = { schemaVersion: 1, runId, sha, treeDigest: manifest.runtimeDigest, executableSha256: USERNS_EXE_SHA256,
+      profile: USERNS_PROFILE, policySha256: createHash('sha256').update(renderUsernsProfile()).digest('hex'), unitInvocationId: 'd'.repeat(32),
+      observedAt: finishedAt, browserProfileMatched: true, nodeProfileExcluded: true, rendererUsernsSeparated: true,
+      rendererSeccomp: 2, rendererNoNewPrivs: 1, privateNetworkVerified: true, protectedPathsVerified: true, profileStillLoaded: true };
+    const evidencePath = path.join(f.state, 'chromium-userns-evidence.json');
+    await writeFile(evidencePath, JSON.stringify(evidence), { mode: 0o444 }); await chmod(evidencePath, 0o444);
+    const result = await runChromiumUserns({ runId, sha, inputRoot: f.input, stateRoot: f.state, uid: 1000,
+      isolationProbe: async () => safeIsolation, testAdapters: f.adapters,
+      runChildImpl: async ({ argv, env }) => {
+        children += 1; expect(env.PLAYWRIGHT_BROWSERS_PATH).toBe(USERNS_BROWSER_ROOT);
+        await writeFile(path.join(argv.at(-1), 'report.json'), JSON.stringify(passingBrowserReport));
+        return { exitCode: 0, timedOut: false, stdout: '', stderr: '' };
+      } });
+    expect(result.status).toBe('PASS'); expect(result.scope).toBe('chromium-site-only'); expect(result.completeCore).toBe(false); expect(children).toBe(1);
   } finally { await f.cleanup(); }
 });
 
