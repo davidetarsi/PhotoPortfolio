@@ -69,16 +69,35 @@ async function browserManifest(snapshotRoot, runId, sha, status, reason = null) 
 }
 
 function resolveTestAdapters(testAdapters) {
-  if (testAdapters === undefined) return { lstatImpl: lstat, accessImpl: access, realpathImpl: realpath, readFileImpl: readFile, readdirImpl: readdir, loadChromium: url => import(url), runtimeRoot: USERNS_BROWSER_ROOT, sha256FileImpl: async file => createHash('sha256').update(await readFile(file)).digest('hex') };
+  if (testAdapters === undefined) return { lstatImpl: lstat, accessImpl: access, readFileImpl: readFile, openImpl: open, readdirImpl: readdir, realpathImpl: realpath, loadChromium: url => import(url), runtimeRoot: USERNS_BROWSER_ROOT, sha256FileImpl: async file => createHash('sha256').update(await readFile(file)).digest('hex') };
   if (!testAdapters || typeof testAdapters !== 'object' || Array.isArray(testAdapters)
-    || Object.keys(testAdapters).some(key => !['lstat', 'access', 'realpath', 'readFile', 'readdir', 'loadChromium', 'runtimeRoot', 'sha256File', 'wait', 'invocationId'].includes(key))) throw new TypeError('Invalid test adapter');
+    || Object.keys(testAdapters).some(key => !['lstat', 'access', 'realpath', 'readFile', 'open', 'readdir', 'loadChromium', 'runtimeRoot', 'sha256File', 'wait', 'invocationId'].includes(key))) throw new TypeError('Invalid test adapter');
   const pick = (key, fallback) => testAdapters[key] === undefined ? fallback : typeof testAdapters[key] === 'function' ? testAdapters[key] : (() => { throw new TypeError(`Invalid test adapter: ${key}`); })();
   const runtimeRoot = testAdapters.runtimeRoot === undefined ? USERNS_BROWSER_ROOT : testAdapters.runtimeRoot;
   if (typeof runtimeRoot !== 'string' || !path.isAbsolute(runtimeRoot) || path.resolve(runtimeRoot) !== runtimeRoot) throw new TypeError('Invalid test runtime root');
-  return { lstatImpl: pick('lstat', lstat), accessImpl: pick('access', access), realpathImpl: pick('realpath', realpath), readFileImpl: pick('readFile', readFile), readdirImpl: pick('readdir', readdir), loadChromium: pick('loadChromium', url => import(url)), runtimeRoot, sha256FileImpl: pick('sha256File', async file => createHash('sha256').update(await readFile(file)).digest('hex')) };
+  return { lstatImpl: pick('lstat', lstat), accessImpl: pick('access', access), realpathImpl: pick('realpath', realpath), readFileImpl: pick('readFile', readFile), openImpl: pick('open', open), readdirImpl: pick('readdir', readdir), loadChromium: pick('loadChromium', url => import(url)), runtimeRoot, sha256FileImpl: pick('sha256File', async file => createHash('sha256').update(await readFile(file)).digest('hex')) };
 }
 
-async function readRegularJson(file, { lstatImpl, readFileImpl }, { sealed = false, exactMode = false } = {}) {
+async function readRootOwnedChromiumJson(file, { openImpl = open, exactMode = false } = {}) {
+  if (!Number.isInteger(fsConstants.O_NOFOLLOW)) throw new Error('Secure marker reads require O_NOFOLLOW');
+  const handle = await openImpl(file, fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW);
+  try {
+    const info = await handle.stat();
+    if (!info.isFile()) throw new Error(`Sealed marker is not a regular file: ${path.basename(file)}`);
+    if (exactMode ? (info.mode & 0o777) !== 0o444 : (info.mode & 0o222) !== 0) throw new Error(`Sealed marker has invalid mode: ${path.basename(file)}`);
+    if (info.uid !== 0) throw new Error(`Sealed marker is not root-owned: ${path.basename(file)}`);
+    const value = JSON.parse(await handle.readFile('utf8'));
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`Malformed marker file: ${path.basename(file)}`);
+    return value;
+  } finally { await handle.close(); }
+}
+
+export async function readSealedChromiumJson(file, options = {}) {
+  return readRootOwnedChromiumJson(file, { ...options, exactMode: true });
+}
+
+async function readRegularJson(file, { lstatImpl, readFileImpl, openImpl }, { sealed = false, exactMode = false } = {}) {
+  if (sealed || exactMode) return readRootOwnedChromiumJson(file, { openImpl, exactMode });
   const info = await lstatImpl(file);
   if (!info.isFile() || info.isSymbolicLink() || sealed && (info.uid !== 0 || (info.mode & 0o222))
     || exactMode && (info.uid !== 0 || (info.mode & 0o777) !== 0o444)) throw new Error(`Unsafe marker file: ${path.basename(file)}`);
@@ -169,8 +188,8 @@ function usernsPolicySha256() { return createHash('sha256').update(renderUsernsP
 function validateUsernsCanary(canary, { runId, sha, manifest }) {
   if (!canary || canary.status !== 'PASS' || canary.scope !== 'chromium-render-canary-only'
     || canary.runId !== runId || canary.sha !== sha || canary.treeDigest !== manifest.runtimeDigest
-    || canary.executableSha256 !== USERNS_EXE_SHA256 || canary.profile !== USERNS_PROFILE
-    || canary.policySha256 !== usernsPolicySha256() || !INVOCATION_ID.test(canary.unitInvocationId ?? '')
+    || canary.executableSha256 !== USERNS_EXE_SHA256 || canary.expectedProfile !== USERNS_PROFILE
+    || canary.expectedPolicySha256 !== usernsPolicySha256() || typeof canary.unitInvocationId !== 'string' || !INVOCATION_ID.test(canary.unitInvocationId)
     || canary.schemaVersion !== 1 || canary.engine !== 'chromium' || typeof canary.version !== 'string' || !canary.version
     || canary.runtimePath !== USERNS_BROWSER_ROOT
     || canary.title !== 'QA05 Chromium canary' || canary.heading !== 'Private browser sandbox'
@@ -196,8 +215,10 @@ export function validateChromiumUsernsEvidence(evidence, canary, { runId, sha })
     privateNetworkVerified: true, protectedPathsVerified: true, profileStillLoaded: true };
   if (!evidence || typeof evidence !== 'object' || Array.isArray(evidence)
     || Object.entries(expected).some(([key, value]) => evidence[key] !== value)
-    || !SHA256.test(evidence.treeDigest ?? '') || !SHA256.test(evidence.executableSha256 ?? '')
-    || !SHA256.test(evidence.policySha256 ?? '') || !INVOCATION_ID.test(evidence.unitInvocationId ?? '')
+    || typeof evidence.treeDigest !== 'string' || !SHA256.test(evidence.treeDigest)
+    || typeof evidence.executableSha256 !== 'string' || !SHA256.test(evidence.executableSha256)
+    || typeof evidence.policySha256 !== 'string' || !SHA256.test(evidence.policySha256)
+    || typeof evidence.unitInvocationId !== 'string' || !INVOCATION_ID.test(evidence.unitInvocationId)
     || !Number.isFinite(observedAt) || new Date(observedAt).toISOString() !== evidence.observedAt
     || observedAt < start || observedAt > finish) {
     throw new Error('Chromium userns administrative evidence is incomplete or does not match this canary');
@@ -215,12 +236,14 @@ async function verifyUsernsPrepared({ runId, sha, inputRoot, stateRoot, uid, tes
   }
   const pilot = await readRegularJson(path.join(stateRoot, 'pilot-prepare.json'), io);
   if (pilot.status !== 'PASS' || pilot.runId !== runId || pilot.sha !== sha) throw new Error('Prepared snapshot marker identity does not match');
-  const manifest = await readRegularJson(path.join(stateRoot, 'chromium-prepare.json'), io, { sealed: true });
+  const manifest = await readRegularJson(path.join(stateRoot, 'chromium-prepare.json'), io, { exactMode: true });
   if (manifest.status !== 'PASS' || manifest.runId !== runId || manifest.sha !== sha
     || manifest.runtimePath !== io.runtimeRoot || manifest.executableSha256 !== USERNS_EXE_SHA256
     || manifest.playwrightVersion !== USERNS_PLAYWRIGHT_VERSION || !SHA256.test(manifest.runtimeDigest ?? '')) throw new Error('Pinned Chromium reuse manifest is incomplete or does not match');
   const current = await verifyUsernsRuntime(path.join(stateRoot, 'snapshot'), runId, sha, io);
-  if (current.runtimeDigest !== manifest.runtimeDigest || current.executableSha256 !== USERNS_EXE_SHA256) throw new Error('Pinned Chromium runtime changed after preparation');
+  if (current.runtimeDigest !== manifest.runtimeDigest || current.executableSha256 !== USERNS_EXE_SHA256
+    || JSON.stringify(current.chromium) !== JSON.stringify(manifest.chromium)
+    || manifest.inventorySource !== 'snapshot playwright-core/browsers.json') throw new Error('Pinned Chromium runtime or exact browser inventory changed after preparation');
   return { snapshot: path.join(stateRoot, 'snapshot'), manifest };
 }
 
@@ -253,7 +276,7 @@ export async function canaryChromiumUserns({ runId, sha, inputRoot = '/input', s
       const report = { schemaVersion: 1, runId, sha, status: 'PASS', scope: 'chromium-render-canary-only',
         engine: 'chromium', version: browser.version(), runtimePath: USERNS_BROWSER_ROOT,
         treeDigest: prepared.manifest.runtimeDigest, executableSha256: USERNS_EXE_SHA256,
-        profile: USERNS_PROFILE, policySha256: usernsPolicySha256(), unitInvocationId: invocationId,
+        expectedProfile: USERNS_PROFILE, expectedPolicySha256: usernsPolicySha256(), unitInvocationId: invocationId,
         observationWindowMs: 8000, startedAt, finishedAt, title, heading };
       await freshFile(path.join(out, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
       await freshFile(path.join(stateRoot, 'chromium-canary.json'), `${JSON.stringify(report, null, 2)}\n`);
