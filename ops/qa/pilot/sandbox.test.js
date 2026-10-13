@@ -4,6 +4,7 @@ import { mkdtemp, rm, symlink, unlink } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { buildPilotArgv } from './sandbox.js';
+import { renderUsernsProfile, USERNS_PROFILE, USERNS_BROWSER_EXE } from './apparmor-policy.js';
 
 const request = {
   mode: 'prepare',
@@ -68,6 +69,36 @@ test.each(['prepare-chromium', 'canary-chromium', 'run-chromium'])('%s uses the 
     expect(argv).toContain('--property=ReadOnlyPaths=/var/lib/portfolio-qa-pilot-' + request.runId + '/browsers');
     expect(mounts).not.toMatch(/\/etc\/resolv\.conf|\/etc\/ssl\/certs/);
   }
+});
+
+test('policy accepts no job-defined attachment or unconfined service', () => {
+  const profile = renderUsernsProfile();
+  expect(profile).toContain(`profile ${USERNS_PROFILE} ${USERNS_BROWSER_EXE} flags=(unconfined)`);
+  expect(profile).toContain('  userns,\n');
+  expect(profile).not.toMatch(/\*|local\/|capability|chroot_relative|attach_disconnected/);
+  const argv = buildPilotArgv({ ...request, mode: 'canary-chromium-userns' });
+  expect(argv).toContain('--property=PrivateNetwork=yes');
+  expect(argv).toContain('--property=NoNewPrivileges=yes');
+  expect(argv.some(arg => arg.startsWith('--property=AppArmorProfile='))).toBe(false);
+});
+
+test('reuse mode mounts only the fixed runtime readonly at its guest path', () => {
+  const argv = buildPilotArgv({ ...request, mode: 'prepare-chromium-reuse' });
+  const mounts = argv.find(value => value.startsWith('--property=BindReadOnlyPaths=')).slice('--property=BindReadOnlyPaths='.length);
+  expect(mounts).toContain('/opt/portfolio-qa/browsers/playwright-1.63.0-chromium-1243:/opt/portfolio-qa/browsers/playwright-1.63.0-chromium-1243');
+  expect(argv.find(value => value.startsWith('--property=Environment='))).toContain('PLAYWRIGHT_BROWSERS_PATH=/opt/portfolio-qa/browsers/playwright-1.63.0-chromium-1243');
+  expect(argv).toContain('--property=PrivateNetwork=no');
+  expect(argv).not.toContain('--property=AppArmorProfile=portfolio-qa-chromium-1243');
+});
+
+test.each(['canary-chromium-userns', 'run-chromium-userns'])('%s cannot select an attachment path or profile', mode => {
+  const argv = buildPilotArgv({ ...request, mode });
+  const mounts = argv.find(value => value.startsWith('--property=BindReadOnlyPaths=')).slice('--property=BindReadOnlyPaths='.length);
+  expect(mounts).toContain('/opt/portfolio-qa/browsers/playwright-1.63.0-chromium-1243:/opt/portfolio-qa/browsers/playwright-1.63.0-chromium-1243');
+  expect(argv.find(value => value.startsWith('--property=Environment='))).toContain('PLAYWRIGHT_BROWSERS_PATH=/opt/portfolio-qa/browsers/playwright-1.63.0-chromium-1243');
+  expect(argv).toContain('--property=ReadOnlyPaths=/opt/portfolio-qa/browsers/playwright-1.63.0-chromium-1243');
+  expect(argv).not.toContain('--property=AppArmorProfile=portfolio-qa-chromium-1243');
+  expect(argv).toContain('--property=PrivateNetwork=yes');
 });
 
 test('prepare argv includes the fixed systemd resource and read-only mount policy', () => {
