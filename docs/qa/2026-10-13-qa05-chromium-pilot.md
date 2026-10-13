@@ -101,3 +101,9 @@ Restano validi i risultati precedenti unit1400PASS/3skip e buildPASS sucd0552a;
 non sono rieseguiti né invalidati da questo blocco ambientale. WebKit/footer/
 readiness/Worker, baseline visuali, QA08 e accettazione umana restano aperti.
 Nessun push/merge/deploy, timer/servizio permanente, reboot o modifica ai servizi.
+
+Aggiornamento successivo: il
+[collaudo Task0C approvato](2026-10-13-qa05-apparmor-pilot.md) ha verificato
+attachment AppArmor e rendering, senza completare la prova renderer/sito.
+La policy temporanea è stata rimossa. Questo report conserva il BLOCKED storico
+Task0B, non descrive una nuova canary fallita dopo l'eccezione.

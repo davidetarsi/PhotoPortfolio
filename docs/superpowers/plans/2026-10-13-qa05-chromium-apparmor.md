@@ -21,10 +21,12 @@ Node 24.21.0, Playwright 1.63.0, Chromium/headless-shell revision 1243.
 Questo documento propone una nuova eccezione al divieto di cambiare AppArmor;
 non modifica implicitamente l'autorizzazione dei piani precedenti.
 
-**Stato al 13 ottobre: APPROVED / IMPLEMENTATION_STARTING.** Dopo la preparazione
-del piano, Davide ha approvato esplicitamente implementazione Luna6, review Codex
-e applicazione temporanea con rollback. Apply consentito solo dopo review/test,
-nuovo preflight e verifica recovery; nessuna policy già caricata.
+**Stato al 13 ottobre: LOCAL_REVIEWED / PROFILE_ATTACH_PASS / RENDER_PASS /
+SECURITY_UNVERIFIED / SITE_NOT_RUN / ROLLBACK_PASS.** Davide ha approvato il piano
+e il collaudo temporaneo; codice revisionato,297QA PASS, una canary eseguita.
+Il renderer non è stato registrato dall'osservatore, quindi nessuna evidence
+fabbricata e sito non avviato. Policy caricata e rimossa, baseline ripristinata.
+[Risultati e gate successivo](../../qa/2026-10-13-qa05-apparmor-pilot.md).
 
 ## Global Constraints
 
