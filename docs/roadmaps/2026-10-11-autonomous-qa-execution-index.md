@@ -267,7 +267,10 @@ offsite service/timer assenti. Nessun push, merge, deploy sito o riavvio eseguit
 
 Priorità corrente: unit/build reali verificati verdi sullo SHA `cd0552a`;
 Chromium privato scaricato e canary bloccata da AppArmor (audit kernel correlato).
-Occorre decisione/piano del profilo mirato prima di cambiare policy di sistema;
+Il [piano Task0C](../superpowers/plans/2026-10-13-qa05-chromium-apparmor.md)
+del profilo temporaneo è scritto, con approvazione di implementazione/apply
+ancora richiesta; autorizzata soltanto la sua preparazione. Occorre approvazione
+prima di cambiare policy di sistema;
 nessun bypass o test sito forzato. Poi controlli browser/Worker.
 R2 è rimandato per il pilot; la coda seguente resta necessaria per l'attivazione
 permanente, non per anticipare test. Nessuna equivalenza con accettazione umana.

@@ -86,6 +86,17 @@ test/rollback e audit. Non disattivare protezioni globali, non usare --no-sandbo
 non installare helper SUID o modificare profili preesistenti implicitamente.
 Modifiche di sistema non sono già autorizzate dal semplice via libera al browser.
 
+Davide ha autorizzato la **preparazione del piano** successivo:
+[Task0C — eccezione mirata e temporanea](../superpowers/plans/2026-10-13-qa05-chromium-apparmor.md).
+Audit readonly13ottobre10:12:29 Europe/Rome conferma AppArmor4.0.1/ABI4,
+systemd255 e restrizione1; nessuna modifica. Il piano propone copia root-owned
+versionata, attachment esatto headless-shell, osservazione sandbox e rimozione
+della policy a fine prova. Implementazione e apply ancora da approvare; canary
+e sito non sono stati ritentati.
+La policy proposta supera il parser host con `--skip-kernel-load --skip-cache`;
+compilazione/nome verificati senza file, cache o kernel load. Questo non prova
+che l'attachment nel pilot funzioni.
+
 Restano validi i risultati precedenti unit1400PASS/3skip e buildPASS sucd0552a;
 non sono rieseguiti né invalidati da questo blocco ambientale. WebKit/footer/
 readiness/Worker, baseline visuali, QA08 e accettazione umana restano aperti.
