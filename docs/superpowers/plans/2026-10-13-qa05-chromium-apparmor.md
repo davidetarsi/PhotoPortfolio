@@ -21,9 +21,10 @@ Node 24.21.0, Playwright 1.63.0, Chromium/headless-shell revision 1243.
 Questo documento propone una nuova eccezione al divieto di cambiare AppArmor;
 non modifica implicitamente l'autorizzazione dei piani precedenti.
 
-**Stato al 13 ottobre: PLAN_READY / AWAITING_OWNER_APPROVAL.** Il «sì» di Davide
-autorizza la preparazione del piano, non la sua esecuzione né il caricamento
-della policy. Nessun implementatore avviato per Task0C.
+**Stato al 13 ottobre: APPROVED / IMPLEMENTATION_STARTING.** Dopo la preparazione
+del piano, Davide ha approvato esplicitamente implementazione Luna6, review Codex
+e applicazione temporanea con rollback. Apply consentito solo dopo review/test,
+nuovo preflight e verifica recovery; nessuna policy già caricata.
 
 ## Global Constraints
 
