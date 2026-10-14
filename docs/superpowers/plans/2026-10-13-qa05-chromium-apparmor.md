@@ -26,7 +26,11 @@ SECURITY_UNVERIFIED / SITE_NOT_RUN / ROLLBACK_PASS.** Davide ha approvato il pia
 e il collaudo temporaneo; codice revisionato,297QA PASS, una canary eseguita.
 Il renderer non è stato registrato dall'osservatore, quindi nessuna evidence
 fabbricata e sito non avviato. Policy caricata e rimossa, baseline ripristinata.
-[Risultati e gate successivo](../../qa/2026-10-13-qa05-apparmor-pilot.md).
+[Risultati della prima prova](../../qa/2026-10-13-qa05-apparmor-pilot.md).
+Aggiornamento14ottobre: Task5 implementato/revisionato,305QA locali PASS;
+seconda canary renderPASS ma Node/renderer non osservati. SITE_NOT_RUN,
+rollbackPASS; autorizzazione della seconda prova utilizzata, nessun retry.
+[Stato corrente e difetto osservatore](../../qa/2026-10-14-qa05-second-canary.md).
 
 ## Global Constraints
 
@@ -328,6 +332,13 @@ poi questa applicazione **temporanea** al solo browser QA, con rimozione finale.
 Non autorizza policy persistente, altri browser, pacchetti OS o runner Mac-spento.
 
 ## Task 5 — Correzione osservatore e seconda canary, approvata14ottobre
+
+**Checkpoint:** eseguita la singola seconda canary; renderingPASS,
+SECURITY_UNVERIFIED/SITE_NOT_RUN/ROLLBACK_PASS. Codice revisionato e305test
+locali PASS, ma requisito di classificazione completa **non soddisfatto sul
+runtime reale**: Node ha comm MainThread, renderer ancora non identificato.
+I checkbox seguenti descrivono i requisiti, non una certificazione retroattiva.
+Serve decidere il metodo di osservazione prima di autorizzare altre prove.
 
 Davide autorizza correzione locale Luna6/review Codex e una seconda canary
 temporanea, stessa policy/pin/confini, poi sito SOLO con evidence completa e

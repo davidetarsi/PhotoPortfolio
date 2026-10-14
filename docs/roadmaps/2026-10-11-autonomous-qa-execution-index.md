@@ -246,7 +246,7 @@ Punto di partenza: G-PLAN confermato; QA01 è il primo piano senza prerequisiti 
 | QA02 | REVIEWED_LOCAL | Luna `5c50417..3908a11`; core PASS su `5c50417` con Chrome opt-in; 20 candidate e diff sintetico; re-review Codex 28 test mirati PASS. [Dettagli](../qa/2026-10-11-qa02-review.md) | Nessuna baseline prodotto approvata; trust Mac same-UID non è enforcement Linux. QA03 può iniziare |
 | QA03 | REVIEWED_LOCAL | Luna `fd06d07..97813d0`; browser HTTPS 4/4 PASS su `d1224c8`, FAIL storici conservati. Review Codex: 69 test mirati PASS su `97813d0`, adapter rivalida il report storico. [Dettagli](../qa/2026-10-11-qa03-review.md) | Ripresa dopo limite quota; log/export, output esterni e falsi PASS corretti. Nessun nuovo core/browser o prova Linux/live. G-VISUAL e gate umani aperti. QA04 locale può iniziare; remoto resta condizionato. |
 | QA04 | TASK1–4_REVIEWED_LOCAL / CONTROLLER_INSTALLED_INACTIVE / REMOTE_BLOCKED | Task4 Luna `bae25fd`; review Codex: 15 file/96 PASS (6,83 s), payload/Git byte-match. Controller e 26 dipendenze installati inattivi, seconda sessione SSH17:50:46UTC. Dopo login: margine account osservato, bucket backup privato creato e vuoto. [Report](../qa/2026-10-11-qa04-review.md), [runbook](../operations/qa-vps-maintenance.md). | Selezione giornaliera, credenziali S3 ristrette/configurazione e R2 restore reali aperti. Nessun servizio/timer/reboot. QA05 remoto non avviato; QA06 mock indipendente autorizzato. |
-| QA05 | TASK0_REVIEWED / UNIT_BUILD_PASS / TASK0C_LOCAL_REVIEWED / PROFILE_ATTACH_PASS / RENDER_PASS / SECURITY_UNVERIFIED / PERMANENT_BLOCKED | Storico `cd0552a`: unit1400PASS/3skip, buildPASS. Task0C Luna `7e9212d..dc769c1`, Codex297QA PASS/zero skip; collaudo reale AppArmor approvato, browser con profilo esatto e rendering PASS. Renderer non osservato, evidence non creata/sito NOT_RUN; policy rimossa e baseline116 ripristinata. [Collaudo e limiti](../qa/2026-10-13-qa05-apparmor-pilot.md). | Correggere osservatore e autorizzare nuova singola canary; solo con prova renderer completa può partire il sito. WebKit/footer/readiness/Worker/visual aperti. R2 non gate del pilot; per permanente serve ancora QA04. |
+| QA05 | TASK0_REVIEWED / UNIT_BUILD_PASS / TASK0C_LOCAL_REVIEWED / PROFILE_ATTACH_PASS / RENDER_PASS / SECURITY_UNVERIFIED / PERMANENT_BLOCKED | Storico `cd0552a`: unit1400PASS/3skip, buildPASS. Task5 Luna/Codex `5af19d2`: 305QA locali PASS/zero skip. Seconda canary 14ottobre renderPASS, Node/renderer non registrati; difetto comm MainThread confermato. Evidence non creata/sito NOT_RUN; policy rimossa e baseline116 ripristinata. [Stato corrente](../qa/2026-10-14-qa05-second-canary.md). | Seconda autorizzazione utilizzata: nessun terzo tentativo implicito. Rivedere identificazione processi o decidere esplicitamente se separare QA funzionale dall'attestazione profonda; gate vigente invariato. WebKit/footer/readiness/Worker/visual aperti. R2 non gate del pilot; per permanente serve QA04. |
 | QA06 | TASK1_REVIEWED_LOCAL / REMOTE_BLOCKED | Luna `fddbfc8..a0e0610`; review Codex: 16 file/138 test PASS (7,16 s). [Report](../qa/2026-10-11-qa06-review.md) | Core/build NOT_RUN; Task2/G-AI bloccati da QA05. Nessun login/servizio/inferenza remoti; QA07 mock può procedere. |
 | QA07 | TASK1_REVIEWED_LOCAL / REMOTE_BLOCKED | Luna `352ab39..21222a4`; review Codex: 19 file/168 test PASS (7,65 s). [Report](../qa/2026-10-11-qa07-review.md) | Core/build NOT_RUN; Task2 Git/delivery non avviato, live QA04/05/G-AI bloccati. QA08 mock indipendente può procedere. |
 | QA08 | TASK1_REVIEWED_LOCAL / REMOTE_BLOCKED | Luna `04ce81a..d1df215`; review Codex: 23 file/197 test PASS (8,19 s). [Report](../qa/2026-10-11-qa08-review.md), [runbook](../operations/qa-unattended-runbook.md) | Nessun collaudo VPS/Mac-spento/telefono, notifica o timer. Task2 pilot bloccato da readiness QA04/QA05. |
@@ -265,13 +265,14 @@ verifica SSH **19:08:12 UTC (21:08 Europe/Rome)**: Docker/Tailscale/backup local
 attivi, nessuna unità fallita; controller root-owned, `/etc/portfolio-qa` e unit
 offsite service/timer assenti. Nessun push, merge, deploy sito o riavvio eseguito.
 
-Priorità corrente: unit/build reali storici sullo SHA `cd0552a`; codiceTask0C
-revisionato e297QA locali PASS su `dc769c1`. Il
-[collaudo temporaneo AppArmor](../qa/2026-10-13-qa05-apparmor-pilot.md)
-è stato approvato ed eseguito: attachment browser e rendering PASS, ma manca
-osservazione renderer. Gate sicurezza UNVERIFIED, sito NOT_RUN; policy rimossa
-e protezioni originali invariate. Serve correzione osservatore e autorizzazione
-di una nuova prova circoscritta; nessun bypass o retry implicito. Poi browser/Worker.
+Priorità corrente: unit/build reali storici sullo SHA `cd0552a`; osservatore
+Task5 revisionato e305QA locali PASS su `5af19d2`. La
+[seconda canary temporanea](../qa/2026-10-14-qa05-second-canary.md)
+è stata approvata ed eseguita: attachment browser e rendering PASS, ma Node e
+renderer non registrati. Difetto Node comm MainThread confermato; causa renderer
+ancora sconosciuta. Gate sicurezza UNVERIFIED, sito NOT_RUN; policy rimossa e
+protezioni originali invariate. Prima di altre prove serve decidere il metodo
+di osservazione o approvare un diverso gate funzionale; nessun retry implicito.
 R2 è rimandato per il pilot; la coda seguente resta necessaria per l'attivazione
 permanente, non per anticipare test. Nessuna equivalenza con accettazione umana.
 
