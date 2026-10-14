@@ -326,3 +326,32 @@ fermarsi e un nuovo piano, non tentativi per ore senza rendicontazione.
 Una sola decisione: autorizzare implementazione locale Luna6 → review Codex e
 poi questa applicazione **temporanea** al solo browser QA, con rimozione finale.
 Non autorizza policy persistente, altri browser, pacchetti OS o runner Mac-spento.
+
+## Task 5 — Correzione osservatore e seconda canary, approvata14ottobre
+
+Davide autorizza correzione locale Luna6/review Codex e una seconda canary
+temporanea, stessa policy/pin/confini, poi sito SOLO con evidence completa e
+rollback. Nessun retry aggiuntivo, download browser, pacchetto OS o protezione
+disattivata. Runtime esistente riusabile soltanto dopo attestazione hash/tree.
+
+- [ ] Tracciare l'osservatore operativo già esistente come
+  `ops/qa/pilot/observe-canary.js`, con test `.test.js`; correggere campionamento,
+  non riscrivere runner/builder/evidence o inventare marker. Nessun nuovo servizio.
+- [ ] TDD: renderer con comm diverso ma argv type=renderer deve essere registrato;
+  PID main in fase setup/root non deve essere certificato Node; PID fuori cgroup,
+  invocation non corrispondente o metadata mancanti non produce prova. Errori
+  di campionamento registrati solo per PID proprio/codice/stadio, mai silenziosi
+  né raw argv/env/file esterni. Nessun filtro basato sul solo comm Chromium.
+- [ ] Read solo PID della unit e invocation attese, inclusi figli nel suo cgroup;
+  parsing in memoria dei soli flag ruolo/binario previsto. Conservare namespace
+  user/net, UID/map, NoNewPrivs/Seccomp/profile e tempi; nessun accesso credenziali
+  o processi altrui. Gli stessi guard root/packet byte-match del vecchio observer
+  restano; import del modulo non esegue CLI o subprocess (test nonroot).
+- [ ] Mantenere output wx/root600 nella sola stage di questo run; canary/site
+  non diventano securityPASS dall'osservatore. Focus e suite QA senza nuovi skip,
+  commit intended, root review; non tracciare scratch originale o report agente.
+- [ ] Codex: nuovo run/stage/state e SHA archive attestati, riuso runtime senza
+  redownload; nuovo preflight e seconda SSH. Caricare la sola policy immutata,
+  una sola canary, attestare renderer reale oppure UNVERIFIED. Sito solo dopo
+  proof fd-safe root444, ancora policy loaded. Rollback in ogni caso, reportMD
+  locale/VPS privato e indici aggiornati, nessun push/deploy.
