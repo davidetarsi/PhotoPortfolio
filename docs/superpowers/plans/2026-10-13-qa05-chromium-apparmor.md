@@ -366,3 +366,70 @@ disattivata. Runtime esistente riusabile soltanto dopo attestazione hash/tree.
   una sola canary, attestare renderer reale oppure UNVERIFIED. Sito solo dopo
   proof fd-safe root444, ancora policy loaded. Rollback in ogni caso, reportMD
   locale/VPS privato e indici aggiornati, nessun push/deploy.
+
+## Task 6 — Identità eseguibile e campioni sconosciuti, solo locale
+
+**Autorizzazione14ottobre:** Davide approva correggere il campionamento senza
+dipendere dai nomi e verificarlo localmente. Un solo Luna6 medium, review Codex.
+**NON autorizzati:** terza canary, SSH/provisioning, caricamento policy, suite
+sito VPS, bypass del gate evidence, modifiche ai backup o push/deploy.
+
+**Files:** modificare soltanto `ops/qa/pilot/observe-canary.js` e relativo
+`.test.js`; documentazione e ledger aggiornati da Codex. Nessuna dipendenza.
+**Spec:** difetto accertato e limiti nel
+[report seconda canary](../../qa/2026-10-14-qa05-second-canary.md).
+**Interfaces:** mantenere `parsePacket`/`observeCanary(overrides={})`, output
+`{startedAt,finishedAt,hostNet,result,observations,errors}` e campi già esistenti.
+I campioni diagnostici non sono prove amministrative e non autorizzano il sito.
+
+### Review focus
+
+1. Node con comm MainThread, ma executable corretto, non deve essere perso.
+2. argv0 riscritto non deve nascondere un renderer dal binario fissato.
+3. Qualsiasi PID proprio non riconosciuto deve restare visibile come unknown,
+   senza diventare Node/browser/renderer e senza perdere metadati disponibili.
+4. PID fuori cgroup, setup root ed executable estraneo non devono essere
+   attribuiti al runtime atteso; errori e output non devono esporre segreti.
+5. La regressione va provata nel classificatore reale, non soltanto in un mock
+   che replica la vecchia assunzione. Nessun test privilegiato o nuovo skip.
+
+- [ ] **Step1 RED:** aggiungere test integrati attraverso `observeCanary` per
+  MainPID nonroot con comm MainThread/executable Node corretto; argv0 arbitrario
+  con `/proc/pid/exe` esatto e `--type=renderer`; altro executable con stesso
+  flag deve restare unknown. Usare fixture con aspettative letterali.
+  Eseguire focused test prima del codice e registrare i fallimenti attesi.
+- [ ] **Step2 GREEN:** usare `stat('/proc/<pid>/exe')` per l'identità del file
+  eseguibile, non comm/argv0 né un path sensibile ai bind mount. Prima del
+  lancio acquisire le identità `{dev,ino}` con `stat` di
+  `path.join(stageRoot, 'runtime/bin/node')` e `USERNS_BROWSER_EXE` dal modulo
+  già presente; richiedere file regolari e confrontare entrambe le proprietà.
+  `stat` è iniettabile come le altre dipendenze, nessuna identità è persistita.
+  Per Node richiedere anche MainPID e UID nonroot validi; setup
+  root o omonimo estraneo => unknown. Flag `--type` letto in memoria solo dal
+  binario Chromium atteso; whitelist ruoli attuale invariata.
+- [ ] **Step3 raccolta completa:** non scartare i PID membri del cgroup perché
+  non riconosciuti. Emettere `type: 'unknown'` più `classificationReason` da
+  enum fisso (esempio `unrecognized-executable`, `unrecognized-role`,
+  `node-not-main-or-nonroot`, `executable-unavailable`), con gli stessi metadata
+  UID/NoNewPrivs/Seccomp/profile/namespace disponibili. Non salvare comm, path
+  executable, argv, environ o testo errori. Un errore exe va annotato
+  `{pid,stage:'exe',code}` e permette metadati unknown se ancora disponibili;
+  processo scomparso negli altri stadi => errore sicuro, nessun campione falso.
+  Leggere membership prima di qualsiasi metadata; invocation valida HEX32,
+  fissata alla prima osservata e senza campioni da invocation successive.
+- [ ] **Step4 negativi:** test per executable estraneo/flag unknown, MainPID
+  root, PID Node non-main, exe EACCES, ENOENT, invocation cambiata, PID fuori
+  cgroup mai letto oltre membership, assenza segreti/output wx0600/import
+  senza side effect. In aggiunta prova nonroot su filesystem locale reale
+  con due file distinti e un alias symlink: `stat` alias ha stessa dev/ino,
+  altro file no; passarli al classificatore reale tramite `observeCanary`.
+  cmdline a delimitatori NUL e fixture literal MainThread. Nessun nuovo
+  adapter pubblico che produca securityPASS.
+- [ ] **Step5 verifica:** focused GREEN poi suite
+  `node node_modules/vitest/vitest.mjs run --config vitest.qa.config.js` una
+  volta e `git diff --check`. Commit solo i due file intended dopo GREEN;
+  report RED/GREEN in scratch ignorato, nessun force-add. Se la sandbox blocca
+  Git/esecuzione, riportare il limite a Codex, senza indebolire test/protezioni.
+- [ ] **Step6 review Codex:** riesaminare spec/qualità e verificare suite;
+  aggiornare documenti con LOCAL_VERIFIED, renderer VPS ancora UNVERIFIED e
+  sito NOT_RUN. Nessun altro tentativo implicito. Conservare artefatti/ledger.
