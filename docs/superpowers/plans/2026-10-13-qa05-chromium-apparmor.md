@@ -369,6 +369,11 @@ disattivata. Runtime esistente riusabile soltanto dopo attestazione hash/tree.
 
 ## Task 6 — Identità eseguibile e campioni sconosciuti, solo locale
 
+**Checkpoint completo locale:** codice `7f69f1f`, review Codex; 324QA PASS/
+zero skip, suite progetto1498PASS/3skip condizionali preesistenti. Nessun SSH,
+nuovo collaudo o policy applicata. Renderer VPS UNVERIFIED e sito NOT_RUN.
+[Verifiche e limiti](../../qa/2026-10-14-qa05-observer-local-review.md).
+
 **Autorizzazione14ottobre:** Davide approva correggere il campionamento senza
 dipendere dai nomi e verificarlo localmente. Un solo Luna6 medium, review Codex.
 **NON autorizzati:** terza canary, SSH/provisioning, caricamento policy, suite
@@ -404,6 +409,10 @@ I campioni diagnostici non sono prove amministrative e non autorizzano il sito.
   `path.join(stageRoot, 'runtime/bin/node')` e `USERNS_BROWSER_EXE` dal modulo
   già presente; richiedere file regolari e confrontare entrambe le proprietà.
   `stat` è iniettabile come le altre dipendenze, nessuna identità è persistita.
+  Se un'identità attesa non è acquisibile o non è un file regolare, rifiutare
+  prima di spawn con errore fisso nonsecret; non degradare il pin mancante
+  silenziosamente a null. Leggere status una volta per PID e usare la stessa
+  snapshot per classificazione UID e metadata campionati.
   Per Node richiedere anche MainPID e UID nonroot validi; setup
   root o omonimo estraneo => unknown. Flag `--type` letto in memoria solo dal
   binario Chromium atteso; whitelist ruoli attuale invariata.

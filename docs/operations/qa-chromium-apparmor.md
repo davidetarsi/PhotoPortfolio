@@ -74,6 +74,11 @@ La lista profili deve aggiungere soltanto il nome atteso rispetto al baseline.
 
 ## Canary, osservazione e evidence
 
+**Checkpoint14ottobre:** le due canary autorizzate sono concluse con rendering
+riuscito, renderer non attestato e rollback completo. Il Task6 autorizza solo
+una correzione/verifica locale dell'osservatore, non una terza canary. Non
+riapplicare la policy in base a questo runbook senza nuova autorizzazione.
+
 Eseguire una sola `canary-chromium-userns` nel run corrente. Il report PASS
 certifica solo pagina/screenshot sintetici (`chromium-render-canary-only`), non
 la sicurezza. Durante la finestra fissa di 8 secondi osservare esclusivamente il
@@ -84,14 +89,24 @@ Per PID Node, browser e renderer leggere solo:
 - `/proc/<pid>/status` per UID, `NoNewPrivs` e `Seccomp`;
 - `/proc/<pid>/uid_map`;
 - link `/proc/<pid>/ns/user` e `/proc/<pid>/ns/pid`;
+- link `/proc/<pid>/ns/net` per confrontare la rete privata con quella host;
+- metadata `stat('/proc/<pid>/exe')` confrontati con dev/ino dei due eseguibili
+  attesi readonly, acquisiti prima del lancio. I nomi comm, argv0 e i path
+  riportati attraverso bind mount non sono identità affidabili;
 - `/proc/<pid>/cmdline`, solo per processi canary nel cgroup con invocation ID
   atteso, parsato in memoria e ridotto al ruolo `--type=renderer` o
   `--type=browser`. Non stampare, copiare o conservare argv grezzo o altri
   argomenti.
 
 Non leggere `environ`, file descriptor, socket, home, log o processi fuori dal
-cgroup. Il processo Node si identifica dal ruolo systemd; `cmdline` serve solo
-a distinguere renderer e browser che condividono il binario Chromium. Se ruoli,
+cgroup. Node richiede MainPID systemd, identità del suo eseguibile e UID nonroot
+validi; `MainThread` è un comm osservato sul runtime reale, non un motivo per
+scartarlo. `cmdline` serve solo a distinguere renderer e browser dopo aver
+verificato l'identità del binario Chromium. I PID propri non riconosciuti
+restano campioni `unknown` con motivo a enum fisso, mai prove di sicurezza;
+gli errori riportano solo PID/stadio/codice, mai argomenti o testo libero.
+InvocationID è HEX32 e resta fissato alla prima esecuzione osservata.
+Se ruoli,
 namespace o profilo non sono univoci, registrare
 `UNVERIFIED` e non avviare il sito. Per produrre evidence devono risultare tutti
 i gate: browser col profilo esatto, Node senza quel profilo, renderer
