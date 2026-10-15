@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { collectProcessRoles, normalizeProcessInfo } from './process-roles.js';
+import { collectProcessRoles, correlateProcessRoles, normalizeProcessInfo, parseKernelProcessIdentity } from './process-roles.js';
 
 test('keeps only process identity and a bounded role enum', () => {
   expect(normalizeProcessInfo({ processInfo: [
@@ -74,6 +74,83 @@ test.each([
 test('accepts the maximum supported PID', () => {
   expect(normalizeProcessInfo({ processInfo: [{ id: 2147483647, type: 'renderer' }] }))
     .toEqual([{ pid: 2147483647, type: 'renderer' }]);
+});
+
+function statText(pid, startTimeTicks = '987654') {
+  return `${pid} (worker ) with (parentheses)) ${['S', ...Array(18).fill('0'), startTimeTicks].join(' ')}`;
+}
+
+test('parses stable kernel identity without retaining comm or raw proc data', () => {
+  expect(parseKernelProcessIdentity({ pid:20, status:'Name:\tprivate-name\nNSpid:\t20 4\nUid:\t1000 1000 1000 1000\n', statText:statText(20) }))
+    .toEqual({ startTimeTicks:'987654', nsPids:[20,4] });
+});
+
+test.each([
+  [10, '10 (odd name (x)) S 0 0', 'NSpid:\t10\n'],
+  [10, statText(11), 'NSpid:\t10\n'],
+  [10, statText(10, '0'), 'NSpid:\t10\n'],
+  [10, statText(10, '1x'), 'NSpid:\t10\n'],
+  [10, statText(10), 'NSpid:\t\n'],
+  [10, statText(10), 'NSpid:\t10 nope\n'],
+  [10, statText(10), 'NSpid:\t11 3\n'],
+])('rejects malformed or mismatched kernel identity', (pid, stat, status) => {
+  expect(() => parseKernelProcessIdentity({ pid, statText:stat, status })).toThrow('INVALID_KERNEL_IDENTITY');
+});
+
+const roleWindow = { schemaVersion:1, source:'cdp-system-info', status:'OBSERVED', queryStartedAt:'2026-10-15T10:00:00.100Z',
+  queryFinishedAt:'2026-10-15T10:00:00.200Z', runId:'00000000-0000-4000-8000-000000000001', sha:'a'.repeat(40), unitInvocationId:'d'.repeat(32),
+  processes:[{pid:20,type:'browser'},{pid:30,type:'renderer'}], reason:null };
+function observation(pid, at, type, { startTimeTicks='987654', netNs='net:[2]', userNs='user:[1]', uid='1000 1000 1000 1000' } = {}) {
+  return { at, pid, type, profile:'container_t', uid, seccomp:2, noNewPrivs:1, userNs, netNs, uidMap:'0 100000 65536',
+    invocationId:'d'.repeat(32), executableKind:pid === 10 ? 'node' : 'chromium', startTimeTicks, nsPids:[pid], ...(pid === 10 ? {mainPidDiagnostic:true} : {}) };
+}
+const validCorrelation = () => ({
+  canary:{ runId:roleWindow.runId, sha:roleWindow.sha, unitInvocationId:roleWindow.unitInvocationId,
+    startedAt:'2026-10-15T10:00:00.000Z', finishedAt:'2026-10-15T10:00:08.000Z', processRoles:roleWindow },
+  observations:[
+    observation(10,'2026-10-15T10:00:00.050Z','node',{netNs:'net:[2]'}),
+    observation(20,'2026-10-15T10:00:00.050Z','unknown'),
+    observation(30,'2026-10-15T10:00:00.050Z','unknown',{netNs:'net:[3]',userNs:'user:[2]',uid:'0 0 0 0'}),
+    observation(10,'2026-10-15T10:00:00.250Z','node',{netNs:'net:[2]'}),
+    observation(20,'2026-10-15T10:00:00.250Z','unknown'),
+    observation(30,'2026-10-15T10:00:00.250Z','unknown',{netNs:'net:[3]',userNs:'user:[2]',uid:'0 0 0 0'}),
+  ], hostNet:'net:[1]',
+});
+
+test('correlates CDP roles only to stable cgroup PID samples in matching namespaces', () => {
+  expect(correlateProcessRoles(validCorrelation())).toEqual({ status:'CANDIDATES', nodePid:10, browserPid:20, rendererPids:[30] });
+});
+
+test.each([
+  ['PID outside cgroup dataset', input => { input.canary.processRoles.processes[0].pid = 99; }, 'NAMESPACE_PID_MISMATCH'],
+  ['internal PID instead of host PID', input => { input.canary.processRoles.processes[0].pid = 4; }, 'NAMESPACE_PID_MISMATCH'],
+  ['recycled PID', input => { input.observations.find(x => x.pid === 20 && x.at.endsWith('00.250Z')).startTimeTicks = '123'; }, 'PID_REUSED'],
+  ['old sample lacks stable kernel identity', input => { delete input.observations[1].startTimeTicks; delete input.observations[1].nsPids; }, 'MISSING_KERNEL_IDENTITY'],
+  ['snapshot belongs to another run', input => { input.canary.processRoles.runId = '00000000-0000-4000-8000-000000000002'; }, 'IDENTITY_MISMATCH'],
+  ['snapshot belongs to another source revision', input => { input.canary.processRoles.sha = 'b'.repeat(40); }, 'IDENTITY_MISMATCH'],
+  ['snapshot belongs to another invocation', input => { input.canary.processRoles.unitInvocationId = 'e'.repeat(32); }, 'IDENTITY_MISMATCH'],
+  ['snapshot runs after canary window', input => { input.canary.processRoles.queryStartedAt = '2026-10-15T10:00:09.000Z'; }, 'INVALID_TIME_WINDOW'],
+  ['query timestamps are inverted', input => { input.canary.processRoles.queryStartedAt = '2026-10-15T10:00:00.190Z'; input.canary.processRoles.queryFinishedAt = '2026-10-15T10:00:00.180Z'; }, 'INVALID_TIME_WINDOW'],
+  ['query timestamp is not canonical', input => { input.canary.processRoles.queryFinishedAt = '2026-10-15T10:00:00Z'; }, 'INVALID_TIME_WINDOW'],
+  ['query starts after first sample', input => { input.observations = input.observations.filter(x => !x.at.endsWith('00.050Z')); }, 'MISSING_KERNEL_IDENTITY'],
+  ['query finishes before final sample', input => { input.observations = input.observations.filter(x => !x.at.endsWith('00.250Z')); }, 'MISSING_KERNEL_IDENTITY'],
+  ['renderer observations are absent from cgroup dataset', input => { input.observations = input.observations.filter(x => x.pid !== 30); }, 'NAMESPACE_PID_MISMATCH'],
+  ['CDP role snapshot has no renderer', input => { input.canary.processRoles.processes = input.canary.processRoles.processes.filter(x => x.type !== 'renderer'); }, 'MISSING_RENDERER'],
+  ['CDP role snapshot has no browser', input => { input.canary.processRoles.processes = input.canary.processRoles.processes.filter(x => x.type !== 'browser'); }, 'MISSING_BROWSER'],
+  ['node MainPID is missing', input => { input.observations = input.observations.filter(x => x.pid !== 10); }, 'MISSING_NODE'],
+  ['duplicate browser roles are rejected', input => { input.canary.processRoles.processes.push({pid:21,type:'browser'}); }, 'INVALID_ROLE_SNAPSHOT'],
+  ['unknown role enum is rejected', input => { input.canary.processRoles.processes[0].type = 'renderer-from-argv'; }, 'INVALID_ROLE_SNAPSHOT'],
+  ['namespace identity changing across samples is rejected', input => { input.observations.find(x => x.pid === 20 && x.at.endsWith('00.250Z')).userNs = 'user:[9]'; }, 'MISSING_KERNEL_IDENTITY'],
+  ['node is missing profile and namespace metadata', input => { for (const sample of input.observations.filter(x => x.pid === 10)) { delete sample.profile; delete sample.userNs; delete sample.netNs; } }, 'MISSING_KERNEL_IDENTITY'],
+  ['zero start time is invalid for all observed processes', input => { for (const sample of input.observations) sample.startTimeTicks = '0'; }, 'MISSING_KERNEL_IDENTITY'],
+  ['invalid nested PID values are rejected for all observed processes', input => { for (const sample of input.observations) sample.nsPids = [sample.pid, 0, 'invalid']; }, 'MISSING_KERNEL_IDENTITY'],
+  ['Node PID cannot change identity in an intermediate unknown sample', input => { input.observations.splice(2, 0, observation(10,'2026-10-15T10:00:00.150Z','unknown',{startTimeTicks:'123456',netNs:'net:[2]'})); input.observations.at(2).executableKind = 'other'; }, 'PID_REUSED'],
+  ['Node PID cannot lose MainPID nonroot diagnostic in an intermediate sample', input => { const sample = observation(10,'2026-10-15T10:00:00.150Z','unknown',{uid:'0 0 0 0'}); sample.executableKind = 'node'; input.observations.splice(2,0,sample); }, 'MISSING_NODE'],
+  ['Node start time must be a positive decimal string', input => { for (const sample of input.observations.filter(x => x.pid === 10)) sample.startTimeTicks = 987654; }, 'MISSING_KERNEL_IDENTITY'],
+  ['Node UID fields must be finite safe integers', input => { for (const sample of input.observations.filter(x => x.pid === 10)) sample.uid = '9007199254740992 9007199254740992 9007199254740992 9007199254740992'; }, 'MISSING_KERNEL_IDENTITY'],
+])('fails closed for %s', (_name, mutate, reason) => {
+  const input = structuredClone(validCorrelation()); mutate(input);
+  expect(correlateProcessRoles(input)).toEqual({status:'UNVERIFIED',reason});
 });
 
 test('maps create and send failures to fixed unavailable reason and detaches', async () => {

@@ -241,17 +241,38 @@ test('sealed reader binds metadata and content to the opened descriptor during p
 
 test('userns canary reports rendering only and holds the browser for the fixed observation window', async () => {
   const f = await makeReuseFixture();
+  const events = [];
   try {
     await prepareReuseFixture(f);
     const result = await canaryChromiumUserns({ runId, sha, inputRoot: f.input, stateRoot: f.state, uid: 1000, isolationProbe: async () => safeIsolation,
-      testAdapters: { ...f.adapters, invocationId: 'd'.repeat(32), wait: async ms => { expect(ms).toBe(8000); },
-        loadChromium: async () => ({ chromium: { launch: async () => ({ version: () => '153.0.8010.12', newPage: async () => ({
+      testAdapters: { ...f.adapters, invocationId: 'd'.repeat(32), wait: async ms => { events.push('wait'); expect(ms).toBe(8000); },
+        loadChromium: async () => ({ chromium: { launch: async () => ({ version: () => '153.0.8010.12', newBrowserCDPSession: async () => ({
+          send: async method => { events.push('cdp'); expect(method).toBe('SystemInfo.getProcessInfo'); return { processInfo: [{ id: 20, type: 'browser' }, { id: 30, type: 'renderer' }] }; },
+          detach: async () => { events.push('detach'); },
+        }), newPage: async () => ({
           setContent: async () => {}, title: async () => 'QA05 Chromium canary', locator: () => ({ textContent: async () => 'Private browser sandbox' }),
-          screenshot: async ({ path: target }) => writeFile(target, 'png'),
-        }), close: async () => {} }) } }) } });
+          screenshot: async ({ path: target }) => { events.push('screenshot'); return writeFile(target, 'png'); },
+        }), close: async () => { events.push('close'); } }) } }) } });
     expect(result.status, JSON.stringify(result)).toBe('PASS'); expect(result.scope).toBe('chromium-render-canary-only');
     expect(result.expectedProfile).toBe(USERNS_PROFILE); expect(result.runtimePath).toBe(USERNS_BROWSER_ROOT);
+    expect(result.processRoles).toMatchObject({ schemaVersion:1, source:'cdp-system-info', status:'OBSERVED', runId, sha, unitInvocationId:'d'.repeat(32), processes:[{pid:20,type:'browser'},{pid:30,type:'renderer'}] });
+    expect(JSON.parse(await readFile(path.join(f.state, 'chromium-canary.json'), 'utf8')).processRoles).toEqual(result.processRoles);
+    expect(events).toEqual(['screenshot','cdp','detach','wait','close']);
     expect(result).not.toHaveProperty('sandboxCertified', true);
+  } finally { await f.cleanup(); }
+});
+
+test('CDP unavailable leaves the userns canary render successful without security evidence', async () => {
+  const f = await makeReuseFixture();
+  try {
+    await prepareReuseFixture(f);
+    const result = await canaryChromiumUserns({ runId, sha, inputRoot:f.input, stateRoot:f.state, uid:1000, isolationProbe:async()=>safeIsolation,
+      testAdapters:{ ...f.adapters, invocationId:'d'.repeat(32), wait:async ms=>expect(ms).toBe(8000),
+        loadChromium:async()=>({ chromium:{ launch:async()=>({ version:()=> '153.0.8010.12', newBrowserCDPSession:async()=>({send:async()=>{throw new Error('CDP unavailable');},detach:async()=>{} }),
+          newPage:async()=>({ setContent:async()=>{}, title:async()=> 'QA05 Chromium canary', locator:()=>({textContent:async()=> 'Private browser sandbox'}), screenshot:async({path:target})=>writeFile(target,'png') }), close:async()=>{} }) } }) } });
+    expect(result.status).toBe('PASS');
+    expect(result.processRoles).toMatchObject({status:'UNVERIFIED',reason:'CDP_UNAVAILABLE',runId,sha,unitInvocationId:'d'.repeat(32)});
+    await expect(lstat(path.join(f.state, 'chromium-userns-evidence.json'))).rejects.toMatchObject({code:'ENOENT'});
   } finally { await f.cleanup(); }
 });
 

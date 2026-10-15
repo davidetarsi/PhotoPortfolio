@@ -3,6 +3,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { USERNS_BROWSER_EXE } from './apparmor-policy.js';
+import { parseKernelProcessIdentity } from './process-roles.js';
 
 const packetPattern = /^\/var\/tmp\/portfolio-qa-pilot\.[A-Za-z0-9]{8}\/canary\.json$/;
 const unitPattern = /^portfolio-qa-pilot-[a-f0-9-]{36}-canary-chromium-userns$/;
@@ -80,38 +81,39 @@ export async function observeCanary(overrides = {}) {
       try { pids = (await d.readFile(`/sys/fs/cgroup${cgroup}/cgroup.procs`, 'utf8')).trim().split(/\s+/).map(Number).filter(pid => pid > 0); }
       catch (error) { errors.push({pid:0,stage:'cgroup.procs',code:codeOf(error)}); }
       for (const pid of pids) {
-        let stage = 'membership';
+        let stage = 'membership-before';
         try {
           const membership = await d.readFile(`/proc/${pid}/cgroup`, 'utf8');
           if (!membership.split('\n').some(line => line.endsWith(`:${cgroup}`))) continue;
+          stage = 'stat-before';
+          const statBefore = await d.readFile(`/proc/${pid}/stat`, 'utf8');
           stage = 'exe';
           let actual;
           try { actual = await fileIdentity(`/proc/${pid}/exe`); }
           catch (error) {
             errors.push({pid,stage:'exe',code:codeOf(error)});
           }
-          let statusText;
+          stage = 'status';
+          const statusText = await d.readFile(`/proc/${pid}/status`, 'utf8');
+          const initialIdentity = parseKernelProcessIdentity({ pid, status:statusText, statText:statBefore });
           let type = 'unknown';
+          let executableKind = 'unavailable';
           let classificationReason;
           if (!actual) classificationReason = 'executable-unavailable';
           else if (expectedNode && actual.dev === expectedNode.dev && actual.ino === expectedNode.ino) {
-            stage = 'status';
-            statusText = await d.readFile(`/proc/${pid}/status`, 'utf8');
+            executableKind = 'node';
             const uidText = statusText.match(/^Uid:\s*(.*)$/m)?.[1]?.trim() ?? '';
             const uidParts = uidText.split(/\s+/).map(value => /^\d+$/.test(value) ? Number(value) : NaN);
             if (pid === mainPid && uidParts.length === 4 && uidParts.every(value => Number.isSafeInteger(value) && value > 0)) type = 'node';
             else classificationReason = 'node-not-main-or-nonroot';
           } else if (expectedBrowser && actual.dev === expectedBrowser.dev && actual.ino === expectedBrowser.ino) {
-            stage = 'cmdline';
-            const cmdline = (await d.readFile(`/proc/${pid}/cmdline`, 'utf8')).split('\0').filter(Boolean);
-            const flag = cmdline.find(arg => arg.startsWith('--type='));
-            if (!flag) type = 'browser';
-            else if (/^--type=(?:renderer|utility|gpu-process|zygote|broker|ppapi|audio.mojom.AudioService)$/.test(flag)) type = flag.slice(7);
-            else classificationReason = 'unrecognized-role';
-          } else classificationReason = 'unrecognized-executable';
-          stage = 'status';
-          const status = statusText ?? await d.readFile(`/proc/${pid}/status`, 'utf8');
-          const field = key => status.match(new RegExp(`^${key}:\\s*(.*)$`, 'm'))?.[1]?.trim();
+            executableKind = 'chromium';
+            classificationReason = 'role-not-attested';
+          } else {
+            executableKind = 'other';
+            classificationReason = 'unrecognized-executable';
+          }
+          const field = key => statusText.match(new RegExp(`^${key}:\\s*(.*)$`, 'm'))?.[1]?.trim();
           stage = 'profile';
           const profile = (await d.readFile(`/proc/${pid}/attr/current`, 'utf8')).trim();
           stage = 'uid_map';
@@ -120,8 +122,16 @@ export async function observeCanary(overrides = {}) {
           const userNs = await d.readlink(`/proc/${pid}/ns/user`);
           stage = 'netNs';
           const netNs = await d.readlink(`/proc/${pid}/ns/net`);
-          const sample = { at:d.now(), pid, type, profile, uid:field('Uid'), seccomp:Number(field('Seccomp')),
-            noNewPrivs:Number(field('NoNewPrivs')), userNs, netNs, uidMap, invocationId };
+          stage = 'stat-after';
+          const statAfter = await d.readFile(`/proc/${pid}/stat`, 'utf8');
+          const finalIdentity = parseKernelProcessIdentity({ pid, status:statusText, statText:statAfter });
+          if (initialIdentity.startTimeTicks !== finalIdentity.startTimeTicks) throw Object.assign(new Error(), { code:'PID_REUSED' });
+          stage = 'membership-after';
+          const membershipAfter = await d.readFile(`/proc/${pid}/cgroup`, 'utf8');
+          if (!membershipAfter.split('\n').some(line => line.endsWith(`:${cgroup}`))) throw Object.assign(new Error(), { code:'PID_MOVED' });
+          const sample = { at:d.now(), pid, type, executableKind, profile, uid:field('Uid'), seccomp:Number(field('Seccomp')),
+            noNewPrivs:Number(field('NoNewPrivs')), userNs, netNs, uidMap, invocationId,
+            startTimeTicks:initialIdentity.startTimeTicks, nsPids:initialIdentity.nsPids };
           if (classificationReason) sample.classificationReason = classificationReason;
           if (type === 'node') sample.mainPidDiagnostic = true;
           observations.push(sample);

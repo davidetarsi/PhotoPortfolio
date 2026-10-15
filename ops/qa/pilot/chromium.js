@@ -8,6 +8,7 @@ import { launchOptions } from '../../../scripts/qa/browser-launch.js';
 import { normalizeBrowserReport } from '../../../scripts/qa/pipeline/adapters.js';
 import { runChild } from '../../../scripts/qa/pipeline/process.js';
 import { buildChildEnvironment, inspectSnapshot, pilotSpawn, preparePilot, probeIsolation } from './runner.js';
+import { collectProcessRoles } from './process-roles.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SHA = /^[0-9a-f]{40}$/;
@@ -271,13 +272,14 @@ export async function canaryChromiumUserns({ runId, sha, inputRoot = '/input', s
       const title = await page.title(); const heading = await page.locator('h1').textContent();
       if (title !== 'QA05 Chromium canary' || heading !== 'Private browser sandbox') throw new Error('Synthetic canary page assertions failed');
       await page.screenshot({ path: path.join(out, 'canary.png'), timeout: 10000 });
+      const processRoles = { ...(await collectProcessRoles(browser)), runId, sha, unitInvocationId:invocationId };
       await (testAdapters?.wait ?? (ms => new Promise(resolve => setTimeout(resolve, ms))))(8000);
       const finishedAt = now();
       const report = { schemaVersion: 1, runId, sha, status: 'PASS', scope: 'chromium-render-canary-only',
         engine: 'chromium', version: browser.version(), runtimePath: USERNS_BROWSER_ROOT,
         treeDigest: prepared.manifest.runtimeDigest, executableSha256: USERNS_EXE_SHA256,
         expectedProfile: USERNS_PROFILE, expectedPolicySha256: usernsPolicySha256(), unitInvocationId: invocationId,
-        observationWindowMs: 8000, startedAt, finishedAt, title, heading };
+        observationWindowMs: 8000, startedAt, finishedAt, title, heading, processRoles };
       await freshFile(path.join(out, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
       await freshFile(path.join(stateRoot, 'chromium-canary.json'), `${JSON.stringify(report, null, 2)}\n`);
       return report;

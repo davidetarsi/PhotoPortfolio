@@ -8,6 +8,7 @@ import { USERNS_BROWSER_EXE } from './apparmor-policy.js';
 
 const packet = JSON.stringify(['/usr/bin/systemd-run', '--unit=portfolio-qa-pilot-12345678-1234-1234-1234-123456789012-canary-chromium-userns', '--property=DynamicUser=yes', '--property=NoNewPrivileges=yes', '--property=PrivateNetwork=yes']);
 const unit = 'portfolio-qa-pilot-12345678-1234-1234-1234-123456789012-canary-chromium-userns';
+const statLine = (pid, comm = 'worker', start = '987654') => `${pid} (${comm}) ${['S', ...Array(18).fill('0'), start].join(' ')}`;
 const depsFor = (overrides = {}) => {
   const files = new Map([
     [`/sys/fs/cgroup/system.slice/${unit}.service/cgroup.procs`, '10\n20\n30\n40\n'],
@@ -16,12 +17,15 @@ const depsFor = (overrides = {}) => {
     ['/proc/30/cgroup', `0::/system.slice/${unit}.service\n`],
     ['/proc/40/cgroup', '0::/user.slice/other.service\n'],
     ['/proc/10/status', 'Uid:\t1000 1000 1000 1000\nSeccomp:\t2\nNoNewPrivs:\t1\n'],
+    ['/proc/10/stat', statLine(10, 'node ) with (spaces)'),],
     ['/proc/10/cmdline', '/runtime/bin/node\0observer.js\0'],
     ['/proc/10/comm', 'MainThread\n'],
     ['/proc/20/comm', 'MainThread\n'], ['/proc/30/comm', 'setup\n'],
     ['/proc/20/status', 'Uid:\t1000 1000 1000 1000\nSeccomp:\t2\nNoNewPrivs:\t1\n'],
     ['/proc/30/status', 'Uid:\t0 0 0 0\nSeccomp:\t0\nNoNewPrivs:\t0\n'],
-    ['/proc/20/cmdline', '/arbitrary/argv0\0--type=renderer\0--password=secret\0'],
+    ['/proc/20/stat', statLine(20, 'chrome renderer)')],
+    ['/proc/30/stat', statLine(30, 'chrome (renderer)')],
+    ['/proc/20/cmdline', '/rewritten-argv0\0'],
     ['/proc/30/cmdline', '/usr/bin/setup\0--env=SECRET\0'],
     ['/proc/10/attr/current', 'node_t\n'], ['/proc/20/attr/current', 'chrome_t\n'], ['/proc/30/attr/current', 'unconfined\n'],
     ['/proc/10/uid_map', '0 100000 65536\n'],
@@ -32,7 +36,16 @@ const depsFor = (overrides = {}) => {
   const d = {
     argv: ['node', 'observe-canary.js', `/var/tmp/portfolio-qa-pilot.Abc123xy/canary.json`, createHash('sha256').update(packet).digest('hex')],
     uid: () => 0, readPacket: async () => Buffer.from(packet), lstat: async () => ({isFile:()=>true,isSymbolicLink:()=>false,uid:0,mode:0o100400}),
-    readFile: async p => { if (p.endsWith('/canary.json')) return Buffer.from(packet); if (p.endsWith('/cgroup.procs')) return '10\n20\n30\n40\n'; if (!files.has(p)) throw Object.assign(new Error(), {code:'ENOENT',path:p}); return files.get(p); },
+    readFile: async p => {
+      if (p.endsWith('/canary.json')) return Buffer.from(packet);
+      if (p.endsWith('/cgroup.procs')) return '10\n20\n30\n40\n';
+      if (p.endsWith('/status')) {
+        const pid = Number(p.split('/')[2]);
+        return `${files.get(p)}NSpid:\t${pid}${pid === 30 ? ' 2' : ''}\n`;
+      }
+      if (!files.has(p)) throw Object.assign(new Error(), {code:'ENOENT',path:p});
+      return files.get(p);
+    },
     readlink: async p => p === '/proc/self/ns/net' ? 'net:[1]' : p.includes('/ns/user') ? 'user:[2]' : 'net:[3]',
     stat: async p => {
       const inode = p === '/var/tmp/portfolio-qa-pilot.Abc123xy/runtime/bin/node' ? 10
@@ -51,11 +64,18 @@ const depsFor = (overrides = {}) => {
 };
 
 describe('observeCanary', () => {
-  it('classifies renderer by executable and --type despite a different comm', async () => {
-    const d = depsFor();
-    const result = await observeCanary(d);
-    expect(result.observations.find(x => x.pid === 20)?.type).toBe('renderer');
-    expect(result.observations.some(x => x.pid === 40)).toBe(false);
+  it('does not infer a Chromium role from rewritten argv0 without --type', async () => {
+    const base = depsFor();
+    const reads = [];
+    const result = await observeCanary(depsFor({ readFile: async p => {
+      reads.push(p);
+      if (p.endsWith('/cmdline')) throw new Error('cmdline must not be read');
+      return base.readFile(p);
+    } }));
+    expect(result.observations.find(x => x.pid === 20)).toMatchObject({
+      type:'unknown', executableKind:'chromium', classificationReason:'role-not-attested', startTimeTicks:'987654', nsPids:[20],
+    });
+    expect(reads.some(p => p.endsWith('/cmdline'))).toBe(false);
   });
   it('classifies Node MainPID from executable despite MainThread comm', async () => {
     const { observations } = await observeCanary(depsFor());
@@ -72,7 +92,7 @@ describe('observeCanary', () => {
     const d = depsFor({readFile: async p => p === '/proc/20/cmdline'
       ? '/renamed\0--type=browser-process-unknown\0' : base.readFile(p)});
     const { observations } = await observeCanary(d);
-    expect(observations.find(x => x.pid === 20)).toMatchObject({type:'unknown',classificationReason:'unrecognized-role'});
+    expect(observations.find(x => x.pid === 20)).toMatchObject({type:'unknown',executableKind:'chromium',classificationReason:'role-not-attested'});
   });
   it('keeps an unrelated setup MainPID unknown', async () => {
     const d = depsFor({ show: async key => ({ControlGroup:`/system.slice/${unit}.service`,MainPID:'30',InvocationID:'5d4193fd58e04884b3940295f4cb9c66'}[key] ?? '') });
@@ -80,21 +100,21 @@ describe('observeCanary', () => {
     expect(observations.find(x => x.pid === 30)).toMatchObject({type:'unknown',classificationReason:'unrecognized-executable'});
     expect(d.writes()[0].body.observations.some(x => x.type === 'node')).toBe(false);
   });
-  it('requires unit cgroup membership and valid invocation before reading argv', async () => {
-    let argvReads = 0;
-    const d = depsFor({ readFile: async p => { if (p.endsWith('/cmdline')) argvReads++; return depsFor().readFile(p); }, show: async key => ({ControlGroup:`/system.slice/${unit}.service`,MainPID:'10',InvocationID:''}[key] ?? '') });
+  it('requires unit cgroup membership and valid invocation before reading process metadata', async () => {
+    let processReads = 0;
+    const d = depsFor({ readFile: async p => { if (p.startsWith('/proc/') && !p.endsWith('/cgroup')) processReads++; return depsFor().readFile(p); }, show: async key => ({ControlGroup:`/system.slice/${unit}.service`,MainPID:'10',InvocationID:''}[key] ?? '') });
     const { observations } = await observeCanary(d);
-    expect(argvReads).toBe(0);
+    expect(processReads).toBe(0);
     expect(observations).toEqual([]);
   });
   it('rejects UUID-form InvocationID and reads no process argv', async () => {
-    let argvReads = 0;
+    let processReads = 0;
     const d = depsFor({
-      readFile: async p => { if (p.endsWith('/cmdline')) argvReads++; return depsFor().readFile(p); },
+      readFile: async p => { if (p.startsWith('/proc/') && !p.endsWith('/cgroup')) processReads++; return depsFor().readFile(p); },
       show: async key => ({ControlGroup:`/system.slice/${unit}.service`,MainPID:'10',InvocationID:'5d4193fd-58e0-4884-b394-0295f4cb9c66'}[key] ?? ''),
     });
     const { observations } = await observeCanary(d);
-    expect(argvReads).toBe(0);
+    expect(processReads).toBe(0);
     expect(observations).toEqual([]);
   });
   it('records own read failures by pid, stage and code without error text', async () => {
@@ -105,13 +125,13 @@ describe('observeCanary', () => {
   });
   it('keeps a root Node MainPID unknown with available metadata', async () => {
     const d = depsFor({readFile: async p => p === '/proc/10/status'
-      ? 'Uid:\t0 0 0 0\nSeccomp:\t2\nNoNewPrivs:\t1\n' : depsFor().readFile(p)});
+      ? 'Uid:\t0 0 0 0\nSeccomp:\t2\nNoNewPrivs:\t1\nNSpid:\t10\n' : depsFor().readFile(p)});
     const { observations } = await observeCanary(d);
     expect(observations.find(x => x.pid === 10)).toMatchObject({type:'unknown',classificationReason:'node-not-main-or-nonroot',uid:'0 0 0 0'});
   });
   it('keeps a MainPID Node process with malformed UID metadata unknown', async () => {
     const d = depsFor({readFile: async p => p === '/proc/10/status'
-      ? 'Uid:\t1000 1000\nSeccomp:\t2\nNoNewPrivs:\t1\n' : depsFor().readFile(p)});
+      ? 'Uid:\t1000 1000\nSeccomp:\t2\nNoNewPrivs:\t1\nNSpid:\t10\n' : depsFor().readFile(p)});
     const { observations } = await observeCanary(d);
     expect(observations.find(x => x.pid === 10)).toMatchObject({type:'unknown',classificationReason:'node-not-main-or-nonroot'});
   });
@@ -157,14 +177,34 @@ describe('observeCanary', () => {
     const d = depsFor({readFile: async p => {
       if (p === '/proc/10/status') {
         reads++;
-        return reads === 1 ? 'Uid:\t1234 1234 1234 1234\nSeccomp:\t2\nNoNewPrivs:\t1\n'
-          : 'Uid:\t0 0 0 0\nSeccomp:\t0\nNoNewPrivs:\t0\n';
+        return reads === 1 ? 'Uid:\t1234 1234 1234 1234\nSeccomp:\t2\nNoNewPrivs:\t1\nNSpid:\t10\n'
+          : 'Uid:\t0 0 0 0\nSeccomp:\t0\nNoNewPrivs:\t0\nNSpid:\t10\n';
       }
       return base.readFile(p);
     }});
     const { observations } = await observeCanary(d);
     expect(reads).toBe(1);
     expect(observations.find(x => x.pid === 10)).toMatchObject({type:'node',uid:'1234 1234 1234 1234',seccomp:2,noNewPrivs:1});
+  });
+  it('drops a process sample when start time changes during collection', async () => {
+    let reads = 0;
+    const base = depsFor();
+    const { observations, errors } = await observeCanary(depsFor({ readFile: async p => {
+      if (p === '/proc/20/stat') return reads++ === 0 ? base.readFile(p) : statLine(20, 'chrome renderer)', '123456');
+      return base.readFile(p);
+    } }));
+    expect(observations.some(x => x.pid === 20)).toBe(false);
+    expect(errors).toContainEqual({pid:20,stage:'stat-after',code:'PID_REUSED'});
+  });
+  it('drops a process sample when it leaves the cgroup during collection', async () => {
+    let reads = 0;
+    const base = depsFor();
+    const { observations, errors } = await observeCanary(depsFor({ readFile: async p => {
+      if (p === '/proc/20/cgroup') return reads++ === 0 ? base.readFile(p) : '0::/system.slice/other.service\n';
+      return base.readFile(p);
+    } }));
+    expect(observations.some(x => x.pid === 20)).toBe(false);
+    expect(errors).toContainEqual({pid:20,stage:'membership-after',code:'PID_MOVED'});
   });
   it.each(['EACCES','ENOENT'])('keeps executable stat %s unknown and records only safe error fields', async code => {
     const d = depsFor({stat: async p => {
@@ -223,7 +263,7 @@ describe('observeCanary', () => {
       expect([identityAlias.dev,identityAlias.ino]).toEqual([identityBrowser.dev,identityBrowser.ino]);
       const d = depsFor({stat: realStat});
       const { observations } = await observeCanary(d);
-      expect(observations.find(x => x.pid === 20)).toMatchObject({type:'renderer'});
+      expect(observations.find(x => x.pid === 20)).toMatchObject({type:'unknown',executableKind:'chromium',classificationReason:'role-not-attested'});
       expect(observations.find(x => x.pid === 30)).toMatchObject({type:'unknown',classificationReason:'unrecognized-executable'});
     } finally { await rm(temp, {recursive:true,force:true}); }
   });
