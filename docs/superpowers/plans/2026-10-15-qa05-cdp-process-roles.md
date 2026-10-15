@@ -28,8 +28,14 @@ Task1 accettato per il suo perimetro; nessuna integrazione/kernel/Linux provata.
 **Autorizzazione corrente15ottobre:** dopo la chiusura del test visuale Davide
 chiede di proseguire: avvio del solo Task2 locale, un Luna6 medium implementa,
 Codex revisiona. Baseline `f953c37`,356QA PASS/zero skip verificati nuovamente.
-Stato TASK2_AUTHORIZED_LOCAL / IMPLEMENTING / NATIVE_NOT_AUTHORIZED.
+L'autorizzazione resta limitata al codice locale e alle sue verifiche.
 Nessun SSH, quarto collaudo, apply, sito VPS o push autorizzato da questo avvio.
+
+**Stato finale15ottobre:** TASK1_COMPLETE / TASK2_COMPLETE /
+CODE_REVIEWED_LOCAL / PROBE_MAC_OBSERVED / NATIVE_NOT_AUTHORIZED.
+Task2 `d3d8553`:394QA PASS/zero skip e1570test progetto PASS/3skip preesistenti,
+verificati indipendentemente da Codex. [Report finale e limiti](../../qa/2026-10-15-qa05-cdp-task2-review.md).
+Nessun nuovo probe Mac o Linux, evidence e sito VPS invariati.
 
 ## Scelta e limiti
 
@@ -179,16 +185,16 @@ Per eseguire lo script dalla workspace SDD usare import assoluti risolti dal rep
 
 ### Step1: RED dei contratti e rimozione del falso browser
 
-- [ ] In `observe-canary.test.js` cambiare il caso di argv0 riscritto: un processo dal binario Chromium atteso deve risultare `type:'unknown', executableKind:'chromium', classificationReason:'role-not-attested'`, **anche se non c'è --type**. `readFile('/proc/pid/cmdline')` deve essere una dipendenza che fallisce il test se chiamata. Questo RED deve precedere la rimozione del parser.
-- [ ] Aggiungere un'integrazione in `chromium.test.js`: la canary continua a renderizzare quando CDP risponde UNVERIFIED e NON crea evidence. Con CDP valido aggiunge lo snapshot, legato a run/SHA/invocation attuali, e mantiene8s di wait, sandbox e cleanup.
-- [ ] Nel nuovo helper testare correlazione positiva minima con i seguenti dati letterali: runUUID e SHA fixture esistenti in chromium.test.js, invocation `'d'.repeat(32)`; query10:00:00.100–00.200UTC; campioni NodePID10/browser20/renderer30 a00.050 e00.250, stessa identità startTimeTicks prima/dopo; netNode/browser=`net:[2]`, netRenderer=`net:[3]`, hostNet=`net:[1]`; userNode/browser=`user:[1]`, userRenderer=`user:[2]`. Atteso soltanto `{status:'CANDIDATES', nodePid:10, browserPid:20, rendererPids:[30]}`, non PASS o security bool.
+- [x] In `observe-canary.test.js` cambiare il caso di argv0 riscritto: un processo dal binario Chromium atteso deve risultare `type:'unknown', executableKind:'chromium', classificationReason:'role-not-attested'`, **anche se non c'è --type**. `readFile('/proc/pid/cmdline')` deve essere una dipendenza che fallisce il test se chiamata. Questo RED deve precedere la rimozione del parser.
+- [x] Aggiungere un'integrazione in `chromium.test.js`: la canary continua a renderizzare quando CDP risponde UNVERIFIED e NON crea evidence. Con CDP valido aggiunge lo snapshot, legato a run/SHA/invocation attuali, e mantiene8s di wait, sandbox e cleanup.
+- [x] Nel nuovo helper testare correlazione positiva minima con i seguenti dati letterali: runUUID e SHA fixture esistenti in chromium.test.js, invocation `'d'.repeat(32)`; query10:00:00.100–00.200UTC; campioni NodePID10/browser20/renderer30 a00.050 e00.250, stessa identità startTimeTicks prima/dopo; netNode/browser=`net:[2]`, netRenderer=`net:[3]`, hostNet=`net:[1]`; userNode/browser=`user:[1]`, userRenderer=`user:[2]`. Atteso soltanto `{status:'CANDIDATES', nodePid:10, browserPid:20, rendererPids:[30]}`, non PASS o security bool.
 
 ### Step2: metadata kernel e canary CDP
 
-- [ ] Riutilizzare in observer la verifica dev/ino già presente. Node mantiene MainPID+UID nonroot; ogni Chromium è unknown senza ruoli inferiti. Eliminare letture cmdline e fallback browser. Aggiungere `executableKind` enum node/chromium/other/unavailable; metadata dei PID non riconosciuti restano visibili.
-- [ ] Aggiungere nel medesimo helper `parseKernelProcessIdentity({pid,status,statText})` usato dall'observer: ritorna `{startTimeTicks,nsPids}` o errore fisso INVALID_KERNEL_IDENTITY. Da `/proc/pid/stat`, verificare il pid iniziale, individuare l'ultima parentesi chiusa del comm e leggere il campo22 come stringa decimale positiva (indice19 nei token successivi alla parentesi). Da status leggere NSpid come array di interi positivi; primo elemento deve essere il PID host raccolto. Mai persistire comm/statText/status grezzo.
-- [ ] Observer legge stat prima e dopo gli altri metadata, confronta startTimeTicks; conferma membership prima delle letture e dopo la raccolta. Identità cambiata o PID spostato → solo errore sicuro, nessun campione attribuito. Usare la singola snapshot status già esistente per UID e NSpid. Errori registrati per PID/stadio/codice, niente testo libero.
-- [ ] Nella sola `canaryChromiumUserns`, dopo lo screenshot e prima del wait8s, chiamare il collector reale. Aggiungere al report:
+- [x] Riutilizzare in observer la verifica dev/ino già presente. Node mantiene MainPID+UID nonroot; ogni Chromium è unknown senza ruoli inferiti. Eliminare letture cmdline e fallback browser. Aggiungere `executableKind` enum node/chromium/other/unavailable; metadata dei PID non riconosciuti restano visibili.
+- [x] Aggiungere nel medesimo helper `parseKernelProcessIdentity({pid,status,statText})` usato dall'observer: ritorna `{startTimeTicks,nsPids}` o errore fisso INVALID_KERNEL_IDENTITY. Da `/proc/pid/stat`, verificare il pid iniziale, individuare l'ultima parentesi chiusa del comm e leggere il campo22 come stringa decimale positiva (indice19 nei token successivi alla parentesi). Da status leggere NSpid come array di interi positivi; primo elemento deve essere il PID host raccolto. Mai persistire comm/statText/status grezzo.
+- [x] Observer legge stat prima e dopo gli altri metadata, confronta startTimeTicks; conferma membership prima delle letture e dopo la raccolta. Identità cambiata o PID spostato → solo errore sicuro, nessun campione attribuito. Usare la singola snapshot status già esistente per UID e NSpid. Errori registrati per PID/stadio/codice, niente testo libero.
+- [x] Nella sola `canaryChromiumUserns`, dopo lo screenshot e prima del wait8s, chiamare il collector reale. Aggiungere al report:
 
 ```js
 const processRoles = {
@@ -202,12 +208,12 @@ Non aggiungere un nuovo testAdapter pubblico della canary se basta simulare brow
 
 ### Step3: correlazione pura, non authorizer
 
-- [ ] `correlateProcessRoles` valida schema/source/status OBSERVED, tempi canonici e run/SHA/invocation di processRoles identici alla canary corrente. Query interamente dentro la finestra canary; timestamp mancanti/invertiti/futuri rispetto alla fine → UNVERIFIED.
+- [x] `correlateProcessRoles` valida schema/source/status OBSERVED, tempi canonici e run/SHA/invocation di processRoles identici alla canary corrente. Query interamente dentro la finestra canary; timestamp mancanti/invertiti/futuri rispetto alla fine → UNVERIFIED.
   Rivalidare anche array1..256, PID interi positivi univoci, tipi enum, un browser
   e almeno un renderer: non fidarsi dello status OBSERVED scritto dal job.
-- [ ] Considerare solo osservazioni amministrative della stessa invocation, dentro la finestra. Per ogni PID CDP usato servono campioni prima o all'inizio della query e dopo o alla fine: stesso startTimeTicks, UID, executableKind, profilo e namespace. Se un PID mostra più startTimeTicks nella finestra, rifiutarlo come riciclato. Missing startTime/NSpid nei vecchi report → UNVERIFIED, mai retro-certificarli.
-- [ ] Node richiede un solo MainPID diagnostico nonroot con executableKind node; browser e renderer devono avere executableKind chromium. I candidati devono essere PID **già raccolti** dal cgroup. Nessun accesso a /proc guidato da id CDP, scansione globale, offset o mapping automatico del PID interno: se il numero CDP non coincide con un PID host campionato, UNVERIFIED/NAMESPACE_PID_MISMATCH.
-- [ ] Ritorno positivo diagnostico:
+- [x] Considerare solo osservazioni amministrative della stessa invocation, dentro la finestra. Per ogni PID CDP usato servono campioni prima o all'inizio della query e dopo o alla fine: stesso startTimeTicks, UID, executableKind, profilo e namespace. Se un PID mostra più startTimeTicks nella finestra, rifiutarlo come riciclato. Missing startTime/NSpid nei vecchi report → UNVERIFIED, mai retro-certificarli.
+- [x] Node richiede un solo MainPID diagnostico nonroot con executableKind node; browser e renderer devono avere executableKind chromium. I candidati devono essere PID **già raccolti** dal cgroup. Nessun accesso a /proc guidato da id CDP, scansione globale, offset o mapping automatico del PID interno: se il numero CDP non coincide con un PID host campionato, UNVERIFIED/NAMESPACE_PID_MISMATCH.
+- [x] Ritorno positivo diagnostico:
 
 ```js
 { status: 'CANDIDATES', nodePid: 10, browserPid: 20, rendererPids: [30] }
@@ -217,11 +223,11 @@ Ritorno negativo `{status:'UNVERIFIED',reason}` con enum IDENTITY_MISMATCH, INVA
 
 ### Step4: test contro falsi positivi e verifica completa
 
-- [ ] Negativi concreti per ogni ritorno UNVERIFIED: PID fuori dataset, ID interno al posto del PID host, stesso PID riciclato, dati senza startTime/NSpid, run/SHA/invocation errati, snapshot tardivo, prima/dopo assenti, ruoli mancanti/duplicati. Cambiare argv/comm non deve influenzare i risultati né farli leggere.
-- [ ] Parser stat: comm con spazi e parentesi, campo22 mancante/non numerico, PID discordante, NSpid vuoto o non valido. Nessun test che legga /proc del Mac o richieda root; questi sono test di parsing, non prova Linux.
-- [ ] Usare il dato storico della terza canary solo per dimostrare che senza ruolo CDP e identità stabile resta UNVERIFIED. Non inventare timestamp/startTime nei report reali per farli passare.
-- [ ] Focus durante iterazione; alla fine `node node_modules/vitest/vitest.mjs run --config vitest.qa.config.js`, poi `npm test -- --maxWorkers=2`, `git diff --check`. Riportare separatamente gli skip già condizionali del progetto; zero nuovi skip. Nessuna build del sito necessaria per cambiare solo il codice QA, salvo dipendenza nuova emersa e motivata.
-- [ ] Commit intended, Codex review del diff completo Task2 e dei limiti di fiducia, niente reviewer aggiuntivo. Aggiornare runbook/README/indice/report locale e collegarli. Artefatti storici intatti; nessuna copia SSH in questo task locale.
+- [x] Negativi concreti per ogni ritorno UNVERIFIED: PID fuori dataset, ID interno al posto del PID host, stesso PID riciclato, dati senza startTime/NSpid, run/SHA/invocation errati, snapshot tardivo, prima/dopo assenti, ruoli mancanti/duplicati. Cambiare argv/comm non deve influenzare i risultati né farli leggere.
+- [x] Parser stat: comm con spazi e parentesi, campo22 mancante/non numerico, PID discordante, NSpid vuoto o non valido. Nessun test che legga /proc del Mac o richieda root; questi sono test di parsing, non prova Linux.
+- [x] Usare il dato storico della terza canary solo per dimostrare che senza ruolo CDP e identità stabile resta UNVERIFIED. Non inventare timestamp/startTime nei report reali per farli passare.
+- [x] Focus durante iterazione; alla fine `node node_modules/vitest/vitest.mjs run --config vitest.qa.config.js`, poi `npm test -- --maxWorkers=2`, `git diff --check`. Riportare separatamente gli skip già condizionali del progetto; zero nuovi skip. Nessuna build del sito necessaria per cambiare solo il codice QA, salvo dipendenza nuova emersa e motivata.
+- [x] Commit intended, Codex review del diff completo Task2 e dei limiti di fiducia, niente reviewer aggiuntivo. Aggiornare runbook/README/indice/report locale e collegarli. Artefatti storici intatti; nessuna copia SSH in questo task locale.
 
 ## Gate finale e futura esecuzione amministrativa separata
 

@@ -92,43 +92,69 @@ in questo collaudo. Controllare prima di caricare la policy; non correggere
 il problema rimuovendo il guard dell'osservatore.
 
 Il [piano CDP/kernel](../superpowers/plans/2026-10-15-qa05-cdp-process-roles.md)
-ha completato soltanto Task1: helper isolato revisionato,356QA verdi e unico
-probe Chrome155 Mac OBSERVED (un browser/tre renderer). Il successivo
-[fix della fixture visuale](../qa/2026-10-15-visual-fixture-readiness.md)
-ha risolto il timeout del test: suite generale1532PASS/3skip preesistenti.
-[Review e limiti locali](../qa/2026-10-15-qa05-cdp-task1-review.md).
-Task2 richiede ancora approvazione: nessuna integrazione o quarta canary.
-Il probe non sostituisce questo runbook né certifica Chromium153 Linux.
-CDP è una fonte di candidati, non una prova di isolamento o un writer
-dell'evidence root444.
+ha completato Task1 e Task2 locali: integrazione e correlatore revisionati,
+394QA verdi, suite generale1570PASS/3skip preesistenti.
+[Review Task2 e limiti](../qa/2026-10-15-qa05-cdp-task2-review.md).
+L'unico probe Chrome155 Mac già eseguito non certifica Chromium153 Linux.
+Nessuna quarta canary o nuova operazione VPS è autorizzata da questi risultati.
+CDP è una fonte di candidati, non una prova di isolamento o un writer root444.
 
-Eseguire una sola `canary-chromium-userns` nel run corrente. Il report PASS
+Solo dopo una nuova autorizzazione nativa, eseguire una sola
+`canary-chromium-userns` nel nuovo run attestato. Il report PASS
 certifica solo pagina/screenshot sintetici (`chromium-render-canary-only`), non
 la sicurezza. Durante la finestra fissa di 8 secondi osservare esclusivamente il
 cgroup dell'unità systemd il cui nome e `INVOCATION_ID` coincidono col report.
 Per PID Node, browser e renderer leggere solo:
 
 - `/proc/<pid>/attr/current`;
-- `/proc/<pid>/status` per UID, `NoNewPrivs` e `Seccomp`;
+- `/proc/<pid>/status` una sola volta per UID, `NSpid`, `NoNewPrivs` e `Seccomp`;
+- `/proc/<pid>/stat` prima e dopo i metadata, per start time invariato (campo22),
+  e membership del cgroup prima e dopo. PID cambiato/uscito => nessun campione;
 - `/proc/<pid>/uid_map`;
 - link `/proc/<pid>/ns/user` e `/proc/<pid>/ns/pid`;
 - link `/proc/<pid>/ns/net` per confrontare la rete privata con quella host;
 - metadata `stat('/proc/<pid>/exe')` confrontati con dev/ino dei due eseguibili
   attesi readonly, acquisiti prima del lancio. I nomi comm, argv0 e i path
   riportati attraverso bind mount non sono identità affidabili;
-- `/proc/<pid>/cmdline`, solo per processi canary nel cgroup con invocation ID
-  atteso, parsato in memoria e ridotto al ruolo `--type=renderer` o
-  `--type=browser`. Non stampare, copiare o conservare argv grezzo o altri
-  argomenti.
+- Nessuna lettura di `cmdline` o `comm` per attribuire ruoli. Per l'eseguibile
+  Chromium atteso l'osservatore emette `unknown` e `role-not-attested`; i ruoli
+  candidati provengono soltanto dallo snapshot CDP della propria canary.
 
 Non leggere `environ`, file descriptor, socket, home, log o processi fuori dal
 cgroup. Node richiede MainPID systemd, identità del suo eseguibile e UID nonroot
 validi; `MainThread` è un comm osservato sul runtime reale, non un motivo per
-scartarlo. `cmdline` serve solo a distinguere renderer e browser dopo aver
-verificato l'identità del binario Chromium. I PID propri non riconosciuti
+scartarlo. Il PID Chromium non diventa browser per assenza di un flag argv.
+I PID propri non riconosciuti
 restano campioni `unknown` con motivo a enum fisso, mai prove di sicurezza;
 gli errori riportano solo PID/stadio/codice, mai argomenti o testo libero.
 InvocationID è HEX32 e resta fissato alla prima esecuzione osservata.
+
+Il report render include `processRoles`: unica query browser-level
+`SystemInfo.getProcessInfo` dopo screenshot e prima dell'attesa8s, budget
+1000ms più detach massimo250ms. Non usare `getInfo`, endpoint remoti o dati
+di browser personali. CDP non disponibile => render può essere PASS ma ruoli
+UNVERIFIED, senza evidence o autorizzazione al sito.
+
+Per il confronto diagnostico, nel solo script amministrativo revisionato:
+
+```js
+const candidates = correlateProcessRoles({
+  canary, observations: observerReport.observations, hostNet: observerReport.hostNet,
+});
+```
+
+Importare `correlateProcessRoles` da `ops/qa/pilot/process-roles.js` della stessa
+snapshot attestata; i due oggetti sopra sono i report correnti verificati,
+non input CLI arbitrari. Il helper non legge file o processi. Richiede identità
+run/SHA/invocation concordanti e campioni stabili prima/dopo la query, incluso
+ogni campione intermedio del PID Node. Restituisce CANDIDATES o UNVERIFIED;
+PID interni/non presenti nel dataset, riciclo, campioni o identità mancanti
+non ammettono offset/mapping automatici. I vecchi report non sono certificabili.
+
+**CANDIDATES non è securityPASS:** confrontare indipendentemente profili,
+Seccomp/NoNewPrivs, user/net namespace e rete host, policy e protected-path
+probe. Il parametro hostNet non costituisce da solo una prova di rete privata;
+il correlatore non applica questi gate di sicurezza né sigilla i suoi input.
 Se ruoli,
 namespace o profilo non sono univoci, registrare
 `UNVERIFIED` e non avviare il sito. Per produrre evidence devono risultare tutti

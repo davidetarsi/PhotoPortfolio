@@ -470,6 +470,7 @@ nessuna nuova implementazione o agente aggiuntivo necessario.
 [Report e limiti](../../qa/2026-10-15-qa05-third-canary.md).
 
 Il seguito proposto è nel [piano CDP/kernel](2026-10-15-qa05-cdp-process-roles.md):
-documento scritto, non implementato. Prevede prima fattibilità locale e review,
-non un altro apply o canary implicito. Questo piano storico resta aperto sul
-gate renderer e sul sito, con le prove e i rollback già registrati.
+Task1 e Task2 completati e revisionati localmente,394QA PASS/zero skip e
+1570test progetto PASS/3skip preesistenti. [Review locale](../../qa/2026-10-15-qa05-cdp-task2-review.md).
+Nessun altro apply o canary implicito: questo piano storico resta aperto sul
+gate renderer nativo e sul sito, con le prove e i rollback già registrati.
