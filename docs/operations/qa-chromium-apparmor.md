@@ -68,7 +68,7 @@ caricare kernel policy o scrivere cache:
 La prima deve terminare con exit 0; la seconda deve produrre solo
 `portfolio-qa-chromium-1243`. Se esiste già un file o profilo con quel nome,
 fermarsi: non sostituirlo. Installare atomicamente il singolo file policy
-root:root `0644` nel percorso pinned e caricare solo quel file con parser `--add
+root:root `0644` (oppure `0444` sigillato, come nel pilot CDP) nel percorso pinned e caricare solo quel file con parser `--add
 --skip-cache`; non usare `--replace`, reload globale, servizio AppArmor o sysctl.
 La lista profili deve aggiungere soltanto il nome atteso rispetto al baseline.
 
@@ -79,10 +79,10 @@ riuscito, renderer non attestato e rollback completo. Il Task6 autorizza solo
 una correzione/verifica locale dell'osservatore, non una terza canary. Non
 riapplicare la policy in base a questo runbook senza nuova autorizzazione.
 
-**Aggiornamento15ottobre:** Davide ha poi autorizzato una terza canary; eseguita
+**Storico15ottobre, terza canary:** Davide ha poi autorizzato una terza canary; eseguita
 una volta con rendering riuscito. Catturati Node e Chromium, ma tutti i processi
 Chromium etichettati browser: ruoli ancora inaffidabili. Nessuna evidence o
-suite sito, rollback completo. [Report corrente](../qa/2026-10-15-qa05-third-canary.md).
+suite sito, rollback completo. [Report storico](../qa/2026-10-15-qa05-third-canary.md).
 Non ripetere la prova senza aver rivalutato l'identificazione dei ruoli e
 ottenuto una nuova autorizzazione. I test locali non certificano il metodo.
 
@@ -96,8 +96,18 @@ ha completato Task1 e Task2 locali: integrazione e correlatore revisionati,
 394QA verdi, suite generale1570PASS/3skip preesistenti.
 [Review Task2 e limiti](../qa/2026-10-15-qa05-cdp-task2-review.md).
 L'unico probe Chrome155 Mac già eseguito non certifica Chromium153 Linux.
-Nessuna quarta canary o nuova operazione VPS è autorizzata da questi risultati.
+Quei risultati locali non autorizzavano da soli una quarta canary.
 CDP è una fonte di candidati, non una prova di isolamento o un writer root444.
+
+**Risultato corrente15ottobre, successiva autorizzazione esplicita:** eseguita
+una sola nuova canary CDP/kernel sullo SHA `f118f5d`: identificazione browser e
+renderer verificata, gate kernel/systemd/protected-path completi, evidence
+root0444 validata. Solo allora16casi sito Chromium sintetici PASS/axe0.
+Rollback automatico e seconda SSH: baseline116esatta, nessun PID/cgroup delle
+due unit, policy assente e servizi esistenti attivi.
+[Report nativo e limiti](../qa/2026-10-15-qa05-cdp-native-pilot.md).
+Autorizzazione esaurita; nessun retry, altro browser o runner permanente
+implicito. Le canary storiche mantengono i propri esiti incompleti.
 
 Solo dopo una nuova autorizzazione nativa, eseguire una sola
 `canary-chromium-userns` nel nuovo run attestato. Il report PASS

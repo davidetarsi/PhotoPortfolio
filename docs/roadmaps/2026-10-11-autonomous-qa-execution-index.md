@@ -245,8 +245,8 @@ Punto di partenza: G-PLAN confermato; QA01 è il primo piano senza prerequisiti 
 | QA01 | REVIEWED_LOCAL | Luna `5228dbf..a28ca04`; review Codex: 43 test mirati PASS, WebKit 16 pagine PASS, Chrome opt-in footer/readiness PASS. [Dettagli](../qa/2026-10-11-qa01-review.md) | Vecchio core FAIL conservato, cache Chromium assente, nessuna prova Linux/VPS; QA02 può iniziare |
 | QA02 | REVIEWED_LOCAL | Luna `5c50417..3908a11`; core PASS su `5c50417` con Chrome opt-in; 20 candidate e diff sintetico; re-review Codex 28 test mirati PASS. [Dettagli](../qa/2026-10-11-qa02-review.md) | Nessuna baseline prodotto approvata; trust Mac same-UID non è enforcement Linux. QA03 può iniziare |
 | QA03 | REVIEWED_LOCAL | Luna `fd06d07..97813d0`; browser HTTPS 4/4 PASS su `d1224c8`, FAIL storici conservati. Review Codex: 69 test mirati PASS su `97813d0`, adapter rivalida il report storico. [Dettagli](../qa/2026-10-11-qa03-review.md) | Ripresa dopo limite quota; log/export, output esterni e falsi PASS corretti. Nessun nuovo core/browser o prova Linux/live. G-VISUAL e gate umani aperti. QA04 locale può iniziare; remoto resta condizionato. |
-| QA04 | TASK1–4_REVIEWED_LOCAL / CONTROLLER_INSTALLED_INACTIVE / REMOTE_BLOCKED | Task4 Luna `bae25fd`; review Codex: 15 file/96 PASS (6,83 s), payload/Git byte-match. Controller e 26 dipendenze installati inattivi, seconda sessione SSH17:50:46UTC. Dopo login: margine account osservato, bucket backup privato creato e vuoto. [Report](../qa/2026-10-11-qa04-review.md), [runbook](../operations/qa-vps-maintenance.md). | Selezione giornaliera, credenziali S3 ristrette/configurazione e R2 restore reali aperti. Nessun servizio/timer/reboot. QA05 remoto non avviato; QA06 mock indipendente autorizzato. |
-| QA05 | TASK0_REVIEWED / UNIT_BUILD_PASS / PROFILE_ATTACH_PASS / RENDER_PASS / RENDERER_ROLE_UNVERIFIED / CDP_TASK2_REVIEWED_LOCAL / PERMANENT_BLOCKED | Storico `cd0552a`: unit1400PASS/3skip, buildPASS. Terza canary su `7e93f28`: renderPASS,282campioni/8PID ma ruoli ambigui; sito NOT_RUN e baseline116 ripristinata. [Report nativo](../qa/2026-10-15-qa05-third-canary.md). Successivo [Task2 CDP/kernel](../qa/2026-10-15-qa05-cdp-task2-review.md) `d3d8553`:394QA PASS/zero skip e1570test progetto PASS/3skip preesistenti, review Codex; solo locale. | Autorizzazione separata prima di una nuova prova nativa con SHA attestato, preflight e rollback; nessuna quarta canary implicita. Gate evidence invariato; R2 non gate del pilot, ancora necessario per permanente. WebKit/footer/readiness/Worker/visual aperti. |
+| QA04 | TASK1–4_REVIEWED_LOCAL / CONTROLLER_INSTALLED_INACTIVE / REMOTE_BLOCKED | Task4 Luna `bae25fd`; review Codex: 15 file/96 PASS (6,83 s), payload/Git byte-match. Controller e 26 dipendenze installati inattivi, seconda sessione SSH17:50:46UTC. Dopo login: margine account osservato, bucket backup privato creato e vuoto. [Report](../qa/2026-10-11-qa04-review.md), [runbook](../operations/qa-vps-maintenance.md). | Selezione giornaliera, credenziali S3 ristrette/configurazione e R2 restore reali aperti. Nessun servizio/timer/reboot. Backup rinviato: non blocca il pilot temporaneo QA05; QA06 mock indipendente autorizzato. |
+| QA05 | TASK0_REVIEWED / UNIT_BUILD_PASS_HISTORICAL / CDP_NATIVE_SECURITY_PASS / CHROMIUM_SITE_PASS / ROLLBACK_PASS / PERMANENT_BLOCKED | Storico `cd0552a`: unit1400PASS/3skip, buildPASS. [Task2 CDP/kernel](../qa/2026-10-15-qa05-cdp-task2-review.md) `d3d8553`:394QA PASS e1570test progetto PASS/3skip locali. Nuovo [pilot nativo](../qa/2026-10-15-qa05-cdp-native-pilot.md) `f118f5d`: una canary, gate sicurezza completi,16casi sito Chromium PASS/axe0, rollback esatto116. Vecchi esiti conservati. | Autorizzazione del singolo run esaurita. Nessuna nuova canary/suite implicita; gate evidence invariato. R2 rinviato per il pilot, necessario per permanente. WebKit/footer/readiness/Worker/visual e core aggiornato VPS ancora aperti; `completeCore:false`. |
 | QA06 | TASK1_REVIEWED_LOCAL / REMOTE_BLOCKED | Luna `fddbfc8..a0e0610`; review Codex: 16 file/138 test PASS (7,16 s). [Report](../qa/2026-10-11-qa06-review.md) | Core/build NOT_RUN; Task2/G-AI bloccati da QA05. Nessun login/servizio/inferenza remoti; QA07 mock può procedere. |
 | QA07 | TASK1_REVIEWED_LOCAL / REMOTE_BLOCKED | Luna `352ab39..21222a4`; review Codex: 19 file/168 test PASS (7,65 s). [Report](../qa/2026-10-11-qa07-review.md) | Core/build NOT_RUN; Task2 Git/delivery non avviato, live QA04/05/G-AI bloccati. QA08 mock indipendente può procedere. |
 | QA08 | TASK1_REVIEWED_LOCAL / REMOTE_BLOCKED | Luna `04ce81a..d1df215`; review Codex: 23 file/197 test PASS (8,19 s). [Report](../qa/2026-10-11-qa08-review.md), [runbook](../operations/qa-unattended-runbook.md) | Nessun collaudo VPS/Mac-spento/telefono, notifica o timer. Task2 pilot bloccato da readiness QA04/QA05. |
@@ -261,11 +261,11 @@ Il bootstrap usa un archive del commit locale revisionato, senza push.
 
 QA06/07/08 Task1 sono revisionati in mock; non chiudono i rispettivi piani live.
 Il controller QA04 inattivo e SDK sono installati, non il runner QA05. Ultima
-verifica SSH **19:08:12 UTC (21:08 Europe/Rome)**: Docker/Tailscale/backup locale
+verifica SSH di quel checkpoint **19:08:12 UTC (21:08 Europe/Rome)**: Docker/Tailscale/backup locale
 attivi, nessuna unità fallita; controller root-owned, `/etc/portfolio-qa` e unit
 offsite service/timer assenti. Nessun push, merge, deploy sito o riavvio eseguito.
 
-Priorità corrente: unit/build reali storici sullo SHA `cd0552a`;
+Storico: unit/build reali sullo SHA `cd0552a`;
 [Task6](../qa/2026-10-14-qa05-observer-local-review.md) `7f69f1f` verificato
 localmente,324QA PASS/zero skip anche nel preflight15ottobre. La
 [terza canary](../qa/2026-10-15-qa05-third-canary.md) autorizzata è renderPASS,
@@ -280,8 +280,17 @@ review Codex e [verifiche Task2 indipendenti](../qa/2026-10-15-qa05-cdp-task2-re
 394QA PASS/zero skip e1570test progetto PASS/3skip preesistenti, commit `d3d8553`.
 Ruoli CDP, identità kernel stabile e correlatore puro; argv non viene letto.
 L'unico probe Chrome155 Mac resta OBSERVED, non prova Chromium153 Linux.
-Nessuna nuova canary o operazione VPS autorizzata; gate sicurezza/sito invariato.
-Prossimo gate: approvazione separata di una prova nativa con preflight e rollback.
+Quei risultati locali non autorizzavano da soli una nuova canary VPS.
+
+**Checkpoint corrente15ottobre16:30UTC:** dopo autorizzazione esplicita separata,
+il [pilot nativo CDP/kernel](../qa/2026-10-15-qa05-cdp-native-pilot.md) sullo SHA
+`f118f5d` ha superato correlazione e controlli amministrativi indipendenti.
+Evidence root0444 validata;16casi Chromium sintetici sito PASS, errori0/axe0.
+Policy rimossa e baseline116esatta; due unit senza processi/cgroup residui,
+servizi esistenti attivi e nessuna unit fallita. Report privato anche sulla VPS.
+Il blocco renderer è chiuso per questo run, non retroattivamente per quelli
+storici. Nessun'altra esecuzione autorizzata. Prossimo perimetro da concordare:
+altre suite native/core aggiornato, prima del runner permanente e QA06–08live.
 R2 è rimandato per il pilot; la coda seguente resta necessaria per l'attivazione
 permanente, non per anticipare test. Nessuna equivalenza con accettazione umana.
 
@@ -301,7 +310,9 @@ Per l'attivazione permanente:
    Linux approvate; nessuna equivalenza con accettazione umana del sito.
 
 Passi manuali: [runbook backup](../operations/qa-vps-maintenance.md#prossimi-passaggi-operativi--checkpoint-del-12-ottobre).
-Ultima suite root: 197 test QA isolati, non un core/build/browser completo verde.
+Ultimi risultati:394QA locali PASS/zero skip e1570progetto PASS/3skip preesistenti;
+pilot VPS16casi Chromium sito PASS. Sono prove distinte, non un core completo
+verde sull'HEAD corrente della VPS; QA06–08 restano solo revisionati in mock.
 
 QA01 distingue il vecchio FAIL del controllo Tab WebKit dalla causa diagnosticata
 e dagli audit successivi. Ruling: Option-Tab solo su WebKit/darwin, senza ridurre

@@ -260,20 +260,29 @@ per il codice; solo questa operazione temporanea SSH/policy è ora approvata.
   registrata il12ottobre; nessun nuovo restore drill o setup Codex permanente.
 - [x] Nuova verifica locale del codice:394QA PASS/zero skip9,45s su `7e984cb`;
   suite generale1570PASS/3skip del Task2 rimane prova locale precedente.
-- [ ] Nuovo run/stage/state, archive Git senza config personale/credenziali,
+- [x] Nuovo run/stage/state, archive Git senza config personale/credenziali,
   hash locale/remoto e sorgenti revisionate concordanti. Vecchi artefatti intatti.
-- [ ] Prepare reuse nonroot dal lock con `--ignore-scripts`, nessun browser
+- [x] Prepare reuse nonroot dal lock con `--ignore-scripts`, nessun browser
   scaricato. Verifica e sigillo root0444 del nuovo manifest e dei pacchetti argv
   **prima** dell'apply. RootDirectory/readonly/rete privata/cgroup invariati.
-- [ ] Parser dry-run e caricamento del solo profilo invariato, delta116→117;
+- [x] Parser dry-run e caricamento del solo profilo invariato, delta116→117;
   una canary con observer da SHA attestato. Snapshot CDP e kernel reali,
   correlazione CANDIDATES oppure UNVERIFIED, mai mapping o dati inventati.
-- [ ] Solo con controlli indipendenti completi e profilo ancora caricato,
+- [x] Solo con controlli indipendenti completi e profilo ancora caricato,
   amministratore sigilla evidence root0444 e avvia i test sito dello stesso run.
   Altrimenti SITE_NOT_RUN e stop; nessun ulteriore lancio canary.
-- [ ] In ogni esito: verificare cgroup propri terminati, rimuovere solo la policy
+- [x] In ogni esito: verificare cgroup propri terminati, rimuovere solo la policy
   hash-matched, archiviarla nello stage; baseline esatta e seconda SSH/servizi.
   Conservare report privato, risultati locali/VPS e aggiornare README/indice.
 
 Nessun push/deploy, apt, reboot, timer, nuovo utente/servizio permanente, secret
 o dato reale. QA04/offsite e pipeline permanente rimangono fuori perimetro.
+
+**Task3 completato:** run `ffb3a55e-2d5b-41c7-aa6b-42cb27465c2c`, source
+`f118f5d`. Canary/render e gate amministrativi PASS;16casi sintetici Chromium
+390×844/1440×900 PASS, axe0; rollback esatto116 e seconda SSH PASS.
+18artefatti privati verificati localmente con hash/correlatore/validatore.
+[Report completo](../../qa/2026-10-15-qa05-cdp-native-pilot.md).
+Questa autorizzazione è esaurita: nessuna nuova esecuzione, suite diversa o
+installazione permanente implicita. WebKit/altre suite, QA04 e QA06–08live e
+gate umani restano aperti; `completeCore:false`.
