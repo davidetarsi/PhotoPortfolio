@@ -1,7 +1,7 @@
 # QX0–QX6 — Piani per copertura, UX, prestazioni e SEO
 
 Specifica e struttura confermate da Davide per la preparazione dei piani.
-**Esecuzione seriale autorizzata; QX0/QX1 revisionati, QX2 in avvio.** Base codice `9745c50`,
+**Esecuzione seriale autorizzata; QX0–QX2 revisionati, QX3 in avvio.** Base codice `9745c50`,
 branch `codex/personal-autonomous-prep-2026-10-05`, worktree personal-autonomous-prep.
 
 La roadmap estende la [pipeline QA01–QA08](2026-10-11-autonomous-qa-execution-index.md).
@@ -14,8 +14,8 @@ Il pilot remoto riuscito non autorizza altre esecuzioni remote.
 | --- | --- | --- | --- |
 | [QX0 inventario](../superpowers/plans/2026-10-15-qx0-coverage-inventory.md) | Catalogo di69check,11gap,10casi visuali; report Luna e review documentale Codex | Completato, nessun browser avviato | REVIEWED_LOCAL |
 | [QX1 report](../superpowers/plans/2026-10-15-qx1-quality-report.md) | Modello/adapter/writer integrati; Luna37test mirati e Codex75test pipeline+quality PASS; nessun browser reale | QX0 | REVIEWED_LOCAL |
-| [QX2 percorsi UX/accessibilità](../superpowers/plans/2026-10-15-qx2-journeys-accessibility.md) | Passi e stati dei flussi, focus/tastiera e axe | QX1 | IMPLEMENTING |
-| [QX3 visuale/responsive](../superpowers/plans/2026-10-15-qx3-visual-responsive.md) | Matrice geometria/pixel, baseline con policy QA02 | QX1/QX2; approvazione golden per compare accettato | PLAN_READY |
+| [QX2 percorsi UX/accessibilità](../superpowers/plans/2026-10-15-qx2-journeys-accessibility.md) | [Report e rilievi](../qa/qx2-journeys-review.md); review Codex57test PASS; browser complessivo FAIL conservato | QX1 | REVIEWED_LOCAL_WITH_FINDINGS |
+| [QX3 visuale/responsive](../superpowers/plans/2026-10-15-qx3-visual-responsive.md) | Matrice geometria/pixel, baseline con policy QA02 | QX1/QX2; approvazione golden per compare accettato | IMPLEMENTING |
 | [QX4 prestazioni](../superpowers/plans/2026-10-15-qx4-production-performance.md) | Misure sulla build di produzione e attribuzione layout shift | QX1; font finali per baseline finale | PLAN_READY |
 | [QX5 SEO tecnica](../superpowers/plans/2026-10-15-qx5-technical-seo.md) | Analisi HTML/URL e contratti sitemap locale | QX0/QX1; origine reale per controlli dipendenti | PLAN_READY |
 | [QX6 verifiche umane](../superpowers/plans/2026-10-15-qx6-human-acceptance.md) | Protocolli e validazione ricevute | QX1; persone/device per esecuzione reale, pubblicazione per SEO campo | PLAN_READY |
@@ -35,7 +35,11 @@ QX1 completato da `/root/qx1_luna` e revisionato da Codex:75test indipendenti PA
 9file/7,59s, con configurazione standard. Corretti reason PASS, perdita di FAIL,
 focus incompleto, comparabilità, path output, API writer e isolamento supplemento.
 Il supplemento non dichiara complete le prove mancanti; core/exit compatibili.
-QX2 prosegue con un nuovo Luna6; QX3–QX6 non avviati. Gate umani aperti.
+QX2 revisionato: root57test PASS/6file, raw reimportati con adapter finale.
+Conservati FAIL del banner preview che intercetta la navigazione Chromium desktop;
+WebKit loading corretto nel helper e testato unitariamente, ancora senza conferma
+browser successiva. Nessuna UI modificata, nessun claim di suite browser verde.
+QX3 parte con nuovo Luna6; QX4–QX6 non avviati. Gate umani aperti.
 
 Ogni implementatore legge il proprio piano, la
 [specifica](../superpowers/specs/2026-10-15-quality-coverage-ux-seo-design.md), i

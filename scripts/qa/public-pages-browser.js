@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
@@ -15,6 +15,8 @@ import { atlasMapConfig } from '../../custom/data/atlas-map.config.js';
 import { createWideCases, readOptionValues, selectQaCases } from './viewport-cases.js';
 import { waitForPhotographyReadiness } from './page-readiness.js';
 import { keyboardTraversalKey, launchOptions } from './browser-launch.js';
+import { runJourneys } from './journeys.js';
+import { journeyReportForLiveAggregation, requiredJourneyFailures } from './quality/browser-adapter.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const defaultOutputDir = path.join(repoRoot, '.superpowers/qa/photography-f2');
@@ -29,6 +31,21 @@ const routes = [
 ];
 function fixtureResponse(route, body, contentType = 'application/json; charset=utf-8', status = 200) {
   return route.fulfill({ status, contentType, body: typeof body === 'string' ? body : JSON.stringify(body) });
+}
+
+function recordJourneyRun({ report, catalog, route, scenario, viewport, journey, requiredFlowIds = null }) {
+  const entry = { engine: report.engine, browser: report.browser, browserVersion: report.browserVersion, route, scenario, viewport, ...journey };
+  report.journeys = report.journeys ?? [];
+  report.journeys.push(entry);
+  const sourceCase = `journey@${viewport.width}x${viewport.height}:${scenario}`;
+  const runCatalog = requiredFlowIds ? { ...catalog, checks: catalog.checks.filter(check => requiredFlowIds.includes(check.flowId)) } : catalog;
+  const liveReport = journeyReportForLiveAggregation(report);
+  const failures = requiredJourneyFailures({ report: liveReport, catalog: runCatalog, engine: report.engine, route, scenario, viewport });
+  if (!runCatalog.checks.some(check => check.area === 'journeys' && check.required && check.engines?.includes(report.engine) && check.route === route && check.sourceCase === sourceCase)
+    && scenario !== 'journey-negative-target') report.errors.push(`No required QX2 catalog checks found for ${route} (${sourceCase})`);
+  for (const failure of failures) {
+    report.errors.push(`Required journey ${failure.checkId} is ${failure.status}: ${failure.reason}`);
+  }
 }
 
 export async function installFixtures(context, baseUrl, blockedExternal, blockedRequests, interceptedStylesheets, scenario = {}) {
@@ -129,7 +146,7 @@ export async function installFixtures(context, baseUrl, blockedExternal, blocked
   return { releaseSlow: releaseSlow ?? (() => {}), releaseSlowManifest: releaseSlowManifest ?? (() => {}), expectedScenarioResourceUrls, fixtureHits, gallery };
 }
 
-async function inspectPage(page, routeInfo, viewport, outputDir, report, scenarioName, scenario, releaseSlow) {
+async function inspectPage(page, routeInfo, viewport, outputDir, report, scenarioName, scenario, releaseSlow, journeyCatalog) {
   const url = `${report.origin}${routeInfo.path}`;
   const startedAt = Date.now();
   const pageErrors = [];
@@ -159,6 +176,14 @@ async function inspectPage(page, routeInfo, viewport, outputDir, report, scenari
       if (loadingLinks !== 3) throw new Error(`Photography menu unavailable during slow load: expected 3 links, found ${loadingLinks}`);
       await page.keyboard.press('Escape');
       if (!await menu.evaluate(el => el === document.activeElement)) throw new Error('Compass focus not restored during slow load');
+      if (scenarioName === 'journey-photo-loading') {
+        const journey = await runJourneys({ page, baseUrl: report.origin, engine: report.engine, scenario: { ...scenario, name: scenarioName, flow: 'photo-state' } });
+        recordJourneyRun({ report, catalog: journeyCatalog, route: routeInfo.path, scenario: scenarioName, viewport, journey });
+        // The journey intentionally opens the catalogue, which scrolls the map
+        // stage. Restore the original route viewport before the readiness probe.
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.waitForFunction(() => window.scrollY === 0, null, { timeout: 3000 });
+      }
     }
     releaseSlow();
   }
@@ -361,6 +386,7 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
   const report = { generatedAt: new Date().toISOString(), origin: null, browser: null, pages: [], blockedExternalOrigins: [], blockedExternalRequests: [], interceptedExternalStylesheets: [], errors: [] };
   const engine = process.env.QA_BROWSER_ENGINE ?? 'chromium';
   try {
+    const journeyCatalog = JSON.parse(await readFile(path.join(repoRoot, 'docs/qa/quality-catalog.json'), 'utf8'));
     const viewports = matrix ? [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1024, height: 768 }, { width: 1440, height: 900 }, { width: 844, height: 390 }] : [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
     const cases = [];
     for (const viewport of viewports) for (const routeInfo of routes) cases.push({ viewport, routeInfo, scenarioName: 'baseline', scenario: {} });
@@ -368,6 +394,20 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
       viewport: { width: 320, height: 568 }, routeInfo: routes.find(route => route.path === '/fotografia'),
       scenarioName: 'photography-320x568', scenario: { albumCount: 8, longAlbumTitles: true },
     });
+    if (!only?.length) {
+      cases.push(
+        { viewport: { width: 390, height: 844 }, routeInfo: routes.find(route => route.path === '/fotografia'), scenarioName: 'journey-photo-loading', scenario: { apiMode: 'slow', albumCount: 1 } },
+        { viewport: { width: 390, height: 844 }, routeInfo: routes.find(route => route.path === '/fotografia'), scenarioName: 'journey-photo-error', scenario: { apiMode: 'error', albumCount: 1 } },
+        { viewport: { width: 390, height: 844 }, routeInfo: routes.find(route => route.path === '/fotografia'), scenarioName: 'journey-photo-empty', scenario: { albumCount: 0 } },
+        { viewport: { width: 390, height: 844 }, routeInfo: routes.find(route => route.path === '/software'), scenarioName: 'journey-negative-target', scenario: { journeyTargetMissing: true } },
+      );
+    }
+    if (only?.includes('journey-global-navigation')) cases.push(
+      ...[{ width: 390, height: 844 }, { width: 1440, height: 900 }].map(viewport => ({
+        viewport, routeInfo: routes.find(route => route.path === '/software'), scenarioName: 'journey-global-navigation',
+        scenario: { journeyOnlyFlow: 'global-navigation' },
+      })),
+    );
     if (only?.includes('photography-390x844')) cases.push({
       viewport: { width: 390, height: 844 }, routeInfo: routes.find(route => route.path === '/fotografia'),
       scenarioName: 'photography-390x844', scenario: { albumCount: 1 },
@@ -449,6 +489,8 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
     const channel = engine === 'chromium' ? process.env.QA_BROWSER_CHANNEL || undefined : undefined;
     browser = await (engine === 'webkit' ? webkit : chromium).launch(launchOptions({ engine, channel }));
     report.browser = channel ? `chromium (${channel})` : engine;
+    report.engine = engine;
+    report.browserVersion = browser.version();
     await mkdir(outputDir, { recursive: true });
     for (const { viewport, routeInfo, scenarioName, scenario } of selectedCases) {
         const context = await browser.newContext({ viewport });
@@ -476,7 +518,7 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
           const caseRoute = { ...routeInfo };
           if (scenario.projectCount === 0 || scenario.albumCount === 0) caseRoute.readySelector = caseRoute.selector;
           if (scenario.apiMode === 'error') caseRoute.readySelector = routeInfo.path === '/fotografia' ? '.photo-atlas__catalog .personal-status' : '[role="alert"]';
-          const item = await inspectPage(page, caseRoute, viewport, outputDir, report, scenarioName, scenario, releaseSlow);
+          const item = await inspectPage(page, caseRoute, viewport, outputDir, report, scenarioName, scenario, releaseSlow, journeyCatalog);
           item.scenario = scenarioName;
           if (scenario.r3Preview) {
             item.r3PreviewGallery = await inspectR3PreviewGallery(page, scenarioName, fixtureControl, outputDir);
@@ -603,6 +645,24 @@ export async function runPublicPagesQa({ outputDir = defaultOutputDir, strictA11
             await page.keyboard.press('Enter');
             await page.locator('#software-index-title').waitFor({ state: 'visible' });
             report.navigation = 'tastiera Enter: indice → dettaglio → reload → ritorno OK';
+          }
+          if (routeInfo.path === '/software' && ['baseline', 'journey-negative-target', 'journey-global-navigation'].includes(scenarioName)) {
+            const isolatedGlobal = scenarioName === 'journey-global-navigation';
+            const identityScenario = isolatedGlobal ? 'baseline' : scenarioName;
+            const journey = await runJourneys({ page, baseUrl: report.origin, engine: report.engine, scenario: isolatedGlobal
+              ? { ...scenario, name: identityScenario, flow: 'global-only' }
+              : { ...scenario, name: scenarioName } });
+            recordJourneyRun({ report, catalog: journeyCatalog, route: routeInfo.path, scenario: identityScenario, viewport, journey,
+              requiredFlowIds: isolatedGlobal ? ['global-navigation'] : null });
+            if (scenarioName === 'journey-negative-target') {
+              const negativeStep = journey.steps.find(item => item.id === 'home-software-about-contact.find-project-card');
+              report.negativeJourneyProbe = { scenario: scenarioName, stepId: negativeStep?.id ?? null, observed: negativeStep?.status ?? 'UNVERIFIED', expected: 'FAIL', passes: negativeStep?.status === 'FAIL' };
+              if (!report.negativeJourneyProbe.passes) report.errors.push(`Controlled negative journey probe did not observe expected target failure (${report.negativeJourneyProbe.observed})`);
+            }
+          }
+          if (routeInfo.path === '/fotografia' && ['journey-photo-error', 'journey-photo-empty'].includes(scenarioName)) {
+            const journey = await runJourneys({ page, baseUrl: report.origin, engine: report.engine, scenario: { ...scenario, name: scenarioName, flow: 'photo-state' } });
+            recordJourneyRun({ report, catalog: journeyCatalog, route: routeInfo.path, scenario: scenarioName, viewport, journey });
           }
         } catch (error) {
           let failureScreenshot = null;

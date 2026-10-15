@@ -141,7 +141,7 @@ test('runPipeline writes current-run quality supplement without starting another
         await mkdir(reportDir, { recursive: true });
         const screenshot = 'home-390x844.png';
         await writeFile(path.join(reportDir, screenshot), 'synthetic screenshot');
-        await writeFile(path.join(reportDir, 'report.json'), JSON.stringify({ result: 'PASS', browser: engine, errors: [], pages: [{ route: '/', viewport: { width: 390, height: 844 }, scenario: 'baseline', status: 200, heading: 'Home', smoke: true, axeViolations: [], keyboard: { operable: true, focusVisible: true, inViewport: true }, performance: { layoutShiftScore: 0.1 }, screenshot }] }));
+        await writeFile(path.join(reportDir, 'report.json'), JSON.stringify({ result: 'PASS', engine, browser: engine, browserVersion: `test-${engine}`, errors: [], pages: [{ route: '/', viewport: { width: 390, height: 844 }, scenario: 'baseline', status: 200, heading: 'Home', smoke: true, axeViolations: [], keyboard: { operable: true, focusVisible: true, inViewport: true }, performance: { layoutShiftScore: 0.1 }, screenshot }] }));
       }
       setImmediate(() => { child.stdout.end(); child.stderr.end(); child.emit('close', 0, null); });
     })();
@@ -196,7 +196,7 @@ test('raw browser PASS with nonzero child exit cannot create quality PASS cells'
       if (args[0] === 'scripts/qa/public-pages-browser.js' && args[args.indexOf('--engine') + 1] === 'chromium') {
         const reportDir = args[args.indexOf('--out') + 1]; await mkdir(reportDir, { recursive: true });
         const screenshot = 'home-390x844.png'; await writeFile(path.join(reportDir, screenshot), 'synthetic');
-        await writeFile(path.join(reportDir, 'report.json'), JSON.stringify({ result: 'PASS', browser: 'chromium', errors: [], pages: [{ route: '/', viewport: { width: 390, height: 844 }, scenario: 'baseline', status: 200, heading: 'Home', smoke: true, axeViolations: [], keyboard: { operable: true, focusVisible: true, inViewport: true }, performance: { layoutShiftScore: 0.1 }, screenshot }] }));
+        await writeFile(path.join(reportDir, 'report.json'), JSON.stringify({ result: 'PASS', engine: 'chromium', browser: 'chromium', browserVersion: 'test-chromium', errors: [], pages: [{ route: '/', viewport: { width: 390, height: 844 }, scenario: 'baseline', status: 200, heading: 'Home', smoke: true, axeViolations: [], keyboard: { operable: true, focusVisible: true, inViewport: true }, performance: { layoutShiftScore: 0.1 }, screenshot }] }));
       }
       setImmediate(() => { child.stdout.end(); child.stderr.end(); child.emit('close', args[0] === 'scripts/qa/public-pages-browser.js' ? 1 : 0, null); });
     })();
@@ -222,7 +222,7 @@ test('timed-out browser child cannot create quality PASS cells from raw PASS rep
       if (args[0] === 'scripts/qa/public-pages-browser.js' && args[args.indexOf('--engine') + 1] === 'chromium') {
         const reportDir = args[args.indexOf('--out') + 1]; await mkdir(reportDir, { recursive: true });
         const screenshot = 'home-390x844.png'; await writeFile(path.join(reportDir, screenshot), 'synthetic');
-        await writeFile(path.join(reportDir, 'report.json'), JSON.stringify({ result: 'PASS', browser: 'chromium', errors: [], pages: [{ route: '/', viewport: { width: 390, height: 844 }, scenario: 'baseline', status: 200, heading: 'Home', smoke: true, axeViolations: [], keyboard: { operable: true, focusVisible: true, inViewport: true }, performance: { layoutShiftScore: 0.1 }, screenshot }] }));
+        await writeFile(path.join(reportDir, 'report.json'), JSON.stringify({ result: 'PASS', engine: 'chromium', browser: 'chromium', browserVersion: 'test-chromium', errors: [], pages: [{ route: '/', viewport: { width: 390, height: 844 }, scenario: 'baseline', status: 200, heading: 'Home', smoke: true, axeViolations: [], keyboard: { operable: true, focusVisible: true, inViewport: true }, performance: { layoutShiftScore: 0.1 }, screenshot }] }));
         return;
       }
       setImmediate(() => { child.stdout.end(); child.stderr.end(); child.emit('close', 0, null); });
