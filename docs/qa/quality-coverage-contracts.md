@@ -54,6 +54,10 @@ Nessun voto UX/SEO globale. Test e suggerimenti restano distinguibili.
   in `scripts/qa/quality/visual-adapter.js`, preserva approvazione/baseline mancanti.
 - `compareQualityReports({previous,current}) -> {status:'COMPARABLE'|'UNVERIFIED',reason,changes}`
   in `model.js`: un confronto manca se environment/catalogo incompatibili.
+- `importQualityEnvelope({envelope,expectedSha,expectedEnvironment}) -> QualityObservation[]`
+  in `import-envelope.js` (QX4, riusata da QX5): validare schema, SHA e ambiente
+  prima di estrarre osservazioni per il writer; mismatch rifiutati. Un ambiente
+  con dati ignoti non autorizza confronti né certifica equivalenza reale.
 
 Non inferire i risultati QX4–QX6 dal core. I loro CLI producono envelope
 `{schemaVersion:1,sha,environment,observations}` per importazione esplicita tramite

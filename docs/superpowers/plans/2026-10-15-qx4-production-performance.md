@@ -25,12 +25,21 @@ fixture browser esistenti e report diagnostico; nessuna soglia bloccante inventa
 
 ### Task 1 — Modello delle misure
 
-**Files:** Create `scripts/qa/performance/{metrics.js,metrics.test.js}`; Read
+**Files:** Create `scripts/qa/performance/{metrics.js,metrics.test.js}`,
+`scripts/qa/quality/{import-envelope.js,import-envelope.test.js}`; Read
 `scripts/qa/performance-metrics.js`, `performance-metrics.test.js`,
 `scripts/qa/home-footer-smoke.js`. Non cambiare la semantica delle metriche storiche.
 **Interfaces:** `summarizeSamples(samples) -> {median,min,max,count}` con null se
 nessun campione finito; `calculateCls(entries) -> number|null` e metricVersion
 esplicita. Esempi di input entry `{startTime,value,hadRecentInput}`.
+
+Prima dell'importazione definire e testare la funzione pura condivisa
+`importQualityEnvelope({envelope,expectedSha,expectedEnvironment})`:
+restituisce le sole osservazioni validate, rifiuta SHA/ambiente diversi, schema
+malformato e duplicati; metadati ignoti non diventano prova di comparabilità.
+QX5 riusa questa funzione. Il writer QX1 riceve osservazioni grezze senza SHA:
+scartare l'envelope prima della validazione perderebbe il vincolo già previsto
+dal contratto. Nessun nuovo scheduler o import automatico di report storici.
 
 - [ ] RED per NaN/assenza di supporto, input recente escluso, gruppi separati da
   pause >1s e finestra massima5s, ultimo gruppo più piccolo del precedente,

@@ -45,10 +45,17 @@ QA02 reale. Nessuna modifica a validateBaselineApproval o permessi dell'owner.
 
 ### Task 2 — Candidate e review delle prove
 
-**Files:** Modify `scripts/qa/visual/run.js` solo per collegare output supplementare;
+**Files:** Modify `scripts/qa/visual/run.js` solo per collegare output supplementare,
+`scripts/qa/pipeline/run.js`, `scripts/qa/pipeline/run.test.js`;
 Create `docs/qa/qx3-visual-review.md` alla verifica.
 
 - [ ] Confermare nel parser di run.js i modi capture/compare e output richiesti.
+  Collegare `observationsFromVisual` al supplemento del coordinatore QA01 usando
+  soltanto il report del run corrente. Come per QX1, un processo fallito, scaduto
+  o interrotto non può importare PASS dal JSON grezzo. Aggiungere regressioni
+  per importazione e risultato del processo; non modificare stati/exit QA01,
+  scheduler o lista delle suite richieste. Correzione del piano: il solo output
+  del runner visuale non era sufficiente a raggiungere il consumer QX1.
   Eseguire capture su nuova directory: `npm run qa:visual -- --mode capture --out .superpowers/qa/qx3-candidates`.
 - [ ] Se browser/font mancano registrare BLOCKED senza installazioni. Conservare
   fingerprint, catalogo casi e screenshot prodotti; non modificare riferimenti storici.
