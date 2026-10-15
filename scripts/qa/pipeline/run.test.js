@@ -3,6 +3,8 @@ import { assertOutputDirectory, collectSuiteArtifacts, runPipeline, suiteAdapter
 import { createManifest, recordSuite } from './manifest.js';
 import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { mkdirSync } from 'node:fs';
+import { EventEmitter } from 'node:events';
+import { PassThrough } from 'node:stream';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -118,5 +120,120 @@ test('report publication failure cannot leave a final PASS manifest', async () =
     } });
     expect(result.status).toBe('UNVERIFIED');
     await expect(readFile(path.join(outDir, 'manifest.json'), 'utf8')).rejects.toMatchObject({ code: 'ENOENT' });
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test('runPipeline writes current-run quality supplement without starting another child', async () => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'qa-root-quality-')));
+  const outDir = path.join(root, 'run');
+  const request = { schemaVersion: 1, runId: '00000000-0000-4000-8000-000000000004', sha: 'a'.repeat(40), profile: 'core' };
+  await mkdir(path.join(root, 'docs/qa'), { recursive: true });
+  await writeFile(path.join(root, 'docs/qa/quality-catalog.json'), JSON.stringify({ schemaVersion: 1, checks: [{ id: 'home-390', area: 'functional', route: '/', flowId: 'home', state: 'normal', engines: ['chromium', 'webkit'], sourceSuite: 'browser-chromium/browser-webkit', sourceCase: 'baseline@390x844', required: true, manual: false }] }));
+  let spawnCalls = 0;
+  const spawnImpl = (command, args) => {
+    spawnCalls += 1;
+    const child = new EventEmitter();
+    child.stdout = new PassThrough(); child.stderr = new PassThrough();
+    (async () => {
+      if (args[0] === 'scripts/qa/public-pages-browser.js') {
+        const reportDir = args[args.indexOf('--out') + 1];
+        const engine = args[args.indexOf('--engine') + 1];
+        await mkdir(reportDir, { recursive: true });
+        const screenshot = 'home-390x844.png';
+        await writeFile(path.join(reportDir, screenshot), 'synthetic screenshot');
+        await writeFile(path.join(reportDir, 'report.json'), JSON.stringify({ result: 'PASS', browser: engine, errors: [], pages: [{ route: '/', viewport: { width: 390, height: 844 }, scenario: 'baseline', status: 200, heading: 'Home', smoke: true, axeViolations: [], keyboard: { operable: true, focusVisible: true, inViewport: true }, performance: { layoutShiftScore: 0.1 }, screenshot }] }));
+      }
+      setImmediate(() => { child.stdout.end(); child.stderr.end(); child.emit('close', 0, null); });
+    })();
+    return child;
+  };
+  try {
+    const result = await runPipeline({ request, root, outDir, spawnImpl });
+    const core = JSON.parse(await readFile(path.join(outDir, 'manifest.json'), 'utf8'));
+    const quality = JSON.parse(await readFile(path.join(outDir, 'quality.json'), 'utf8'));
+    expect(spawnCalls).toBe(6);
+    expect(core.status).toBe(result.status);
+    expect(quality.coreStatus).toBe(core.status);
+    expect(quality.cells.filter(cell => cell.checkId === 'home-390').map(cell => cell.status)).toEqual(['PASS', 'PASS']);
+    expect(quality.cells[0].evidencePaths).toEqual(['browser-chromium/report.json', 'browser-chromium/home-390x844.png']);
+    expect(await readFile(path.join(outDir, 'quality.md'), 'utf8')).toContain('Copertura qualità');
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test('malformed quality catalog does not stop required QA01 children or status recording', async () => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'qa-root-bad-catalog-')));
+  const outDir = path.join(root, 'run');
+  const request = { schemaVersion: 1, runId: '00000000-0000-4000-8000-000000000005', sha: 'a'.repeat(40), profile: 'core' };
+  await mkdir(path.join(root, 'docs/qa'), { recursive: true });
+  await writeFile(path.join(root, 'docs/qa/quality-catalog.json'), JSON.stringify({ schemaVersion: 1, checks: [null] }));
+  let spawnCalls = 0;
+  const spawnImpl = () => {
+    spawnCalls += 1;
+    const child = new EventEmitter(); child.stdout = new PassThrough(); child.stderr = new PassThrough();
+    setImmediate(() => { child.stdout.end(); child.stderr.end(); child.emit('close', 0, null); });
+    return child;
+  };
+  try {
+    const result = await runPipeline({ request, root, outDir, spawnImpl });
+    const core = JSON.parse(await readFile(path.join(outDir, 'manifest.json'), 'utf8'));
+    expect(spawnCalls).toBe(6);
+    expect(core.suites).toHaveLength(6);
+    expect(core.status).toBe(result.status);
+    expect(await readFile(path.join(outDir, 'report.md'), 'utf8')).toContain('Copertura supplementare: incompleta');
+    await expect(readFile(path.join(outDir, 'quality.json'), 'utf8')).rejects.toMatchObject({ code: 'ENOENT' });
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test('raw browser PASS with nonzero child exit cannot create quality PASS cells', async () => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'qa-root-browser-exit-')));
+  const outDir = path.join(root, 'run');
+  const request = { schemaVersion: 1, runId: '00000000-0000-4000-8000-000000000006', sha: 'a'.repeat(40), profile: 'core' };
+  await mkdir(path.join(root, 'docs/qa'), { recursive: true });
+  await writeFile(path.join(root, 'docs/qa/quality-catalog.json'), JSON.stringify({ schemaVersion: 1, checks: [{ id: 'home-390', area: 'functional', route: '/', flowId: 'home', state: 'normal', engines: ['chromium'], sourceSuite: 'browser-chromium', sourceCase: 'baseline@390x844', required: true, manual: false }] }));
+  const spawnImpl = (command, args) => {
+    const child = new EventEmitter(); child.stdout = new PassThrough(); child.stderr = new PassThrough();
+    (async () => {
+      if (args[0] === 'scripts/qa/public-pages-browser.js' && args[args.indexOf('--engine') + 1] === 'chromium') {
+        const reportDir = args[args.indexOf('--out') + 1]; await mkdir(reportDir, { recursive: true });
+        const screenshot = 'home-390x844.png'; await writeFile(path.join(reportDir, screenshot), 'synthetic');
+        await writeFile(path.join(reportDir, 'report.json'), JSON.stringify({ result: 'PASS', browser: 'chromium', errors: [], pages: [{ route: '/', viewport: { width: 390, height: 844 }, scenario: 'baseline', status: 200, heading: 'Home', smoke: true, axeViolations: [], keyboard: { operable: true, focusVisible: true, inViewport: true }, performance: { layoutShiftScore: 0.1 }, screenshot }] }));
+      }
+      setImmediate(() => { child.stdout.end(); child.stderr.end(); child.emit('close', args[0] === 'scripts/qa/public-pages-browser.js' ? 1 : 0, null); });
+    })();
+    return child;
+  };
+  try {
+    await runPipeline({ request, root, outDir, spawnImpl });
+    const quality = JSON.parse(await readFile(path.join(outDir, 'quality.json'), 'utf8'));
+    expect(quality.cells.find(cell => cell.checkId === 'home-390').status).toBe('UNVERIFIED');
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test('timed-out browser child cannot create quality PASS cells from raw PASS report', async () => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'qa-root-browser-timeout-')));
+  const outDir = path.join(root, 'run');
+  const request = { schemaVersion: 1, runId: '00000000-0000-4000-8000-000000000007', sha: 'a'.repeat(40), profile: 'core' };
+  await mkdir(path.join(root, 'docs/qa'), { recursive: true });
+  await writeFile(path.join(root, 'docs/qa/quality-catalog.json'), JSON.stringify({ schemaVersion: 1, checks: [{ id: 'home-390', area: 'functional', route: '/', flowId: 'home', state: 'normal', engines: ['chromium'], sourceSuite: 'browser-chromium', sourceCase: 'baseline@390x844', required: true, manual: false }] }));
+  const spawnImpl = (command, args) => {
+    const child = new EventEmitter(); child.stdout = new PassThrough(); child.stderr = new PassThrough();
+    child.kill = () => setImmediate(() => { child.stdout.end(); child.stderr.end(); child.emit('close', null, 'SIGTERM'); });
+    (async () => {
+      if (args[0] === 'scripts/qa/public-pages-browser.js' && args[args.indexOf('--engine') + 1] === 'chromium') {
+        const reportDir = args[args.indexOf('--out') + 1]; await mkdir(reportDir, { recursive: true });
+        const screenshot = 'home-390x844.png'; await writeFile(path.join(reportDir, screenshot), 'synthetic');
+        await writeFile(path.join(reportDir, 'report.json'), JSON.stringify({ result: 'PASS', browser: 'chromium', errors: [], pages: [{ route: '/', viewport: { width: 390, height: 844 }, scenario: 'baseline', status: 200, heading: 'Home', smoke: true, axeViolations: [], keyboard: { operable: true, focusVisible: true, inViewport: true }, performance: { layoutShiftScore: 0.1 }, screenshot }] }));
+        return;
+      }
+      setImmediate(() => { child.stdout.end(); child.stderr.end(); child.emit('close', 0, null); });
+    })();
+    return child;
+  };
+  try {
+    await runPipeline({ request, root, outDir, timeoutMs: 250, spawnImpl });
+    const core = JSON.parse(await readFile(path.join(outDir, 'manifest.json'), 'utf8'));
+    const quality = JSON.parse(await readFile(path.join(outDir, 'quality.json'), 'utf8'));
+    expect(core.suites.find(item => item.id === 'browser-chromium').status).toBe('UNVERIFIED');
+    expect(quality.cells.find(cell => cell.checkId === 'home-390').status).toBe('UNVERIFIED');
   } finally { await rm(root, { recursive: true, force: true }); }
 });

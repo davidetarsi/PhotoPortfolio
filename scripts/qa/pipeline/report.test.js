@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { createHash } from 'node:crypto';
 import { lstat, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -54,5 +55,50 @@ test('report publication failure does not publish a PASS manifest', async () => 
     await mkdir(path.join(outDir, 'report.md'));
     await expect(writeReport({ manifest, outDir })).rejects.toThrow();
     await expect(readFile(path.join(outDir, 'manifest.json'), 'utf8')).rejects.toMatchObject({ code: 'ENOENT' });
+  } finally { await rm(outDir, { recursive: true, force: true }); }
+});
+
+test('optional quality report links its supplement without changing QA01 manifest or core hash', async () => {
+  const outDir = await mkdtemp(path.join('/private/tmp', 'qa-report-quality-'));
+  const manifest = { runId: 'run', sha: 'a'.repeat(40), profile: 'core', startedAt: 'start', finishedAt: 'end', status: 'PASS', requiredSuites: [], suites: [], gates: [], versions: {}, interrupted: false };
+  const qualityInput = { catalog: { schemaVersion: 1, checks: [{ id: 'home', area: 'functional', route: '/', flowId: 'home', state: 'normal', engines: ['chromium'], sourceSuite: 'browser-chromium', sourceCase: 'baseline@390x844', required: true, manual: false }] }, observations: [], environment: { os: 'linux', arch: 'x64', node: 'v22', engineVersions: { chromium: '1' }, viewportPolicy: 'fixed', fontPolicy: 'local', fixtureDigest: 'fixture', buildMode: 'preview', cachePolicy: 'cold', toolVersions: { vitest: '1' }, catalogDigest: 'catalog' } };
+  try {
+    const files = await writeReport({ manifest, outDir, qualityInput });
+    expect(JSON.parse(await readFile(files.manifestPath, 'utf8'))).toEqual(manifest);
+    const core = await readFile(files.reportPath, 'utf8');
+    expect(core).toContain('coreStatus): **PASS**');
+    expect(core).toContain('[Report qualità](./quality.md)');
+    const quality = JSON.parse(await readFile(files.qualityPath, 'utf8'));
+    expect(quality.coreStatus).toBe('PASS');
+    expect(quality.coverageStatus).toBe('UNVERIFIED');
+    expect(quality.cells[0].checkId).toBe('home');
+    expect(core).toContain(createHash('sha256').update(`${JSON.stringify(manifest, null, 2)}\n`).digest('hex'));
+  } finally { await rm(outDir, { recursive: true, force: true }); }
+});
+
+test('quality supplement failure leaves core manifest and report recoverable with incomplete diagnostic', async () => {
+  const outDir = await mkdtemp(path.join('/private/tmp', 'qa-report-quality-fail-'));
+  const manifest = { runId: 'run', sha: 'a'.repeat(40), profile: 'core', startedAt: 'start', finishedAt: 'end', status: 'PASS', requiredSuites: [], suites: [], gates: [], versions: {}, interrupted: false };
+  const qualityInput = { catalog: { schemaVersion: 1, checks: [{ id: 'home', area: 'functional', route: '/', flowId: 'home', state: 'normal', engines: ['chromium'], sourceSuite: 'browser-chromium', sourceCase: 'baseline@390x844', required: true, manual: false }] }, observations: [], environment: { os: 'linux', arch: 'x64', node: 'v22', engineVersions: { chromium: '1' }, viewportPolicy: 'fixed', fontPolicy: 'local', fixtureDigest: 'fixture', buildMode: 'preview', cachePolicy: 'cold', toolVersions: { vitest: '1' }, catalogDigest: 'catalog' } };
+  try {
+    await mkdir(path.join(outDir, 'quality.json'));
+    const result = await writeReport({ manifest, outDir, qualityInput });
+    expect(JSON.parse(await readFile(result.manifestPath, 'utf8'))).toEqual(manifest);
+    const core = await readFile(result.reportPath, 'utf8');
+    expect(core).toContain('coreStatus): **PASS**');
+    expect(core).toContain('Copertura supplementare: incompleta');
+    expect(result.qualityError).toMatch(/EISDIR|directory/i);
+  } finally { await rm(outDir, { recursive: true, force: true }); }
+});
+
+test('invalid raw catalog produces an incomplete diagnostic and no fabricated matrix', async () => {
+  const outDir = await mkdtemp(path.join('/private/tmp', 'qa-report-quality-invalid-'));
+  const manifest = { runId: 'run', sha: 'a'.repeat(40), profile: 'core', startedAt: 'start', finishedAt: 'end', status: 'PASS', requiredSuites: [], suites: [], gates: [], versions: {}, interrupted: false };
+  try {
+    const result = await writeReport({ manifest, outDir, qualityInput: { catalog: null, observations: [], environment: {} } });
+    expect(JSON.parse(await readFile(result.manifestPath, 'utf8'))).toEqual(manifest);
+    expect(await readFile(result.reportPath, 'utf8')).toContain('Copertura supplementare: incompleta');
+    expect(result.qualityError).toBe('VALIDATION');
+    await expect(readFile(path.join(outDir, 'quality.json'), 'utf8')).rejects.toMatchObject({ code: 'ENOENT' });
   } finally { await rm(outDir, { recursive: true, force: true }); }
 });

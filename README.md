@@ -42,6 +42,11 @@ footer e readiness; salva `report.md`, manifest e artefatti in
 engine Playwright assente: il comando non installa browser. È una verifica locale
 deterministica, non autorizza push/deploy e non sostituisce prove su Safari,
 dispositivi reali, accessibilità manuale o staging.
+Ogni run include anche `quality.json` e `quality.md`, con la matrice supplementare
+per rotta e flusso. Il report distingue `coreStatus` dalla copertura: dati mancanti
+restano `UNVERIFIED`, mentre un problema nello scrivere il supplemento lascia
+recuperabili manifest e report QA01 e segnala la copertura incompleta senza
+modificare l'exit code core.
 
 La suite visuale si avvia separatamente con
 `npm run qa:visual -- --mode capture --out /percorso/nuovo/visual`. Scrive PNG

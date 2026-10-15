@@ -1,12 +1,14 @@
 import { lstat, mkdir, readFile, readdir, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
+import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createManifest, finalizeManifest, newRunId, recordSuite, validateRequest } from './manifest.js';
 import { normalizeBrowserReport, normalizeFooterReport, normalizeReadinessContract, normalizeUnitReport, normalizeVisualReport, normalizeWorkerReport } from './adapters.js';
 import { runChild } from './process.js';
 import { suiteDescriptors } from './suites.js';
 import { writeReport } from './report.js';
+import { observationsFromBrowser } from '../quality/browser-adapter.js';
 
 export async function assertOutputDirectory(root, outDir) {
   const absoluteRoot = path.resolve(root); const absoluteOut = path.resolve(outDir);
@@ -75,6 +77,8 @@ export function suiteAdapter(descriptor, result, timestamps, report, artifacts =
 
 export async function runPipeline({ request, root, outDir, timeoutMs = 2700000, spawnImpl }) {
   const startedAt = now(); let manifest; let interrupted = false; let safeOutDir = null;
+  let qualityCatalog = null; let catalogDigest = null; const qualityObservations = [];
+  let qualityEnvironment = null;
   const controller = new AbortController();
   const abort = () => { interrupted = true; controller.abort(); };
   process.once('SIGINT', abort); process.once('SIGTERM', abort);
@@ -86,6 +90,21 @@ export async function runPipeline({ request, root, outDir, timeoutMs = 2700000, 
     safeOutDir = validatedOutDir;
     const packageVersion = async name => { try { return JSON.parse(await readFile(path.join(root, 'node_modules', name, 'package.json'), 'utf8')).version; } catch { return 'unavailable'; } };
     manifest = createManifest({ request, startedAt, versions: { node: process.version, playwright: await packageVersion('playwright'), wrangler: await packageVersion('wrangler'), os: os.platform(), arch: os.arch() } });
+    try {
+      const catalogText = await readFile(path.join(root, 'docs/qa/quality-catalog.json'), 'utf8');
+      qualityCatalog = JSON.parse(catalogText);
+      catalogDigest = createHash('sha256').update(catalogText).digest('hex');
+    } catch { qualityCatalog = null; }
+    const versionOrNull = async name => { const value = await packageVersion(name); return value === 'unavailable' ? null : value; };
+    qualityEnvironment = {
+      os: os.platform(), arch: os.arch(), node: process.version,
+      engineVersions: { chromium: null, webkit: null },
+      viewportPolicy: 'Exact viewport from coverage catalog', fontPolicy: null, fixtureDigest: null,
+      buildMode: null,
+      cachePolicy: 'Fresh browser context per page case',
+      toolVersions: { playwright: await versionOrNull('playwright'), vitest: await versionOrNull('vitest'), vite: await versionOrNull('vite') },
+      catalogDigest,
+    };
     const descriptors = suiteDescriptors({ root, outDir: safeOutDir }).filter(item => manifest.requiredSuites.includes(item.id));
     const deadline = Date.now() + timeoutMs;
     for (const descriptor of descriptors) {
@@ -105,6 +124,15 @@ export async function runPipeline({ request, root, outDir, timeoutMs = 2700000, 
       if (descriptor.id === 'unit') outcome = normalizeUnitReport({ id: descriptor.id, exitCode: result.exitCode, report, startedAt: suiteStarted, finishedAt, artifacts }, { approvedSkips });
       if (result.timedOut) outcome = { ...outcome, status: 'UNVERIFIED', reason: `Suite timed out; stdout: ${result.stdout.slice(-1200)}; stderr: ${result.stderr.slice(-1200)}` };
       if (result.exitCode !== 0 && outcome.status === 'UNVERIFIED') outcome.reason = `${outcome.reason ?? 'Child failed'}; exit=${result.exitCode}; ${result.stderr.slice(-1200)}`;
+      if (descriptor.id.startsWith('browser-') && qualityCatalog) {
+        try {
+          const mapped = observationsFromBrowser({ report, catalog: qualityCatalog, engine: descriptor.engine });
+          const suitePassed = outcome.status === 'PASS' && result.exitCode === 0 && !result.timedOut;
+          qualityObservations.push(...mapped.map(observation => observation.status === 'PASS' && !suitePassed
+            ? { ...observation, status: 'UNVERIFIED', reason: `Browser suite outcome was ${outcome.status}; raw page PASS is not sufficient` }
+            : observation));
+        } catch { /* The supplement stays incomplete; core QA continues independently. */ }
+      }
       manifest = recordSuite(manifest, outcome);
     }
   } catch (error) {
@@ -114,7 +142,15 @@ export async function runPipeline({ request, root, outDir, timeoutMs = 2700000, 
     process.removeListener('SIGINT', abort); process.removeListener('SIGTERM', abort);
     if (manifest) {
       const final = finalizeManifest(manifest, { finishedAt: now(), interrupted });
-      if (safeOutDir) { try { await writeReport({ manifest: final, outDir: safeOutDir }); } catch (error) { final.status = 'UNVERIFIED'; final.gates.push(`Report write failed: ${error.message}`); } }
+      if (safeOutDir) {
+        const qualityInput = { catalog: qualityCatalog, observations: qualityObservations, environment: qualityEnvironment ?? {
+          os: os.platform(), arch: os.arch(), node: process.version, engineVersions: { chromium: null, webkit: null },
+          viewportPolicy: null, fontPolicy: null, fixtureDigest: null, buildMode: null, cachePolicy: null,
+          toolVersions: {}, catalogDigest: null,
+        } };
+        try { await writeReport({ manifest: final, outDir: safeOutDir, qualityInput }); }
+        catch (error) { final.status = 'UNVERIFIED'; final.gates.push(`Report write failed: ${error.message}`); }
+      }
       return final;
     }
   }
