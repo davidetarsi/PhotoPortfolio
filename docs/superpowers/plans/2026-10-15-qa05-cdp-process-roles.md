@@ -12,6 +12,11 @@
 
 **Stato15ottobre:** PLAN_WRITTEN / IMPLEMENTATION_NOT_STARTED / NATIVE_NOT_AUTHORIZED. Davide ha approvato la scrittura del piano, non la sua implementazione o una quarta canary. Checkout di riferimento: `a7f6acd`, branch `codex/personal-autonomous-prep-2026-10-05`, repo personale PhotoPortfolio. Non lavorare sul template o sul checkout staging.
 
+**Autorizzazione successiva15ottobre:** Davide approva l'avvio del **solo Task1**
+con un Luna6 e review/probe locale Codex. La limitazione documentale descriveva
+il turno di stesura ed è superata per Task1; Task2 non ancora autorizzato in
+questo avvio, anche se il probe riesce. Nessuna quarta canary o accesso VPS.
+
 ## Scelta e limiti
 
 Le tre prove precedenti dimostrano rendering e raccolta dei processi, ma non l'identificazione affidabile del renderer. Non aggiungere un altro parser di cmdline: il formato reale non è stato conservato, quindi aggiustarlo sarebbe ancora un'ipotesi. Non rimuovere il gate sicurezza per avanzare i test funzionali senza una diversa decisione di Davide.
