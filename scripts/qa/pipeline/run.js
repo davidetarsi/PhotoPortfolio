@@ -9,6 +9,7 @@ import { runChild } from './process.js';
 import { suiteDescriptors } from './suites.js';
 import { writeReport } from './report.js';
 import { observationsFromBrowser } from '../quality/browser-adapter.js';
+import { observationsFromVisual } from '../quality/visual-adapter.js';
 
 export async function assertOutputDirectory(root, outDir) {
   const absoluteRoot = path.resolve(root); const absoluteOut = path.resolve(outDir);
@@ -131,6 +132,12 @@ export async function runPipeline({ request, root, outDir, timeoutMs = 2700000, 
           qualityObservations.push(...mapped.map(observation => observation.status === 'PASS' && !suitePassed
             ? { ...observation, status: 'UNVERIFIED', reason: `Browser suite outcome was ${outcome.status}; raw page PASS is not sufficient` }
             : observation));
+        } catch { /* The supplement stays incomplete; core QA continues independently. */ }
+      }
+      if (descriptor.id === 'visual' && qualityCatalog) {
+        try {
+          qualityObservations.push(...observationsFromVisual({ report, catalog: qualityCatalog,
+            suiteOutcome: { status: outcome.status, exitCode: result.exitCode, timedOut: result.timedOut === true } }));
         } catch { /* The supplement stays incomplete; core QA continues independently. */ }
       }
       manifest = recordSuite(manifest, outcome);

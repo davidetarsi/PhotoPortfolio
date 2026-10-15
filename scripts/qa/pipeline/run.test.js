@@ -7,6 +7,7 @@ import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import os from 'node:os';
 import path from 'node:path';
+import { VISUAL_CASES } from '../visual/cases.js';
 
 test('rejects output outside the authorized root', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'qa-root-'));
@@ -235,5 +236,38 @@ test('timed-out browser child cannot create quality PASS cells from raw PASS rep
     const quality = JSON.parse(await readFile(path.join(outDir, 'quality.json'), 'utf8'));
     expect(core.suites.find(item => item.id === 'browser-chromium').status).toBe('UNVERIFIED');
     expect(quality.cells.find(cell => cell.checkId === 'home-390').status).toBe('UNVERIFIED');
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test('visual supplement binds raw report PASS to the visual child exit outcome', async () => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'qa-root-visual-exit-')));
+  const outDir = path.join(root, 'run');
+  const request = { schemaVersion: 1, runId: '00000000-0000-4000-8000-000000000008', sha: 'a'.repeat(40), profile: 'extended' };
+  await mkdir(path.join(root, 'docs/qa'), { recursive: true });
+  await writeFile(path.join(root, 'docs/qa/quality-catalog.json'), JSON.stringify({ schemaVersion: 1, checks: [
+    { id: 'visual-home-390', area: 'visual', route: '/', flowId: 'home', state: 'page', engines: ['chromium'], sourceSuite: 'visual', sourceCase: 'home-390x844', required: true, manual: false },
+  ] }));
+  try {
+    const cases = ['chromium', 'webkit'].flatMap(engine => VISUAL_CASES.map(item => ({ engine, name: item.name, status: 'PASS', reason: null })));
+    for (const [index, visualExit] of [0, 1].entries()) {
+      const currentOutDir = path.join(root, `run-${index}`);
+      const currentRequest = { ...request, runId: `00000000-0000-4000-8000-${String(index + 8).padStart(12, '0')}` };
+      const spawnImpl = (command, args) => {
+        const child = new EventEmitter(); child.stdout = new PassThrough(); child.stderr = new PassThrough();
+        (async () => {
+          let exitCode = 0;
+          if (args[0] === 'scripts/qa/visual/run.js') {
+            const visualOut = args[args.indexOf('--out') + 1]; await mkdir(visualOut, { recursive: true });
+            await writeFile(path.join(visualOut, 'report.json'), JSON.stringify({ schemaVersion: 1, mode: 'compare', result: 'PASS', environmentId: 'run-env', baselineApproved: true, baselineEnvironmentId: 'run-env', fonts: { digest: 'font-fingerprint' }, browserBuilds: { chromium: '155', webkit: '26.6' }, expectedCases: cases.length, cases, stats: { passed: cases.length, failed: 0, skipped: 0 }, diffFailures: 0, geometry: [] }));
+            exitCode = visualExit;
+          }
+          setImmediate(() => { child.stdout.end(); child.stderr.end(); child.emit('close', exitCode, null); });
+        })();
+        return child;
+      };
+      await runPipeline({ request: currentRequest, root, outDir: currentOutDir, spawnImpl });
+      const quality = JSON.parse(await readFile(path.join(currentOutDir, 'quality.json'), 'utf8'));
+      expect(quality.cells.find(cell => cell.checkId === 'visual-home-390').status).toBe(visualExit === 0 ? 'PASS' : 'UNVERIFIED');
+    }
   } finally { await rm(root, { recursive: true, force: true }); }
 });

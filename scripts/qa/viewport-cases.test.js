@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createWideCases, readOptionValues, selectQaCases } from './viewport-cases.js';
+import { VISUAL_CASES } from './visual/cases.js';
 
 const routes = [
   { path: '/', selector: 'h1' },
@@ -10,6 +11,18 @@ const routes = [
 ];
 
 describe('wide browser QA cases', () => {
+  it('keeps the visual responsive matrix exact for photography and ultrawide editorial routes', () => {
+    const viewport = item => `${item.viewport.width}x${item.viewport.height}`;
+    for (const state of ['map', 'album']) {
+      expect(VISUAL_CASES.filter(item => item.route === '/fotografia' && item.state === state).map(viewport))
+        .toEqual(['320x568', '390x844', '768x1024', '1440x900', '3440x1440']);
+    }
+    for (const route of ['/', '/software', '/about']) {
+      expect(VISUAL_CASES.filter(item => item.route === route).map(viewport))
+        .toEqual(['390x844', '768x1024', '1440x900', '3440x1440']);
+    }
+  });
+
   it('covers the five requested routes at each wide viewport and loads eight albums on photography', () => {
     const cases = createWideCases(routes);
 

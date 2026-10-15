@@ -20,30 +20,30 @@ const expected = ['chromium', 'webkit'].flatMap(engine => VISUAL_CASES.map(visua
 const outcome = (report, exitCode = 0) => normalizeVisualReport({
   id: 'visual', exitCode, startedAt, finishedAt: startedAt, artifacts: [], report,
 });
-const comparePass = { schemaVersion: 1, mode: 'compare', result: 'PASS', environmentId: 'env-v1', expectedCases: 20,
-  cases: expected, stats: { passed: 20, failed: 0, skipped: 0 }, diffFailures: 0 };
+const comparePass = { schemaVersion: 1, mode: 'compare', result: 'PASS', environmentId: 'env-v1', expectedCases: expected.length,
+  cases: expected, stats: { passed: expected.length, failed: 0, skipped: 0 }, diffFailures: 0 };
 
 test('only complete comparison evidence with a zero exit can pass visual suite', () => {
   expect(outcome(comparePass).status).toBe('PASS');
-  expect(outcome({ ...comparePass, cases: expected.slice(0, 19), expectedCases: 19 }).status).toBe('UNVERIFIED');
+  expect(outcome({ ...comparePass, cases: expected.slice(0, -1), expectedCases: expected.length - 1 }).status).toBe('UNVERIFIED');
   expect(outcome(comparePass, 1).status).toBe('UNVERIFIED');
 });
 
 test('candidate captures and unavailable engines remain unverified', () => {
   expect(outcome({ ...comparePass, mode: 'capture', result: 'CAPTURED' }).status).toBe('UNVERIFIED');
-  const unavailable = expected.map((item, index) => index < 10 ? { ...item, status: 'UNVERIFIED', reason: 'browser executable unavailable' } : item);
+  const unavailable = expected.map((item, index) => index < VISUAL_CASES.length ? { ...item, status: 'UNVERIFIED', reason: 'browser executable unavailable' } : item);
   expect(outcome({ ...comparePass, result: 'UNVERIFIED', cases: unavailable,
-    stats: { passed: 10, failed: 0, skipped: 10 }, missingEngines: ['chromium'] }, 3).status).toBe('UNVERIFIED');
+    stats: { passed: VISUAL_CASES.length, failed: 0, skipped: VISUAL_CASES.length }, missingEngines: ['chromium'] }, 3).status).toBe('UNVERIFIED');
 });
 
 test('a verified screenshot difference is a visual failure', () => {
   const cases = expected.map((item, index) => index === 0 ? { ...item, status: 'FAIL', reason: 'screenshot diff' } : item);
-  expect(outcome({ ...comparePass, result: 'FAIL', cases, stats: { passed: 19, failed: 1, skipped: 0 }, diffFailures: 1 }, 1).status).toBe('FAIL');
+  expect(outcome({ ...comparePass, result: 'FAIL', cases, stats: { passed: expected.length - 1, failed: 1, skipped: 0 }, diffFailures: 1 }, 1).status).toBe('FAIL');
 });
 
 test('missing or incoherent visual reports cannot pass', () => {
   expect(outcome(null).status).toBe('UNVERIFIED');
-  expect(outcome({ ...comparePass, stats: { passed: 20, failed: 1, skipped: 0 } }).status).toBe('UNVERIFIED');
+  expect(outcome({ ...comparePass, stats: { passed: expected.length, failed: 1, skipped: 0 } }).status).toBe('UNVERIFIED');
   expect(outcome({ ...comparePass, diffFailures: 1 }).status).toBe('UNVERIFIED');
   expect(outcome({ ...comparePass, schemaVersion: 2 }).status).toBe('UNVERIFIED');
 });

@@ -328,6 +328,15 @@ export async function runVisual({ mode, outDir, spawnImpl, runChildImpl = runChi
   }
   const finishedAt = new Date().toISOString();
   const summary = summarizeCases(rawCases);
+  const geometry = [];
+  if (output) {
+    for (const engine of EXPECTED_ENGINES) for (const visualCase of VISUAL_CASES) {
+      try {
+        const measurement = JSON.parse(await readFile(path.join(output, 'geometry', engine, `${visualCase.name}.json`), 'utf8'));
+        geometry.push(measurement);
+      } catch { /* Missing or malformed browser measurements remain absent and cannot pass geometry cells. */ }
+    }
+  }
   const diffFailures = summary.diffFailures;
   const hasRealFailures = summary.stats.failed > 0;
   const result = signal?.aborted || timedOutRun ? 'UNVERIFIED'
@@ -339,10 +348,13 @@ export async function runVisual({ mode, outDir, spawnImpl, runChildImpl = runChi
     mode,
     result,
     environmentId,
-    browserBuilds: Object.fromEntries(EXPECTED_ENGINES.map(engine => [engine, engineVersions[engine] ?? browserVersion(engine)])),
+    baselineApproved: mode === 'compare' && Boolean(baselineApproval),
+    baselineEnvironmentId: baselineApproval?.environmentId ?? null,
+    browserBuilds: Object.fromEntries(EXPECTED_ENGINES.map(engine => [engine, engineVersions[engine] ?? null])),
     fonts: { digest: fontsDigest, source: 'local system fonts; Google Fonts blocked; fallback rendering is not final design approval' },
     expectedCases: VISUAL_CASES.length * EXPECTED_ENGINES.length,
     ...summary,
+    geometry,
     candidateFiles: mode === 'capture' && output ? await capturedCandidates(output, rawCases) : [],
     startedAt,
     finishedAt,

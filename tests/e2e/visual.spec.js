@@ -20,6 +20,26 @@ for (const visualCase of VISUAL_CASES) {
     await writeFile(path.join(environmentDir, `${testInfo.project.name}.json`), `${JSON.stringify({ version: browser.version() })}\n`, { mode: 0o600 });
     await prepareVisualPage({ page, context, origin, scenario: visualCase.scenario, route: visualCase.route, viewport: visualCase.viewport });
     const target = visualCase.state === 'album' ? await openVisualAlbum(page) : page;
+    const measuredElement = visualCase.state === 'album' ? target : page.locator('main');
+    const documentGeometry = await page.evaluate(() => ({
+      clientWidth: document.documentElement.clientWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+      scrollHeight: document.documentElement.scrollHeight,
+    }));
+    const boundingBox = await measuredElement.boundingBox();
+    const geometryDir = path.join(outputDir, 'geometry', testInfo.project.name);
+    await mkdir(geometryDir, { recursive: true });
+    await writeFile(path.join(geometryDir, `${visualCase.name}.json`), `${JSON.stringify({
+      engine: testInfo.project.name,
+      name: visualCase.name,
+      route: new URL(page.url()).pathname,
+      state: visualCase.state,
+      viewport: visualCase.viewport,
+      document: documentGeometry,
+      boundingBox,
+      status: documentGeometry.scrollWidth > documentGeometry.clientWidth ? 'FAIL' : 'PASS',
+      reason: documentGeometry.scrollWidth > documentGeometry.clientWidth ? 'Document scroll width exceeds viewport width' : null,
+    })}\n`, { mode: 0o600 });
     const filename = `${visualCase.name}.png`;
     if (mode === 'capture') {
       const candidate = path.join(outputDir, 'candidate', testInfo.project.name, filename);
