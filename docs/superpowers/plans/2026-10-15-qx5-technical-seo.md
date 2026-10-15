@@ -28,7 +28,8 @@ nessun crawler su Internet. Report supplementare con classificazione per requisi
 **Files:** Create `scripts/qa/seo/{checks.js,checks.test.js}`; Read
 `src/shared/public-site-origin.js`, `src/worker/sitemap.js`,
 `src/worker/album-head.contract.test.js`, `src/worker/sitemap.test.js`,
-`docs/qa/2026-10-05-a3-seo.md`, `vite.config.js`.
+`docs/qa/2026-10-05-a3-seo.md`, `vite.config.js`. Modify
+`scripts/qa/quality/model.js`, `model.test.js` solo per la policy N/A esplicita.
 **Interfaces:** `inspectSeoDocument({html,route,origin}) -> QualityObservation[]`
 e `inspectSitemap({xml,origin,expectedRoutes}) -> QualityObservation[]`;
 ID definiti in catalogo QX0 aggiornato, nessuna rete dalle funzioni.
@@ -39,6 +40,11 @@ ID definiti in catalogo QX0 aggiornato, nessuna rete dalle funzioni.
 - [ ] RED origin null: `expect(observations.find(x=>x.checkId==='seo.canonical').status).toBe('BLOCKED')`.
   URL relativa viene risolta solo contro origin validata. JSON-LD malformato FAIL,
   assente non obbligatorio NOT_APPLICABLE con ragione prevista nella policy.
+  Il modello QX1 rifiuta N/A finché manca quella policy: introdurre nel solo check
+  pertinente `applicability:{notApplicableReasons:string[]}` (ragioni non vuote,
+  esplicite e univoche) e ammettere N/A esclusivamente se la ragione corrisponde
+  esattamente. Testare anche il rifiuto senza policy/con ragione diversa; nessuna
+  esenzione generica o conversione di skipped. Aggiornare il contratto condiviso.
 - [ ] RED sitemap con URL esterne/duplicate/non indicizzabili; XML sintetico
   locale valido PASS. Distinguere pagine pubbliche da admin/API e fixture QA.
 - [ ] Implementare checks puri usando validatore origin già presente;
