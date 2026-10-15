@@ -17,13 +17,19 @@ con un Luna6 e review/probe locale Codex. La limitazione documentale descriveva
 il turno di stesura ed è superata per Task1; Task2 non ancora autorizzato in
 questo avvio, anche se il probe riesce. Nessuna quarta canary o accesso VPS.
 
-**Stato corrente15ottobre:** TASK1_CODE_REVIEWED_LOCAL / PROBE_MAC_OBSERVED /
+**Stato dopo Task1,15ottobre (storico):** TASK1_CODE_REVIEWED_LOCAL / PROBE_MAC_OBSERVED /
 TASK2_NOT_AUTHORIZED / NATIVE_NOT_AUTHORIZED. Codice `316b6e7`,356QA verdi,
 unico probe Chrome155 Mac riuscito (un browser/tre renderer). Il timeout della
 suite generale rilevato nel [report Task1](../../qa/2026-10-15-qa05-cdp-task1-review.md)
 è stato [corretto successivamente nella fixture](../../qa/2026-10-15-visual-fixture-readiness.md):
 1532PASS/3skip preesistenti. Nessun ulteriore task CDP eseguito.
 Task1 accettato per il suo perimetro; nessuna integrazione/kernel/Linux provata.
+
+**Autorizzazione corrente15ottobre:** dopo la chiusura del test visuale Davide
+chiede di proseguire: avvio del solo Task2 locale, un Luna6 medium implementa,
+Codex revisiona. Baseline `f953c37`,356QA PASS/zero skip verificati nuovamente.
+Stato TASK2_AUTHORIZED_LOCAL / IMPLEMENTING / NATIVE_NOT_AUTHORIZED.
+Nessun SSH, quarto collaudo, apply, sito VPS o push autorizzato da questo avvio.
 
 ## Scelta e limiti
 
@@ -37,7 +43,7 @@ Fonti primarie consultate15ottobre: [API Playwright](https://playwright.dev/docs
 
 ## Global Constraints
 
-- L'approvazione corrente copre soltanto Task1. Per Task2 servono il gate di fattibilità e una nuova approvazione; niente avanzamento automatico.
+- Task1 e fattibilità Mac sono conclusi; l'approvazione corrente copre Task2 locale. Fermarsi dopo review e verifiche, prima di qualsiasi nuova operazione VPS.
 - Un Luna6 medium alla volta, Codex revisiona. Se il modello non è disponibile, non sostituirlo silenziosamente.
 - Nessun SSH, nuova canary VPS, apply AppArmor, provisioning, backup/R2, timer, push, merge o deploy durante Task1/2.
 - Nessuna nuova dipendenza, browser download o modifica al lock. Nessuna porta CDP/WebSocket pubblicata, attach a browser personali o endpoint configurabile.
