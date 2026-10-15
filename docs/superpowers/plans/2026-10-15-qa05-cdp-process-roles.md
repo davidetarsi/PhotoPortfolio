@@ -238,3 +238,42 @@ Prima di una futura prova VPS servono: nuova autorizzazione esplicita, preflight
 Solo l'amministratore, con fonte ruoli correlata e controlli kernel completi (profili, UID, renderer userns/Seccomp/NoNewPrivs, rete privata, probe protetto e policy ancora caricata), può creare il proof root444 già previsto. Il sito resta NOT_RUN altrimenti. CDP solo non può aprire il gate; nessuna firma vendor o attestazione crittografica implicita.
 
 **Completamento del piano locale:** Task1 reale accettato, Task2 RED/GREEN e review, nessun ruolo da nomi/argv, nessun nuovo privilegio o automatismo di certificazione, documentazione collegata, commit puliti. QA04, runner permanente, QA06–08live, altre suite e gate umani H1–H5 restano aperti.
+
+## Task 3 — Prova nativa singola, autorizzazione successiva15ottobre
+
+Davide approva ora una sola nuova canary VPS e i test sintetici Chromium del
+sito **soltanto** se tutti i gate di sicurezza risultano completi; preflight
+e rollback obbligatori. Questa nuova autorizzazione supera lo STOP nativo delle
+fasi locali, non permette retry, allargamento policy o installazioni.
+Amministrazione Codex, nessun nuovo implementatore o reviewer.
+
+Applicare la procedura amministrativa del [runbook](../../operations/qa-chromium-apparmor.md)
+e Task3 del [piano AppArmor](2026-10-13-qa05-chromium-apparmor.md), con il nuovo
+correlatore revisionato. Le Global Constraints di Task1/2 continuano a valere
+per il codice; solo questa operazione temporanea SSH/policy è ora approvata.
+
+- [x] Preflight readonly fresco: due SSH indipendenti; hostname/utente attesi;
+  5706MiB disponibili,110911MiB disco; tre servizi attivi, nessuna unit fallita
+  o pilot concorrente, sysctl1/1, ABI4, parser4.0.1, baseline116 e policy QA assente.
+  Node24.21.0 in `/opt/portfolio-qa/runtime`, hash del bootstrap concordante;
+  Chromium1243 e SHA pinned concordanti. Recovery secondo conferma umana già
+  registrata il12ottobre; nessun nuovo restore drill o setup Codex permanente.
+- [x] Nuova verifica locale del codice:394QA PASS/zero skip9,45s su `7e984cb`;
+  suite generale1570PASS/3skip del Task2 rimane prova locale precedente.
+- [ ] Nuovo run/stage/state, archive Git senza config personale/credenziali,
+  hash locale/remoto e sorgenti revisionate concordanti. Vecchi artefatti intatti.
+- [ ] Prepare reuse nonroot dal lock con `--ignore-scripts`, nessun browser
+  scaricato. Verifica e sigillo root0444 del nuovo manifest e dei pacchetti argv
+  **prima** dell'apply. RootDirectory/readonly/rete privata/cgroup invariati.
+- [ ] Parser dry-run e caricamento del solo profilo invariato, delta116→117;
+  una canary con observer da SHA attestato. Snapshot CDP e kernel reali,
+  correlazione CANDIDATES oppure UNVERIFIED, mai mapping o dati inventati.
+- [ ] Solo con controlli indipendenti completi e profilo ancora caricato,
+  amministratore sigilla evidence root0444 e avvia i test sito dello stesso run.
+  Altrimenti SITE_NOT_RUN e stop; nessun ulteriore lancio canary.
+- [ ] In ogni esito: verificare cgroup propri terminati, rimuovere solo la policy
+  hash-matched, archiviarla nello stage; baseline esatta e seconda SSH/servizi.
+  Conservare report privato, risultati locali/VPS e aggiornare README/indice.
+
+Nessun push/deploy, apt, reboot, timer, nuovo utente/servizio permanente, secret
+o dato reale. QA04/offsite e pipeline permanente rimangono fuori perimetro.
