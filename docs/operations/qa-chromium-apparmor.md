@@ -91,6 +91,11 @@ mode0444 dei pacchetti argv; `copyFile` non ne ha garantito la proprietà root
 in questo collaudo. Controllare prima di caricare la policy; non correggere
 il problema rimuovendo il guard dell'osservatore.
 
+Il [piano CDP/kernel proposto](../superpowers/plans/2026-10-15-qa05-cdp-process-roles.md)
+è soltanto scritto. Prima richiede fattibilità locale e implementazione/review;
+non sostituisce questo runbook o autorizza una nuova prova VPS. CDP è una fonte
+di candidati, non una prova di isolamento o un writer dell'evidence root444.
+
 Eseguire una sola `canary-chromium-userns` nel run corrente. Il report PASS
 certifica solo pagina/screenshot sintetici (`chromium-render-canary-only`), non
 la sicurezza. Durante la finestra fissa di 8 secondi osservare esclusivamente il

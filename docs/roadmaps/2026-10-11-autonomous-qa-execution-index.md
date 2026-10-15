@@ -274,6 +274,9 @@ finestra acquisiti; namespace separati provati, ruolo renderer no.
 Gate sicurezza UNVERIFIED, sito NOT_RUN; policy rimossa e baseline116 esatta.
 Rivalutare la fonte dei ruoli prima di altri tentativi: nessuna quarta canary
 implicita. Il blocco è nell'osservatore, non un errore dimostrato del sito.
+È scritto il [piano CDP/kernel](../superpowers/plans/2026-10-15-qa05-cdp-process-roles.md):
+fattibilità locale reale prima dell'integrazione, poi review Codex. Non ancora
+implementato o approvato per l'esecuzione; nessun nuovo test VPS autorizzato.
 R2 è rimandato per il pilot; la coda seguente resta necessaria per l'attivazione
 permanente, non per anticipare test. Nessuna equivalenza con accettazione umana.
 

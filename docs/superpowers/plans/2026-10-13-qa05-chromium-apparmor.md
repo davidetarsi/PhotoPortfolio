@@ -468,3 +468,8 @@ nessuna nuova implementazione o agente aggiuntivo necessario.
   completo o pipeline Mac-spento pronta. Conservare report e artefatti.
 
 [Report e limiti](../../qa/2026-10-15-qa05-third-canary.md).
+
+Il seguito proposto è nel [piano CDP/kernel](2026-10-15-qa05-cdp-process-roles.md):
+documento scritto, non implementato. Prevede prima fattibilità locale e review,
+non un altro apply o canary implicito. Questo piano storico resta aperto sul
+gate renderer e sul sito, con le prove e i rollback già registrati.
