@@ -1,7 +1,7 @@
 # QX0–QX6 — Piani per copertura, UX, prestazioni e SEO
 
 Specifica e struttura confermate da Davide per la preparazione dei piani.
-**Esecuzione seriale autorizzata; QX0 interrotto dalla quota del modello.** Base codice `9745c50`,
+**Esecuzione seriale autorizzata; QX0 revisionato, QX1 in avvio.** Base codice `9745c50`,
 branch `codex/personal-autonomous-prep-2026-10-05`, worktree personal-autonomous-prep.
 
 La roadmap estende la [pipeline QA01–QA08](2026-10-11-autonomous-qa-execution-index.md).
@@ -12,8 +12,8 @@ Il pilot remoto riuscito non autorizza altre esecuzioni remote.
 
 | Step / piano | Consegna | Prerequisiti | Stato |
 | --- | --- | --- | --- |
-| [QX0 inventario](../superpowers/plans/2026-10-15-qx0-coverage-inventory.md) | Catalogo di test/rotte/flussi e lacune con riferimenti verificati | Report finale implementatore e review Codex | IMPLEMENTING_QUOTA_BLOCKED |
-| [QX1 report](../superpowers/plans/2026-10-15-qx1-quality-report.md) | Modello, adapter e supplemento integrato nel writer QA01 | QX0 | PLAN_READY |
+| [QX0 inventario](../superpowers/plans/2026-10-15-qx0-coverage-inventory.md) | Catalogo di69check,11gap,10casi visuali; report Luna e review documentale Codex | Completato, nessun browser avviato | REVIEWED_LOCAL |
+| [QX1 report](../superpowers/plans/2026-10-15-qx1-quality-report.md) | Modello, adapter e supplemento integrato nel writer QA01 | QX0 | IMPLEMENTING |
 | [QX2 percorsi UX/accessibilità](../superpowers/plans/2026-10-15-qx2-journeys-accessibility.md) | Passi e stati dei flussi, focus/tastiera e axe | QX1 | PLAN_READY |
 | [QX3 visuale/responsive](../superpowers/plans/2026-10-15-qx3-visual-responsive.md) | Matrice geometria/pixel, baseline con policy QA02 | QX1/QX2; approvazione golden per compare accettato | PLAN_READY |
 | [QX4 prestazioni](../superpowers/plans/2026-10-15-qx4-production-performance.md) | Misure sulla build di produzione e attribuzione layout shift | QX1; font finali per baseline finale | PLAN_READY |
@@ -27,13 +27,11 @@ l'accettazione visiva per poter avanzare.
 
 ## Contesto minimo per risparmiare token
 
-Checkpoint: agente `/root/qx0_luna`, Luna6, fermato per esaurimento quota account.
-Bozze catalogo/inventario presenti, non accettate né committate. Catalogo JSON
-valido con69check; correzione motori visuali applicata, review completa ancora
-da fare. Report finale dell'implementatore non scritto. Riprendere lo stesso
-agente dalla workspace SDD di QX0; nessun nuovo agente QX1 prima dell'accettazione.
-QX1–QX6 non avviati. Autorizzazione alla sequenza resta valida; nessun cambio
-di modello o fallback API autorizzato da questa interruzione.
+Checkpoint: `/root/qx0_luna` ripreso dopo limite quota; due documenti completati,
+report finale presente e review Codex accettata. Controlli JSON/schema/ID/gap,
+casi visuali e17link documentali verificati dal root. Corrette granularità
+viewport e copertura WebKit; nessuna deduzione di PASS dal catalogo.
+QX1 prosegue con un nuovo Luna6; QX2–QX6 non avviati. Tutti i gate umani restano aperti.
 
 Ogni implementatore legge il proprio piano, la
 [specifica](../superpowers/specs/2026-10-15-quality-coverage-ux-seo-design.md), i
