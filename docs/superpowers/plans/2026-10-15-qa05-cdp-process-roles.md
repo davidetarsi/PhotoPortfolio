@@ -10,12 +10,19 @@
 
 **Spec:** [Design QA VPS approvato](../specs/2026-10-11-vps-autonomous-qa-design.md), [confini del pilot](2026-10-13-qa05-chromium-apparmor.md), [limite osservato nella terza canary](../../qa/2026-10-15-qa05-third-canary.md). Questo piano definisce la correzione proposta; non è una certificazione del metodo CDP.
 
-**Stato15ottobre:** PLAN_WRITTEN / IMPLEMENTATION_NOT_STARTED / NATIVE_NOT_AUTHORIZED. Davide ha approvato la scrittura del piano, non la sua implementazione o una quarta canary. Checkout di riferimento: `a7f6acd`, branch `codex/personal-autonomous-prep-2026-10-05`, repo personale PhotoPortfolio. Non lavorare sul template o sul checkout staging.
+**Stato iniziale15ottobre (storico):** PLAN_WRITTEN / IMPLEMENTATION_NOT_STARTED / NATIVE_NOT_AUTHORIZED. Alla stesura Davide aveva approvato la scrittura del piano, non la sua implementazione o una quarta canary. Checkout di riferimento: `a7f6acd`, branch `codex/personal-autonomous-prep-2026-10-05`, repo personale PhotoPortfolio. Non lavorare sul template o sul checkout staging.
 
 **Autorizzazione successiva15ottobre:** Davide approva l'avvio del **solo Task1**
 con un Luna6 e review/probe locale Codex. La limitazione documentale descriveva
 il turno di stesura ed è superata per Task1; Task2 non ancora autorizzato in
 questo avvio, anche se il probe riesce. Nessuna quarta canary o accesso VPS.
+
+**Stato corrente15ottobre:** TASK1_CODE_REVIEWED_LOCAL / PROBE_MAC_OBSERVED /
+TASK2_NOT_AUTHORIZED / NATIVE_NOT_AUTHORIZED. Codice `316b6e7`,356QA verdi,
+unico probe Chrome155 Mac riuscito (un browser/tre renderer). Suite generale
+non interamente verde: timeout riproducibile nel test visuale invariato.
+[Report e problema tecnico aperto](../../qa/2026-10-15-qa05-cdp-task1-review.md).
+Task1 accettato per il suo perimetro; nessuna integrazione/kernel/Linux provata.
 
 ## Scelta e limiti
 
@@ -29,7 +36,7 @@ Fonti primarie consultate15ottobre: [API Playwright](https://playwright.dev/docs
 
 ## Global Constraints
 
-- In questo turno si scrivono solo documenti. Dopo approvazione implementare prima Task1; Task2 soltanto dopo il suo gate di fattibilità.
+- L'approvazione corrente copre soltanto Task1. Per Task2 servono il gate di fattibilità e una nuova approvazione; niente avanzamento automatico.
 - Un Luna6 medium alla volta, Codex revisiona. Se il modello non è disponibile, non sostituirlo silenziosamente.
 - Nessun SSH, nuova canary VPS, apply AppArmor, provisioning, backup/R2, timer, push, merge o deploy durante Task1/2.
 - Nessuna nuova dipendenza, browser download o modifica al lock. Nessuna porta CDP/WebSocket pubblicata, attach a browser personali o endpoint configurabile.
@@ -68,7 +75,7 @@ Ordine: Task1 RED/GREEN → review Codex → probe Mac reale → gate → Task2 
 
 ### Step1: test RED prima del codice
 
-- [ ] Creare `process-roles.test.js` con il primo comportamento reale:
+- [x] Creare `process-roles.test.js` con il primo comportamento reale:
 
 ```js
 import { expect, test } from 'vitest';
@@ -86,26 +93,26 @@ test('keeps only process identity and a bounded role enum', () => {
 });
 ```
 
-- [ ] Eseguire `node node_modules/vitest/vitest.mjs run --config vitest.qa.config.js ops/qa/pilot/process-roles.test.js`; osservare RED applicativo, non EPERM della cache. Permessi sandbox non sono UIDroot: se bloccato chiedere a Codex il comando locale, senza cambiare il test.
+- [x] Eseguire `node node_modules/vitest/vitest.mjs run --config vitest.qa.config.js ops/qa/pilot/process-roles.test.js`; osservare RED applicativo, non EPERM della cache. Permessi sandbox non sono UIDroot: se bloccato chiedere a Codex il comando locale, senza cambiare il test.
 
 ### Step2: normalizzazione e collector minimo
 
-- [ ] Implementare il comportamento definito dal test. `processInfo` deve essere array1..256 di oggetti; `id` safe integer1..2147483647, univoco. Tipo obbligatorio stringa1..64; enum persistito `browser/renderer/GPU/utility/zygote/unknown`. Altri tipi diventano unknown, non browser. Duplicati anche identici o payload non valido → errore fisso `INVALID_PROCESS_INFO`; nessun testo raw.
-- [ ] `collectProcessRoles` usa una sessione **browser-level** creata con `browser.newBrowserCDPSession()`, invia solo `SystemInfo.getProcessInfo` una volta. Non usare `page.context().newCDPSession(page)`, endpoint esterni o campi privati Playwright.
+- [x] Implementare il comportamento definito dal test. `processInfo` deve essere array1..256 di oggetti; `id` safe integer1..2147483647, univoco. Tipo obbligatorio stringa1..64; enum persistito `browser/renderer/GPU/utility/zygote/unknown`. Altri tipi diventano unknown, non browser. Duplicati anche identici o payload non valido → errore fisso `INVALID_PROCESS_INFO`; nessun testo raw.
+- [x] `collectProcessRoles` usa una sessione **browser-level** creata con `browser.newBrowserCDPSession()`, invia solo `SystemInfo.getProcessInfo` una volta. Non usare `page.context().newCDPSession(page)`, endpoint esterni o campi privati Playwright.
 
 Sequenza di implementazione esatta:
 
 ```js
 // Nessuna apertura di socket/server nel collector.
 const queryStartedAt = nowImpl();
-const session = await withinRemainingDeadline(browser.newBrowserCDPSession());
-const raw = await withinRemainingDeadline(session.send('SystemInfo.getProcessInfo'));
+const session = await withinRemainingDeadline(() => browser.newBrowserCDPSession());
+const raw = await withinRemainingDeadline(() => session.send('SystemInfo.getProcessInfo'));
 const processes = normalizeProcessInfo(raw);
-const queryFinishedAt = nowImpl();
 // Il finally esegue detach bounded anche in errore.
+const queryFinishedAt = nowImpl(); // dopo il cleanup bounded nel codice finale
 ```
 
-`withinRemainingDeadline(promise)` è una closure privata del collector: deadline monotona unica `performance.now()+timeoutMs`, timer ripulito in finally, errore fisso CDP_TIMEOUT. Non assegnare1000ms nuovi a ogni await. Una sessione che si risolve dopo il timeout va staccata senza produrre risultato tardivo; la chiusura del browser nel probe/canary resta obbligatoria. Detach non deve bloccare oltre250ms.
+`withinRemainingDeadline(operation)` è una closure privata del collector: deadline monotona unica `performance.now()+timeoutMs`, timer ripulito in finally, errore fisso CDP_TIMEOUT. La funzione differita evita di avviare la richiesta se il budget è già scaduto; non passare una promise avviata prima del controllo. Non assegnare1000ms nuovi a ogni await. Una sessione che si risolve dopo il timeout va staccata senza produrre risultato tardivo; gestire anche il rifiuto tardivo della creazione senza rejection non gestite. La chiusura del browser nel probe/canary resta obbligatoria. Detach non deve bloccare oltre250ms. La finestra temporale registrata comprende il cleanup bounded.
 
 Contratto di ritorno, mai throw con dettagli del protocollo:
 
@@ -125,14 +132,14 @@ OBSERVED richiede esattamente un browser e almeno un renderer. Errori fissi: `CD
 
 ### Step3: negativi, GREEN e review
 
-- [ ] Testare ogni reason sopra, id0/negativo/decimale/stringa/non-safe, duplicati, array257, risposta null, unknown type, campo extra segreto scartato. Usare fixture letterali e il collector reale con il solo trasporto CDP simulato.
-- [ ] Con timer Vitest simulati: promise che non si risolve → deadline; creazione lenta+send lento condividono1000ms; detach che non risponde non trattiene il test; risposta tardiva non cambia UNVERIFIED. Ripristinare timer dopo ogni test.
-- [ ] Testare che si usa il metodo browser-level e si invia solo la query ammessa, cleanup anche in errore. Nessun test solo sulla presenza di testo sorgente.
-- [ ] FocusGREEN, suite QA completa, `git diff --check`, commit dei due file. Codex review spec/qualità prima del probe reale; niente agent reviewer duplicato.
+- [x] Testare ogni reason sopra, id0/negativo/decimale/stringa/non-safe, duplicati, array257, risposta null, unknown type, campo extra segreto scartato. Usare fixture letterali e il collector reale con il solo trasporto CDP simulato.
+- [x] Con timer Vitest simulati: promise che non si risolve → deadline; creazione lenta+send lento condividono1000ms; detach che non risponde non trattiene il test; risposta tardiva non cambia UNVERIFIED. Ripristinare timer dopo ogni test.
+- [x] Testare che si usa il metodo browser-level e si invia solo la query ammessa, cleanup anche in errore. Nessun test solo sulla presenza di testo sorgente.
+- [x] FocusGREEN, suite QA completa, `git diff --check`, commit dei due file. Codex review spec/qualità prima del probe reale; niente agent reviewer duplicato.
 
 ### Step4: un solo probe reale locale dopo review
 
-- [ ] Codex esegue un programma temporaneo nella workspace SDD ignorata, come utente Mac nonroot. Verifica prima Chrome installato e disco disponibile, senza invocare installer. Usa il seguente nucleo, con finally che chiude il browser anche se setContent/collector falliscono:
+- [x] Codex esegue un programma temporaneo nella workspace SDD ignorata, come utente Mac nonroot. Verifica prima Chrome installato e disco disponibile, senza invocare installer. Usa il seguente nucleo, con finally che chiude il browser anche se setContent/collector falliscono:
 
 ```js
 import { chromium } from 'playwright';
@@ -156,8 +163,8 @@ try {
 
 Per eseguire lo script dalla workspace SDD usare import assoluti risolti dal repo, non l'import relativo mostrato per il programma eseguito dalla root. Nessun profilo utente esistente, URL remoto, form, credenziale, `getInfo` o traccia protocollo. Conservare solo output ridotto in report ignorato; non leggere log Chrome personali. Nessuna ripetizione automatica o fallback di channel/browser.
 
-- [ ] **Gate:** OBSERVED, un browser e almeno un renderer con PID validi → Task2 può iniziare. Qualsiasi altro esito → report UNVERIFIED e STOP; niente integrazione basata solo su mock. Chrome assente o non avviabile → LOCAL_PROBE_NOT_RUN/BLOCKED, nessun download implicito.
-- [ ] Report distingue Chrome Mac effettivamente visto da Chromium153Linux non verificato. Non inventare invocationID systemd nel probe Mac o costruire evidence root444.
+- [x] **Gate tecnico:** OBSERVED, un browser e almeno un renderer con PID validi → prerequisito di Task2 soddisfatto, ma serve comunque nuova approvazione. Qualsiasi altro esito → report UNVERIFIED e STOP; niente integrazione basata solo su mock. Chrome assente o non avviabile → LOCAL_PROBE_NOT_RUN/BLOCKED, nessun download implicito.
+- [x] Report distingue Chrome Mac effettivamente visto da Chromium153Linux non verificato. Non inventare invocationID systemd nel probe Mac o costruire evidence root444.
 
 ## Task 2 — Integrazione e correlazione, sempre locale
 

@@ -91,10 +91,15 @@ mode0444 dei pacchetti argv; `copyFile` non ne ha garantito la proprietà root
 in questo collaudo. Controllare prima di caricare la policy; non correggere
 il problema rimuovendo il guard dell'osservatore.
 
-Il [piano CDP/kernel proposto](../superpowers/plans/2026-10-15-qa05-cdp-process-roles.md)
-è soltanto scritto. Prima richiede fattibilità locale e implementazione/review;
-non sostituisce questo runbook o autorizza una nuova prova VPS. CDP è una fonte
-di candidati, non una prova di isolamento o un writer dell'evidence root444.
+Il [piano CDP/kernel](../superpowers/plans/2026-10-15-qa05-cdp-process-roles.md)
+ha completato soltanto Task1: helper isolato revisionato,356QA verdi e unico
+probe Chrome155 Mac OBSERVED (un browser/tre renderer). La suite generale
+segnala un timeout nel test visuale invariato, ancora aperto.
+[Review e limiti locali](../qa/2026-10-15-qa05-cdp-task1-review.md).
+Task2 richiede ancora approvazione: nessuna integrazione o quarta canary.
+Il probe non sostituisce questo runbook né certifica Chromium153 Linux.
+CDP è una fonte di candidati, non una prova di isolamento o un writer
+dell'evidence root444.
 
 Eseguire una sola `canary-chromium-userns` nel run corrente. Il report PASS
 certifica solo pagina/screenshot sintetici (`chromium-render-canary-only`), non
