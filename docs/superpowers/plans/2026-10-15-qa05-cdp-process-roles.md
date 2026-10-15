@@ -19,9 +19,10 @@ questo avvio, anche se il probe riesce. Nessuna quarta canary o accesso VPS.
 
 **Stato corrente15ottobre:** TASK1_CODE_REVIEWED_LOCAL / PROBE_MAC_OBSERVED /
 TASK2_NOT_AUTHORIZED / NATIVE_NOT_AUTHORIZED. Codice `316b6e7`,356QA verdi,
-unico probe Chrome155 Mac riuscito (un browser/tre renderer). Suite generale
-non interamente verde: timeout riproducibile nel test visuale invariato.
-[Report e problema tecnico aperto](../../qa/2026-10-15-qa05-cdp-task1-review.md).
+unico probe Chrome155 Mac riuscito (un browser/tre renderer). Il timeout della
+suite generale rilevato nel [report Task1](../../qa/2026-10-15-qa05-cdp-task1-review.md)
+è stato [corretto successivamente nella fixture](../../qa/2026-10-15-visual-fixture-readiness.md):
+1532PASS/3skip preesistenti. Nessun ulteriore task CDP eseguito.
 Task1 accettato per il suo perimetro; nessuna integrazione/kernel/Linux provata.
 
 ## Scelta e limiti

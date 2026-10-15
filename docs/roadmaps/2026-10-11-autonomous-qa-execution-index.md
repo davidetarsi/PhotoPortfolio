@@ -277,8 +277,9 @@ implicita. Il blocco è nell'osservatore, non un errore dimostrato del sito.
 Del [piano CDP/kernel](../superpowers/plans/2026-10-15-qa05-cdp-process-roles.md)
 è approvato e completato soltanto Task1: un Luna6 implementatore, review Codex,
 356QA verdi e unico probe Chrome155 Mac OBSERVED (un browser/tre renderer).
-[Report locale](../qa/2026-10-15-qa05-cdp-task1-review.md): la suite generale
-ha ancora un timeout nel test visuale invariato, riprodotto anche isolato.
+[Report locale](../qa/2026-10-15-qa05-cdp-task1-review.md): il timeout del test
+visuale osservato allora è [corretto nell'intervento successivo](../qa/2026-10-15-visual-fixture-readiness.md),
+con suite generale1532PASS/3skip preesistenti e review Codex.
 Task2 non ancora autorizzato; nessuna integrazione o prova Chromium153 Linux,
 nessun nuovo test VPS autorizzato. Stato QA05/sito invariato.
 R2 è rimandato per il pilot; la coda seguente resta necessaria per l'attivazione

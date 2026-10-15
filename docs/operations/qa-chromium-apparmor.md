@@ -93,8 +93,9 @@ il problema rimuovendo il guard dell'osservatore.
 
 Il [piano CDP/kernel](../superpowers/plans/2026-10-15-qa05-cdp-process-roles.md)
 ha completato soltanto Task1: helper isolato revisionato,356QA verdi e unico
-probe Chrome155 Mac OBSERVED (un browser/tre renderer). La suite generale
-segnala un timeout nel test visuale invariato, ancora aperto.
+probe Chrome155 Mac OBSERVED (un browser/tre renderer). Il successivo
+[fix della fixture visuale](../qa/2026-10-15-visual-fixture-readiness.md)
+ha risolto il timeout del test: suite generale1532PASS/3skip preesistenti.
 [Review e limiti locali](../qa/2026-10-15-qa05-cdp-task1-review.md).
 Task2 richiede ancora approvazione: nessuna integrazione o quarta canary.
 Il probe non sostituisce questo runbook né certifica Chromium153 Linux.
