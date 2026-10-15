@@ -79,6 +79,18 @@ riuscito, renderer non attestato e rollback completo. Il Task6 autorizza solo
 una correzione/verifica locale dell'osservatore, non una terza canary. Non
 riapplicare la policy in base a questo runbook senza nuova autorizzazione.
 
+**Aggiornamento15ottobre:** Davide ha poi autorizzato una terza canary; eseguita
+una volta con rendering riuscito. Catturati Node e Chromium, ma tutti i processi
+Chromium etichettati browser: ruoli ancora inaffidabili. Nessuna evidence o
+suite sito, rollback completo. [Report corrente](../qa/2026-10-15-qa05-third-canary.md).
+Non ripetere la prova senza aver rivalutato l'identificazione dei ruoli e
+ottenuto una nuova autorizzazione. I test locali non certificano il metodo.
+
+Preparazione amministrativa: dopo la copia verificare **esplicitamente** uid0 e
+mode0444 dei pacchetti argv; `copyFile` non ne ha garantito la proprietà root
+in questo collaudo. Controllare prima di caricare la policy; non correggere
+il problema rimuovendo il guard dell'osservatore.
+
 Eseguire una sola `canary-chromium-userns` nel run corrente. Il report PASS
 certifica solo pagina/screenshot sintetici (`chromium-render-canary-only`), non
 la sicurezza. Durante la finestra fissa di 8 secondi osservare esclusivamente il

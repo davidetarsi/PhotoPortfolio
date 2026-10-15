@@ -31,6 +31,11 @@ Aggiornamento14ottobre: Task5 implementato/revisionato,305QA locali PASS;
 seconda canary renderPASS ma Node/renderer non osservati. SITE_NOT_RUN,
 rollbackPASS; autorizzazione della seconda prova utilizzata, nessun retry.
 [Stato corrente e difetto osservatore](../../qa/2026-10-14-qa05-second-canary.md).
+Aggiornamento15ottobre: Task6 verificato localmente; nuova singola canary
+autorizzata ed eseguita, Node e Chromium osservati ma ruoli ancora ambigui.
+Nessuna evidence/suite sito; rollback completo. Autorizzazione utilizzata,
+nessun ulteriore tentativo implicito.
+[Stato corrente Task7](../../qa/2026-10-15-qa05-third-canary.md).
 
 ## Global Constraints
 
@@ -442,3 +447,24 @@ I campioni diagnostici non sono prove amministrative e non autorizzano il sito.
 - [ ] **Step6 review Codex:** riesaminare spec/qualità e verificare suite;
   aggiornare documenti con LOCAL_VERIFIED, renderer VPS ancora UNVERIFIED e
   sito NOT_RUN. Nessun altro tentativo implicito. Conservare artefatti/ledger.
+
+## Task 7 — Collaudo nativo approvato il15ottobre: checkpoint UNVERIFIED
+
+Davide approva una sola canary con il codice revisionato, stessa policy,
+protezioni e rollback; sito solo dopo tutti i gate reali. Amministrazione Codex,
+nessuna nuova implementazione o agente aggiuntivo necessario.
+
+- [x] Preflight fresco, seconda SSH, snapshot e parametri byte-match;
+  runtime riutilizzato, preparePASS,324QA localiPASS/zero skip.
+- [x] Policy invariata e una sola canary effettivamente avviata: renderingPASS.
+  Primo blocco amministrativo ownership prima di spawn, rollback e metadata
+  preservati; proprietà packet corretta senza cambiare il guard.
+- [ ] Gate renderer: non superato.282campioni nella finestra,8PID, Node
+  riconosciuto ma7Chromium classificati browser. Namespace separati osservati,
+  ruolo renderer non attestato. Nessuna evidence fabbricata, sito NOT_RUN.
+- [x] Rollback e baseline116 esatti, seconda SSH e servizi/protezioni invariati.
+- [ ] Rivalutare la fonte dei ruoli prima di altri collaudi; nessuna quarta
+  canary né modifica del gate autorizzata implicitamente. Non dichiarare Task0C
+  completo o pipeline Mac-spento pronta. Conservare report e artefatti.
+
+[Report e limiti](../../qa/2026-10-15-qa05-third-canary.md).
