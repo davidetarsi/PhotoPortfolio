@@ -42,8 +42,11 @@ scartare l'envelope prima della validazione perderebbe il vincolo già previsto
 dal contratto. Nessun nuovo scheduler o import automatico di report storici.
 
 - [ ] RED per NaN/assenza di supporto, input recente escluso, gruppi separati da
-  pause >1s e finestra massima5s, ultimo gruppo più piccolo del precedente,
+  pause >=1s e finestra <5s (test esattamente1000/5000ms), ultimo gruppo più piccolo del precedente,
   campioni mancanti. Esempio: due gruppi0,2 e0,1 => CLS0,2, non somma0,3.
+  Precisione rispetto alla bozza: la [reference Google](https://github.com/GoogleChrome/web-vitals/blob/main/src/lib/LayoutShiftManager.ts)
+  usa confronti stretti per aggiungere eventi alla stessa finestra. Il risultato
+  locale resta limitato alla durata osservata, non al ciclo di vita completo.
 - [ ] Implementare funzioni pure. LCP raccolto come valore lab; INP senza scenario
   di interazione e supporto non viene dichiarato disponibile. Nessuna sostituzione
   con loadEvent o tempo di click. TransferSize0 deve indicare cache/non misurabile.
@@ -53,7 +56,8 @@ dal contratto. Nessun nuovo scheduler o import automatico di report storici.
 ### Task 2 — Preview build, browser e report
 
 **Files:** Create `scripts/qa/performance/{run.js,run.test.js}`;
-Modify `package.json` per `qa:performance`; Create `docs/qa/qx4-performance-review.md`.
+Modify `package.json` per `qa:performance`, `docs/qa/quality-catalog.json` per gli
+ID realmente prodotti/importabili; Create `docs/qa/qx4-performance-review.md`.
 **Interfaces:** `runPerformance({root,outDir,sha,engine:'chromium'}) -> envelope QX1`.
 CLI solo root repository corrente e output validato con assertOutputDirectory.
 
@@ -61,7 +65,9 @@ CLI solo root repository corrente e output validato con assertOutputDirectory.
   errori risorsa, deadline e cleanup in finally; network non loopback bloccata.
   `expect(report.observations[0].status).toBe('UNVERIFIED')` per API non supportata.
 - [ ] Usare Vite `preview` su host127.0.0.1/porta assegnata, dist prodotta dal run
-  corrente; nessun riuso createProjectsPreviewServer che usa createServer/dev.
+  corrente (preferibilmente in una directory nuova del run, senza riuso di dist
+  preesistente); verificare SHA/checkout prima e dopo la build. Nessun riuso
+  createProjectsPreviewServer che usa createServer/dev.
   InstallFixtures per API/immagini: segnalare dati sintetici e font-policy.
 - [ ] Misurare `/`, `/fotografia`, `/software`, dettaglio e `/about` a390×844 e
   1440×900; tre contesti cold-cache indipendenti per caso. Warm-cache separata se
@@ -70,6 +76,11 @@ CLI solo root repository corrente e output validato con assertOutputDirectory.
 - [ ] Timeout complessivo10min, cleanup bounded con processi propri. Output envelope
   QX1 + campioni raw + screenshot solo nei casi utili; nessun confronto se metadati
   incompleti. Missing font finale => baseline provvisoria UNVERIFIED.
+  La deadline deve interrompere anche await bloccati; persistere output parziale e
+  limiti se build/browser falliscono. Errori risorsa/pagina non rendono un campione
+  completo solo perché HTML è200. Attribuzione con allowlist esplicita, non regex
+  generica per qualunque data-attribute. Testare importazione nel modello QX1 con
+  catalogo corrente, così gli ID prodotti non sono osservazioni sconosciute.
 - [ ] `npx vitest run scripts/qa/performance`; poi `npm run build` e
   `npm run qa:performance -- --out .superpowers/qa/qx4-performance` su checkout
   committato/clean che corrisponde allo SHA registrato. Niente browser download.

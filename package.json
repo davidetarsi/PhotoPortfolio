@@ -16,6 +16,7 @@
     "test:watch": "vitest",
     "qa:browser": "node scripts/qa/public-pages-browser.js",
     "qa:visual": "node scripts/qa/visual/run.js",
+    "qa:performance": "node scripts/qa/performance/run.js",
     "qa:worker": "node scripts/qa/worker/run.js",
     "qa:all": "node scripts/qa/pipeline/run.js",
     "projects:preview": "node scripts/preview-projects.js",
