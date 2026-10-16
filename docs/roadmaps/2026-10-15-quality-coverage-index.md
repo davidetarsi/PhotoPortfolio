@@ -1,7 +1,7 @@
 # QX0–QX6 — Piani per copertura, UX, prestazioni e SEO
 
 Specifica e struttura confermate da Davide per la preparazione dei piani.
-**Esecuzione seriale autorizzata; QX0–QX4 revisionati, QX5 in avvio.** Base codice `9745c50`,
+**Esecuzione seriale autorizzata; QX0–QX5 revisionati, QX6 in avvio.** Base codice `9745c50`,
 branch `codex/personal-autonomous-prep-2026-10-05`, worktree personal-autonomous-prep.
 
 La roadmap estende la [pipeline QA01–QA08](2026-10-11-autonomous-qa-execution-index.md).
@@ -17,8 +17,8 @@ Il pilot remoto riuscito non autorizza altre esecuzioni remote.
 | [QX2 percorsi UX/accessibilità](../superpowers/plans/2026-10-15-qx2-journeys-accessibility.md) | [Report e rilievi](../qa/qx2-journeys-review.md); review Codex57test PASS; browser complessivo FAIL conservato | QX1 | REVIEWED_LOCAL_WITH_FINDINGS |
 | [QX3 visuale/responsive](../superpowers/plans/2026-10-15-qx3-visual-responsive.md) | [Report](../qa/qx3-visual-review.md); Codex83test PASS;50geometrie PASS/50pixel UNVERIFIED | Approvazione golden necessaria per compare accettato | REVIEWED_LOCAL_AWAITING_BASELINE |
 | [QX4 prestazioni](../superpowers/plans/2026-10-15-qx4-production-performance.md) | [Report](../qa/qx4-performance-review.md); 21test mirati Codex PASS;30campioni/23validi, misure UNVERIFIED | QX1; font finali per baseline finale | REVIEWED_LOCAL_WITH_FINDINGS |
-| [QX5 SEO tecnica](../superpowers/plans/2026-10-15-qx5-technical-seo.md) | Analisi HTML/URL e contratti sitemap locale | QX0/QX1; origine reale per controlli dipendenti | IMPLEMENTING |
-| [QX6 verifiche umane](../superpowers/plans/2026-10-15-qx6-human-acceptance.md) | Protocolli e validazione ricevute | QX1; persone/device per esecuzione reale, pubblicazione per SEO campo | PLAN_READY |
+| [QX5 SEO tecnica](../superpowers/plans/2026-10-15-qx5-technical-seo.md) | [Report](../qa/qx5-seo-review.md);74test Codex PASS;41celle reali:20PASS/4FAIL/13BLOCKED/4N-A | QX0/QX1; origine reale per controlli dipendenti | REVIEWED_LOCAL_WITH_FINDINGS |
+| [QX6 verifiche umane](../superpowers/plans/2026-10-15-qx6-human-acceptance.md) | Protocolli e validazione ricevute | QX1; persone/device per esecuzione reale, pubblicazione per SEO campo | IMPLEMENTING |
 
 Ordine proposto del ciclo: QX0 → QX1 → QX2 → QX3 → QX4 → QX5 → QX6.
 Se manca una baseline umana, terminare il codice QX3 con esito visivo UNVERIFIED
@@ -48,7 +48,11 @@ un errore Software desktop con causa non registrata, font/fixture provvisori.
 Primo tentativo ENOENT conservato; corretto filtro ambiente con test dedicato.
 Correzione post-misura del timestamp nell’attribuzione verificata solo nei test,
 non ricostruita negli artefatti storici. Nessun confronto field o soglia inventata.
-QX5 parte con nuovo Luna6; QX6 non avviato. Gate umani aperti.
+QX5 revisionato:74test indipendenti PASS/6file, scansione reale su c5bba7d con
+origine assente;41celle reimportate esattamente. Quattro H1 mancanti/vuoto nel solo
+HTML iniziale, non prova di assenza nel DOM React;13blocchi dominio,4N/A JSON-LD
+con policy esplicita. Contratti Worker sintetici separati dal runtime reale.
+QX6 parte con nuovo Luna6. Gate umani aperti.
 
 Ogni implementatore legge il proprio piano, la
 [specifica](../superpowers/specs/2026-10-15-quality-coverage-ux-seo-design.md), i
