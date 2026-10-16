@@ -34,7 +34,7 @@ async function fixture({ observerSupported = false, failWait = false, failResour
         lcp: 1800,
         layoutShiftEntries: [{ startTime: 10, value: 0.2, hadRecentInput: false }],
         resources: [{ transferSize: 0, name: '/assets/app.js' }],
-        attribution: [{ id: 'hero', dataAttributes: { 'data-project-select': 'present', 'data-token': 'abc123', 'data-client-name': 'alice' }, previousRect: { x: 0, y: 0, width: 390, height: 100 }, currentRect: { x: 0, y: 24, width: 390, height: 100 }, text: 'DOM text must not be retained' },
+        attribution: [{ id: 'software-home-title', dataAttributes: { 'data-project-select': 'present', 'data-token': 'abc123', 'data-client-name': 'alice' }, startTime: 12.5, value: 0.1, previousRect: { x: 0, y: 0, width: 390, height: 100 }, currentRect: { x: 0, y: 24, width: 390, height: 100 }, text: 'DOM text must not be retained' },
           { id: 'user-alice', dataAttributes: { 'data-project-select': 'present' }, previousRect: { x: 0, y: 0, width: 1, height: 1 }, currentRect: { x: 0, y: 0, width: 2, height: 2 } }],
       };
     },
@@ -81,7 +81,7 @@ describe('runPerformance', () => {
     expect(report.observations.every(item => item.metrics.sampleCounts.attempted === 3 && item.metrics.sampleCounts.valid === 3)).toBe(true);
     expect(report.observations.every(item => item.metrics.cls.count === 3 && item.metrics.lcp.count === 3)).toBe(true);
     expect(JSON.stringify(report)).not.toMatch(/Contenuto sintetico|Titolo esteso|Nessun progetto|DOM text must not be retained|abc123|alice|user-alice/);
-    expect(report.rawSamples[0].attribution[0]).toMatchObject({ id: null, dataAttributes: ['data-project-select'], previousRect: { x: 0, y: 0, width: 390, height: 100 } });
+    expect(report.rawSamples[0].attribution[0]).toMatchObject({ id: 'software-home-title', dataAttributes: ['data-project-select'], startTime: 12.5, value: 0.1, previousRect: { x: 0, y: 0, width: 390, height: 100 } });
     expect(report.rawSamples[0].attribution[1].id).toBeNull();
     expect(await stat(outDir).then(item => item.mode & 0o777)).toBe(0o700);
     expect(await stat(path.join(outDir, 'envelope.json')).then(item => item.mode & 0o777)).toBe(0o600);

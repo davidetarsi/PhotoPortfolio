@@ -76,7 +76,12 @@ function safeAttribution(source) {
   const id = SAFE_SOURCE_IDS.includes(source?.id) ? source.id : null;
   const names = Array.isArray(source?.dataAttributes) ? source.dataAttributes : Object.keys(source?.dataAttributes ?? {});
   const dataAttributes = [...new Set(names.filter(name => SAFE_DATA_ATTRIBUTE_NAMES.includes(name)))];
-  return { id, dataAttributes, previousRect: safeRect(source?.previousRect), currentRect: safeRect(source?.currentRect) };
+  return {
+    id, dataAttributes,
+    ...(Number.isFinite(source?.startTime) ? { startTime: source.startTime } : {}),
+    ...(Number.isFinite(source?.value) && source.value >= 0 ? { value: source.value } : {}),
+    previousRect: safeRect(source?.previousRect), currentRect: safeRect(source?.currentRect),
+  };
 }
 
 async function installObservers(context, withDeadline) {
