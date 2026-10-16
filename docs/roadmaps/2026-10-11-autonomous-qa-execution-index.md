@@ -18,6 +18,8 @@ Review: [copertura e correzioni dei piani](../qa/2026-10-11-autonomous-qa-plans-
 
 ## Avanzamento operativo — 16 ottobre 2026
 
+- Continuazione approvata: [roadmap P1–P4 runner e integrazione](2026-10-16-qa-runner-integration.md).
+  Un Luna 6 per punto, in serie, review Codex; P1 avviato, gate permanenti invariati.
 - Davide chiarisce che la priorità è la suite di test, non la pubblicazione del
   sito. Operazioni delegate a un Luna 6 alla volta, pianificazione/review Codex.
 - [Preflight aggiornato](../qa/2026-10-16-vps-activation-preflight.md) revisionato:
