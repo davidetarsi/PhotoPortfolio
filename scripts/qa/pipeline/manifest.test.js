@@ -67,6 +67,55 @@ test('new skips make unit suite unverified', () => {
   expect(result.reason).toMatch(/skip/i);
 });
 
+const historicalSkipFixture = () => {
+  const fullName = 'historical skip';
+  const report = {
+    success: true, numTotalTestSuites: 3, numPassedTestSuites: 1,
+    numFailedTestSuites: 0, numPendingTestSuites: 2,
+    numTotalTests: 2, numPassedTests: 1, numFailedTests: 0, numPendingTests: 1,
+    testResults: [{ name: '/repo/a.test.js', status: 'passed', assertionResults: [
+      { fullName: 'passes', status: 'passed' }, { fullName, status: 'skipped' },
+    ] }],
+  };
+  const input = { id: 'unit', exitCode: 0, startedAt: '2026-10-16T12:00:00Z',
+    finishedAt: '2026-10-16T12:00:01Z', artifacts: [], report };
+  return { input, report, approvedSkips: [{ file: 'a.test.js', fullName }] };
+};
+
+test('pending suites and an approved assertion skip can pass, while nonzero exit fails', () => {
+  const { input, approvedSkips } = historicalSkipFixture();
+  expect(normalizeUnitReport(input, { approvedSkips }).status).toBe('PASS');
+  expect(normalizeUnitReport({ ...input, exitCode: 1 }, { approvedSkips }).status).toBe('FAIL');
+});
+
+test.each([-1, null, '2', 1.5])('malformed pending suite count %s is unverified', pendingSuites => {
+  const { input, report, approvedSkips } = historicalSkipFixture();
+  expect(normalizeUnitReport({ ...input, report: { ...report, numPendingTestSuites: pendingSuites } }, { approvedSkips }).status).toBe('UNVERIFIED');
+});
+
+test('missing pending suite count is unverified when suite totals require it', () => {
+  const { input, report, approvedSkips } = historicalSkipFixture();
+  const { numPendingTestSuites: _ignored, ...legacyReport } = report;
+  expect(normalizeUnitReport({ ...input, report: legacyReport }, { approvedSkips }).status).toBe('UNVERIFIED');
+});
+
+test('legacy pending suite count defaults to zero when suite totals match', () => {
+  const { input, report } = historicalSkipFixture();
+  const { numPendingTestSuites: _ignored, ...legacyReport } = report;
+  const noPending = { ...legacyReport, numTotalTestSuites: 1, numPassedTestSuites: 1 };
+  expect(normalizeUnitReport({ ...input, report: noPending }, { approvedSkips: [{ file: 'a.test.js', fullName: 'historical skip' }] }).status).toBe('PASS');
+});
+
+test('pending suite aggregate must match total suites', () => {
+  const { input, report, approvedSkips } = historicalSkipFixture();
+  expect(normalizeUnitReport({ ...input, report: { ...report, numPendingTestSuites: 1 } }, { approvedSkips }).status).toBe('UNVERIFIED');
+});
+
+test('pending suites do not authorize assertion skips outside the file and fullName allowlist', () => {
+  const { input } = historicalSkipFixture();
+  expect(normalizeUnitReport(input, { approvedSkips: [] }).status).toBe('UNVERIFIED');
+});
+
 test('zero assertion Vitest report is not a pass', () => {
   const result = normalizeUnitReport({ id: 'unit', exitCode: 0, startedAt, finishedAt: startedAt, artifacts: [], report: { success: true, numTotalTestSuites: 0, numPassedTestSuites: 0, numFailedTestSuites: 0, numTotalTests: 0, numPassedTests: 0, numFailedTests: 0, numPendingTests: 0, testResults: [] } }, { approvedSkips: [] });
   expect(result.status).toBe('UNVERIFIED');

@@ -15,6 +15,8 @@ export function normalizeUnitReport(input, { approvedSkips = [] } = {}) {
     }
     const suiteCounts = ['numTotalTestSuites', 'numPassedTestSuites', 'numFailedTestSuites'];
     const testCounts = ['numTotalTests', 'numPassedTests', 'numFailedTests', 'numPendingTests'];
+    const pendingSuites = Object.hasOwn(report, 'numPendingTestSuites') ? report.numPendingTestSuites : 0;
+    if (!Number.isInteger(pendingSuites) || pendingSuites < 0) return error(out, 'Vitest pending suite count is missing or malformed');
     if (![...suiteCounts, ...testCounts].every(key => Number.isInteger(report[key]) && report[key] >= 0)) return error(out, 'Vitest aggregate counts are missing or malformed');
     const tests = report.testResults.flatMap(file => {
       if (!file || typeof file.name !== 'string' || !['passed', 'failed'].includes(file.status) || !Array.isArray(file.assertionResults)) throw new Error('malformed suite record');
@@ -28,7 +30,7 @@ export function normalizeUnitReport(input, { approvedSkips = [] } = {}) {
     out.stats = { passed, failed, skipped: skippedTests.length };
     if (!tests.length || passed + failed + skippedTests.length === 0) return error(out, 'Vitest report missing or contains zero assertions');
     if (passed === 0 && failed === 0) return error(out, 'Vitest report contains zero passed or failed assertions');
-    if (report.numPassedTestSuites + report.numFailedTestSuites !== report.numTotalTestSuites
+    if (report.numPassedTestSuites + report.numFailedTestSuites + pendingSuites !== report.numTotalTestSuites
       || report.numTotalTests !== tests.length || report.numPassedTests !== passed || report.numFailedTests !== failed || report.numPendingTests !== skippedTests.length) return error(out, 'Vitest aggregate counts do not match assertion records');
     if (input.exitCode !== 0 || failed) return { ...out, status: 'FAIL', reason: 'Vitest reported failed tests' };
     const unexpected = skippedTests.filter(item => !approvedSkips.some(approved => (item.file === approved.file || item.file.replaceAll('\\', '/').endsWith(`/${approved.file}`)) && approved.fullName === item.fullName));
