@@ -200,7 +200,7 @@ async function defaultPreview({ root, productionDist, previewImpl, buildImpl, ru
     const result = await withDeadline(() => runChildImpl({
       argv: ['npm', 'run', 'build', '--', '--config', path.join(root, 'vite.config.js'), '--outDir', productionDist, '--emptyOutDir'],
       cwd: root, timeoutMs: Math.max(1, remainingMs()), killGraceMs: 1000,
-      env: { PUBLIC_SITE_ORIGIN: process.env.PUBLIC_SITE_ORIGIN, ALLOW_PLACEHOLDER_CSP: process.env.ALLOW_PLACEHOLDER_CSP },
+      env: process.env,
     }), 'production build process');
     if (result.timedOut) throw new Error('QX4 total deadline exceeded during production build process');
     if (result.exitCode !== 0) throw new Error(`Production build failed with exit ${result.exitCode}: ${String(result.stderr ?? '').slice(-1000)}`);

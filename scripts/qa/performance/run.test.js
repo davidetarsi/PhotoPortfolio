@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mkdtemp, mkdir, readFile, readdir, rm, stat, symlink } from 'node:fs/promises';
 import path from 'node:path';
+import { runChild } from '../pipeline/process.js';
 import { runPerformance } from './run.js';
 import { buildQualityReport } from '../quality/model.js';
 import { importQualityEnvelope } from '../quality/import-envelope.js';
@@ -8,7 +9,7 @@ import { importQualityEnvelope } from '../quality/import-envelope.js';
 const sha = 'a'.repeat(40);
 let root;
 
-afterEach(async () => { if (root) await rm(root, { recursive: true, force: true }); root = null; });
+afterEach(async () => { if (root) await rm(root, { recursive: true, force: true }); root = null; vi.unstubAllEnvs(); });
 
 async function fixture({ observerSupported = false, failWait = false, failResource = false, hangGoto = false, nonLoopback = false, readinessFailure = false } = {}) {
   root = await mkdtemp(path.join('/private/tmp', 'qx4-run-'));
@@ -123,6 +124,45 @@ describe('runPerformance', () => {
     const report = await runPerformance({ root, outDir: path.join(root, 'artifacts', 'run-3'), sha, engine: 'chromium', ...deps });
     expect(report.run.errors.join(' ')).toMatch(/index\.html/i);
     expect(closed.browser).toBe(false);
+  });
+
+  it('runs the standard npm production build through the real filtered child runner', async () => {
+    const { deps } = await fixture();
+    deps.buildImpl = null;
+    vi.stubEnv('PUBLIC_SITE_ORIGIN', 'https://portfolio.example');
+    vi.stubEnv('ALLOW_PLACEHOLDER_CSP', '1');
+    vi.stubEnv('OPENAI_API_KEY', 'must-not-be-forwarded');
+    let childInvocation;
+    let childArgv;
+    const fakeSpawn = (file, args, options) => {
+      childArgv = [file, ...args];
+      childInvocation = options;
+      const listeners = {};
+      return {
+        pid: 789,
+        stdout: { on() {}, setEncoding() {} }, stderr: { on() {}, setEncoding() {} },
+        once(name, listener) { listeners[name] = listener; if (name === 'close') queueMicrotask(() => listener(0, null)); },
+        kill() {},
+      };
+    };
+    const report = await runPerformance({
+      root, outDir: path.join(root, 'artifacts', 'run-standard-build'), sha, engine: 'chromium', ...deps,
+      runChildImpl: options => runChild({ ...options, spawnImpl: fakeSpawn }),
+    });
+    const packageJson = JSON.parse(await readFile(path.join(process.cwd(), 'package.json'), 'utf8'));
+    expect(packageJson.scripts.prebuild).toContain('content:build');
+    expect(packageJson.scripts.prebuild).toContain('atlas:check');
+    expect(childArgv.slice(0, 3)).toEqual(['npm', 'run', 'build']);
+    expect(childArgv).toContain('--outDir');
+    expect(childArgv).toContain(path.join(root, 'artifacts', 'run-standard-build', 'production-dist'));
+    expect(childInvocation.env.PATH).toBe(process.env.PATH);
+    expect(childInvocation.env.HOME).toBe(process.env.HOME);
+    expect(childInvocation.env.TMPDIR).toBe(process.env.TMPDIR);
+    expect(childInvocation.env.PUBLIC_SITE_ORIGIN).toBe('https://portfolio.example');
+    expect(childInvocation.env.ALLOW_PLACEHOLDER_CSP).toBe('1');
+    expect(childInvocation.env).not.toHaveProperty('OPENAI_API_KEY');
+    expect(childInvocation.shell).toBe(false);
+    expect(report.run.errors.join(' ')).toMatch(/index\.html/i);
   });
 
   it('times out a hung build, persists a partial envelope, and closes owned resources', async () => {
