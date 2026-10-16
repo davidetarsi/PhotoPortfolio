@@ -1,6 +1,6 @@
 # Specifica: report integrato di qualità, UX e SEO
 
-**Stato:** struttura confermata da Davide per preparare i piani; implementazione da avviare dopo la loro revisione.
+**Stato:** ciclo locale QX0–QX6 implementato da un Luna 6 per piano e revisionato da Codex il 16 ottobre 2026; [stato ed evidenze](../../roadmaps/2026-10-15-quality-coverage-index.md). I rilievi, le baseline e l’accettazione umana non sono chiusi dall’implementazione.
 **Repository:** PhotoPortfolio, sito personale.
 **Data:** 15 ottobre 2026.
 **Collegamenti:** [indice QA01–QA08](../../roadmaps/2026-10-11-autonomous-qa-execution-index.md), [architettura QA VPS](2026-10-11-vps-autonomous-qa-design.md), [readiness locale](../../roadmaps/2026-10-08-local-readiness.md), [report pilot QA05](../../qa/2026-10-15-qa05-cdp-native-pilot.md).

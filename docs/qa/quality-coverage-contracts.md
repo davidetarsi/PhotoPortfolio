@@ -1,6 +1,6 @@
-# Contratti progettati per QX0–QX6
+# Contratti locali QX0–QX6
 
-Stato: proposta per la revisione dei piani, non API già implementate.
+Stato: API locali implementate e revisionate; [indice delle evidenze e dei limiti](../roadmaps/2026-10-15-quality-coverage-index.md). Non attestano esecuzioni reali o accettazioni mancanti.
 Specifica: [qualità/UX/SEO](../superpowers/specs/2026-10-15-quality-coverage-ux-seo-design.md).
 
 Le implementazioni usano Node ES modules, Vitest, Playwright/axe e Vite già presenti.
@@ -11,6 +11,7 @@ non sostituiscono il manifest QA01 o i suoi stati/exit code.
 
 `CoverageCatalog = {schemaVersion:1, checks:CoverageCheck[]}`.
 `CoverageCheck = {id,area,route,flowId,state,engines:string[],sourceSuite,sourceCase,required:boolean,manual:boolean}`.
+La sola policy N/A SEO JSON-LD aggiunge facoltativamente `applicability:{notApplicableReasons:string[]}`.
 Tutte le stringhe sono non vuote; id univoci. Area in
 `functional|journeys|accessibility|visual|performance|seo|human`.
 Route relativa locale con slash iniziale, senza host/query/fragment; stato indica
@@ -62,12 +63,19 @@ Nessun voto UX/SEO globale. Test e suggerimenti restano distinguibili.
   in `import-envelope.js` (QX4, riusata da QX5): validare schema, SHA e ambiente
   prima di estrarre osservazioni per il writer; mismatch rifiutati. Un ambiente
   con dati ignoti non autorizza confronti né certifica equivalenza reale.
+- `observationsFromHumanReceipt({receipt,expectedSha,approvedTaskIds}) -> QualityObservation[]`
+  in `human-receipt.js`: ricevuta esplicita per un task del catalogo `human-receipt`,
+  SHA esatto e metadati dichiarati. Assenza => NOT_RUN; completed/blocked/abandoned
+  => PASS/BLOCKED/CANCELLED del solo task. Non chiude H1–H5 e non autentica la prova.
 
-Non inferire i risultati QX4–QX6 dal core. I loro CLI producono envelope
+Non inferire i risultati QX4–QX6 dal core. I CLI QX4/QX5 producono envelope
 `{schemaVersion:1,sha,environment,observations}` per importazione esplicita tramite
 writer; nessuna scansione libera di report vecchi, file di segreti o directory VPS.
 L'integrazione di nuove esecuzioni nel coordinatore permanente è un passo QA05/08
 successivo, con review del piano relativo.
+QX6 è un importatore puro di ricevute e protocolli, non un CLI che esegue sessioni
+umane. Le checklist device/Safari/VoiceOver/zoom200 restano profili distinti e
+manuali; non sono prerequisiti tutti insieme per ogni task neutrale.
 
 ## Limiti comuni
 

@@ -163,6 +163,8 @@
     {"id":"document-review-engine-boundary","area":"human","route":"/","flowId":"document-review","state":"review","engines":["human"],"sourceSuite":"gap","sourceCase":"gap","required":false,"manual":true},
     {"id":"document-review-journey-completeness","area":"human","route":"/","flowId":"document-review","state":"review","engines":["human"],"sourceSuite":"gap","sourceCase":"gap","required":false,"manual":true},
     {"id":"document-review-fixture-limits","area":"human","route":"/","flowId":"document-review","state":"review","engines":["human"],"sourceSuite":"gap","sourceCase":"gap","required":false,"manual":true},
-    {"id":"document-review-metric-claims","area":"human","route":"/","flowId":"document-review","state":"review","engines":["human"],"sourceSuite":"gap","sourceCase":"gap","required":false,"manual":true}
+    {"id":"document-review-metric-claims","area":"human","route":"/","flowId":"document-review","state":"review","engines":["human"],"sourceSuite":"gap","sourceCase":"gap","required":false,"manual":true},
+    {"id":"human.software-project-value","area":"human","route":"/software","flowId":"human-usability","state":"review","engines":["human"],"sourceSuite":"human-receipt","sourceCase":"software-project-value","required":false,"manual":true},
+    {"id":"human.photography-open-photo","area":"human","route":"/fotografia","flowId":"human-usability","state":"review","engines":["human"],"sourceSuite":"human-receipt","sourceCase":"photography-open-photo","required":false,"manual":true}
   ]
 }

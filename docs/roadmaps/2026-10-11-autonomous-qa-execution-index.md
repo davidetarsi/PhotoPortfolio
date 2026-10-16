@@ -11,7 +11,7 @@ non autorizzano implicitamente creazione bucket, credenziali, upgrade, reboot,
 nuovi servizi, push, notifiche o accesso alla produzione.
 
 Specifica: [QA sulla VPS](../superpowers/specs/2026-10-11-vps-autonomous-qa-design.md).
-Estensione di copertura: [specifica qualità, UX e SEO](../superpowers/specs/2026-10-15-quality-coverage-ux-seo-design.md) e [sette piani QX0–QX6 pronti per review](2026-10-15-quality-coverage-index.md). Struttura confermata per pianificazione; implementazione da avviare dopo review. Non cambia lo stato operativo QA01–QA08.
+Estensione di copertura: [specifica qualità, UX e SEO](../superpowers/specs/2026-10-15-quality-coverage-ux-seo-design.md) e [QX0–QX6: implementazione locale e rilievi](2026-10-15-quality-coverage-index.md). Ciclo seriale Luna 6/review Codex completato localmente il 16 ottobre; verifiche umane, baseline, pubblicazione e integrazione permanente VPS rimangono separate. Non cambia lo stato operativo QA01–QA08.
 Contratti: [interfacce comuni](../qa/2026-10-11-autonomous-qa-contracts.md).
 Audit: [snapshot remoto](../qa/2026-10-11-vps-readonly-audit.md).
 Review: [copertura e correzioni dei piani](../qa/2026-10-11-autonomous-qa-plans-review.md).

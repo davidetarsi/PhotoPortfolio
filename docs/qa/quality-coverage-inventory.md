@@ -1,6 +1,9 @@
 # QX0 — Inventario disponibilità copertura qualità
 
 **Stato:** inventario statico dei produttori verificati, non report di esecuzione.
+Snapshot iniziale QX0 del 15 ottobre 2026 sulla base `9745c50`: conteggi e riferimenti
+di seguito descrivono quel momento, non il catalogo successivamente esteso.
+Per disponibilità corrente, esecuzioni e rilievi vedere [indice QX0–QX6](../roadmaps/2026-10-15-quality-coverage-index.md).
 Il catalogo [quality-catalog.json](quality-catalog.json) descrive i controlli
 disponibili e le lacune; non contiene celle PASS/FAIL né certifica un run.
 
