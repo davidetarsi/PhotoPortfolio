@@ -16,6 +16,26 @@ Contratti: [interfacce comuni](../qa/2026-10-11-autonomous-qa-contracts.md).
 Audit: [snapshot remoto](../qa/2026-10-11-vps-readonly-audit.md).
 Review: [copertura e correzioni dei piani](../qa/2026-10-11-autonomous-qa-plans-review.md).
 
+## Avanzamento operativo — 16 ottobre 2026
+
+- Davide chiarisce che la priorità è la suite di test, non la pubblicazione del
+  sito. Operazioni delegate a un Luna 6 alla volta, pianificazione/review Codex.
+- [Preflight aggiornato](../qa/2026-10-16-vps-activation-preflight.md) revisionato:
+  accesso e risorse disponibili, runtime presenti, nessuna attivazione permanente.
+- [Pilot aggiornato unit/build](../superpowers/plans/2026-10-16-qa05-current-unit-build-pilot.md)
+  eseguito una volta sul candidato `93a05af49cc8281149b99553c0e144fd2e44a706`:
+  prepare PASS, build PASS, unit FAIL (1.674 passati, 20 falliti, 3 skip approvati).
+  [Report e limiti](../qa/2026-10-16-qa05-current-unit-build-pilot.md).
+  I 20 errori osservati sono ENOENT nelle fixture macOS di tre file; correzione
+  [temp portabili](../superpowers/plans/2026-10-16-qa-linux-temp-fixtures.md)
+  avviata localmente, nuovo collaudo Linux ancora da eseguire. Non è core completo.
+- Davide conferma che le credenziali S3 dedicate a `vps-portfolio-qa-backups`
+  **sono ancora da creare**. Backup esterno e ripristino non eseguiti; questo non
+  blocca il pilot temporaneo autorizzato. Inserimento dei segreti soltanto da
+  terminale personale protetto, mai nella chat o nei processi di test.
+- Runner permanente, prova di disconnessione e consultazione dei risultati restano
+  successivi e non attestati. Nessun gate di pubblicazione del sito viene chiuso.
+
 ## Cosa recuperiamo dalle discussioni precedenti
 
 La pipeline comprende comando/report unici, test Chromium/WebKit e accessibilità,
