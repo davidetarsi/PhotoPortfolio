@@ -29,11 +29,13 @@ Review: [copertura e correzioni dei piani](../qa/2026-10-11-autonomous-qa-plans-
   I 20 errori osservati sono ENOENT nelle fixture macOS di tre file; correzione
   [temp portabili](../superpowers/plans/2026-10-16-qa-linux-temp-fixtures.md)
   revisionata e committata in `2f6432a` (24/24 test mirati locali PASS).
-  [Secondo pilot](../qa/2026-10-16-qa05-portable-unit-build-pilot.md): pacchetto
-  revisionato e sigillato sulla VPS, prepare/run **NON eseguiti**. Un comando
-  privilegiato destinato per errore al Mac (omissione SSH) è stato respinto
-  dall'auto-review, senza esecuzione. Nessun bypass o nuovo tentativo: richiesta
-  conferma esplicita del solo bersaglio remoto prima di riprendere. Non è core completo.
+  [Secondo pilot](../qa/2026-10-16-qa05-portable-unit-build-pilot.md): dopo il blocco
+  preventivo del comando locale errato, Davide conferma esplicitamente il solo
+  bersaglio VPS via SSH. Eseguiti un prepare PASS e un run sul nuovo candidato;
+  build PASS, 1.694 assertion passate/0 fallite/3 skip, unit formalmente UNVERIFIED.
+  Il verificatore omette due suite pending dal totale405 (403 passate+2 pending);
+  exit1 del processo unit resta da spiegare separatamente. Core BLOCKED per le
+  quattro suite mancanti. Nessun reset/cleanup o terzo run implicito.
 - Davide conferma che le credenziali S3 dedicate a `vps-portfolio-qa-backups`
   **sono ancora da creare**. Backup esterno e ripristino non eseguiti; questo non
   blocca il pilot temporaneo autorizzato. Inserimento dei segreti soltanto da
