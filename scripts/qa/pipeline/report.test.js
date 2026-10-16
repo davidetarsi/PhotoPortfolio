@@ -1,9 +1,13 @@
 import { expect, test } from 'vitest';
 import { createHash } from 'node:crypto';
-import { lstat, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { writeReport } from './report.js';
+
+async function createTempDir(prefix) {
+  return mkdtemp(path.join(await realpath(os.tmpdir()), prefix));
+}
 
 test('writes escaped Markdown, manifest and SHA even when suites are missing', async () => {
   const outDir = await mkdtemp(path.join(os.tmpdir(), 'qa-report-'));
@@ -59,7 +63,7 @@ test('report publication failure does not publish a PASS manifest', async () => 
 });
 
 test('optional quality report links its supplement without changing QA01 manifest or core hash', async () => {
-  const outDir = await mkdtemp(path.join('/private/tmp', 'qa-report-quality-'));
+  const outDir = await createTempDir('qa-report-quality-');
   const manifest = { runId: 'run', sha: 'a'.repeat(40), profile: 'core', startedAt: 'start', finishedAt: 'end', status: 'PASS', requiredSuites: [], suites: [], gates: [], versions: {}, interrupted: false };
   const qualityInput = { catalog: { schemaVersion: 1, checks: [{ id: 'home', area: 'functional', route: '/', flowId: 'home', state: 'normal', engines: ['chromium'], sourceSuite: 'browser-chromium', sourceCase: 'baseline@390x844', required: true, manual: false }] }, observations: [], environment: { os: 'linux', arch: 'x64', node: 'v22', engineVersions: { chromium: '1' }, viewportPolicy: 'fixed', fontPolicy: 'local', fixtureDigest: 'fixture', buildMode: 'preview', cachePolicy: 'cold', toolVersions: { vitest: '1' }, catalogDigest: 'catalog' } };
   try {
@@ -77,7 +81,7 @@ test('optional quality report links its supplement without changing QA01 manifes
 });
 
 test('quality supplement failure leaves core manifest and report recoverable with incomplete diagnostic', async () => {
-  const outDir = await mkdtemp(path.join('/private/tmp', 'qa-report-quality-fail-'));
+  const outDir = await createTempDir('qa-report-quality-fail-');
   const manifest = { runId: 'run', sha: 'a'.repeat(40), profile: 'core', startedAt: 'start', finishedAt: 'end', status: 'PASS', requiredSuites: [], suites: [], gates: [], versions: {}, interrupted: false };
   const qualityInput = { catalog: { schemaVersion: 1, checks: [{ id: 'home', area: 'functional', route: '/', flowId: 'home', state: 'normal', engines: ['chromium'], sourceSuite: 'browser-chromium', sourceCase: 'baseline@390x844', required: true, manual: false }] }, observations: [], environment: { os: 'linux', arch: 'x64', node: 'v22', engineVersions: { chromium: '1' }, viewportPolicy: 'fixed', fontPolicy: 'local', fixtureDigest: 'fixture', buildMode: 'preview', cachePolicy: 'cold', toolVersions: { vitest: '1' }, catalogDigest: 'catalog' } };
   try {
@@ -92,7 +96,7 @@ test('quality supplement failure leaves core manifest and report recoverable wit
 });
 
 test('invalid raw catalog produces an incomplete diagnostic and no fabricated matrix', async () => {
-  const outDir = await mkdtemp(path.join('/private/tmp', 'qa-report-quality-invalid-'));
+  const outDir = await createTempDir('qa-report-quality-invalid-');
   const manifest = { runId: 'run', sha: 'a'.repeat(40), profile: 'core', startedAt: 'start', finishedAt: 'end', status: 'PASS', requiredSuites: [], suites: [], gates: [], versions: {}, interrupted: false };
   try {
     const result = await writeReport({ manifest, outDir, qualityInput: { catalog: null, observations: [], environment: {} } });

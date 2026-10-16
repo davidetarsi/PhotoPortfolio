@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mkdtemp, mkdir, readFile, readdir, rm, stat, symlink } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, readdir, realpath, rm, stat, symlink } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { runChild } from '../pipeline/process.js';
 import { runPerformance } from './run.js';
@@ -11,8 +12,12 @@ let root;
 
 afterEach(async () => { if (root) await rm(root, { recursive: true, force: true }); root = null; vi.unstubAllEnvs(); });
 
+async function createTempDir(prefix) {
+  return mkdtemp(path.join(await realpath(os.tmpdir()), prefix));
+}
+
 async function fixture({ observerSupported = false, failWait = false, failResource = false, hangGoto = false, nonLoopback = false, readinessFailure = false } = {}) {
-  root = await mkdtemp(path.join('/private/tmp', 'qx4-run-'));
+  root = await createTempDir('qx4-run-');
   let closed = { server: false, browser: false, contextsCreated: 0, contextsClosed: 0 };
   let viewport = { width: 390, height: 844 };
   let listeners = {};
@@ -263,7 +268,7 @@ describe('runPerformance', () => {
   it('rejects a symlink output and refuses a non-loopback preview origin', async () => {
     const { deps, closed } = await fixture({ nonLoopback: true });
     const link = path.join(root, 'artifacts-link');
-    await symlink('/private/tmp', link);
+    await symlink(root, link);
     await expect(runPerformance({ root, outDir: path.join(link, 'run'), sha, engine: 'chromium', ...deps })).rejects.toThrow(/symlink/i);
     const report = await runPerformance({ root, outDir: path.join(root, 'artifacts', 'run-8'), sha, engine: 'chromium', ...deps });
     expect(report.run.status).toBe('UNVERIFIED');

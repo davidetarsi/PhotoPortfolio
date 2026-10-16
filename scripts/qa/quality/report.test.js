@@ -1,12 +1,17 @@
 import { expect, test } from 'vitest';
-import { chmod, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdtemp, readFile, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { writeQualityReport } from './report.js';
+
+async function createTempDir(prefix) {
+  return mkdtemp(path.join(await realpath(os.tmpdir()), prefix));
+}
 
 const quality = overrides => ({ schemaVersion: 1, runId: 'run', sha: 'a'.repeat(40), environment: {}, coreStatus: 'PASS', coverageStatus: 'UNVERIFIED', cells: [{ checkId: 'check', area: 'functional', route: '/', flowId: 'home', state: 'normal', engine: 'chromium', required: true, manual: false, status: 'UNVERIFIED', reason: 'missing', evidencePaths: [], metrics: null }], findings: [], comparability: { status: 'UNVERIFIED', reason: 'No prior run', changes: [] }, ...overrides });
 
 test('writes private JSON and escaped Markdown atomically', async () => {
-  const outDir = await mkdtemp(path.join('/private/tmp', 'quality-report-'));
+  const outDir = await createTempDir('quality-report-');
   try {
     const files = await writeQualityReport({ quality: quality({ findings: [{ checkId: 'check', severity: 'low', kind: 'signal', summary: '<script>| bad\nline', suggestion: '[x](javascript:1)', evidencePaths: [] }] }), outDir });
     expect(path.basename(files.qualityPath)).toBe('quality.json');
@@ -22,8 +27,8 @@ test('writes private JSON and escaped Markdown atomically', async () => {
 });
 
 test('rejects traversal and symlink or missing evidence before publishing', async () => {
-  const outDir = await mkdtemp(path.join('/private/tmp', 'quality-evidence-'));
-  const outside = await mkdtemp(path.join('/private/tmp', 'quality-outside-'));
+  const outDir = await createTempDir('quality-evidence-');
+  const outside = await createTempDir('quality-outside-');
   try {
     await writeFile(path.join(outside, 'private.txt'), 'private');
     await symlink(path.join(outside, 'private.txt'), path.join(outDir, 'linked.txt'));
@@ -35,8 +40,8 @@ test('rejects traversal and symlink or missing evidence before publishing', asyn
 });
 
 test('rejects a symlinked output directory and symlinked ancestors before writing', async () => {
-  const root = await mkdtemp(path.join('/private/tmp', 'quality-output-root-'));
-  const actual = await mkdtemp(path.join('/private/tmp', 'quality-output-actual-'));
+  const root = await createTempDir('quality-output-root-');
+  const actual = await createTempDir('quality-output-actual-');
   try {
     const linkedDir = path.join(root, 'linked');
     await symlink(actual, linkedDir, 'dir');
@@ -49,7 +54,7 @@ test('rejects a symlinked output directory and symlinked ancestors before writin
 });
 
 test('rejects a non-private output directory before writing', async () => {
-  const outDir = await mkdtemp(path.join('/private/tmp', 'quality-public-output-'));
+  const outDir = await createTempDir('quality-public-output-');
   try {
     await chmod(outDir, 0o755);
     await expect(writeQualityReport({ quality: quality(), outDir })).rejects.toThrow(/private/i);
@@ -58,7 +63,7 @@ test('rejects a non-private output directory before writing', async () => {
 });
 
 test('rejects malformed cells and findings before publishing', async () => {
-  const outDir = await mkdtemp(path.join('/private/tmp', 'quality-malformed-'));
+  const outDir = await createTempDir('quality-malformed-');
   try {
     for (const malformed of [
       quality({ cells: [null] }),
