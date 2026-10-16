@@ -12,7 +12,11 @@ function validateCatalog(catalog) {
       || !['route', 'flowId', 'state', 'sourceSuite', 'sourceCase'].every(key => typeof check[key] === 'string' && check[key].trim())
       || !check.route.startsWith('/') || check.route.includes('?') || check.route.includes('#')
       || !Array.isArray(check.engines) || !check.engines.length || !check.engines.every(engine => typeof engine === 'string' && engine.trim())
-      || typeof check.required !== 'boolean' || typeof check.manual !== 'boolean') throw new TypeError(`Malformed coverage check: ${check?.id ?? 'unknown'}`);
+      || typeof check.required !== 'boolean' || typeof check.manual !== 'boolean'
+      || (check.applicability !== undefined && (!check.id.startsWith('seo.jsonld.') || !object(check.applicability)
+        || !Array.isArray(check.applicability.notApplicableReasons) || !check.applicability.notApplicableReasons.length
+        || !check.applicability.notApplicableReasons.every(reason => typeof reason === 'string' && reason.trim())
+        || new Set(check.applicability.notApplicableReasons).size !== check.applicability.notApplicableReasons.length))) throw new TypeError(`Malformed coverage check: ${check?.id ?? 'unknown'}`);
     ids.add(check.id);
   }
 }
@@ -21,7 +25,11 @@ function validateObservation(observation, checks) {
   if (!object(observation) || !checks.has(observation.checkId) || typeof observation.engine !== 'string' || !observation.engine.trim()
     || !STATUSES.has(observation.status) || !Array.isArray(observation.evidencePaths) || !observation.evidencePaths.every(safePath)
     || (observation.metrics !== null && !object(observation.metrics))) throw new TypeError('Malformed or unknown quality observation');
-  if (observation.status === 'NOT_APPLICABLE') throw new TypeError('NOT_APPLICABLE requires a reviewed catalog policy, which is not present');
+  const check = checks.get(observation.checkId);
+  if (observation.status === 'NOT_APPLICABLE'
+    && !check.applicability?.notApplicableReasons.includes(observation.reason)) {
+    throw new TypeError(`NOT_APPLICABLE reason is not allowed by the reviewed policy for ${observation.checkId}`);
+  }
   if (observation.status === 'PASS' ? observation.reason !== null : typeof observation.reason !== 'string' || !observation.reason.trim()) throw new TypeError('Non-PASS observations require a reason');
 }
 

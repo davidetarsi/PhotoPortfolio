@@ -23,6 +23,26 @@ test('preserves null reason on an observed PASS', () => {
   expect(report.cells.find(cell => cell.checkId === 'required').reason).toBeNull();
 });
 
+test('allows NOT_APPLICABLE only for the exact reviewed check policy reason', () => {
+  const reason = 'Structured data is optional for this route';
+  const policyCatalog = { schemaVersion: 1, checks: [
+    { ...catalog.checks[0], id: 'seo.jsonld.home', area: 'seo', engines: ['node-vitest'], applicability: { notApplicableReasons: [reason] } },
+  ] };
+  const notApplicable = { checkId: 'seo.jsonld.home', engine: 'node-vitest', status: 'NOT_APPLICABLE', reason, evidencePaths: [], metrics: null };
+  expect(buildQualityReport({ manifest, catalog: policyCatalog, environment, observations: [notApplicable] }).cells[0].status).toBe('NOT_APPLICABLE');
+  expect(() => buildQualityReport({ manifest, catalog: { schemaVersion: 1, checks: [{ ...policyCatalog.checks[0], applicability: undefined }] }, environment, observations: [notApplicable] })).toThrow(/policy/i);
+  expect(() => buildQualityReport({ manifest, catalog: policyCatalog, environment, observations: [{ ...notApplicable, reason: 'other' }] })).toThrow(/policy/i);
+});
+
+test('rejects empty, duplicate, or non-JSON-LD applicability policies', () => {
+  const base = { ...catalog.checks[0], id: 'seo.jsonld.home', area: 'seo', applicability: { notApplicableReasons: ['optional'] } };
+  for (const check of [
+    { ...base, applicability: { notApplicableReasons: [] } },
+    { ...base, applicability: { notApplicableReasons: ['optional', 'optional'] } },
+    { ...base, id: 'seo.canonical.home' },
+  ]) expect(() => buildQualityReport({ manifest, catalog: { schemaVersion: 1, checks: [check] }, environment, observations: [] })).toThrow(/malformed coverage check/i);
+});
+
 test('duplicate, unknown, malformed, and unsupported N/A observations invalidate collection', () => {
   for (const observations of [
     [obs('PASS'), obs('PASS')],

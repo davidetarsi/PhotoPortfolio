@@ -23,6 +23,10 @@ Ogni status diverso da PASS richiede reason non vuota; NOT_APPLICABLE è ammesso
 solo con motivazione prevista nel catalogo/policy revisionata. Non significa skipped.
 Un input duplicato, sconosciuto o malformato invalida la raccolta: nessuna deduzione
 di PASS dal solo exit0, assenza di errori o numero totale di pagine.
+Un check SEO JSON-LD può dichiarare `applicability:{notApplicableReasons:string[]}`;
+solo motivazioni esplicite, non vuote e univoche sono ammesse, e un'osservazione
+`NOT_APPLICABLE` deve corrispondere esattamente a una di esse. Questa policy non
+è estendibile agli altri check e non equivale a `NOT_RUN`.
 
 `QualityReport = {schemaVersion:1,runId,sha,environment,coreStatus,coverageStatus,cells,findings,comparability}`.
 Environment contiene `os,arch,node,engineVersions,viewportPolicy,fontPolicy,
