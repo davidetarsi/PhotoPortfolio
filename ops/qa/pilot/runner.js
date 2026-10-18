@@ -133,10 +133,15 @@ async function npmConfig(stateRoot, name) {
   return configPath;
 }
 
-async function writeChildLog(file, result) {
+async function writeChildLog(file, result, closeObservation = null) {
   const body = [
     `exitCode=${Number.isInteger(result.exitCode) ? result.exitCode : 'null'}`,
     `timedOut=${Boolean(result.timedOut)}`,
+    ...(closeObservation ? [
+      `closeObserved=${Boolean(closeObservation.closeObserved)}`,
+      `rawExitCode=${Number.isInteger(closeObservation.rawExitCode) ? closeObservation.rawExitCode : 'null'}`,
+      `rawSignal=${typeof closeObservation.rawSignal === 'string' ? closeObservation.rawSignal : 'null'}`,
+    ] : []),
     '', '--- stdout ---', String(result.stdout ?? ''), '', '--- stderr ---', String(result.stderr ?? ''), '',
   ].join('\n');
   await writeFile(file, body, { flag: 'wx', mode: 0o600 });
@@ -243,9 +248,18 @@ async function readPrepared(stateRoot, runId, sha) {
 async function runOne(descriptor, { root, outDir, logDir, manifest, approvedSkips, deadline, runChildImpl }) {
   const startedAt = now();
   const timeoutMs = Math.max(1, Math.min(descriptor.timeoutMs, MAX_JOB_MS, deadline - Date.now()));
-  const result = await runChildImpl({ argv: descriptor.argv, cwd: root, env: buildChildEnvironment(path.dirname(outDir)), timeoutMs, spawnImpl: pilotSpawn });
+  const closeObservation = { closeObserved: false, rawExitCode: null, rawSignal: null };
+  const result = await runChildImpl({
+    argv: descriptor.argv, cwd: root, env: buildChildEnvironment(path.dirname(outDir)), timeoutMs, spawnImpl: pilotSpawn,
+    onChildClose: close => {
+      if (closeObservation.closeObserved) return;
+      closeObservation.closeObserved = true;
+      closeObservation.rawExitCode = Number.isInteger(close?.code) ? close.code : null;
+      closeObservation.rawSignal = typeof close?.signal === 'string' ? close.signal : null;
+    },
+  });
   const logPath = path.join(logDir, `${descriptor.id}.log`);
-  await writeChildLog(logPath, result);
+  await writeChildLog(logPath, result, closeObservation);
   const finishedAt = now();
   let report = null;
   if (descriptor.reportPath) {

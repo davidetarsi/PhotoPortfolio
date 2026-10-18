@@ -6,7 +6,7 @@ export function childEnvironment(env = process.env) {
   return Object.fromEntries(Object.entries(env).filter(([key]) => (SAFE_ENV.has(key) || /^QA_BROWSER_(ENGINE|CHANNEL)$/.test(key) || /^QA_VISUAL_(APPROVAL_PATH|BASELINE_ROOT)$/.test(key) || /^QA_WORKER_(BROWSER|OUT_DIR|REPORT_PATH|EVIDENCE_PATH)$/.test(key)) && !SECRET.test(key)));
 }
 
-export function runChild({ argv, cwd, env = {}, timeoutMs, spawnImpl = spawn, killGraceMs = 1000, signal }) {
+export function runChild({ argv, cwd, env = {}, timeoutMs, spawnImpl = spawn, killGraceMs = 1000, signal, onChildClose }) {
   if (!Array.isArray(argv) || argv.length < 1 || argv.some(v => typeof v !== 'string')) throw new TypeError('argv must be a non-empty string array');
   return new Promise(resolve => {
     let child;
@@ -21,6 +21,15 @@ export function runChild({ argv, cwd, env = {}, timeoutMs, spawnImpl = spawn, ki
     if (signal?.aborted) terminate();
     else signal?.addEventListener('abort', terminate, { once: true });
     child.once?.('error', error => { stderr += `\n${error.message}`; });
-    child.once?.('close', (code, closeSignal) => { if (settled) return; settled = true; clearTimeout(timer); if (timedOut || signal?.aborted) killGroup('SIGKILL'); clearTimeout(killTimer); signal?.removeEventListener('abort', terminate); resolve({ exitCode: Number.isInteger(code) ? code : (closeSignal ? 1 : null), stdout, stderr, timedOut }); });
+    child.once?.('close', (code, closeSignal) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (timedOut || signal?.aborted) killGroup('SIGKILL');
+      clearTimeout(killTimer);
+      signal?.removeEventListener('abort', terminate);
+      try { onChildClose?.({ code, signal: closeSignal }); } catch {}
+      resolve({ exitCode: Number.isInteger(code) ? code : (closeSignal ? 1 : null), stdout, stderr, timedOut });
+    });
   });
 }

@@ -2,6 +2,63 @@ import { expect, test } from 'vitest';
 import { runChild } from './process.js';
 import net from 'node:net';
 import { spawn } from 'node:child_process';
+import { EventEmitter } from 'node:events';
+
+function fakeCloseSpawn(code, signal, { duplicate = false } = {}) {
+  return () => {
+    const child = new EventEmitter();
+    child.stdout = { on() {}, setEncoding() {} };
+    child.stderr = { on() {}, setEncoding() {} };
+    child.kill = () => {};
+    queueMicrotask(() => {
+      child.emit('close', code, signal);
+      if (duplicate) child.emit('close', null, 'SIGTERM');
+    });
+    return child;
+  };
+}
+
+test.each([
+  ['numeric exit 1', 1, null, 1],
+  ['signal termination', null, 'SIGTERM', 1],
+  ['normal exit', 0, null, 0],
+])('observes raw child close for %s without changing the result shape', async (_label, code, signal, expectedExit) => {
+  const closes = [];
+  const result = await runChild({ argv: [process.execPath, '-e', ''], cwd: process.cwd(), env: {}, timeoutMs: 1000,
+    spawnImpl: fakeCloseSpawn(code, signal), onChildClose: close => closes.push(close) });
+  expect(closes).toEqual([{ code, signal }]);
+  expect(result.exitCode).toBe(expectedExit);
+  expect(Object.keys(result).sort()).toEqual(['exitCode', 'stderr', 'stdout', 'timedOut']);
+});
+
+test('calls the close observer once when a child emits close more than once', async () => {
+  const closes = [];
+  await runChild({ argv: [process.execPath, '-e', ''], cwd: process.cwd(), env: {}, timeoutMs: 1000,
+    spawnImpl: fakeCloseSpawn(1, null, { duplicate: true }), onChildClose: close => closes.push(close) });
+  expect(closes).toEqual([{ code: 1, signal: null }]);
+});
+
+test('observer exceptions do not prevent child settlement', async () => {
+  let observed = false;
+  const result = await runChild({ argv: [process.execPath, '-e', ''], cwd: process.cwd(), env: {}, timeoutMs: 1000,
+    spawnImpl: fakeCloseSpawn(0, null), onChildClose: () => { observed = true; throw new Error('observer failed'); } });
+  expect(observed).toBe(true);
+  expect(result.exitCode).toBe(0);
+});
+
+test('spawns without an observer remain supported', async () => {
+  const result = await runChild({ argv: [process.execPath, '-e', ''], cwd: process.cwd(), env: {}, timeoutMs: 1000,
+    spawnImpl: fakeCloseSpawn(0, null) });
+  expect(result.exitCode).toBe(0);
+});
+
+test('a synchronous spawn failure does not invent a child close observation', async () => {
+  let observed = false;
+  const result = await runChild({ argv: [process.execPath, '-e', ''], cwd: process.cwd(), env: {}, timeoutMs: 1000,
+    spawnImpl: () => { throw new Error('spawn failed'); }, onChildClose: () => { observed = true; } });
+  expect(observed).toBe(false);
+  expect(result).toEqual({ exitCode: null, stdout: '', stderr: 'spawn failed', timedOut: false });
+});
 
 test('child runner never invokes a shell and strips model and Cloudflare environment', async () => {
   let options;

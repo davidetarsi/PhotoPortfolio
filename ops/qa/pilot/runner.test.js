@@ -200,9 +200,65 @@ test('run records unit/build results and explicit browser BLOCKED statuses in th
     expect(JSON.parse(await readFile(path.join(f.state, 'qa/manifest.json'), 'utf8')).status).toBe('BLOCKED');
     expect(await readFile(path.join(f.state, 'qa/logs/unit.log'), 'utf8')).toContain('unit stdout');
     expect(await readFile(path.join(f.state, 'qa/logs/build.log'), 'utf8')).toContain('build stdout');
+    expect(await readFile(path.join(f.state, 'qa/logs/unit.log'), 'utf8')).toContain('closeObserved=false\nrawExitCode=null\nrawSignal=null');
     expect((await stat(path.join(f.state, 'qa/logs/unit.log'))).mode & 0o777).toBe(0o600);
     expect(output.suites.find(item => item.id === 'unit').artifacts).toContain('logs/unit.log');
     expect(output.suites.find(item => item.id === 'build').artifacts).toContain('logs/build.log');
+  } finally { await f.cleanup(); }
+});
+
+test('run stores observed raw closes privately while missing browser suites keep the core BLOCKED', async () => {
+  const f = await fixture();
+  try {
+    await preparedState(f);
+    const output = await runPilot({ runId, sha, inputRoot: f.input, stateRoot: f.state, uid: 1000,
+      isolationProbe: async () => safeIsolation,
+      runChildImpl: async options => {
+        const isUnit = options.argv[1]?.includes('vitest.mjs');
+        const exitCode = 0;
+        if (typeof options.onChildClose === 'function') options.onChildClose({ code: exitCode, signal: null });
+        if (isUnit) {
+          const reportPath = options.argv.find(arg => arg.startsWith('--outputFile='))?.slice('--outputFile='.length);
+          await mkdir(path.dirname(reportPath), { recursive: true });
+          await writeFile(reportPath, JSON.stringify(passingUnitReport));
+        }
+        return { exitCode, timedOut: false, stdout: '', stderr: '' };
+      },
+    });
+    expect(output.status).toBe('BLOCKED');
+    expect(output.suites.find(item => item.id === 'unit').status).toBe('PASS');
+    const log = path.join(f.state, 'qa/logs/unit.log');
+    expect(await readFile(log, 'utf8')).toContain('closeObserved=true\nrawExitCode=0\nrawSignal=null');
+    expect((await stat(log)).mode & 0o777).toBe(0o600);
+    expect(output.suites.find(item => item.id === 'unit').artifacts).toContain('logs/unit.log');
+  } finally { await f.cleanup(); }
+});
+
+test.each([
+  ['numeric exit', { code: 1, signal: null }],
+  ['signal close', { code: null, signal: 'SIGTERM' }],
+])('a passing unit JSON with normalized exit 1 remains FAIL for %s and preserves raw close', async (_label, rawClose) => {
+  const f = await fixture();
+  try {
+    await preparedState(f);
+    const output = await runPilot({ runId, sha, inputRoot: f.input, stateRoot: f.state, uid: 1000,
+      isolationProbe: async () => safeIsolation,
+      runChildImpl: async options => {
+        const isUnit = options.argv[1]?.includes('vitest.mjs');
+        const exitCode = isUnit ? 1 : 0;
+        if (typeof options.onChildClose === 'function') options.onChildClose(isUnit ? rawClose : { code: 0, signal: null });
+        if (isUnit) {
+          const reportPath = options.argv.find(arg => arg.startsWith('--outputFile='))?.slice('--outputFile='.length);
+          await mkdir(path.dirname(reportPath), { recursive: true });
+          await writeFile(reportPath, JSON.stringify(passingUnitReport));
+        }
+        return { exitCode, timedOut: false, stdout: '', stderr: '' };
+      },
+    });
+    expect(output.suites.find(item => item.id === 'unit').status).toBe('FAIL');
+    expect(output.status).toBe('FAIL');
+    expect(await readFile(path.join(f.state, 'qa/logs/unit.log'), 'utf8'))
+      .toContain(`closeObserved=true\nrawExitCode=${rawClose.code}\nrawSignal=${rawClose.signal}`);
   } finally { await f.cleanup(); }
 });
 

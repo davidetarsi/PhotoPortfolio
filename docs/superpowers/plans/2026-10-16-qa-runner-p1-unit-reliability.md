@@ -15,7 +15,7 @@ infrastruttura o shell nel job.
 ## Global Constraints
 
 - Checkout dedicato `personal-autonomous-prep`, branch esistente; non Desktop.
-- Solo codice QA del Task1 e diagnosi Task2. Niente prodotto, dipendenze, skip,
+- Solo codice QA dei Task1/3/4 e diagnosi Task2. Niente prodotto, dipendenze, skip,
   baseline, timeout o profili modificati. Core continua a richiedere sei suite.
 - Exit nonzero resta non PASS anche se JSON dice success:true. Nessuna conversione
   speciale per questo pilot, nessun passWithNoTests/forceExit o soppressione errori.
@@ -24,8 +24,9 @@ infrastruttura o shell nel job.
 - Nessun sudo locale. Tool filesystem/network fuori sandbox richiedono normale
   require_escalated, senza sudo sul Mac. SSH solo alias vps con BatchMode,
   StrictHostKeyChecking yes e ConnectTimeout10; nessuna password o secret in output.
-- Questo piano autorizza diagnosi locale e sola lettura del log del run esatto
-  sotto; non un altro pilot, trasferimenti remoti, installazioni, policy o cleanup.
+- I Task1–5 autorizzano diagnosi e preparazione locale e sola lettura del log del
+  run esatto sotto; non un altro pilot, trasferimenti remoti, installazioni,
+  policy o cleanup. Un Task6 remoto richiede aggiunta e review esplicita di Codex.
 - Nessun commit/push autonomo di Luna. Root revisiona e committa quando verificato.
 
 ## Review Focus
@@ -116,6 +117,100 @@ se indicati dall'evidenza. Evidenze nel proprio SDD, report versionato finale
   mantenere UNKNOWN e descrivere cosa manca, non modificare processo/exit per passare.
 - [ ] Report autosufficiente con esiti locali vs Linux separati; P1 resta aperto
   finché exit reale non è spiegato/corretto e nuovo collaudo Linux non certifica unit.
+
+### Task 3 — Conservare il motivo originale di chiusura del processo
+
+**Evidence:** Task2 non ha identificato la causa Linux. Il wrapper converte sia
+`code=1, signal=null` sia `code=null, signal=SIGTERM` in exitCode1 e il log pilot
+non conserva la distinzione. La riproduzione macOS ha errori diversi: non è prova
+della causa Linux. Non aggiungere reporter Vitest o fix ai test su questa ipotesi.
+
+**Files:** `scripts/qa/pipeline/process.js`, relativo `process.test.js`,
+`ops/qa/pilot/runner.js`, relativo `runner.test.js`, report P1 versionato.
+
+- [ ] TDD: introdurre parametro opzionale `onChildClose({code, signal})` a runChild,
+  chiamato una sola volta sul primo close effettivo. Preservare i quattro campi
+  del risultato e la normalizzazione exit esistente. Nessun evento inventato per
+  spawn fallito; un observer che lancia non deve impedire settlement/cleanup.
+- [ ] Regressioni fake child: code1/null e null/SIGTERM producono entrambi il
+  vecchio exitCode1, ma callback diversi; normale code0; nessuna callback; callback
+  che lancia; close duplicato; spawn sincrono fallito senza callback. Nessun
+  cambiamento a timeout, kill gruppi, ambiente, argv o criteri PASS.
+- [ ] In runOne pilot catturare l'evento con callback e aggiungere solo al log
+  privato: closeObserved=true/false, rawExitCode=intero/null, rawSignal=stringa/null.
+  Quando callback non è chiamata (anche stub legacy), osservazione UNKNOWN:
+  closeObserved=false e raw null; mai dedurla dal codice normalizzato.
+  Preparazione resta semanticamente invariata, nessun nuovo dato nel manifest.
+- [ ] Test pilot: esito core resta BLOCKED per suite mancanti; stub con callback
+  conserva code/signal e permessi0600/artifact log; stub legacy scrive UNKNOWN.
+  Un JSON tutto passed con exit1 resta FAIL indipendentemente dal raw signal.
+- [ ] RED/GREEN solo sui due file test e regressioni adapter del Task1. Non
+  ripetere full suite, nessun SSH, trasferimento, nuovo pilot o installazione.
+- [ ] Report Task3 con prove e diff. Aggiornare report P1: osservabilità migliorata,
+  causa Linux ancora UNKNOWN; nuovo collaudo rimane da pianificare/revisionare.
+  Fermarsi per review root. Stesso Luna P1, nessun agente aggiuntivo o commit.
+
+### Task 4 — Reporter standard per gli errori non rappresentati dal JSON
+
+**Evidence 18 ottobre:** il reporter JSON installato implementa
+onTestRunEnd(testModules) senza serializzare unhandledErrors; il reporter standard
+usa anche unhandledErrors e li stampa nel riepilogo. L'aggiunta è diagnostica,
+non una prova che unhandled errors abbiano causato l'exit Linux storico.
+
+**Files:** `scripts/qa/pipeline/suites.js`, relativo `suites.test.js`, nuovo
+`scripts/qa/pipeline/unit-reporters.test.js`, report P1. Nessun reporter custom.
+
+- [ ] RED descrittore: unit argv uguale al precedente con l'aggiunta fissa di
+  `--reporter=default`, mantenendo `--reporter=json`, outputFile e maxWorkers=1.
+  Non rimuovere JSON, non cambiare timeout, config normale o altri descrittori.
+- [ ] RED di integrazione in child separato: fixture privata temporanea con
+  config Vitest minima (globals:true, environment:node, include singolo file),
+  una assertion passata e una Promise.reject(Error('QA_P1_INTENTIONAL_UNHANDLED'))
+  osservabile prima della fine del test. Lanciare il Vitest installato con argv
+  del descrittore unit, aggiungendo soltanto --config=<fixture>; timeout30s.
+  Usare runChild e env ridotto, nessuna rete/dependency/skip/forceExit. Assert:
+  raw exit1, JSON success:true con assertion passed, marker e diagnosi di errore
+  nel log stdout/stderr del reporter standard, adapter FAIL malgrado JSON verde.
+  Nessuna eccezione non gestita nel processo Vitest esterno del test di regressione.
+- [ ] Implementare solo l'aggiunta al descrittore, poi GREEN dei due file sopra e
+  process/runner/manifest già mirati. Niente suite generale locale o SSH. La fixture
+  è sintetica, non il vecchio JSON Linux. Ripulire solo la propria fixture test
+  temporanea con metodo già usato dai test, mai artefatti storici/SDD.
+- [ ] Report RED/GREEN e sintesi versionata autosufficiente; causa Linux ancora
+  UNKNOWN. Stop per review/commit root prima del pacchetto. Nessuna falsa chiusura P1.
+
+### Task 5 — Pacchetto locale per un collaudo strumentato, non eseguito
+
+**Prerequisite:** Task4 revisionato e committato da Codex; candidato esatto
+comunicato nel brief, non HEAD mobile. Solo packaging locale, nessuna SSH.
+
+- [ ] Riutilizzare i tre operatori revisionati nel SDD
+  `2026-10-16-qa05-portable-unit-build-pilot`: admin-prepare.mjs,
+  package-task1.mjs, task1-check.mjs. Copie nuove in sottodirectory `linux-packet`
+  del SDD P1, senza alterare i vecchi. Adattare REPO al nuovo livello, candidato
+  e aspettative SHA; nessun'altra logica admin. Hash base admin
+  fddcf788c8df5eab47155c86a4818f272c90102e04dcc43a5f5aeee062971552.
+- [ ] Solo nel packager aggiungere confronto byte Git/current anche per
+  process.js, adapters.js e suites.js, oltre a runner/sandbox/policy già controllati.
+  Il manifest/archive lega tutti i file al candidato, no sorgenti dirty.
+- [ ] UUID/stage/state nuovi esclusivi, archivio Git senza file personali,
+  packet dal builder del candidato invariato. Nessun overwrite, segreto,
+  symlink/submodule/file speciale. Conservare modalità private degli artefatti.
+- [ ] Sintassi/check locale limitato degli operatori; report con diff esatto,
+  hash degli artefatti, identità, comandi remoti proposti e proprietà di isolamento.
+  Non ripetere i test prodotto o full unit. Nessun trasferimento/prepare/run.
+- [ ] Proposta Task6: stesso pilot unit/build temporaneo e runtime Node24.21.0
+  già installato/hash verificato, limiti e sandbox invariati. UNA preparazione
+  e UN run; preflight e seconda SSH, hash pre/post sealing, raccolta dei cinque
+  JSON già allowlistati più i nuovi log unit/build byte-exact0600 con raw close.
+  Se processo reale torna nonzero, conservare FAIL e fermarsi: nessun retry.
+- [ ] Includere comandi read-only per proprietà systemd effettive delle sole unit
+  nuove (Result/ExecMainStatus/CPUQuota/MemoryHigh/MemoryMax/TasksMax/RuntimeMax/
+  PrivateNetwork/DynamicUser); indisponibili = UNVERIFIED. Non cambiare admin
+  per far apparire osservate le soglie configurate.
+- [ ] Stop per review root di byte/target/comandi prima del Task6. Vietati OS
+  package, runtime/browser download, policy/AppArmor/sysctl, unit permanenti,
+  R2, AI, cleanup/reset di unit o stato storico. Il backup resta gate permanente.
 
 **Completion P1:** adapter corretto con negativi, causa exit1 verificata e prova
 Linux aggiornata; i successivi task di fix/collaudo sono aggiunti da Codex soltanto
