@@ -4,6 +4,8 @@
 
 **Goal:** Make missing prerequisites visible per module and exercise the delivered controller/pipeline/report boundary without pretending fixture runs certify the website or VPS.
 
+**Delivery status — 18 October 2026:** Tasks 1–2 implemented locally by the P3 Luna 6 agent. Review/evidence: [P3 local review](../../qa/2026-10-18-qa-runner-p3-local-review.md). The checklists below preserve the original execution requirements; delivery does not close native P2, real module execution or P4.
+
 **Architecture:** A pure module-admission matrix maps existing fixed core/extended descriptors and supplemental QX modules to explicit capabilities. Integration tests use real temporary Git/filesystem and the actual controller, pipeline, adapters and seal, with fake suite processes/identity observations labelled MOCK. No second scheduler and no weakening Git provenance, baseline or engine requirements.
 
 **Tech Stack:** Existing Node/Vitest, pipeline/controller/quality modules; no dependencies.

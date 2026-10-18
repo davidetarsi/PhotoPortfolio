@@ -98,6 +98,25 @@ run. `sealResults({request,manifest,jobOutDir,runsRoot})` restituisce
 riferimenti `artifacts/`, identico al contenuto pubblicato. `sealed-artifacts.json`
 conserva l'indice privato con hash dei diagnostici e delle prove.
 
+### P3 — ammissione locale dei moduli
+
+`buildModulePlan({request,capabilities})` in `ops/qa/runner/module-plan.js` è una
+funzione pura. La request conserva le quattro chiavi QA01; le capability sono
+osservazioni esplicite del chiamante fidato con schema esatto, incluse provenienza
+`git-checkout` o `snapshot`, disponibilità Node/npm/browser/Worker, sandbox e
+approvazione baseline. SHA sorgente e request devono coincidere. Uno snapshot ha
+`clean:null`; non è un checkout pulito e QX4/QX5 restano bloccati.
+
+Il piano dichiara `READY`, `BLOCKED` o `NOT_REQUESTED`, mai un risultato di suite.
+Core mantiene le sei suite esistenti; extended aggiunge visual e Worker. Performance
+e SEO sono supplementari, non cambiano requiredSuites o gli exit code. Chromium e
+sandbox verificata sono prerequisiti anche per performance; le suite browser/footer/
+readiness usano il motore specificato, visual richiede entrambi i motori e baseline
+approvata. Il piano non installa, non esegue probe e non dimostra enforcement remoto.
+I test d'integrazione P3 sono etichettati `LOCAL_MOCK`: usano controller,
+preparazione Git, pipeline/adapters e sealing reali, ma processi e identità sintetici.
+Il loro PASS non è un esito del sito né della VPS.
+
 La review locale non dimostra ownership root, readiness, isolamento kernel,
 disconnessione, recovery reale o egress registry-only. Binding dell'entrypoint
 nativo e packet di servizio restano OPEN; non è stato aggiunto un unit systemd

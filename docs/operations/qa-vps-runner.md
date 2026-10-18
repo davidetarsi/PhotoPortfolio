@@ -18,6 +18,47 @@ Il risultato è `{root,sha,requestPath}`; `requestPath` indica una copia informa
 
 Le fixture locali non provano ownership root, readiness, isolamento, disconnessione o recovery reali sulla VPS. Nessun esito qui dichiara completati test core/browser o accettazione remota.
 
+## P3 locale — admission e conformance
+
+`ops/qa/runner/module-plan.js` costruisce una matrice descrittiva da capability
+esplicite fornite dal controller. `READY` significa soltanto prerequisiti osservati
+come disponibili; non avvia una suite e non è PASS. Capabilities assenti o malformed
+sono rifiutate. L'esempio qui sotto è **interamente sintetico** e non descrive lo
+stato VPS o del Mac:
+
+```json
+{
+  "schemaVersion": 1,
+  "source": { "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "kind": "snapshot", "clean": null },
+  "node": true,
+  "npm": true,
+  "chromium": { "installed": false, "sandbox": "UNVERIFIED" },
+  "webkit": { "installed": false, "sandbox": "UNVERIFIED" },
+  "workerRuntime": false,
+  "baselineApproved": false
+}
+```
+
+Per questo esempio, QX4 performance e QX5 SEO sono `BLOCKED`: la snapshot preparata
+non contiene `.git`, quindi non prova un checkout reale/pulito. Le suite browser e
+footer/readiness sono bloccate dalle capability engine/sandbox; visual richiede
+anche una baseline approvata. Nessun canary engine viene dedotto o avviato.
+
+L'harness `ops/qa/runner/integration.test.js` esegue i veri confini locali
+`coordinateRun` → `prepareJob` → `runPipeline`/adapters → `sealResults`, ma usa
+report, child e osservazioni d'identità `LOCAL_MOCK`. Le fixture creano un Git
+temporaneo con configurazione e hooks isolati. Il risultato dimostra solo la
+conformance locale dei contratti; non è una prova del sito, dei browser, del runtime
+Worker o della VPS. Core conserva le sei suite obbligatorie; extended aggiunge
+visual e Worker. Performance e SEO restano supplementari e non alterano manifest,
+requiredSuites o semantica exit.
+
+Restano aperti: P2 operativo e binding/observer nativi; enforcement effettivo di
+egress e sandbox; runtime/browser realmente installati e verificati; provenienza
+Git per QX4/QX5; baseline visuale golden; backup/restore/readiness remoti; test di
+disconnessione QA08; accettazione umana su device reali, Safari, VoiceOver e zoom
+200%, oltre ai gate di design/contenuti, dominio/rotte/privacy e staging.
+
 ## Confine della fetta P2 locale
 
 `ops/qa/runner/controller.js` coordina solo adapter fidati. Acquisisce lock globale senza TTL/takeover, conserva request e stato iniziale fuori dal workspace, usa `prepareJob`, richiede quiete con identità QA08 e passa i risultati attraverso `seal-results.js`, che ricrea report/manifest protetti. Preflight rifiutato è BLOCKED senza run o manifest; fallimento prepare dopo ammissione usa recovery QA08 con gate esplicito e nessun risultato suite inventato. Il lock resta trattenuto se non c'è prova positiva di quiete.

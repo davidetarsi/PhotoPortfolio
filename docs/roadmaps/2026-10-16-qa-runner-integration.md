@@ -26,8 +26,8 @@ test per far apparire verde il report.
 | --- | --- | --- | --- |
 | P1 — Affidabilità unit/build | [Piano mirato](../superpowers/plans/2026-10-16-qa-runner-p1-unit-reliability.md): pending suite correttamente contate; diagnosi e correzione causale dell'exit1 storico | Regressioni, unit/build Linux validate ed exit reale coerente; causa del vecchio exit1 chiarita/corretta. Un replay del JSON non sostituisce il processo reale. | IN CORSO: pilot corrente unit/build PASS; causa exit1 storico UNKNOWN |
 | P2 — Runner minimo stabile | Fondamenta locali revisionate; [controller/lock/recovery/sealing/worker/CLI](../superpowers/plans/2026-10-18-qa-runner-p2-controller.md) revisionati con [126 test mirati passati](../qa/2026-10-18-qa-runner-p2-controller-review.md). Service-plan non eseguibile; binding nativo, observer ed egress registry-only sono OPEN. | Verifica locale non chiude P1 storico UNKNOWN, né dimostra ownership/readiness, isolamento, recovery o disconnessione reali. QA04 e packet nativo restano necessari. | CODICE LOCALE REVISIONATO / P2 OPERATIVO APERTO |
-| P3 — Integrazione e collaudo moduli | Prima core: unit, build, Chromium, WebKit, footer, readiness. Poi extended: Worker/R2 locale e visuale. Infine collegare QX: UX/a11y, responsive, performance e SEO tecnica, senza duplicare scheduler/report. | Runner locale revisionato per integrazione; runner remoto sicuro per prove reali. Esiti per modulo e SHA, errori/timeout/cleanup provati. Baseline assente = UNVERIFIED, non errore nascosto. | MODULI ESISTENTI, INTEGRAZIONE APERTA |
-| P4 — Disconnessione e consegna | QA08 deterministico: avviare, disconnettere soltanto SSH di lancio, riconnettere allo stesso runId/SHA, recuperare report Markdown protetto e provare recovery/serialità. | P2 operativo + P3 core collaudato; core verde se il sito passa, altrimenti FAIL attendibile. Consultazione umana da telefono da confermare, non simulare. | DA COLLAUDARE |
+| P3 — Integrazione e collaudo moduli | [Piano locale](../superpowers/plans/2026-10-18-qa-runner-p3-local-integration.md): matrice di ammissione e harness controller→prepare→pipeline/adapters→seal con `LOCAL_MOCK`; evidenze nella [review P3 locale](../qa/2026-10-18-qa-runner-p3-local-review.md). | Per prove reali servono binding/observer nativi, enforcement sandbox/egress, runtime verificati, provenienza Git per QX4/QX5 e baseline golden approvata. | LOCAL_ADMISSION_AND_CONFORMANCE; ESECUZIONE CORE/EXTENDED/QX REMOTA APERTA |
+| P4 — Disconnessione e consegna | QA08 deterministico: avviare, disconnettere soltanto SSH di lancio, riconnettere allo stesso runId/SHA, recuperare report Markdown protetto e provare recovery/serialità. | P2 operativo + prove P3 reali; core verde se il sito passa, altrimenti FAIL attendibile. Consultazione umana da telefono da confermare, non simulare. | NON ESEGUITO |
 
 L'agente del punto prepara le sottofasi locali e remote con gate separati. Un
 blocco umano non impedisce codice/test locali indipendenti; non permette però
@@ -62,6 +62,10 @@ AppArmor, pacchetti OS, riavvii e nuove policy non sono autorizzati implicitamen
   l'egress controllato e le prove VPS restano mancanti e non autorizzano avvio.
 - QX0–QX6 implementati localmente; conservare rilievi browser, CLS e SEO e golden
   non approvati. La correttezza della suite e quella del sito sono criteri separati.
+- P3 locale: `buildModulePlan` espone prerequisiti osservati senza esecuzione; il
+  conformance harness usa child/identità finti e report sintetici. È evidenza
+  `LOCAL_MOCK`, non certifica il sito o l'ambiente remoto. QX4/QX5 restano bloccati
+  per la snapshot senza `.git`; P4 resta non eseguito. Vedi [review P3](../qa/2026-10-18-qa-runner-p3-local-review.md).
 
 ## Avanzamento al 18 ottobre
 
@@ -118,4 +122,6 @@ conferma della consultazione reale da telefono. Non serve scegliere nuovamente
 backend, budget, retention o modalità di avvio già approvati.
 
 Promemoria aperti: design/contenuti; dominio/rotte e privacy; prove reali sui
-dispositivi; bucket/protezioni, eventuale migrazione e staging.
+dispositivi; bucket/protezioni, eventuale migrazione e staging. Per l'esecuzione
+P3 reale restano inoltre aperti binding/observer nativi, sandbox/runtime/egress,
+provenienza Git QX4/QX5, golden visuale e readiness/restore remoto. P4 è da iniziare.
