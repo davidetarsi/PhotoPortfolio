@@ -94,7 +94,11 @@ AppArmor, pacchetti OS, riavvii e nuove policy non sono autorizzati implicitamen
 - Unica diagnosi successiva: VPS raggiungibile; run finito 09:58:35Z
   (11:58:35 CEST), SSH alle 12:48:25 CEST con uptime circa 35 minuti, quindi boot
   stimato verso 12:13 CEST (~15 minuti dopo il run, precisione approssimativa).
-  Boot recente osservato, causa ignota. Docker e
+  Davide riferisce di non aver riavviato la VPS e di aver ricevuto dal provider
+  verso le 11:50 un'e-mail con avviso di riavvio imminente; attribuisce quindi
+  il reboot al provider. E-mail non verificata autonomamente. L'orario stimato è
+  coerente; il riavvio non viene attribuito ai test, senza inferire il motivo
+  tecnico o escludere altre cause non analizzate. Docker e
   Tailscale VPS attivi; il client Tailscale Mac non ha restituito stato parsabile.
   Nessun journal o altra sorgente consultati. Causa exit1 storico UNKNOWN; P1
   resta aperto. Il log unit contiene l'output di una fixture del runner visual
