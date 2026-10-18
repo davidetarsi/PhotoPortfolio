@@ -60,6 +60,29 @@ Implementare `validateRequest/createManifest/recordSuite/finalizeManifest` in
 `run.js`. `run.js` deve distinguere import da CLI. Un programma child usa argv fissi,
 `shell:false`, process group dedicato; ogni path è verificato prima dell'esecuzione.
 
+### QA05 — fondamenta locali del runner (P2 parziale)
+
+`buildProvisionPlan({approval,readiness,runtimeManifest,now})` in
+`ops/qa/provision-plan.js` restituisce `{schemaVersion:1,operations,planDigest,
+blockers,executable:false}`. `runtimeManifest` ha chiavi esatte e pin Node SHA-256;
+il digest è la serializzazione canonica di schema, descrittori e runtime. Approval
+e readiness non cambiano il digest e non sono credenziali: approval e readiness
+valide e fresche eliminano soltanto i rispettivi blocker. Ownership nativa e gate
+remoto restano sempre richiesti, quindi il piano non è eseguibile.
+
+`prepareJob({request,sourceRoot,workspaceRoot,policy})` in `ops/qa/prepare-job.js`
+riusa `validateRequest`, legge il commit approvato dagli oggetti Git con argv fissi
+e materializza esclusivamente blob regolari in una directory UUID nuova ed esclusiva.
+Policy esatta `{sourceRoot,workspaceRoot,approvedShas,profiles}` è fornita da un
+chiamante fidato; le radici già esistenti devono essere canoniche, non symlink,
+possedute dall'UID corrente e non scrivibili da gruppo/altri. Il workspace parent
+rimane root/controller-owned; nessun file di questa API dimostra proprietà root sulla
+VPS. La request copiata in `.qa-control/request.json` è solo metadato. Il modulo non
+crea `.git`, installa dipendenze, esegue codice, produce report finali o soddisfa
+implicitamente i prerequisiti Git dei moduli QX. L'API e i limiti sono descritti nel
+[runbook runner VPS](../operations/qa-vps-runner.md); lifecycle, CLI trusted,
+sealing e integrazione QX/source-SHA restano fuori dalla fetta locale.
+
 ## Adapter, report e isolamento
 
 QA01 produce adapter in `scripts/qa/pipeline/adapters.js`: `normalizeUnitReport`,
