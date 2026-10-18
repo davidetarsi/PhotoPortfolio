@@ -117,10 +117,42 @@ I test d'integrazione P3 sono etichettati `LOCAL_MOCK`: usano controller,
 preparazione Git, pipeline/adapters e sealing reali, ma processi e identità sintetici.
 Il loro PASS non è un esito del sito né della VPS.
 
-La review locale non dimostra ownership root, readiness, isolamento kernel,
-disconnessione, recovery reale o egress registry-only. Binding dell'entrypoint
-nativo e packet di servizio restano OPEN; non è stato aggiunto un unit systemd
-inutilizzabile. Integrazione source-SHA/QX resta fuori da P2.
+La prima review locale non dimostrava ownership root, readiness, isolamento kernel,
+disconnessione, recovery reale o egress registry-only. Il successivo candidato
+nativo è descritto sotto; nessun test locale lo trasforma in un'installazione
+verificata. Integrazione source-SHA/QX resta fuori da P2.
+
+### Binding nativo P2 — candidato locale, non installato
+
+Il binding proposto aggiunge `native-context.js`, `native-adapter.js` e
+`native-controller.js`, più il candidato
+`ops/qa/systemd/portfolio-qa-controller@.service`. L'entrypoint accetta soltanto
+`--run-id UUID`; legge request e stato amministrativo da percorsi fissi e
+protetti. Policy, activation, runtime, readiness e cache-provenance usano schemi
+esatti; il digest nativo lega request, policy, pin runtime/cache e argv completi
+di entrambe le fasi. Readiness riusa `evaluateReadiness`, deve essere PASS senza
+ragioni e fresca entro cinque minuti. Un QA04 mancante o non coerente blocca la
+run prima di ogni lancio.
+
+La cache è solo pre-seed amministrativo: la provenienza lega il lockfile del
+commit richiesto e un inventario non vuoto, limitato e privo di link/speciali.
+Prepare è offline-only e le fasi usano `PrivateNetwork=yes`; non è stata
+configurata né verificata alcuna cache o sandbox remota. L'adapter separa il
+workspace/cache per UUID, registra l'identità prima di pubblicare il gate e
+restituisce risultati ambigui senza inferire successo.
+
+Questi moduli e la unit sono candidati locali, non installati né avviati. Restano
+OPEN i file root-owned reali, account e provenienza runtime/cache,
+QA04, compatibilità systemd/cgroup e verifica effettiva di isolamento/egress. Il
+PASS dei test locali non chiude P2 operativo, P3/P4, i gate umani o l'accettazione
+del sito. Vedi [review P2 nativa](2026-10-18-qa-runner-p2-native-review.md) e
+[runbook del runner](../operations/qa-vps-runner.md).
+
+Review Codex del candidato locale completata: il comando nativo usa
+`portfolio-qa.slice` come il coordinatore. Il cgroup atteso è derivato sotto
+`/portfolio.slice/portfolio-qa.slice/`, mai scelto dal job; CPU/RAM/task del
+coordinatore e dei worker sono limitati complessivamente dai template candidati.
+Nessuna prova locale certifica l'effettivo limite sul kernel della VPS.
 
 ## Adapter, report e isolamento
 

@@ -15,6 +15,7 @@ const RECEIPT_KEYS = Object.freeze(['schemaVersion', 'identity', 'invocationId',
 const MAX_TEXT_BYTES = 8192;
 const MAX_CGROUPS = 256;
 const MAX_CGROUP_DEPTH = 32;
+const WORKER_CGROUP_PREFIX = '/portfolio.slice/portfolio-qa.slice/';
 
 const defaultDeps = {
   execFile(file, args, options) {
@@ -63,7 +64,7 @@ function validIdentity(identity, request, phase) {
     && Object.keys(identity).length === IDENTITY_KEYS.length && IDENTITY_KEYS.every(key => Object.hasOwn(identity, key))
     && identity.runId === request.runId && identity.sha === request.sha
     && identity.unit === `portfolio-qa-${request.runId}-${phase}.service`
-    && identity.cgroup === `/system.slice/${identity.unit}`
+    && identity.cgroup === `${WORKER_CGROUP_PREFIX}${identity.unit}`
     && typeof identity.bootId === 'string' && BOOT_ID.test(identity.bootId)
     && Number.isSafeInteger(identity.pid) && identity.pid > 0 && identity.pid <= 2147483647
     && typeof identity.processStartTime === 'string' && /^[1-9]\d*$/.test(identity.processStartTime));
@@ -97,7 +98,7 @@ function parseShow(stdout) {
     || !pid(values.get('MainPID')) || !pid(values.get('ExecMainPID'))
     || !/^[0-3]$/.test(values.get('ExecMainCode')) || !/^(0|[1-9]\d{0,2})$/.test(values.get('ExecMainStatus')) || Number(values.get('ExecMainStatus')) > 255
     || !INVOCATION.test(values.get('InvocationID'))
-    || !/^\/system\.slice\/portfolio-qa-[0-9a-f-]{36}-(?:prepare|test)\.service$/.test(values.get('ControlGroup'))
+    || !/^\/portfolio\.slice\/portfolio-qa\.slice\/portfolio-qa-[0-9a-f-]{36}-(?:prepare|test)\.service$/.test(values.get('ControlGroup'))
     || !/^[1-9]\d*$/.test(values.get('ExecMainStartTimestampMonotonic'))) throw new Error('Invalid systemd property value');
   return Object.fromEntries(values);
 }
@@ -131,7 +132,7 @@ async function readProcess(deps, pid) {
   const statText = await readText(deps, `/proc/${pid}/stat`, 4096);
   const cgroupText = await readText(deps, `/proc/${pid}/cgroup`, 4096);
   const lines = cgroupText.trim().split('\n');
-  if (lines.length !== 1 || !/^0::\/system\.slice\/portfolio-qa-[0-9a-f-]{36}-(?:prepare|test)\.service$/.test(lines[0])) throw new Error('Invalid process cgroup');
+  if (lines.length !== 1 || !/^0::\/portfolio\.slice\/portfolio-qa\.slice\/portfolio-qa-[0-9a-f-]{36}-(?:prepare|test)\.service$/.test(lines[0])) throw new Error('Invalid process cgroup');
   return { startTicks: parseProcStart(statText, pid), cgroup: lines[0].slice(3) };
 }
 
@@ -213,7 +214,7 @@ export async function captureNativeIdentity({ request, phase } = {}, overrides =
   if (!validRequest(request, phase)) return null;
   const deps = { ...defaultDeps, ...overrides };
   const unit = `portfolio-qa-${request.runId}-${phase}.service`;
-  const cgroup = `/system.slice/${unit}`;
+  const cgroup = `${WORKER_CGROUP_PREFIX}${unit}`;
   try {
     return await withTimeout(async () => {
       const before = await showUnit(deps, unit);
@@ -261,7 +262,7 @@ export async function observeNativeIdentity({ request, identity, receipt } = {},
           || processBefore.startTicks !== identity.processStartTime || processAfter.startTicks !== identity.processStartTime) return null;
         state = 'active';
         observed = {
-          runId: request.runId, sha: request.sha, unit: before.ControlGroup.slice('/system.slice/'.length),
+          runId: request.runId, sha: request.sha, unit: before.ControlGroup.slice(WORKER_CGROUP_PREFIX.length),
           cgroup: before.ControlGroup, bootId: bootBefore, pid: Number(before.ExecMainPID), processStartTime: processBefore.startTicks,
         };
       } else if ((['inactive', 'failed'].includes(before.ActiveState) && ['dead', 'failed'].includes(before.SubState))
@@ -273,7 +274,7 @@ export async function observeNativeIdentity({ request, identity, receipt } = {},
         } catch (error) { if (error.code !== 'ENOENT') return null; }
         state = 'dead';
         observed = {
-          runId: request.runId, sha: request.sha, unit: before.ControlGroup.slice('/system.slice/'.length),
+          runId: request.runId, sha: request.sha, unit: before.ControlGroup.slice(WORKER_CGROUP_PREFIX.length),
           cgroup: before.ControlGroup, bootId: bootBefore, pid: Number(before.ExecMainPID),
           processStartTime: receipt.identity.processStartTime,
         };

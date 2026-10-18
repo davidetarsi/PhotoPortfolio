@@ -12,6 +12,7 @@ describe('buildNativeCommand', () => {
       expect(argv).toContain(`--unit=portfolio-qa-${request.runId}-${phase}.service`);
       expect(argv).toContain('--property=Type=exec');
       expect(argv).toContain('--property=User=portfolio-qa');
+      expect(argv).toContain('--property=Slice=portfolio-qa.slice');
       expect(argv).toContain('--property=CapabilityBoundingSet=');
       expect(argv).toContain('--property=ProtectControlGroups=yes');
       expect(argv).toContain('--property=MountAPIVFS=yes');

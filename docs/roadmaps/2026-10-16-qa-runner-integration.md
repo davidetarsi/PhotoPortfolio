@@ -7,6 +7,15 @@ Roadmap operativa approvata da Davide il 16 ottobre 2026. Fonte tecnica:
 [moduli QX implementati](2026-10-15-quality-coverage-index.md).
 Questa roadmap riordina il lavoro esistente; non sostituisce i vincoli di sicurezza.
 
+## Punto di ripresa esplicito — 18 ottobre
+
+- **P3 locale terminato**, commit `c88816a`: nessun agente P3 è ancora in esecuzione. I suoi test sono conformance con fixture, non un collaudo remoto.
+- **Codice P2 nativo revisionato:** [piano](../superpowers/plans/2026-10-18-qa-runner-p2-native.md) e [review](../qa/2026-10-18-qa-runner-p2-native-review.md). Task1 observer/comando/barriera e Task2 contesto/adapter/entrypoint/template sono candidati locali, non installati. Ultimo covering38 test/5file, adapter9 riconfermati dopo correzione umask; conteggi sovrapposti.
+- **Prossima esecuzione P3:** [pilot temporaneo Chromium](../superpowers/plans/2026-10-18-qa-runner-p3-chromium-pilot.md), prima preflight/packet Luna6 e review Codex, poi soli stadi già autorizzati se i gate reali consentono. Nessuna ripetizione del P3 locale già chiuso e nessuna attivazione permanente implicita.
+- **Blocco operativo verificato in sola lettura:** systemd255/cgroup2 e runtime esistono, ma account `portfolio-qa`, controller/unità e directory permanenti non sono predisposti. QA04 offsite/restore/readiness non è dimostrato. Nessuna installazione è avvenuta con questo preflight.
+- **Dopo P2:** packet concreto di installazione/verifica e chiusura QA04; poi P3 reale (core/extended/QX secondo i prerequisiti) e P4 disconnessione. Un pilot temporaneo già autorizzato può essere valutato separatamente; non diventa un runner permanente senza QA04.
+- Le attese tecniche non sono nuovi compiti umani: il controller prosegue il codice consentito. Si ferma solo al gate operativo effettivo, indicando la singola azione/autorizzazione mancante. Il registro finale della sessione aggiorna cosa è stato realmente consegnato.
+
 ## Metodo e obiettivo
 
 Un agente **Luna 6 per punto**, uno alla volta; Codex scrive/aggiorna il piano e
@@ -25,7 +34,7 @@ test per far apparire verde il report.
 | Punto | Consegna e riferimento | Dipendenze / completamento | Stato |
 | --- | --- | --- | --- |
 | P1 — Affidabilità unit/build | [Piano mirato](../superpowers/plans/2026-10-16-qa-runner-p1-unit-reliability.md): pending suite correttamente contate; diagnosi e correzione causale dell'exit1 storico | Regressioni, unit/build Linux validate ed exit reale coerente; causa del vecchio exit1 chiarita/corretta. Un replay del JSON non sostituisce il processo reale. | IN CORSO: pilot corrente unit/build PASS; causa exit1 storico UNKNOWN |
-| P2 — Runner minimo stabile | Fondamenta locali revisionate; [controller/lock/recovery/sealing/worker/CLI](../superpowers/plans/2026-10-18-qa-runner-p2-controller.md) revisionati con [126 test mirati passati](../qa/2026-10-18-qa-runner-p2-controller-review.md). Service-plan non eseguibile; binding nativo, observer ed egress registry-only sono OPEN. | Verifica locale non chiude P1 storico UNKNOWN, né dimostra ownership/readiness, isolamento, recovery o disconnessione reali. QA04 e packet nativo restano necessari. | CODICE LOCALE REVISIONATO / P2 OPERATIVO APERTO |
+| P2 — Runner minimo stabile | Fondamenta e controller locali revisionati ([126 test](../qa/2026-10-18-qa-runner-p2-controller-review.md)); binding nativo locale implementato, [review in attesa](../qa/2026-10-18-qa-runner-p2-native-review.md). Task2 crea entrypoint, adapter e unit candidata; nessuna installazione. | Verifica locale non chiude P1 storico UNKNOWN, né dimostra ownership/readiness, isolamento, recovery o disconnessione reali. QA04 e packet nativo restano necessari. | IMPLEMENTAZIONE LOCALE / REVIEW CODEX / P2 OPERATIVO APERTO |
 | P3 — Integrazione e collaudo moduli | [Piano locale](../superpowers/plans/2026-10-18-qa-runner-p3-local-integration.md): matrice di ammissione e harness controller→prepare→pipeline/adapters→seal con `LOCAL_MOCK`; evidenze nella [review P3 locale](../qa/2026-10-18-qa-runner-p3-local-review.md). | Per prove reali servono binding/observer nativi, enforcement sandbox/egress, runtime verificati, provenienza Git per QX4/QX5 e baseline golden approvata. | LOCAL_ADMISSION_AND_CONFORMANCE; ESECUZIONE CORE/EXTENDED/QX REMOTA APERTA |
 | P4 — Disconnessione e consegna | QA08 deterministico: avviare, disconnettere soltanto SSH di lancio, riconnettere allo stesso runId/SHA, recuperare report Markdown protetto e provare recovery/serialità. | P2 operativo + prove P3 reali; core verde se il sito passa, altrimenti FAIL attendibile. Consultazione umana da telefono da confermare, non simulare. | NON ESEGUITO |
 

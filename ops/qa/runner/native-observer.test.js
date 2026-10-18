@@ -6,7 +6,7 @@ import { captureNativeIdentity, observeNativeIdentity } from './native-observer.
 
 const request = { schemaVersion: 1, runId: '00000000-0000-4000-8000-000000000001', sha: 'a'.repeat(40), profile: 'core' };
 const unit = `portfolio-qa-${request.runId}-test.service`;
-const cgroup = `/system.slice/${unit}`;
+const cgroup = `/portfolio.slice/portfolio-qa.slice/${unit}`;
 const pid = 421;
 const bootId = '01234567-89ab-cdef-0123-456789abcdef';
 const invocationId = 'abcdef0123456789abcdef0123456789';
@@ -90,6 +90,7 @@ describe('native systemd/cgroup observer', () => {
     ['duplicate properties', { show: `${systemctl()}ActiveState=active\n` }],
     ['wrong invocation bracket', { showValues: [systemctl(), systemctl({ invocation: '1'.repeat(32) })] }],
     ['unexpected cgroup', { show: systemctl({ group: '/user.slice/other.service' }) }],
+    ['wrong aggregate slice', { show: systemctl({ group: `/system.slice/${unit}` }) }],
     ['missing cgroup data', { missing: [`/sys/fs/cgroup${cgroup}/cgroup.events`] }],
     ['PID vanished during capture', { noProc: true }],
     ['boot changed during capture', { bootValues: [bootId, 'ffffffff-ffff-ffff-ffff-ffffffffffff'] }],

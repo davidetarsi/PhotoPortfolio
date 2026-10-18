@@ -1,6 +1,6 @@
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PROPERTIES = Object.freeze([
-  'Type=exec', 'User=portfolio-qa', 'CapabilityBoundingSet=', 'ProtectControlGroups=yes', 'MountAPIVFS=yes',
+  'Type=exec', 'User=portfolio-qa', 'Slice=portfolio-qa.slice', 'CapabilityBoundingSet=', 'ProtectControlGroups=yes', 'MountAPIVFS=yes',
   'NoNewPrivileges=yes', 'ProtectSystem=strict', 'ProtectHome=yes', 'PrivateTmp=yes', 'PrivateDevices=yes',
   'ProtectProc=invisible', 'PrivateNetwork=yes', 'RemainAfterExit=yes', 'CPUQuota=200%', 'MemoryHigh=2G',
   'MemoryMax=3G', 'TasksMax=256', 'RuntimeMaxSec=45min', 'TimeoutStopSec=10s', 'KillMode=control-group',
