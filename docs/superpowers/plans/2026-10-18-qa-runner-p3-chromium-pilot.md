@@ -2,7 +2,9 @@
 
 > **For agentic workers:** Use subagent-driven-development / executing-plans. One Luna 6 for P3 operations and fixes, Codex reviews. Start after P2 native candidate review/commit. No nested agents. Do not ask courtesy continuation between packet review and execution.
 
-**Goal:** Advance actual P3 Linux evidence using the previously approved temporary Chromium pilot while permanent P2 waits for QA04, without calling the pilot a permanent runner or a complete core.
+**Goal:** Advance actual P3 Linux evidence through the temporary Chromium pilot procedure while permanent P2 waits for QA04, without calling the pilot a permanent runner or a complete core. Previous single-run AppArmor approval is exhausted; the procedure is reusable, the authorization is not.
+
+**Checkpoint 18 October:** Read-only preflight completed; no preparation, canary or site test launched. The pinned executable matches, but the profile file is absent, consistently with the previous rollback; loaded kernel state is not readable by the SSH user. Task2 is NOT_STARTED / AUTHORIZATION_REQUIRED. A new narrowly scoped temporary profile authorization and exact administrative packet review are required before any remote mutation. The absence is not a new fault or a reason to weaken the sandbox.
 
 **Architecture:** Reuse QA05 Task0B and delivered `pilot/{sandbox,chromium,observe-canary,apparmor-policy}.js`. Fresh approved SHA/archive/UUID/stage; separate preparation, kernel-observed sandbox canary and Chromium site test. No new execution framework or native permanent context bypass.
 
@@ -18,6 +20,10 @@
 - Source transfer `git archive` of reviewed committed SHA, hash verified, new private stage under `/var/tmp/portfolio-qa-pilot.<8 alnum>` and fresh UUID. Never overwrite/clean old stages/evidence. Keep stage/state private and source/runtime/browser readonly for canary/site.
 - Preparation reuses existing `prepare-chromium-reuse` contract, isolated npm install from lock with ignore-scripts and no credentials, without downloading browsers. Network permitted only in existing temporary preparation scope; canary/site PrivateNetwork=yes, no host homes/secrets/Docker. Use existing resource caps/quiet/headroom guards; no concurrent QA/Flutter/Gradle job.
 - Results distinguish preparation, sandbox canary, Chromium site and complete core. WebKit/footer/readiness/Worker/visual/QX not executed by this pilot remain NOT_RUN/BLOCKED/UNVERIFIED as applicable; no invented global PASS, no baseline approval or P4 disconnect claim.
+
+### Proposed exception — not yet authorized
+
+The no-AppArmor-change constraint above remains in force. The only exception proposed to Davide is one temporary application of the exact profile produced by reviewed `renderUsernsProfile()`, followed by one canary and, only after complete kernel/CDP acceptance, one site invocation of the same run/source. This grants user namespaces for the pinned executable, not full AppArmor confinement. Before applying: independent recovery SSH, privileged read-only baseline, parser dry-run and exact file/name collision checks. Use only single-profile `--add --skip-cache`, never replace/global reload/sysctl, new packages or sandbox bypass. A finally-style rollback must stop only owned run units, prove quiet, remove only the hash-matched profile and preserve its file as evidence; second SSH verifies baseline and unchanged services. No retries, additional browsers or permanent activation. Approval does not replace exact script/argv/hash review or fresh preflight.
 
 ## Review Focus
 
