@@ -264,3 +264,31 @@ Percorsi e hash ulteriori dal pacchetto Task5 approvato, mai da input del job.
 La soglia numerica del margine host è valutata nel preflight dal coordinatore
 prima del lancio; non è un permesso di aumentare cap. R2, servizi permanenti,
 AppArmor/sysctl/OS, AI, push/deploy rimangono fuori scope.
+
+### Task 7 — Connettività e recupero read-only, senza rieseguire il run
+
+**Evidence 18 ottobre:** Task6 ha eseguito prepare/run una volta; postflight quiet
+e sette sorgenti regolari/hash verificati, ma la prima SSH del download è scaduta
+con exit255. Il primo file locale è vuoto/incompleto: conservarlo, mai usarlo come
+JSON valido o sovrascriverlo. Esiti suite UNKNOWN fino a recupero verificato.
+
+- [ ] Chiudere report Task6 attribuendo correttamente esecuzione e fallimento
+  trasporto; adminexit2 non distingue unit FAIL da core BLOCKED.
+- [ ] Consentita UNA diagnosi read-only: alias locale vps senza stampare config
+  completa, stato Tailscale limitato al client e peer vps-agent (no inventario),
+  UNA SSH nuova con BatchMode/StrictHostKeyChecking/ConnectTimeout10 per identità,
+  orario e sole unit del run approvato. Nessun download, riavvio, riconfigurazione,
+  firewall o SSH pubblico alternativo. Se irraggiungibile, STOP e report per Davide.
+- [ ] Se raggiungibile, STOP per review root prima della raccolta. Proporre nuova
+  directory locale `task-7-recovery-evidence-5b2bdfbf-66d6-4ba4-b8a4-5b8e89278e94`
+  nel SDD P1; stesso candidato/run, stessi sette file e comandi read-only revisionati,
+  non nuova esecuzione. Ricontrollare quiet, canonicalità/file regolari/nlink1,
+  size e hash remoti; confronto con metadati già raccolti e copie nuove wx0600
+  in directory0700. Nessun tar, contenuto raw nel modello o overwrite.
+- [ ] Solo dopo approvazione root: recuperare una volta e verificare size/hash
+  pre/post byte-exact. Su nuovo errore trasporto STOP, preservando le copie parziali;
+  nessun altro tentativo o test. Report Task7, sintesi P1/roadmap con limiti reali.
+  Mai dedurre PASS dal processo launcher o dal fatto che il test è finito.
+
+Tutte le azioni remote di Task7 sono di lettura; prepare/run non sono ripetibili
+da questo task. Nessun allargamento delle autorizzazioni infrastrutturali.
