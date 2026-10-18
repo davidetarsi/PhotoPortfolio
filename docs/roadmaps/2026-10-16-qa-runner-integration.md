@@ -24,7 +24,7 @@ test per far apparire verde il report.
 
 | Punto | Consegna e riferimento | Dipendenze / completamento | Stato |
 | --- | --- | --- | --- |
-| P1 — Affidabilità unit/build | [Piano mirato](../superpowers/plans/2026-10-16-qa-runner-p1-unit-reliability.md): pending suite correttamente contate; diagnosi e correzione causale dell'exit1 | Test di regressione, exit reale coerente e prova Linux sul codice corretto. Un replay del JSON non sostituisce il processo reale. | IN AVVIO |
+| P1 — Affidabilità unit/build | [Piano mirato](../superpowers/plans/2026-10-16-qa-runner-p1-unit-reliability.md): pending suite correttamente contate; diagnosi e correzione causale dell'exit1 | Test di regressione, exit reale coerente e prova Linux sul codice corretto. Un replay del JSON non sostituisce il processo reale. | IN CORSO: FIX E DIAGNOSTICA LOCALI REVISIONATI |
 | P2 — Runner minimo stabile | Completare QA05 Task1–2: request SHA/profile, preparazione isolata, launcher a comandi fissi, lock seriale, limiti e raccolta risultati. Recuperare contratto QA08 già implementato, non riscriverlo. | Codice locale sviluppabile dopo P1; installazione soltanto con QA04 e piano privilegiato revisionato. Richiesta non può scegliere shell/path/env/uid. | DA IMPLEMENTARE / GATE REMOTO |
 | P3 — Integrazione e collaudo moduli | Prima core: unit, build, Chromium, WebKit, footer, readiness. Poi extended: Worker/R2 locale e visuale. Infine collegare QX: UX/a11y, responsive, performance e SEO tecnica, senza duplicare scheduler/report. | Runner locale revisionato per integrazione; runner remoto sicuro per prove reali. Esiti per modulo e SHA, errori/timeout/cleanup provati. Baseline assente = UNVERIFIED, non errore nascosto. | MODULI ESISTENTI, INTEGRAZIONE APERTA |
 | P4 — Disconnessione e consegna | QA08 deterministico: avviare, disconnettere soltanto SSH di lancio, riconnettere allo stesso runId/SHA, recuperare report Markdown protetto e provare recovery/serialità. | P2 operativo + P3 core collaudato; core verde se il sito passa, altrimenti FAIL attendibile. Consultazione umana da telefono da confermare, non simulare. | DA COLLAUDARE |
@@ -60,6 +60,20 @@ AppArmor, pacchetti OS, riavvii e nuove policy non sono autorizzati implicitamen
   già pronto da accendere. Mancano prepare-job/provision-plan e unit/CLI trusted.
 - QX0–QX6 implementati localmente; conservare rilievi browser, CLS e SEO e golden
   non approvati. La correttezza della suite e quella del sito sono criteri separati.
+
+## Avanzamento al 18 ottobre
+
+- Conteggio pending corretto e revisionato nel commit `7bb1f2f`; exit nonzero
+  continua a escludere PASS.
+- Close raw del processo conservato nei log privati (`e86ec4c`); reporter standard
+  aggiunto al JSON (`fe5333b`) per rendere visibili anche gli errori non gestiti.
+  Regressioni mirate: 5 file, 65 test passati; non sono un core completo.
+- Causa dell'exit Linux storico ancora UNKNOWN: una fixture sintetica dimostra
+  il limite del reporter JSON, non attribuisce la causa del vecchio run.
+  [Report diagnostico](../qa/2026-10-16-qa-runner-p1-review.md).
+- Luna prepara un pacchetto del candidato immutabile `fe5333b`, con review prima
+  di qualsiasi trasferimento e nuovo collaudo temporaneo. Nessun runner permanente
+  attivato e nessun push/deploy eseguito.
 
 ## Cosa resta a Davide
 

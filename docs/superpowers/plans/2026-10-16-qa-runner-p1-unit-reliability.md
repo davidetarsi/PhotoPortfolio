@@ -215,3 +215,52 @@ comunicato nel brief, non HEAD mobile. Solo packaging locale, nessuna SSH.
 **Completion P1:** adapter corretto con negativi, causa exit1 verificata e prova
 Linux aggiornata; i successivi task di fix/collaudo sono aggiunti da Codex soltanto
 sulla diagnosi concreta. Nessun avvio P2 con certificazione unit falsa.
+
+### Task 6 — Un solo collaudo Linux strumentato dopo review del pacchetto
+
+**Gate:** eseguibile solo dopo esplicito brief root che approva Task5, hash e
+comandi. Fino ad allora solo proposta, nessuna mutazione remota. Riusa i vincoli
+del pilot temporaneo già approvato, non l'attivazione permanente QA05.
+
+**Identità:** candidato `fe5333b73bd1b3d4b45e3692889add4fb05d9c97`,
+runId `5b2bdfbf-66d6-4ba4-b8a4-5b8e89278e94`, stage nuovo
+`/var/tmp/portfolio-qa-pilot.CPKoVqzd`. Hash archivio
+`72090426e76e59822ffc32f47422c80e2d49d82b93736c3f8d4d42c0b5cba929`.
+Percorsi e hash ulteriori dal pacchetto Task5 approvato, mai da input del job.
+
+- [ ] Preflight essenziale fresco, due connessioni SSH indipendenti: alias vps,
+  BatchMode=yes, StrictHostKeyChecking=yes, ConnectTimeout=10; host/utente attesi,
+  Docker/Tailscale/backup invariati e nessun QA attivo. Vecchie transient failed
+  inattive/PID0/cgroup assente possono restare, nessun reset/stop generico.
+  RAM libera deve coprire MemoryMax3GiB e margine host, filesystem spazio sufficiente;
+  pressione risorse o nuove anomalie = stop, non fermare altri servizi.
+- [ ] Prima di qualsiasi mutazione inviare al root esito preflight e comandi di
+  trasferimento/sealing/prepare/run/evidence con target concretamente fissati.
+  Upload proposto esclusivo `/var/tmp/qa-p1-upload-5b2bdfbf-66d6-4ba4-b8a4-5b8e89278e94`,
+  verificare assenza (anche symlink) e cinque nomi esatti prima della creazione.
+  Niente chown/chmod ricorsivi o wildcard; review root prima di eseguire.
+- [ ] Trasferire i cinque soli file revisionati in directory nuova esclusiva,
+  verificare digest locali/remoti e dopo sealing root-owned. Usare SOLO operatore
+  admin Task5 e runtime Node24.21.0 pinned già installato; nessun sudo sul Mac.
+- [ ] UNA prepare e, solo con relativo marker PASS SHA/runId nello STATE privato,
+  UN run. Limiti invariati CPU200%, MemoryHigh2GiB/Max3GiB, Tasks256, RuntimeMax20min,
+  stop10s; DynamicUser/RootDirectory e PrivateNetwork del run. La rete è consentita
+  solo a npm ci da lock senza hooks nella prepare; niente nuovi runtime/browser.
+- [ ] Raccogliere solo pilot-prepare.json, pilot-run.json, qa/manifest.json,
+  qa/unit.json e launcher-run.json, più qa/logs/unit.log e build.log0600 byte-exact.
+  Hash copie identici, directory locale0700, file0600; niente stampa integrale
+  dei raw nel modello. Estrarre raw code/signal, assertion/suite/skip e diagnostiche
+  errori/unhandled rilevanti. Il nuovo reporter non autorizza errori ignorati.
+- [ ] Leggere proprietà effettive delle sole nuove unit con comandi Task5
+  revisionati, senza cambiare admin. Proprietà non osservabili = UNVERIFIED.
+  Postflight seconda SSH: propri PID/cgroup assenti, servizi invariati. Preservare
+  stage/state/transient/output storici, nessun cleanup o policy/OS change.
+- [ ] Report Task6 privato e aggiornamento report P1/roadmap autosufficienti,
+  attribuiti al candidato. Su nonzero descrivere causa osservata e STOP per review;
+  niente retry/fix remoto, nessun avvio P2. Su exit0 non dichiarare automaticamente
+  spiegato il vecchio exit1: distinguere problema riprodotto da non riprodotto.
+  Core resta incompleto perché quattro suite non eseguite; extended/QX esclusi.
+
+La soglia numerica del margine host è valutata nel preflight dal coordinatore
+prima del lancio; non è un permesso di aumentare cap. R2, servizi permanenti,
+AppArmor/sysctl/OS, AI, push/deploy rimangono fuori scope.
