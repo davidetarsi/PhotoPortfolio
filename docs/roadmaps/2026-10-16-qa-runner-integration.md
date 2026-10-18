@@ -24,7 +24,7 @@ test per far apparire verde il report.
 
 | Punto | Consegna e riferimento | Dipendenze / completamento | Stato |
 | --- | --- | --- | --- |
-| P1 — Affidabilità unit/build | [Piano mirato](../superpowers/plans/2026-10-16-qa-runner-p1-unit-reliability.md): pending suite correttamente contate; diagnosi e correzione causale dell'exit1 | Test di regressione, exit reale coerente e prova Linux sul codice corretto. Un replay del JSON non sostituisce il processo reale. | IN CORSO: pilot Task6 ha exit2; payload non raccolti per timeout SSH, diagnosi non conclusiva |
+| P1 — Affidabilità unit/build | [Piano mirato](../superpowers/plans/2026-10-16-qa-runner-p1-unit-reliability.md): pending suite correttamente contate; diagnosi e correzione causale dell'exit1 storico | Regressioni, unit/build Linux validate ed exit reale coerente; causa del vecchio exit1 chiarita/corretta. Un replay del JSON non sostituisce il processo reale. | IN CORSO: pilot corrente unit/build PASS; causa exit1 storico UNKNOWN |
 | P2 — Runner minimo stabile | Completare QA05 Task1–2: request SHA/profile, preparazione isolata, launcher a comandi fissi, lock seriale, limiti e raccolta risultati. Recuperare contratto QA08 già implementato, non riscriverlo. | Codice locale sviluppabile dopo P1; installazione soltanto con QA04 e piano privilegiato revisionato. Richiesta non può scegliere shell/path/env/uid. | DA IMPLEMENTARE / GATE REMOTO |
 | P3 — Integrazione e collaudo moduli | Prima core: unit, build, Chromium, WebKit, footer, readiness. Poi extended: Worker/R2 locale e visuale. Infine collegare QX: UX/a11y, responsive, performance e SEO tecnica, senza duplicare scheduler/report. | Runner locale revisionato per integrazione; runner remoto sicuro per prove reali. Esiti per modulo e SHA, errori/timeout/cleanup provati. Baseline assente = UNVERIFIED, non errore nascosto. | MODULI ESISTENTI, INTEGRAZIONE APERTA |
 | P4 — Disconnessione e consegna | QA08 deterministico: avviare, disconnettere soltanto SSH di lancio, riconnettere allo stesso runId/SHA, recuperare report Markdown protetto e provare recovery/serialità. | P2 operativo + P3 core collaudato; core verde se il sito passa, altrimenti FAIL attendibile. Consultazione umana da telefono da confermare, non simulare. | DA COLLAUDARE |
@@ -71,10 +71,14 @@ AppArmor, pacchetti OS, riavvii e nuove policy non sono autorizzati implicitamen
 - Causa dell'exit Linux storico ancora UNKNOWN: una fixture sintetica dimostra
   il limite del reporter JSON, non attribuisce la causa del vecchio run.
   [Report diagnostico](../qa/2026-10-16-qa-runner-p1-review.md).
-- Il pacchetto revisionato del candidato immutabile `fe5333b` è stato usato per
-  il singolo pilot temporaneo Task6. Prepare PASS; il run è terminato exit2.
-  La raccolta si è bloccata sul timeout SSH e non consente di attribuire l'esito
-  unit/build. Nessun runner permanente attivato né push/deploy eseguito.
+- Il pacchetto revisionato del candidato immutabile `fe5333b` è stato usato nel
+  singolo pilot temporaneo Task6. La raccolta Task7 ha recuperato i sette file:
+  prepare PASS; unit PASS (1715 passate, 0 fallite, 3 skipped; raw close code0,
+  signal null); build PASS. Chromium, WebKit, footer e readiness-contract sono
+  BLOCKED perché il runtime browser non è provisionato; stato core BLOCKED e
+  launcher exit2. Queste suite appartengono al gate P3, non ai criteri P1.
+  Il pilot non spiega l'exit1 del vecchio run, che resta UNKNOWN. Nessun run
+  aggiuntivo, runner permanente o push/deploy.
 
 ## Pilot temporaneo Task6 — 18 ottobre
 
@@ -82,17 +86,23 @@ AppArmor, pacchetti OS, riavvii e nuove policy non sono autorizzati implicitamen
   un solo run è terminato con systemd `Result=exit-code`, status2. Il postflight
   ha confermato PID/cgroup assenti, cap osservati e servizi invariati. I picchi
   memoria disponibili non dimostrano né suggeriscono da soli una causa.
-- Il trasferimento read-only dei sette file allowlistati è fallito al primo
-  `ssh cat` per timeout di connessione. Nessun retry; payload non disponibili,
-  quindi non si distingue core BLOCKED con unit/build verdi da errore unit/build.
-  Causa dell'exit1 storico UNKNOWN; P1 resta aperto.
-- La sola diagnosi di connettività read-only successiva risolve l'alias in
-  `davide@100.80.199.6:22`, ma SSH continua a scadere. La lettura Tailscale locale
-  filtrata non è disponibile/parsabile; nessun inventario peer mostrato. Recupero
-  dei payload bloccato, senza nuovo run o mutazioni.
+- Il primo trasferimento dei sette file è fallito per timeout; il successivo
+  recupero Task7 è riuscito in una directory nuova dopo verifica dei percorsi,
+  file regolari/link count/hash e quiet. La vecchia copia vuota da 0 byte è stata
+  preservata. I payload confermano unit/build PASS e quattro suite browser/core
+  BLOCKED per runtime non provisionato; exit2 è coerente con lo stato BLOCKED.
+- Unica diagnosi successiva: VPS raggiungibile; run finito 09:58:35Z
+  (11:58:35 CEST), SSH alle 12:48:25 CEST con uptime circa 35 minuti, quindi boot
+  stimato verso 12:13 CEST (~15 minuti dopo il run, precisione approssimativa).
+  Boot recente osservato, causa ignota. Docker e
+  Tailscale VPS attivi; il client Tailscale Mac non ha restituito stato parsabile.
+  Nessun journal o altra sorgente consultati. Causa exit1 storico UNKNOWN; P1
+  resta aperto. Il log unit contiene l'output di una fixture del runner visual
+  (50 skip in modalità compare), non una prova del modulo visual; le suite
+  opzionali visual e worker risultano NOT_RUN.
 - Report versionato aggiornato: [diagnostica P1](../qa/2026-10-16-qa-runner-p1-review.md).
-  Dettagli e hash nel report privato SDD `task-6-report.md`. Nessun runner
-  permanente, fix, P2, cleanup o modifica servizi/policy.
+  Esiti, hash e limiti nel report privato SDD `task-7-report.md`. Nessun fix,
+  P2, runner permanente, cleanup o modifica a servizi/policy.
 
 ## Cosa resta a Davide
 
