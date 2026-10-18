@@ -3,6 +3,16 @@ import { launchOptions } from '../browser-launch.js';
 import { childEnvironment } from './process.js';
 import { suiteDescriptors } from './suites.js';
 
+test('unit descriptor keeps JSON output and adds the standard reporter', () => {
+  const unit = suiteDescriptors({ root: '/repo', outDir: '/repo/.superpowers/qa/run' }).find(suite => suite.id === 'unit');
+  expect(unit.argv).toEqual([
+    process.execPath, 'node_modules/vitest/vitest.mjs', 'run',
+    '--reporter=json', '--reporter=default',
+    '--outputFile=/repo/.superpowers/qa/run/unit.json', '--maxWorkers=1',
+  ]);
+  expect(unit.timeoutMs).toBe(600000);
+});
+
 test('opt-in Chrome channel is preserved except for the WebKit browser descriptor', () => {
   const descriptors = suiteDescriptors({ root: '/repo', outDir: '/repo/.superpowers/qa/run' });
   const inherited = { PATH: '/usr/bin', QA_BROWSER_CHANNEL: 'chrome' };
