@@ -1,6 +1,6 @@
 # Runner QA VPS — fondamenta locali
 
-Stato al 18 ottobre 2026: `provision-plan.js` e `prepare-job.js` sono implementati con fixture locali e revisionati da Codex; [verifica mirata: 66 test passati](../qa/2026-10-18-qa-runner-p2-local-review.md). P2 resta aperto. Questi moduli non installano né avviano un runner e non sono un entrypoint privilegiato o un sandbox.
+Stato al 18 ottobre 2026: fondamenta e controller locali revisionati da Codex: [prima fetta, 66 test](../qa/2026-10-18-qa-runner-p2-local-review.md); [controller, 126 test](../qa/2026-10-18-qa-runner-p2-controller-review.md). I conteggi si sovrappongono e non vanno sommati. Lock seriale, lifecycle, recovery QA08, sealing, trusted input, worker e service-plan descrittivo sono codice locale. Nessun modulo è stato installato sulla VPS. P2 operativo resta aperto.
 
 ## Piano descrittivo
 
@@ -18,8 +18,10 @@ Il risultato è `{root,sha,requestPath}`; `requestPath` indica una copia informa
 
 Le fixture locali non provano ownership root, readiness, isolamento, disconnessione o recovery reali sulla VPS. Nessun esito qui dichiara completati test core/browser o accettazione remota.
 
-## Gate della successiva fetta P2
+## Confine della fetta P2 locale
 
-La prossima integrazione deve mantenere un controller indipendente, root-owned, con lock globale, request autorevole e stato RUNNING root-owned. Ogni job usa un filesystem root per-job; il suo output pipeline è una nuova directory annidata nel workspace, conservando containment ed esclusività di `runPipeline`. Dopo che il job è quieto, il controller esterno valida e sigilla gli artefatti regolari nella directory finale root-owned `/var/lib/portfolio-qa/runs/<UUID>`. Deve poter finalizzare anche dopo kill o reboot usando le prove d'identità QA08. Il job non può scrivere manifest e lock finali del controller, né leggere altri job, backup o segreti.
+`ops/qa/runner/controller.js` coordina solo adapter fidati. Acquisisce lock globale senza TTL/takeover, conserva request e stato iniziale fuori dal workspace, usa `prepareJob`, richiede quiete con identità QA08 e passa i risultati attraverso `seal-results.js`, che ricrea report/manifest protetti. Preflight rifiutato è BLOCKED senza run o manifest; fallimento prepare dopo ammissione usa recovery QA08 con gate esplicito e nessun risultato suite inventato. Il lock resta trattenuto se non c'è prova positiva di quiete.
 
-Sono ancora da implementare: lifecycle del servizio, lock e recupero operativi, sealing dei risultati, CLI trusted `--request`, policy persistente root-owned e integrazione source-SHA/QX. L'attivazione permanente resta subordinata a QA04 e al packet privilegiato revisionato; non installare basandosi sul solo digest candidato.
+`trusted-input.js` accetta solo request JSON esatta, regolare, limitata, root-owned (UID testabile) e con file/antenati protetti. `worker.js` accetta soltanto una fase fissa, rifiuta UID 0, legge `/request.json` e usa `/workspace`; `run.js --request /request.json` non si combina con `--profile` o `--out`, mentre la CLI locale resta invariata. `service-plan.js` è descrittivo, profondamente immutabile e sempre `executable:false`.
+
+Rimangono OPEN: entrypoint esterno del controller installato e collegamento all'adapter nativo, enforcement di egress registry-only per `npm ci`, ownership/readiness root reali, mount/root filesystem verificati, identità cgroup/PID reale, recovery dopo reboot e gate QA04. Non esiste un template systemd perché manca un binding nativo sicuro e l'egress non è verificato; nessuna unità descrittiva va interpretata come sandbox. L'integrazione source-SHA/QX resta separata. Non installare basandosi sul solo digest candidato.

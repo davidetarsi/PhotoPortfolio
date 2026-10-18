@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { assertOutputDirectory, collectSuiteArtifacts, runPipeline, suiteAdapter } from './run.js';
+import { assertOutputDirectory, collectSuiteArtifacts, parseCliArgs, runPipeline, suiteAdapter } from './run.js';
 import { createManifest, recordSuite } from './manifest.js';
 import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { mkdirSync } from 'node:fs';
@@ -8,6 +8,19 @@ import { PassThrough } from 'node:stream';
 import os from 'node:os';
 import path from 'node:path';
 import { VISUAL_CASES } from '../visual/cases.js';
+
+test('trusted request CLI accepts only the fixed request file without local flags', () => {
+  expect(parseCliArgs(['--request', '/request.json'])).toEqual({ mode: 'trusted', requestFile: '/request.json' });
+  for (const args of [
+    ['--request', '/tmp/request.json'], ['--request', '/request.json', '--out', '/tmp/out'],
+    ['--request', '/request.json', '--profile', 'extended'], ['--request'],
+  ]) expect(() => parseCliArgs(args)).toThrow(/trusted request/i);
+});
+
+test('local CLI profile and output options remain unchanged', () => {
+  expect(parseCliArgs(['--profile', 'extended', '--out', 'local-run'])).toEqual({ mode: 'local', profile: 'extended', outDir: 'local-run' });
+  expect(() => parseCliArgs(['--profile', 'arbitrary'])).toThrow(/profile/i);
+});
 
 test('rejects output outside the authorized root', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'qa-root-'));

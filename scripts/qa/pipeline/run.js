@@ -163,17 +163,42 @@ export async function runPipeline({ request, root, outDir, timeoutMs = 2700000, 
   }
 }
 
-async function cli() {
-  const args = process.argv.slice(2); let profile = 'core'; let outDir;
-  for (let i = 0; i < args.length; i += 1) { if (args[i] === '--profile') profile = args[++i]; else if (args[i] === '--out') outDir = args[++i]; else throw new Error(`Unknown argument: ${args[i]}`); }
+export function parseCliArgs(args) {
+  let profile = 'core'; let outDir; let requestFile = null;
+  for (let i = 0; i < args.length; i += 1) {
+    if (args[i] === '--profile') profile = args[++i];
+    else if (args[i] === '--out') outDir = args[++i];
+    else if (args[i] === '--request') requestFile = args[++i];
+    else throw new Error(`Unknown argument: ${args[i]}`);
+  }
+  if (requestFile !== null) {
+    if (requestFile !== '/request.json' || args.length !== 2) throw new Error('Trusted request mode accepts only --request /request.json');
+    return { mode: 'trusted', requestFile };
+  }
   if (!['core', 'extended'].includes(profile)) throw new Error('Invalid profile');
+  return { mode: 'local', profile, outDir };
+}
+
+async function cli() {
+  const args = parseCliArgs(process.argv.slice(2));
+  if (args.mode === 'trusted') {
+    if ((process.geteuid?.() ?? 0) === 0) throw new Error('Trusted worker refuses UID 0');
+    if (process.cwd() !== '/workspace') throw new Error('Trusted worker requires fixed /workspace cwd');
+    const { loadTrustedRequest } = await import('../../../ops/qa/runner/trusted-input.js');
+    const request = await loadTrustedRequest({ file: args.requestFile, ownerUid: 0 });
+    const target = '/workspace/.qa-results';
+    const manifest = await runPipeline({ request, root: '/workspace', outDir: target });
+    process.stdout.write(`${JSON.stringify({ status: manifest.status, runId: manifest.runId, outDir: target }, null, 2)}\n`);
+    process.exitCode = ({ PASS: 0, FAIL: 1, BLOCKED: 2, UNVERIFIED: 3, CANCELLED: 4 })[manifest.status];
+    return;
+  }
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
   const { execFileSync } = await import('node:child_process');
   const sha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
   const dirty = execFileSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' }).trim();
   if (dirty) throw new Error('qa:all requires a clean checkout so the recorded Git SHA matches the tested files');
-  const request = validateRequest({ schemaVersion: 1, runId: newRunId(), sha, profile }, { approvedShas: [sha] });
-  const target = outDir ? path.resolve(root, outDir) : path.join(root, '.superpowers/qa', request.runId);
+  const request = validateRequest({ schemaVersion: 1, runId: newRunId(), sha, profile: args.profile }, { approvedShas: [sha] });
+  const target = args.outDir ? path.resolve(root, args.outDir) : path.join(root, '.superpowers/qa', request.runId);
   const manifest = await runPipeline({ request, root, outDir: target });
   process.stdout.write(`${JSON.stringify({ status: manifest.status, runId: manifest.runId, outDir: target }, null, 2)}\n`);
   process.exitCode = ({ PASS: 0, FAIL: 1, BLOCKED: 2, UNVERIFIED: 3, CANCELLED: 4 })[manifest.status];

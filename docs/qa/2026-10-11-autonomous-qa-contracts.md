@@ -79,9 +79,29 @@ possedute dall'UID corrente e non scrivibili da gruppo/altri. Il workspace paren
 rimane root/controller-owned; nessun file di questa API dimostra proprietà root sulla
 VPS. La request copiata in `.qa-control/request.json` è solo metadato. Il modulo non
 crea `.git`, installa dipendenze, esegue codice, produce report finali o soddisfa
-implicitamente i prerequisiti Git dei moduli QX. L'API e i limiti sono descritti nel
-[runbook runner VPS](../operations/qa-vps-runner.md); lifecycle, CLI trusted,
-sealing e integrazione QX/source-SHA restano fuori dalla fetta locale.
+implicitamente i prerequisiti Git dei moduli QX.
+
+La fetta P2 locale aggiunge `ops/qa/runner/{lock,controller,seal-results,trusted-input,worker,service-plan}.js`.
+Il controller serializza globalmente, registra request/manifest/identity fuori dal
+workspace, usa recovery QA08 e sigilla solo dopo quiete provata; il report finale è
+rigenerato da `writeReport`, non copiato dal job. Preflight rifiutato è BLOCKED
+senza run/manifest; un errore prepare ammesso usa il manifest RUNNING e recovery
+QA08 senza inventare suite. Il lock resta acquisito quando quiete o identità non
+sono provate. La CLI trusted accetta solo `/request.json` e non si combina con
+`--profile`/`--out`; la CLI locale conserva gli argomenti esistenti. Il service-plan
+è immutabile e non eseguibile. Dettagli e limiti sono nel [runbook runner VPS](../operations/qa-vps-runner.md).
+
+`coordinateRun({request,policy,paths,versions,adapter,now})` restituisce stato,
+manifest finale, reportPath e lockRetained; un preflight rifiutato non ammette una
+run. `sealResults({request,manifest,jobOutDir,runsRoot})` restituisce
+`{manifestPath,reportPath,manifest}`: il manifest restituito è quello protetto con
+riferimenti `artifacts/`, identico al contenuto pubblicato. `sealed-artifacts.json`
+conserva l'indice privato con hash dei diagnostici e delle prove.
+
+La review locale non dimostra ownership root, readiness, isolamento kernel,
+disconnessione, recovery reale o egress registry-only. Binding dell'entrypoint
+nativo e packet di servizio restano OPEN; non è stato aggiunto un unit systemd
+inutilizzabile. Integrazione source-SHA/QX resta fuori da P2.
 
 ## Adapter, report e isolamento
 

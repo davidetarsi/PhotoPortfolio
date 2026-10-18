@@ -25,7 +25,7 @@ test per far apparire verde il report.
 | Punto | Consegna e riferimento | Dipendenze / completamento | Stato |
 | --- | --- | --- | --- |
 | P1 — Affidabilità unit/build | [Piano mirato](../superpowers/plans/2026-10-16-qa-runner-p1-unit-reliability.md): pending suite correttamente contate; diagnosi e correzione causale dell'exit1 storico | Regressioni, unit/build Linux validate ed exit reale coerente; causa del vecchio exit1 chiarita/corretta. Un replay del JSON non sostituisce il processo reale. | IN CORSO: pilot corrente unit/build PASS; causa exit1 storico UNKNOWN |
-| P2 — Runner minimo stabile | Completare QA05 Task1–2: request SHA/profile, preparazione isolata, launcher a comandi fissi, lock seriale, limiti e raccolta risultati. [Fondamenta locali](../superpowers/plans/2026-10-18-qa-runner-p2-local-foundation.md) e [runbook](../operations/qa-vps-runner.md): provision-plan e prepare-job revisionati; [66 test mirati passati](../qa/2026-10-18-qa-runner-p2-local-review.md). Il lifecycle non è implementato. Recuperare contratto QA08 già implementato, non riscriverlo. | Preparazione locale indipendente consentita con unit/build correnti validate; P1 storico resta aperto. Installazione soltanto con QA04 e piano privilegiato revisionato. Richiesta non può scegliere shell/path/env/uid. La fetta locale non dimostra ownership/readiness sulla VPS; P2 resta aperto. | FONDAMENTA LOCALI REVISIONATE / P2 APERTO / GATE REMOTO |
+| P2 — Runner minimo stabile | Fondamenta locali revisionate; [controller/lock/recovery/sealing/worker/CLI](../superpowers/plans/2026-10-18-qa-runner-p2-controller.md) revisionati con [126 test mirati passati](../qa/2026-10-18-qa-runner-p2-controller-review.md). Service-plan non eseguibile; binding nativo, observer ed egress registry-only sono OPEN. | Verifica locale non chiude P1 storico UNKNOWN, né dimostra ownership/readiness, isolamento, recovery o disconnessione reali. QA04 e packet nativo restano necessari. | CODICE LOCALE REVISIONATO / P2 OPERATIVO APERTO |
 | P3 — Integrazione e collaudo moduli | Prima core: unit, build, Chromium, WebKit, footer, readiness. Poi extended: Worker/R2 locale e visuale. Infine collegare QX: UX/a11y, responsive, performance e SEO tecnica, senza duplicare scheduler/report. | Runner locale revisionato per integrazione; runner remoto sicuro per prove reali. Esiti per modulo e SHA, errori/timeout/cleanup provati. Baseline assente = UNVERIFIED, non errore nascosto. | MODULI ESISTENTI, INTEGRAZIONE APERTA |
 | P4 — Disconnessione e consegna | QA08 deterministico: avviare, disconnettere soltanto SSH di lancio, riconnettere allo stesso runId/SHA, recuperare report Markdown protetto e provare recovery/serialità. | P2 operativo + P3 core collaudato; core verde se il sito passa, altrimenti FAIL attendibile. Consultazione umana da telefono da confermare, non simulare. | DA COLLAUDARE |
 
@@ -57,9 +57,9 @@ AppArmor, pacchetti OS, riavvii e nuove policy non sono autorizzati implicitamen
 - `normalizeUnitReport` ignora2suite pending nel totale405=403passate+2pending.
   Correggerlo non autorizza a reinterpretare un exit1 come PASS.
 - Runtime Node/Chromium e componenti locali esistono; il runner permanente non è
-  già pronto da accendere. Lo stato iniziale senza prepare-job/provision-plan è
-  superato dalla fetta locale P2 revisionata il 18 ottobre; unit/CLI trusted e
-  lifecycle sono ancora mancanti.
+  pronto da accendere. Le fondamenta `prepare-job`/`provision-plan` sono state
+  revisionate; il controller locale è revisionato (126 test mirati). Il binding nativo,
+  l'egress controllato e le prove VPS restano mancanti e non autorizzano avvio.
 - QX0–QX6 implementati localmente; conservare rilievi browser, CLS e SEO e golden
   non approvati. La correttezza della suite e quella del sito sono criteri separati.
 
