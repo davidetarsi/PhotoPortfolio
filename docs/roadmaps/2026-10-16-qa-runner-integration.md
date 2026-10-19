@@ -19,6 +19,17 @@ Questa roadmap riordina il lavoro esistente; non sostituisce i vincoli di sicure
 
 ## Metodo e obiettivo
 
+### Riparazione locale20ottobre — non sostituisce il pilot Linux
+
+Il [piano locale preview/scroll](../superpowers/plans/2026-10-20-qa-preview-navigation-scroll.md)
+ha consegnato il fix del banner (incluso il caso dopo scroll) e la regressione
+browser opt-in revisionata. Chrome locale: smoke20pagine PASS, negativo conservato,
+build PASS. Il timeout fotografico Linux non è riprodotto e restaUNKNOWN;
+il `npm test` completo è FAIL sul test limite10001file, che passa15/15 in isolamento.
+Non sono stati indeboliti timeout o assert. Vedi
+[review e limiti delle evidenze](../qa/2026-10-20-qa-preview-remediation-review.md).
+Nessuna nuova VPS autorizzata o eseguita; P2/P3/P4 aperti come sopra.
+
 Consegna report chiusa il20ottobre: consenso specifico ricevuto; Luna ha copiato
 il solo Markdown nella evidence privata VPS con rilettura SHA256/size e permessi
 0600 concordanti. JSON/screenshot e manifest invariati. Vedi
