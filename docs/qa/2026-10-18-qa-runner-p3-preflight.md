@@ -2,6 +2,19 @@
 
 ## Checkpoint corrente — 19 ottobre
 
+**Singolo pilot eseguito e revisionato: canary/isolamento PASS, sito FAIL,
+rollback/postflight PASS. Nessun test in esecuzione.** Il consenso esplicito
+al trasferimento degli11file è stato ricevuto e il trasferimento è riuscito;
+il precedente blocco non è più attuale. Prepare concluso, un'unica canary e
+un unico sito eseguiti. Autorizzazione single-run consumata, nessun retry.
+
+Risultati, errori concreti e hash dei22artefatti sono nel
+[report finale del19ottobre](2026-10-19-qa-runner-p3-chromium-pilot.md).
+P3 completo, P2 permanente/QA04 e P4 restano aperti. Il testo successivo è
+storico: le cartelle non sono più vuote e non si deve ripartire dal trasferimento.
+
+## Storico — checkpoint precedente al consenso specifico
+
 **Preflight e pacchetto revisionati; trasferimento bloccato dal controllo di
 autorizzazione dello strumento. Nessun test del nuovo pilot è in esecuzione.**
 
