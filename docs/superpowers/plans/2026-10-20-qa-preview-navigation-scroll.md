@@ -29,7 +29,7 @@
 
 ## Task 1: Preview banner layout and real navigation
 
-**Files:** Modify `scripts/projects-preview-server.js`, `scripts/projects-preview-server.test.js`; extend `scripts/projects-preview.integration.test.js` only for applicable privacy/serve-only regression. Read `custom/navigation/personal-nav.css` (fixed header top0, z-index100) but do not change production layout. Report `task-1-report.md` in this plan's SDD workspace.
+**Files:** Modify `scripts/projects-preview-server.js`, `scripts/projects-preview-server.test.js`; create `scripts/projects-preview-scroll.browser.test.js` as an explicit `RUN_PROJECTS_PREVIEW_BROWSER=1` opt-in real-browser regression (default unit runs skip it without browser launch or listener). Extend `scripts/projects-preview.integration.test.js` only for applicable privacy/serve-only regression. Read `custom/navigation/personal-nav.css` (fixed header top0, z-index100) but do not change production layout. Report `task-1-report.md` in this plan's SDD workspace.
 
 **Interfaces:** Preserve `createDraftPreviewPlugin(catalog)` and `transformIndexHtml.handler(html, context)`, including the exact warning `Bozza locale — contenuti e cover da approvare. Questa preview non pubblica i progetti.`. Produces a preview shell with ordinary pointer-clickable nav and an unobscured readable warning.
 
