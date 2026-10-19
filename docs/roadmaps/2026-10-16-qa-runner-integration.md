@@ -19,6 +19,10 @@ Questa roadmap riordina il lavoro esistente; non sostituisce i vincoli di sicure
 
 ## Metodo e obiettivo
 
+Consegna report: JSON/screenshot del pilot sono privati sulla VPS; il Markdown
+finale è locale/versionato. La sua copia aggiuntiva richiede consenso specifico
+richiesto dallo strumento (non compresa negli11file); nessun retry o workaround.
+
 Un agente **Luna 6 per punto**, uno alla volta; Codex scrive/aggiorna il piano e
 revisiona codice/evidenze prima del punto successivo. Le correzioni tornano allo
 stesso agente. Nessun reviewer aggiuntivo, né cambio modello implicito. Codex non

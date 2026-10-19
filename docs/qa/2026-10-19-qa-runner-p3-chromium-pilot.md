@@ -102,8 +102,13 @@ avrebbe lasciato file. Confronto degli archivi e scritture esclusive fail-closed
 sono rimasti obbligatori, non bypassati.
 
 Nessuna installazione permanente, modifica OS globale, cleanup, push o deploy.
-Nessun test resta in background. Il report Markdown viene conservato nella
-stessa evidence privata, separato dal manifest immutabile dei22artefatti.
+Nessun test resta in background. JSON e screenshot sono nella evidence privata
+VPS; questo Markdown finale è per ora solo locale/versionato. Il controllo dello
+strumento ha respinto prima del lancio la sua copia, perché è un nuovo file non
+incluso negli11esplicitamente autorizzati. Nessun workaround o retry. Manca il
+consenso al solo trasferimento di questo report in
+`/var/tmp/qa05-p3-upload.a0dec920/evidence/2026-10-19-qa-runner-p3-chromium-pilot.md`,
+con creazione esclusiva privata e hash di rilettura, senza cambiare il manifest.
 
 Prossimi passi distinti: correggere/ricollaudare il contesto preview e diagnosticare
 il controllo scroll; chiudere QA04 offsite/ripristino e il packet d'installazione

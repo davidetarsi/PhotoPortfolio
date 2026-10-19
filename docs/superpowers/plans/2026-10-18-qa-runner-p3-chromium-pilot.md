@@ -51,4 +51,9 @@ Davide answered yes to one temporary application of the exact profile produced b
 
 ## Completion
 
+Reporting delivery gate: the22raw artifacts are verified locally and retained
+privately on VPS. The final versioned Markdown is local only: its additional
+transfer was denied before launch as outside the11file consent. No retry or
+alternate transport; explicit consent for that single report is requested.
+
 Completion is a trustworthy P3 partial report, including BLOCKED if runtime/policy prevents execution; it is not certification of a permanent runner or all modules. A partial result cannot close P2/P4 or human portfolio gates. No push/deploy/AI automation triggered by this plan.
