@@ -156,10 +156,28 @@ describe('createDraftPreviewPlugin', () => {
     expect(result).toContain('<title>PackLog</title>');
     expect(result).toContain('<meta name="description" content="App per inventario e viaggi."');
     expect(result).toContain('Bozza locale — contenuti e cover da approvare.');
+    expect(result.match(/aria-label="Stato della preview"/g)).toHaveLength(1);
+    expect(result).toContain('role="status"');
+    expect(result).toContain('margin-top:var(--nav-height,4rem)');
     expect(result.indexOf('Stato della preview')).toBeLessThan(result.indexOf('<main'));
     expect(result).not.toContain('rel="canonical"');
     expect(result).not.toContain('property="og:url"');
     expect(result).toContain('<main id="software-root"></main>');
+  });
+
+  it('keeps the exact readable preview warning once when the shell is transformed repeatedly', async () => {
+    const draftDir = await makeTempDir();
+    const plugin = createDraftPreviewPlugin(await loadDraftPreview({ draftDir: await makeDraftDir(draftDir) }));
+    const htmlHook = plugin.transformIndexHtml.handler;
+    const source = '<html><head></head><body><main id="software-root"></main></body></html>';
+    const context = { originalUrl: '/software' };
+    const first = await htmlHook(source, context);
+    const result = await htmlHook(first, context);
+
+    expect(result.match(/aria-label="Stato della preview"/g)).toHaveLength(1);
+    expect(result).toContain('role="status"');
+    expect(result).toContain('Bozza locale — contenuti e cover da approvare. Questa preview non pubblica i progetti.');
+    expect(result).toContain('margin-top:var(--nav-height,4rem)');
   });
 
   it('marks an unknown software deep link as a noindex preview without leaving placeholders', async () => {
