@@ -19,9 +19,10 @@ Questa roadmap riordina il lavoro esistente; non sostituisce i vincoli di sicure
 
 ## Metodo e obiettivo
 
-Consegna report: JSON/screenshot del pilot sono privati sulla VPS; il Markdown
-finale è locale/versionato. La sua copia aggiuntiva richiede consenso specifico
-richiesto dallo strumento (non compresa negli11file); nessun retry o workaround.
+Consegna report chiusa il20ottobre: consenso specifico ricevuto; Luna ha copiato
+il solo Markdown nella evidence privata VPS con rilettura SHA256/size e permessi
+0600 concordanti. JSON/screenshot e manifest invariati. Vedi
+[ricevuta di consegna](../qa/2026-10-20-qa-runner-p3-report-delivery.md).
 
 Un agente **Luna 6 per punto**, uno alla volta; Codex scrive/aggiorna il piano e
 revisiona codice/evidenze prima del punto successivo. Le correzioni tornano allo
