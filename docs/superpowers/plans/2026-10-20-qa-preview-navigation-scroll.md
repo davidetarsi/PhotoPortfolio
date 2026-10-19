@@ -21,7 +21,7 @@
 
 ## Review Focus
 
-1. At390×844 and1440×900 both preview nav and warning remain visible, without hit-test obstruction (Task1 browser plus markup regression).
+1. At390×844 and1440×900 both preview nav and warning remain visible at rest; while scrolling the warning passes underneath the fixed nav without intercepting its links (Task1 browser plus markup regression).
 2. Preview decoration must not leak to production/build, remove privacy headers or duplicate banners on repeated transforms (Task1 Vitest/integration).
 3. Slow journey must retain usable menu, Escape focus and catalogue navigation before fixture release; viewport reset must not erase its result or request a reload (Task2 regression/browser).
 4. A permanently non-top viewport must still fail with useful diagnostics; no silent PASS from missing/invalid metrics (Task2 regression).
@@ -37,7 +37,7 @@
 - [ ] RED: run `QA_BROWSER_CHANNEL=chrome node scripts/qa/public-pages-browser.js --engine chromium --only journey-global-navigation --out <workspace>/task-1-red`. Use the installed bundled Chromium instead if Chrome is unavailable, recording the selected engine/version; do not download. Retain trace showing the warning intercepts links, with banner/nav rectangles and hit-test evidence at both sizes. A browser failure unrelated to interception is not this regression.
 - [ ] Add failing regression assertions for the serve-only warning layout, single injection, preserved copy/status/privacy and deep-link shell. Keep tests behavioral: markup-only assertions do not replace browser hit-testing.
 - [ ] Implement the minimal preview-only spacing/stacking correction so the fixed navigation does not overlap the warning. Preserve the warning in normal readable flow; no click-through/force-click workaround, banner removal or broad CSS redesign.
-- [ ] GREEN: rerun covering Vitest; repeat the same targeted browser command into `task-1-green`. Both global-navigation required cells must PASS, warning readable and ordinary clicks functional. Capture the changed preview at both widths, with positive banner/nav geometry evidence.
+- [ ] GREEN: rerun covering Vitest; repeat the same targeted browser command into `task-1-green`. Both global-navigation required cells must PASS, warning readable and ordinary clicks functional. Also prove hit-tests and ordinary nav clicks while scrolling the warning through the fixed-nav band at both widths, with distinct red/green evidence. Margin alone with a higher banner stacking layer is insufficient. Capture rectangles and scrollY; the warning may naturally scroll behind the fixed header, but must not obstruct navigation.
 - [ ] Self-review and report exact red/green evidence; commit only task files after green checks. Codex reviews spec and quality before Task2. The known photography-loading failure remains open and is not a reason to edit unrelated code here.
 
 ## Task 2: Diagnose slow journey scroll and preserve readiness
