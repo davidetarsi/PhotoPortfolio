@@ -11,7 +11,7 @@ const PREVIEW_NAMESPACES = [
   '/projects/photo-portfolio-template/',
 ];
 
-const PREVIEW_BANNER = '<div role="status" aria-label="Stato della preview" style="position:relative;z-index:1000;margin-top:var(--nav-height,4rem);padding:12px 20px;background:#f6e7b5;color:#182f3f;text-align:center;font:600 14px/1.4 sans-serif">Bozza locale — contenuti e cover da approvare. Questa preview non pubblica i progetti.</div>';
+const PREVIEW_BANNER = '<div role="status" aria-label="Stato della preview" style="position:relative;z-index:0;margin-top:var(--nav-height,4rem);padding:12px 20px;background:#f6e7b5;color:#182f3f;text-align:center;font:600 14px/1.4 sans-serif">Bozza locale — contenuti e cover da approvare. Questa preview non pubblica i progetti.</div>';
 
 function setHeader(response, name, value) {
   response.setHeader(name, value);
