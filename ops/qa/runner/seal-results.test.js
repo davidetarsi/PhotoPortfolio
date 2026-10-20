@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, realpath, rm, writeFile, readFile, chmod, link, symlink, stat, truncate, utimes } from 'node:fs/promises';
+import { mkdtemp, mkdir, realpath, rm, writeFile, readFile, chmod, link, symlink, stat, truncate, utimes, readdir } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -17,6 +17,15 @@ async function setup() {
   await mkdir(jobOutDir, { mode: 0o700 });
   await mkdir(runsRoot, { mode: 0o700 });
   return { base, jobOutDir, runsRoot, request: { schemaVersion: 1, runId, sha, profile: 'core' } };
+}
+async function createInventoryFixture(directory, count) {
+  for (let offset = 0; offset < count; offset += 32) {
+    const end = Math.min(offset + 32, count);
+    const results = await Promise.allSettled(Array.from({ length: end - offset }, (_, index) =>
+      writeFile(path.join(directory, `d${offset + index}.log`), 'x')));
+    const failures = results.filter(result => result.status === 'rejected');
+    if (failures.length) throw new AggregateError(failures.map(result => result.reason), 'Inventory fixture writes failed');
+  }
 }
 function manifest(request, artifacts = []) {
   return {
@@ -73,7 +82,11 @@ describe('sealResults', () => {
 
   it('rejects output inventories beyond the entry cap', async () => {
     const ctx = await setup();
-    for (let index = 0; index < 10_001; index++) await writeFile(path.join(ctx.jobOutDir, `d${index}.log`), 'x');
+    await createInventoryFixture(ctx.jobOutDir, 10_001);
+    const entries = await readdir(ctx.jobOutDir, { withFileTypes: true });
+    expect(entries).toHaveLength(10_001);
+    expect(new Set(entries.map(entry => entry.name)).size).toBe(10_001);
+    expect(entries.every(entry => entry.isFile())).toBe(true);
     await expect(sealResults({ ...ctx, manifest: manifest(ctx.request) })).rejects.toThrow(/file limit/i);
     expect(await stat(path.join(ctx.runsRoot, runId)).catch(() => null)).toBeNull();
   });
