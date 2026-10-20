@@ -25,10 +25,18 @@ Il [piano locale preview/scroll](../superpowers/plans/2026-10-20-qa-preview-navi
 ha consegnato il fix del banner (incluso il caso dopo scroll) e la regressione
 browser opt-in revisionata. Chrome locale: smoke20pagine PASS, negativo conservato,
 build PASS. Il timeout fotografico Linux non è riprodotto e restaUNKNOWN;
-il `npm test` completo è FAIL sul test limite10001file, che passa15/15 in isolamento.
+il primo `npm test` completo era FAIL sul test limite10001file, che passava15/15 in isolamento.
 Non sono stati indeboliti timeout o assert. Vedi
 [review e limiti delle evidenze](../qa/2026-10-20-qa-preview-remediation-review.md).
 Nessuna nuova VPS autorizzata o eseguita; P2/P3/P4 aperti come sopra.
+
+Il [successivo piano sul test instabile](../superpowers/plans/2026-10-20-qa-seal-inventory-test-stability.md)
+è implementato e revisionato: fixture reale10001file preparata in batch di massimo32,
+senza cambiare produzione, limiti, timeout o worker. Due full `npm test` consecutivi
+PASS:1859test passati/4skip ciascuno; focused15/15. La preparazione misurata costa
+circa56%in meno, non è prova di stabilità assoluta sotto qualsiasi carico.
+[Review e log](../qa/2026-10-20-qa-seal-inventory-stability-review.md).
+Il timeout scroll Linux rimane aperto e non viene chiuso dal verde locale.
 
 Consegna report chiusa il20ottobre: consenso specifico ricevuto; Luna ha copiato
 il solo Markdown nella evidence privata VPS con rilettura SHA256/size e permessi
