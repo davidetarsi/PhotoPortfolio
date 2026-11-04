@@ -86,6 +86,39 @@ describe('renderGrid', () => {
     expect(clicks).toEqual([1]);
   });
 
+  it('exposes each photo as a named button that opens a dialog', () => {
+    renderGrid(container, photos, () => {});
+    const figures = container.querySelectorAll('.photo-grid__item');
+    expect(figures[0].getAttribute('role')).toBe('button');
+    expect(figures[0].getAttribute('aria-haspopup')).toBe('dialog');
+    expect(figures[0].getAttribute('aria-label')).toBe('Apri foto 01.jpg');
+    expect(figures[0].tabIndex).toBe(0);
+  });
+
+  it('activates the selected photo with Enter and Space only', () => {
+    const clicks = [];
+    renderGrid(container, photos, (index, opener) => clicks.push([index, opener]));
+    const figure = container.querySelectorAll('.photo-grid__item')[1];
+    for (const key of ['Enter', ' ']) {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      figure.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+    }
+    const otherKey = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    figure.dispatchEvent(otherKey);
+    expect(otherKey.defaultPrevented).toBe(false);
+    expect(clicks).toEqual([[1, figure], [1, figure]]);
+  });
+
+  it('keeps photo names as text in captions and accessible labels', () => {
+    const name = '<img src=x onerror=alert(1)> & alba';
+    renderGrid(container, [{ ...photos[0], name }], () => {});
+    const figure = container.querySelector('.photo-grid__item');
+    expect(figure.getAttribute('aria-label')).toBe(`Apri foto ${name}`);
+    expect(figure.querySelector('figcaption').textContent).toBe(name);
+    expect(figure.querySelector('figcaption img')).toBeNull();
+  });
+
   it('clears previous content before rendering', () => {
     container.innerHTML = '<p>old</p>';
     renderGrid(container, photos, () => {});

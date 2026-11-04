@@ -77,6 +77,9 @@ export function renderGrid(container, photos, onPhotoClick) {
     cap.textContent = photo.name
 
     fig.tabIndex = 0
+    fig.setAttribute('role', 'button')
+    fig.setAttribute('aria-haspopup', 'dialog')
+    fig.setAttribute('aria-label', `Apri foto ${photo.name}`)
     fig.append(img, cap)
     fig.addEventListener('click', () => onPhotoClick(i, fig))
     fig.addEventListener('keydown', e => {
