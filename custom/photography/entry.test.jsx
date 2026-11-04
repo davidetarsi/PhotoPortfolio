@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 
 const api = vi.hoisted(() => ({
-  fetchSite: vi.fn(), fetchAlbums: vi.fn(), fetchConfig: vi.fn(),
+  fetchSite: vi.fn(), fetchAlbums: vi.fn(), fetchConfig: vi.fn(), fetchManifest: vi.fn(),
   slot: vi.fn(), destroy: vi.fn(), atlasProps: null,
 }));
 
@@ -10,6 +10,7 @@ vi.mock('/src/api/index.js', () => ({
   fetchSite: api.fetchSite,
   fetchAlbums: api.fetchAlbums,
   fetchConfig: api.fetchConfig,
+  fetchManifest: api.fetchManifest,
   slot: api.slot,
   resolveSiteContent: () => ({ name: 'Davide Tarsi', bio: 'Fotografo', heroUrl: '/hero.webp' }),
   resolveAlbums: (result, fallback) => result.ok ? result.data : result.error === 'NOT_FOUND' ? fallback : null,
@@ -36,6 +37,7 @@ const pagehide = persisted => {
 
 let originalShowModal;
 let originalClose;
+let originalScrollTo;
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -44,6 +46,8 @@ beforeEach(() => {
   api.atlasProps = null;
   originalShowModal = HTMLDialogElement.prototype.showModal;
   originalClose = HTMLDialogElement.prototype.close;
+  originalScrollTo = window.scrollTo;
+  window.scrollTo = vi.fn();
   HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };
   HTMLDialogElement.prototype.close = function close() { this.removeAttribute('open'); };
   document.body.innerHTML = '<header id="site-nav"></header><main id="photography-root"></main><footer id="site-footer"></footer>';
@@ -53,13 +57,16 @@ beforeEach(() => {
     { slug: 'around-the-world', title: 'Around the world', description: 'Viaggio' },
   ] });
   api.fetchConfig.mockResolvedValue({ ok: false, error: 'NOT_FOUND' });
+  api.fetchManifest.mockResolvedValue({ ok: true, data: [] });
   api.slot.mockResolvedValue({ mount: () => ({ destroy: api.destroy }) });
+  window.history.replaceState({}, '', '/fotografia');
 });
 
 afterEach(async () => {
   await act(async () => pagehide(false));
   HTMLDialogElement.prototype.showModal = originalShowModal;
   HTMLDialogElement.prototype.close = originalClose;
+  window.scrollTo = originalScrollTo;
   document.body.replaceChildren();
   delete globalThis.IS_REACT_ACT_ENVIRONMENT;
 });
@@ -101,6 +108,14 @@ describe('photography entry', () => {
     await act(async () => pagehide(false));
     expect(document.getElementById('photography-root').childElementCount).toBe(0);
     expect(api.destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it('passa lo slug iniziale solo dal marker esplicito di album.html', async () => {
+    window.history.replaceState({}, '', '/sport');
+    document.getElementById('photography-root').dataset.photographyEntry = 'album';
+    await act(async () => { await import('./entry.jsx'); });
+    expect(api.atlasProps.initialAlbumSlug).toBe('sport');
+    expect(document.querySelector('#photo-atlas-album[open]')).not.toBeNull();
   });
 
   it('keeps menu and identity when a photography API rejects', async () => {

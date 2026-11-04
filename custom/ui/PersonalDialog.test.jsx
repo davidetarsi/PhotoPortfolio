@@ -70,6 +70,19 @@ describe('PersonalDialog', () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
+  it('usa il pulsante icon-only solo quando richiesto e mantiene Chiudi di default', async () => {
+    await render({ closeLabel: 'Chiudi album', closeIcon: '×' });
+    const close = document.querySelector('#menu [data-dialog-close]');
+    expect(close.getAttribute('aria-label')).toBe('Chiudi album');
+    expect(close.querySelector('[aria-hidden="true"]')?.textContent).toBe('×');
+    expect(close.textContent).toBe('×');
+
+    await render({});
+    const defaultClose = document.querySelector('#menu [data-dialog-close]');
+    expect(defaultClose.textContent).toBe('Chiudi');
+    expect(defaultClose.hasAttribute('aria-label')).toBe(false);
+  });
+
   it('closes only on a backdrop click and restores body styles and focus', async () => {
     const trigger = document.createElement('button');
     trigger.textContent = 'Open';

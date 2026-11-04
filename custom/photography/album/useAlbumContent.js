@@ -3,13 +3,17 @@ import { fetchManifest, photosFromManifest, resolveAlbumPage } from '/src/api/in
 
 const initialState = { status: 'loading', album: null, photos: [], error: null };
 
-export function useAlbumContent({ slug, albumSource, r2PublicUrl, loadManifest = fetchManifest }) {
+export function useAlbumContent({ slug, albumSource, r2PublicUrl, loading = false, loadManifest = fetchManifest }) {
   const [state, setState] = useState(initialState);
   const [retryVersion, setRetryVersion] = useState(0);
   const generation = useRef(0);
   const retry = useCallback(() => setRetryVersion(value => value + 1), []);
 
   useEffect(() => {
+    if (loading) {
+      setState(initialState);
+      return undefined;
+    }
     const current = ++generation.current;
     let active = true;
     setState(initialState);
@@ -43,7 +47,7 @@ export function useAlbumContent({ slug, albumSource, r2PublicUrl, loadManifest =
     return () => {
       active = false;
     };
-  }, [slug, albumSource, r2PublicUrl, loadManifest, retryVersion]);
+  }, [slug, albumSource, r2PublicUrl, loading, loadManifest, retryVersion]);
 
   return { ...state, retry };
 }

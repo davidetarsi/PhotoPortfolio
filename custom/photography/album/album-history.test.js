@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createAlbumHistory } from './album-history.js';
+import { createAlbumHistory, parseAlbumSlug } from './album-history.js';
 
 function createFakeWindow(initialUrl = 'https://portfolio.test/fotografia#photo-albums', initialState = { hostState: 'keep' }) {
   const entries = [{ url: new URL(initialUrl), state: initialState }];
@@ -48,6 +48,15 @@ function createFakeWindow(initialUrl = 'https://portfolio.test/fotografia#photo-
 }
 
 describe('createAlbumHistory', () => {
+  it('estrae uno slug solo dal path album esatto condiviso dalla route', () => {
+    expect(parseAlbumSlug('/qa-a')).toBe('qa-a');
+    expect(parseAlbumSlug('/qa-a/')).toBe('qa-a');
+    expect(parseAlbumSlug('/fotografia')).toBeNull();
+    expect(parseAlbumSlug('/software')).toBeNull();
+    expect(parseAlbumSlug('/about')).toBeNull();
+    expect(parseAlbumSlug('/software/qa-a')).toBeNull();
+  });
+
   it('apre uno slug noto conservando lo stato esistente e l’origine con hash', () => {
     const window = createFakeWindow();
     const onChange = vi.fn();
@@ -170,5 +179,81 @@ describe('createAlbumHistory', () => {
     controller.close();
     expect(window.location.href).toBe('https://portfolio.test/fotografia');
     expect(window.history.state).toEqual({ foreignState: 9 });
+  });
+
+  it('adotta un ingresso cold noto senza push e chiude sulla mappa preservando stato primitivo', () => {
+    const window = createFakeWindow('https://portfolio.test/qa-a', 17);
+    const onChange = vi.fn();
+    const controller = createAlbumHistory({ window, allowedSlugs: () => ['qa-a'], onChange });
+
+    expect(controller.resume('qa-a')).toBe(true);
+    expect(onChange).toHaveBeenLastCalledWith('qa-a');
+    expect(window.history.pushState).not.toHaveBeenCalled();
+    expect(window.history.length).toBe(1);
+    expect(window.history.state.photographyAlbum).toMatchObject({ slug: 'qa-a', originUrl: 'https://portfolio.test/fotografia' });
+
+    expect(controller.close()).toBe(true);
+    expect(window.location.href).toBe('https://portfolio.test/fotografia');
+    expect(window.history.state).toBe(17);
+  });
+
+  it('adotta dopo reload riusando solo origine same-origin /fotografia e senza accumulare entry', () => {
+    const priorMarker = {
+      sessionId: 'previous-document', slug: 'qa-a', originUrl: 'https://portfolio.test/fotografia#photo-albums',
+      hadPreviousNamespace: false,
+    };
+    const window = createFakeWindow('https://portfolio.test/qa-a', { hostState: 'keep', photographyAlbum: priorMarker });
+    const controller = createAlbumHistory({ window, allowedSlugs: () => ['qa-a'], onChange: vi.fn() });
+    const originalLength = window.history.length;
+
+    expect(controller.resume('qa-a')).toBe(true);
+    expect(window.history.length).toBe(originalLength);
+    expect(window.history.pushState).not.toHaveBeenCalled();
+    expect(window.history.replaceState).toHaveBeenCalledOnce();
+    expect(window.history.state).toMatchObject({ hostState: 'keep', photographyAlbum: { slug: 'qa-a', originUrl: 'https://portfolio.test/fotografia#photo-albums' } });
+    expect(controller.close()).toBe(true);
+    expect(window.location.href).toBe('https://portfolio.test/fotografia#photo-albums');
+  });
+
+  it('adotta il path con slash finale senza perdere query o hash nel deep link', () => {
+    const window = createFakeWindow('https://portfolio.test/qa-a/?from=share#photo-2');
+    const controller = createAlbumHistory({ window, allowedSlugs: () => ['qa-a'], onChange: vi.fn() });
+    expect(controller.resume('qa-a')).toBe(true);
+    expect(window.location.href).toBe('https://portfolio.test/qa-a/?from=share#photo-2');
+    expect(controller.close()).toBe(true);
+    expect(window.location.href).toBe('https://portfolio.test/fotografia');
+  });
+
+  it('adotta slug cold non presenti nel catalogo per mostrare il not-found e respinge marker esterni', () => {
+    const unknownWindow = createFakeWindow('https://portfolio.test/missing');
+    const onChange = vi.fn();
+    const unknown = createAlbumHistory({ window: unknownWindow, allowedSlugs: () => ['qa-a'], onChange });
+    expect(unknown.resume('missing')).toBe(true);
+    expect(onChange).toHaveBeenLastCalledWith('missing');
+    expect(unknownWindow.history.state.photographyAlbum.originUrl).toBe('https://portfolio.test/fotografia');
+    unknown.close();
+    expect(unknownWindow.location.pathname).toBe('/fotografia');
+
+    const externalWindow = createFakeWindow('https://portfolio.test/qa-a', {
+      photographyAlbum: { sessionId: 'old', slug: 'qa-a', originUrl: 'https://evil.test/fotografia', originScroll: { x: Infinity, y: -1 } },
+    });
+    const external = createAlbumHistory({ window: externalWindow, allowedSlugs: () => ['qa-a'], onChange: vi.fn() });
+    expect(external.resume('qa-a')).toBe(true);
+    expect(externalWindow.history.state.photographyAlbum.originUrl).toBe('https://portfolio.test/fotografia');
+    expect(externalWindow.history.state.photographyAlbum).not.toHaveProperty('originScroll');
+    external.close();
+    expect(externalWindow.location.href).toBe('https://portfolio.test/fotografia');
+  });
+
+  it('mantiene il not-found cold anche con Back e Forward dopo aver adottato la route', () => {
+    const window = createFakeWindow();
+    window.history.pushState({}, '', '/missing');
+    const onChange = vi.fn();
+    const controller = createAlbumHistory({ window, allowedSlugs: () => [], onChange });
+    expect(controller.resume('missing')).toBe(true);
+    window.history.goTo(0);
+    window.history.goTo(1);
+    expect(window.location.pathname).toBe('/missing');
+    expect(onChange).toHaveBeenLastCalledWith('missing');
   });
 });

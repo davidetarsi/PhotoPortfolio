@@ -30,6 +30,15 @@
   border-bottom: 1px solid var(--personal-border);
 }
 
+.personal-dialog#photo-atlas-album .personal-dialog__close {
+  border: 0;
+  background: transparent;
+  color: var(--personal-text);
+  box-shadow: none;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
 .personal-dialog#photo-atlas-album .personal-dialog__content {
   min-height: 0;
   flex: 1 1 auto;
@@ -46,7 +55,6 @@
 .album-overlay__status p { margin: 0; }
 .album-overlay__status button,
 .album-gallery-bridge__error button { min-height: 44px; }
-.album-overlay__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: 1.25rem 0 var(--personal-space-4); }
 .album-gallery-bridge__error { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .75rem; border: 1px solid var(--personal-border); }
 
 @media (min-width: 64rem) and (min-height: 521px) {

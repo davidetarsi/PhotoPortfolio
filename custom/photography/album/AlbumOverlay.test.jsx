@@ -41,7 +41,7 @@ afterEach(async () => {
 });
 
 function render() {
-  return act(async () => root.render(<AlbumOverlay slug="qa-a" albumSource={{ ok: true, data: [] }} r2PublicUrl="https://images.example.test" onClose={close} />));
+  return act(async () => root.render(<AlbumOverlay slug="qa-a" albumSource={{ ok: true, data: [] }} r2PublicUrl="https://images.example.test" siteName="Davide Tarsi" onClose={close} />));
 }
 
 describe('AlbumOverlay', () => {
@@ -73,8 +73,21 @@ describe('AlbumOverlay', () => {
     });
     await render();
     const dialog = document.querySelector('dialog#photo-atlas-album');
-    expect(dialog.querySelector('[data-dialog-close]')).not.toBeNull();
-    expect(dialog.querySelector('a[href="/qa-a"]')).not.toBeNull();
+    expect(dialog.querySelector('[data-dialog-close]')?.getAttribute('aria-label')).toBe('Chiudi album');
+    expect(dialog.querySelector('[data-dialog-close] [aria-hidden="true"]')?.textContent).toBe('×');
+    expect(dialog.querySelector('.album-overlay__actions')).toBeNull();
     if (status === 'error') expect(dialog.querySelector('button[data-retry]')).not.toBeNull();
+  });
+
+  it('mostra una sola azione di chiusura e preserva il titolo della pagina al teardown', async () => {
+    document.title = 'Album — Davide Tarsi';
+    await render();
+    expect(document.querySelectorAll('#photo-atlas-album [data-dialog-close]')).toHaveLength(1);
+    expect(document.querySelector('#photo-atlas-album [data-dialog-close]').getAttribute('aria-label')).toBe('Chiudi album');
+    expect(document.querySelector('#photo-atlas-album a[href="/qa-a"]')).toBeNull();
+    expect(document.querySelector('#photo-atlas-album button:not([data-dialog-close])')).toBeNull();
+    await act(async () => root.unmount());
+    expect(document.title).toBe('Davide Tarsi');
+    root = createRoot(host);
   });
 });

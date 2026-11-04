@@ -18,8 +18,8 @@ const photo = { name: 'one.webp', width: 4, height: 3 };
 let root;
 let host;
 
-function Probe({ slug, source = albumSource, r2PublicUrl = 'https://images.example.test', loadManifest }) {
-  const state = useAlbumContent({ slug, albumSource: source, r2PublicUrl, loadManifest });
+function Probe({ slug, source = albumSource, r2PublicUrl = 'https://images.example.test', loading = false, loadManifest }) {
+  const state = useAlbumContent({ slug, albumSource: source, r2PublicUrl, loading, loadManifest });
   return <output data-testid="state">{JSON.stringify({ ...state, retry: undefined })}</output>;
 }
 
@@ -49,6 +49,18 @@ function deferred() {
 }
 
 describe('useAlbumContent', () => {
+  it('attende la risoluzione degli album prima di convertire un manifest rapido in not-found', async () => {
+    const loadManifest = vi.fn().mockResolvedValue({ ok: true, data: [photo] });
+    await act(async () => root.render(<Probe slug="qa-a" source={undefined} loading loadManifest={loadManifest} />));
+    await act(async () => { await Promise.resolve(); });
+    expect(readState().status).toBe('loading');
+    expect(loadManifest).not.toHaveBeenCalled();
+
+    await act(async () => root.render(<Probe slug="qa-a" source={albumSource} loadManifest={loadManifest} />));
+    await vi.waitFor(() => expect(readState().status).toBe('ready'));
+    expect(loadManifest).toHaveBeenCalledOnce();
+  });
+
   it('ignora la risposta tardiva dell’album precedente', async () => {
     const a = deferred();
     const b = deferred();

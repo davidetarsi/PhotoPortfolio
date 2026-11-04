@@ -8,8 +8,8 @@ let host;
 let root;
 let result;
 
-function Probe({ onCloseMenu = vi.fn() }) {
-  result = useAlbumNavigation({ cards, onCloseMenu });
+function Probe({ onCloseMenu = vi.fn(), initialAlbumSlug = null, focusFallback = vi.fn(), loading = false }) {
+  result = useAlbumNavigation({ cards, onCloseMenu, initialAlbumSlug, focusFallback, loading });
   return <output>{result.selectedSlug ?? 'none'}</output>;
 }
 
@@ -25,14 +25,14 @@ afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
   window.history.replaceState({}, '', '/fotografia');
+  vi.restoreAllMocks();
   delete globalThis.IS_REACT_ACT_ENVIRONMENT;
 });
 
 describe('useAlbumNavigation', () => {
-  it('intercetta solo il click primario, chiude menu, avanza via replace e conserva il trigger', async () => {
+  it('intercetta solo il click primario, chiude menu e conserva il trigger', async () => {
     const onCloseMenu = vi.fn();
     const push = vi.spyOn(window.history, 'pushState');
-    const replace = vi.spyOn(window.history, 'replaceState');
     await act(async () => root.render(<Probe onCloseMenu={onCloseMenu} />));
     const trigger = document.createElement('a');
     const event = { button: 0, defaultPrevented: false, metaKey: false, ctrlKey: false, shiftKey: false,
@@ -45,11 +45,7 @@ describe('useAlbumNavigation', () => {
     expect(window.history.state.outside).toBe(true);
     expect(result.returnFocusTo.current).toBe(trigger);
 
-    await act(async () => result.next());
-    expect(host.textContent).toBe('qa-b');
-    expect(window.location.pathname).toBe('/qa-b');
     expect(push).toHaveBeenCalledOnce();
-    expect(replace).toHaveBeenCalledOnce();
     expect(result.returnFocusTo.current).toBe(trigger);
   });
 
@@ -63,5 +59,52 @@ describe('useAlbumNavigation', () => {
     expect(window.location.pathname).toBe('/fotografia');
     await act(async () => result.openFromEvent('missing', { ...event, metaKey: false }));
     expect(window.location.pathname).toBe('/fotografia');
+  });
+
+  it('adotta slug cold senza consultare il catalogo e chiude con replace sulla mappa', async () => {
+    const push = vi.spyOn(window.history, 'pushState');
+    window.history.replaceState({ outside: true }, '', '/not-in-catalog');
+    await act(async () => root.render(<Probe initialAlbumSlug="not-in-catalog" />));
+    await vi.waitFor(() => expect(host.textContent).toBe('not-in-catalog'));
+    expect(push).not.toHaveBeenCalled();
+    expect(window.history.state.photographyAlbum.slug).toBe('not-in-catalog');
+
+    await act(async () => result.close());
+    expect(window.location.pathname).toBe('/fotografia');
+    expect(host.textContent).toBe('none');
+  });
+
+  it('ripristina scroll e focus del catalogo dopo X da reload anche se il dialogo ha già focalizzato il fallback', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const focusFallback = vi.fn();
+    window.history.replaceState({ photographyAlbum: {
+      sessionId: 'previous-document', slug: 'qa-a', originUrl: `${location.origin}/fotografia#photo-albums`,
+      originScroll: { x: 0, y: 321 }, hadPreviousNamespace: false,
+    } }, '', '/qa-a');
+    await act(async () => root.render(<Probe initialAlbumSlug="qa-a" focusFallback={focusFallback} />));
+    const alreadyFocusedFallback = document.createElement('button');
+    document.body.append(alreadyFocusedFallback);
+    alreadyFocusedFallback.focus();
+    await act(async () => result.close());
+    await vi.waitFor(() => expect(focusFallback).toHaveBeenCalled());
+    expect(scrollTo).toHaveBeenCalledWith({ left: 0, top: 321, behavior: 'instant' });
+    expect(focusFallback).toHaveBeenCalledWith({ coldEntry: true });
+    expect(window.location.href).toBe(`${location.origin}/fotografia#photo-albums`);
+    alreadyFocusedFallback.remove();
+  });
+
+  it('ripristina lo scroll sotto l’overlay solo quando il catalogo cold ha terminato il caricamento', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    window.history.replaceState({ photographyAlbum: {
+      sessionId: 'previous-document', slug: 'qa-a', originUrl: `${location.origin}/fotografia#photo-albums`,
+      originScroll: { x: 0, y: 321 }, hadPreviousNamespace: false,
+    } }, '', '/qa-a');
+    await act(async () => root.render(<Probe initialAlbumSlug="qa-a" loading />));
+    await vi.waitFor(() => expect(host.textContent).toBe('qa-a'));
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    await act(async () => root.render(<Probe initialAlbumSlug="qa-a" loading={false} />));
+    await vi.waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ left: 0, top: 321, behavior: 'instant' }));
+    expect(host.textContent).toBe('qa-a');
   });
 });

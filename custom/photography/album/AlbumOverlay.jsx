@@ -16,14 +16,14 @@ export function AlbumOverlay({
   slug,
   albumSource,
   r2PublicUrl,
+  loading = false,
   siteName,
   loadManifest,
   onClose,
-  onNext,
   returnFocusTo,
   fallbackFocusRef,
 }) {
-  const content = useAlbumContent({ slug, albumSource, r2PublicUrl, loadManifest });
+  const content = useAlbumContent({ slug, albumSource, r2PublicUrl, loading, loadManifest });
   const viewerRef = useRef(null);
   const [viewerActive, setViewerActive] = useState(false);
   const onViewerChange = useCallback(active => setViewerActive(active), []);
@@ -35,12 +35,13 @@ export function AlbumOverlay({
   useEffect(() => {
     const previousTitle = document.title;
     document.title = siteName ? `${title} — ${siteName}` : title;
-    return () => { document.title = previousTitle; };
+    return () => { document.title = siteName || previousTitle; };
   }, [siteName, title]);
 
   return (
     <PersonalDialog id="photo-atlas-album" title={title} onClose={onClose} onEscape={onEscape}
-      viewerActive={viewerActive} returnFocusTo={returnFocusTo} fallbackFocusRef={fallbackFocusRef}>
+      viewerActive={viewerActive} returnFocusTo={returnFocusTo} fallbackFocusRef={fallbackFocusRef}
+      closeLabel="Chiudi album" closeIcon="×">
       <main className="album-overlay__content" data-dialog-initial-focus tabIndex={-1}>
         <div className="album-overlay__page-content" inert={viewerActive} aria-hidden={viewerActive || undefined}>
           {content.album?.description && <p className="album-overlay__description">{content.album.description}</p>}
@@ -51,10 +52,6 @@ export function AlbumOverlay({
             {content.status === 'error' && <button type="button" data-retry onClick={content.retry}>Riprova</button>}
           </section>
           )}
-          <nav className="album-overlay__actions" aria-label="Navigazione album">
-            <a href={`/${slug}`} className="personal-action personal-action--secondary">Apri pagina album</a>
-            {onNext && <button type="button" className="personal-action personal-action--secondary" onClick={onNext}>Album successivo →</button>}
-          </nav>
         </div>
         {content.status === 'ready' && (
           <AlbumGalleryBridge photos={content.photos} onViewerChange={onViewerChange} viewerRef={viewerRef}

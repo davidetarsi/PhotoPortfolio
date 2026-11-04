@@ -89,6 +89,22 @@ afterEach(async () => {
 });
 
 describe('PhotoAtlas', () => {
+  it('apre una route cold sulla stessa overlay e attende i dati prima di risolvere lo slug ignoto', async () => {
+    window.history.replaceState({}, '', '/missing-album');
+    const { el, root } = await render({ initialAlbumSlug: 'missing-album', cards: [], albumsError: null, loading: true });
+    await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album[open]')).not.toBeNull());
+    expect(document.querySelector('#photo-atlas-album [role="status"]')?.textContent).toContain('Caricamento');
+    expect(document.querySelector('#photo-atlas-album [data-dialog-close]')?.getAttribute('aria-label')).toBe('Chiudi album');
+
+    await act(async () => root.render(<PhotoAtlas site={site} cards={[]} albumsError={null} geometry={geometry}
+      albumSource={{ ok: true, data: [] }} r2PublicUrl="https://images.example.test" initialAlbumSlug="missing-album" />));
+    await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album [role="group"]')?.textContent).toContain('Album non trovato'));
+    await act(async () => document.querySelector('#photo-atlas-album [data-dialog-close]').click());
+    await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album')).toBeNull());
+    expect(window.location.pathname).toBe('/fotografia');
+    await vi.waitFor(() => expect(document.activeElement).toBe(el.querySelector('[data-compass-menu]')));
+  });
+
   it('accetta frame JSON con lievi differenze di arrotondamento tra motori', async () => {
     const serializedGeometry = {
       ...geometry,
@@ -253,25 +269,34 @@ describe('PhotoAtlas', () => {
     await vi.waitFor(() => expect(window.location.pathname).toBe('/fotografia'));
   });
 
-  it('Next sostituisce la stessa entry e Back/Forward chiudono e riaprono', async () => {
+  it('riapre B dal catalogo dopo aver chiuso A e conserva Back/Forward in-app', async () => {
     const push = vi.spyOn(window.history, 'pushState');
     const replace = vi.spyOn(window.history, 'replaceState');
     const { el } = await render();
     await act(async () => el.querySelector('.photo-atlas__routes a[href="/qa-1"]').click());
     await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album[open]')).not.toBeNull());
-    await act(async () => document.querySelector('#photo-atlas-album .album-overlay__actions button').click());
-    await vi.waitFor(() => expect(window.location.pathname).toBe('/qa-2'));
-    expect(push).toHaveBeenCalledOnce();
-    expect(replace).toHaveBeenCalledOnce();
-    expect(document.querySelector('#photo-atlas-album h2').textContent).toBe('Album 2');
-
-    await act(async () => window.history.back());
+    await act(async () => document.querySelector('#photo-atlas-album [data-dialog-close]').click());
     await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album')).toBeNull());
     await vi.waitFor(() => expect(window.location.pathname).toBe('/fotografia'));
-    await act(async () => window.history.forward());
+    await act(async () => el.querySelector('#photo-albums a[href="/qa-2"]').click());
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/qa-2'));
+    expect(push).toHaveBeenCalledTimes(2);
+    expect(replace).not.toHaveBeenCalled();
+    expect(document.querySelector('#photo-atlas-album h2').textContent).toBe('Album 2');
+
+    await act(async () => {
+      window.history.back();
+      await new Promise(resolve => window.setTimeout(resolve, 0));
+    });
+    await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album')).toBeNull());
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/fotografia'));
+    await act(async () => {
+      window.history.forward();
+      await new Promise(resolve => window.setTimeout(resolve, 0));
+    });
     await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album[open]')).not.toBeNull());
     expect(window.location.pathname).toBe('/qa-2');
-    expect(push).toHaveBeenCalledOnce();
+    expect(push).toHaveBeenCalledTimes(2);
   });
 
   it('focuses the catalogue heading after a normal map link click and keeps native fragment navigation', async () => {

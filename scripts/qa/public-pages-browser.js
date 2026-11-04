@@ -27,7 +27,7 @@ const routes = [
   { path: '/software/packlog', selector: '#software-project-title' },
   { path: '/software/photo-portfolio-template', selector: '#software-project-title' },
   { path: '/about', selector: '#about-heading' },
-  { path: '/qa-photo-1', selector: '#album-title', readySelector: '.photo-grid__item img' },
+  { path: '/qa-photo-1', selector: '#photo-atlas-album-title', readySelector: '#photo-atlas-album .photo-grid__item img' },
 ];
 function fixtureResponse(route, body, contentType = 'application/json; charset=utf-8', status = 200) {
   return route.fulfill({ status, contentType, body: typeof body === 'string' ? body : JSON.stringify(body) });

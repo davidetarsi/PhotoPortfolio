@@ -3,6 +3,8 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const css = readFileSync(resolve(process.cwd(), 'custom/photography/photo-atlas.css'), 'utf8');
+const albumCss = readFileSync(resolve(process.cwd(), 'custom/photography/album/album-overlay.css'), 'utf8');
+const dialogCss = readFileSync(resolve(process.cwd(), 'custom/ui/personal-dialog.css'), 'utf8');
 
 describe('PhotoAtlas responsive CSS guards', () => {
   it('keeps the chart at least one dynamic viewport high without sizing it from album prints', () => {
@@ -24,5 +26,11 @@ describe('PhotoAtlas responsive CSS guards', () => {
     expect(css).toMatch(/\.photo-atlas__chart-decoration-space\s*\{[^}]*grid-row:\s*3;[^}]*min-height:\s*4\.5rem/s);
     expect(css).toMatch(/\.personal-dialog#photo-atlas-menu\s*\{[^}]*max-height:\s*min\(85vh,\s*48rem\);[^}]*max-height:\s*min\(85dvh,\s*48rem\);[^}]*overflow-y:\s*auto/s);
     expect(css).toMatch(/\.photo-atlas__print-link:focus-visible\s*\{[^}]*outline:\s*3px/s);
+  });
+
+  it('keeps the album X icon-only, unboxed, at least 44px, and visibly focused', () => {
+    expect(dialogCss).toMatch(/\.personal-dialog__close\s*\{[^}]*min-width:\s*44px;[^}]*min-height:\s*44px/s);
+    expect(dialogCss).toMatch(/\.personal-dialog__close:focus-visible\s*\{[^}]*outline:\s*2px/s);
+    expect(albumCss).toMatch(/\.personal-dialog#photo-atlas-album \.personal-dialog__close\s*\{[^}]*border:\s*0;[^}]*background:\s*transparent/s);
   });
 });

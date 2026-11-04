@@ -6,9 +6,13 @@ import {
 } from '/src/api/index.js';
 import { albums as seedAlbums } from '../../config/albums.config.js';
 import { PhotoAtlas } from './PhotoAtlas.jsx';
+import { parseAlbumSlug } from './album/album-history.js';
 
-const root = createRoot(document.getElementById('photography-root'));
-root.render(<PhotoAtlas site={siteConfig} cards={[]} loading />);
+const atlasRoot = document.getElementById('photography-root');
+const initialAlbumSlug = atlasRoot?.dataset.photographyEntry === 'album'
+  ? parseAlbumSlug(window.location.pathname) : null;
+const root = createRoot(atlasRoot);
+root.render(<PhotoAtlas site={siteConfig} cards={[]} loading initialAlbumSlug={initialAlbumSlug} />);
 let disposed = false;
 let chromeHandles = [];
 
@@ -41,7 +45,7 @@ async function boot() {
     chromeHandles = handles;
     root.render(<PhotoAtlas site={site} albumSource={albumSource} r2PublicUrl={r2PublicUrl}
       cards={albums === null ? null : albumsToCards(albums, r2PublicUrl)}
-      albumsError={albums === null ? albumsRes.error : null} loading={false} />);
+      albumsError={albums === null ? albumsRes.error : null} loading={false} initialAlbumSlug={initialAlbumSlug} />);
   } catch {
     if (disposed) return;
     try {
@@ -51,7 +55,7 @@ async function boot() {
       else chromeHandles = [handle];
     } catch { /* La navigazione della bussola resta disponibile anche senza chrome opzionale. */ }
     if (!disposed) root.render(<PhotoAtlas site={siteConfig} albumSource={{ ok: false, error: 'UNKNOWN' }}
-      r2PublicUrl={siteConfig.r2PublicUrl} cards={null} albumsError="UNKNOWN" loading={false} />);
+      r2PublicUrl={siteConfig.r2PublicUrl} cards={null} albumsError="UNKNOWN" loading={false} initialAlbumSlug={initialAlbumSlug} />);
   }
 }
 

@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import './personal-dialog.css';
 
-export function PersonalDialog({ id, title, onClose, onEscape, viewerActive = false, returnFocusTo = null, fallbackFocusRef, children }) {
+export function PersonalDialog({ id, title, onClose, onEscape, viewerActive = false, returnFocusTo = null,
+  fallbackFocusRef, closeLabel = 'Chiudi', closeIcon = null, children }) {
   const dialogRef = useRef(null);
   const closeHandlerRef = useRef(onClose);
   const escapeHandlerRef = useRef(onEscape);
@@ -90,7 +91,10 @@ export function PersonalDialog({ id, title, onClose, onEscape, viewerActive = fa
         <header className="personal-dialog__header" inert={viewerActive} aria-hidden={viewerActive || undefined}>
           <h2 id={`${id}-title`}>{title}</h2>
           <button className="personal-dialog__close personal-action personal-action--secondary"
-            type="button" data-dialog-close onClick={() => closeHandlerRef.current?.()}>Chiudi</button>
+            type="button" data-dialog-close aria-label={closeIcon ? closeLabel : undefined}
+            onClick={() => closeHandlerRef.current?.()}>
+            {closeIcon ? <span aria-hidden="true">{closeIcon}</span> : closeLabel}
+          </button>
         </header>
         <div className="personal-dialog__content">{children}</div>
       </div>

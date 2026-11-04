@@ -37,7 +37,7 @@ function isAtlasGeometry(value) {
 }
 
 export function PhotoAtlas({ site, cards, albumsError, loading = false, geometry: suppliedGeometry = null,
-  albumSource, r2PublicUrl }) {
+  albumSource, r2PublicUrl, initialAlbumSlug = null }) {
   const [geometry, setGeometry] = useState(suppliedGeometry);
   const [geometryError, setGeometryError] = useState(false);
   useEffect(() => {
@@ -80,8 +80,17 @@ export function PhotoAtlas({ site, cards, albumsError, loading = false, geometry
     heading?.focus({ preventScroll: true });
     heading?.scrollIntoView?.({ block: 'start', behavior: 'auto' });
   }, []);
-  const navigation = useAlbumNavigation({ cards: availableCards, onCloseMenu: closeMenu, focusFallback: focusCatalogueHeading });
-  const { selectedSlug, openFromEvent, close: closeAlbum, next: nextAlbum, returnFocusTo } = navigation;
+  const focusAfterAlbumClose = useCallback(({ coldEntry: cold = false } = {}) => {
+    if (window.location.hash === '#photo-albums') {
+      const heading = document.getElementById('photo-albums-title');
+      heading?.focus({ preventScroll: true });
+      if (!cold) heading?.scrollIntoView?.({ block: 'start', behavior: 'auto' });
+    }
+    else compassRef.current?.focus({ preventScroll: true });
+  }, []);
+  const navigation = useAlbumNavigation({ cards: availableCards, onCloseMenu: closeMenu,
+    focusFallback: focusAfterAlbumClose, initialAlbumSlug, loading });
+  const { selectedSlug, openFromEvent, close: closeAlbum, returnFocusTo } = navigation;
   useEffect(() => {
     if (selectedSlug) setOverlayOpen(false);
   }, [selectedSlug]);
@@ -187,9 +196,9 @@ export function PhotoAtlas({ site, cards, albumsError, loading = false, geometry
       )}
 
       {selectedSlug && (
-        <AlbumOverlay slug={selectedSlug} albumSource={albumSource} r2PublicUrl={r2PublicUrl}
+        <AlbumOverlay slug={selectedSlug} albumSource={albumSource} r2PublicUrl={r2PublicUrl} loading={loading}
           siteName={site.name}
-          onClose={closeAlbum} onNext={availableCards.length > 1 ? nextAlbum : undefined}
+          onClose={closeAlbum}
           returnFocusTo={returnFocusTo.current} fallbackFocusRef={compassRef} />
       )}
 

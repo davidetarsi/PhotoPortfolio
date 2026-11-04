@@ -202,17 +202,21 @@ export async function inspectPhotographyAtlas(page, { albumCount, outputDir, scr
     await catalog.locator(`a.photo-atlas__print-link[href="/${expectedSlugs[0]}"]`).click();
     const slowDialog = page.locator('#photo-atlas-album[open]');
     await slowDialog.waitFor({ state: 'visible', timeout: 20000 });
-    await slowDialog.getByRole('button', { name: /Album successivo/i }).click();
+    await slowDialog.getByRole('button', { name: 'Chiudi album' }).click();
+    await slowDialog.waitFor({ state: 'detached', timeout: 20000 });
     const secondSlug = expectedSlugs[1];
+    await catalog.locator(`a.photo-atlas__print-link[href="/${secondSlug}"]`).click();
+    const currentDialog = page.locator('#photo-atlas-album[open]');
+    await currentDialog.waitFor({ state: 'visible', timeout: 20000 });
     await page.waitForFunction((slug) => location.pathname === `/${slug}`, secondSlug);
     await page.waitForFunction(() => document.querySelector('#photo-atlas-album .photo-grid__item img')?.getAttribute('alt') === 'photo-2-1.webp');
     releaseSlowManifest();
     await page.waitForTimeout(150);
-    const staleResult = await slowDialog.locator('.photo-grid__item img').first().getAttribute('alt');
+    const staleResult = await currentDialog.locator('.photo-grid__item img').first().getAttribute('alt');
     if (staleResult !== 'photo-2-1.webp') throw new Error(`A/B stale manifest replaced the current gallery: ${staleResult}`);
     result.history.push({ action: 'slow-manifest-ab', path: new URL(page.url()).pathname, visiblePhoto: staleResult });
-    await slowDialog.locator('[data-dialog-close]').click();
-    await slowDialog.waitFor({ state: 'detached' });
+    await currentDialog.locator('[data-dialog-close]').click();
+    await currentDialog.waitFor({ state: 'detached' });
   }
 
   const last = catalog.locator('a.photo-atlas__print-link').last();
@@ -295,14 +299,17 @@ export async function inspectPhotographyAtlas(page, { albumCount, outputDir, scr
   if (albumCount > 1) {
     await last.click();
     await dialog.waitFor({ state: 'visible' });
-    await dialog.getByRole('button', { name: /Album successivo/i }).click();
+    await dialog.getByRole('button', { name: 'Chiudi album' }).click();
+    await dialog.waitFor({ state: 'detached' });
     const nextSlug = expectedSlugs[0];
-    if (new URL(page.url()).pathname !== `/${nextSlug}`) throw new Error(`Next did not replace the album URL: ${page.url()}`);
+    await catalog.locator(`a.photo-atlas__print-link[href="/${nextSlug}"]`).click();
+    await dialog.waitFor({ state: 'visible' });
+    if (new URL(page.url()).pathname !== `/${nextSlug}`) throw new Error(`Catalog selection did not update the album URL: ${page.url()}`);
     await page.goBack({ waitUntil: 'domcontentloaded' });
     if (new URL(page.url()).pathname !== '/fotografia') throw new Error('Back did not return to the atlas');
     await page.goForward({ waitUntil: 'domcontentloaded' });
     await dialog.waitFor({ state: 'visible' });
-    result.history.push({ action: 'next-back-forward', path: new URL(page.url()).pathname });
+    result.history.push({ action: 'catalog-back-forward', path: new URL(page.url()).pathname });
     await dialog.locator('[data-dialog-close]').click();
     await dialog.waitFor({ state: 'detached' });
   }
