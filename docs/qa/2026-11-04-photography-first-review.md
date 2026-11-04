@@ -1,5 +1,38 @@
 # Fotografia — prima review visiva di ripresa
 
+## Esito del primo batch
+
+**Implementazione698534b approvata da Codex:** pulsanti foto nominati e
+spaziatura tra azioni/griglia corretti. Le tabelle successive conservano i
+riscontri iniziali: i due FAIL trattati non sono più lo stato corrente.
+
+- Luna: RED reale2asserzioni semantiche fallite; GREEN39test mirati.
+  Suite completa1862PASS/4skip,207filePASS/1skip, exit0 acquisito nel secondo
+  run. Il primo log aveva già lo stesso riepilogo verde ma l'exit non era stato
+  acquisito: il rerun duplicato era evitabile ed è dichiarato, non un test rosso.
+  Gli output visuali sintetici UNVERIFIED non certificano una baseline pixel.
+- Codex: review diff dei soli3file e verifica IAB senza ripetere i test CLI.
+  A390×844 e1440×900: rolebutton, nome `Apri foto …`, popupdialog,
+  gap misurato16px e nessun overflow orizzontale del documento.
+- Invio mobile e Spazio desktop aprono il viewer; Escape restituisce il focus
+  alla stessa foto. Il secondo Escape riporta all'album di origine nel catalogo,
+  con URL/hash e focus corretti. Anche la pagina album autonoma espone i pulsanti.
+- Mappa, composizione e griglia conservate. La shell autonoma resta scura e la
+  sua rifinitura estetica è rimandata ad About/galleria, non introdotta di nascosto.
+- Rilievo da isolare: in un percorso misto clic→Escape del menu il focus è stato
+  osservato su BODY nel browser integrato; chiusura con Chiudi e percorso completo
+  da tastiera restituiscono invece il focus alla bussola. Non attribuito a causa
+  prodotto, non corretto speculativamente e non presentato come accettazione totale.
+
+Prove finali locali: `/private/tmp/photo-visual-review-2E9b4x/after-checks.json`,
+`mobile-album-after.jpg`, `desktop-album-after.jpg`, `desktop-standalone-after.jpg`
+e `photography-current.jpg`. Log/unit report nella directory ignorata
+`.superpowers/sdd/2026-11-04-photography-first-polish/`.
+Preview lasciata aperta su loopback; override viewport ripristinato. Nessun push,
+deploy, build, accesso VPS o accettazione di foto/font reali.
+
+## Materiale iniziale
+
 Preview demo locale, candidato `ee72b47`, browser integrato: desktop1440×900
 e mobile390×844. Non è un audit completo, una prova Safari/device reale o una
 decisione editoriale. Nessuna risorsa live/VPS modificata.

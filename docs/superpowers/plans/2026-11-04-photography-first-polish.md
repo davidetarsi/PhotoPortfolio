@@ -28,14 +28,20 @@
 **Files:** Modify `src/components/PhotoGrid.js`, `src/components/PhotoGrid.test.js`, `custom/photography/album/album-overlay.css`. Read `src/core/default-slots.js`, `src/admin/preview.js`, `custom/photography/album/AlbumOverlay.jsx` and existing tests as callers; no edits there unless concrete regression reviewed.
 **Interfaces:** `renderGrid(container, photos, onPhotoClick)` unchanged. Each existing figure receives `role="button"`, `aria-haspopup="dialog"`, `aria-label="Apri foto ${photo.name}"`; keep tabIndex0 and current handlers. `.album-overlay__actions` keeps its top margin and gets bottom `var(--personal-space-4)` (16px token).
 
-- [ ] Read callers/tests; add failing semantic assertions, keyboard activation/nonactivation and a markup-name safety regression before renderer edit. Use literal expected accessible names and real DOM, not source grep.
-- [ ] Run focused PhotoGrid tests and retain RED output in a unique log. Implement the minimal attributes, no key-handler rewrite or new focus code.
-- [ ] Add bottom space to the existing actions CSS, preserving top margin and wrapping; no new component or stylesheet.
-- [ ] Run focused `PhotoGrid.test.js`, `src/admin/preview.test.js` and `custom/photography/album/AlbumOverlay.test.jsx`. Then one normal `npm test` with stdout/stderr and actual exit captured in unique logs. No installs/build/browser runtime download.
-- [ ] Self-review and commit only intended three files after checks. Write task-1-report.md in this plan's SDD workspace: commands/exits/counts, exact diff/commit, concerns. No other agent.
-- [ ] Codex reads diff/results without repeating unit tests; checks preview390×844 and1440×900 through the browser: photo is a named button; Enter opens viewer, Escape returns through both levels; action→grid gap at least12px, no horizontal overflow; standalone still works. Save separate final screenshots, reset viewport override and leave map tab available.
-- [ ] Codex updates this plan/review to actual outcomes. Real Safari/VoiceOver/zoom200%, photo content, standalone theme, and VPS suite gates remain open.
+- [x] Read callers/tests; add failing semantic assertions, keyboard activation/nonactivation and a markup-name safety regression before renderer edit. Use literal expected accessible names and real DOM, not source grep.
+- [x] Run focused PhotoGrid tests and retain RED output in a unique log. Implement the minimal attributes, no key-handler rewrite or new focus code.
+- [x] Add bottom space to the existing actions CSS, preserving top margin and wrapping; no new component or stylesheet.
+- [x] Run focused `PhotoGrid.test.js`, `src/admin/preview.test.js` and `custom/photography/album/AlbumOverlay.test.jsx`. Then one normal `npm test` with stdout/stderr and actual exit captured in unique logs. No installs/build/browser runtime download.
+- [x] Self-review and commit only intended three files after checks. Write task-1-report.md in this plan's SDD workspace: commands/exits/counts, exact diff/commit, concerns. No other agent.
+- [x] Codex reads diff/results without repeating unit tests; checks preview390×844 and1440×900 through the browser: photo is a named button; Enter opens viewer, Escape returns through both levels; action→grid gap at least12px, no horizontal overflow; standalone still works. Save separate final screenshots, reset viewport override and leave map tab available.
+- [x] Codex updates this plan/review to actual outcomes. Real Safari/VoiceOver/zoom200%, photo content, standalone theme, and VPS suite gates remain open.
 
 ## Completion
+
+**Checkpoint:** codice698534b implementato da Luna e revisionato da Codex;
+39test mirati e full1862PASS/4skip. IAB390/1440 conferma role/nome/dialogo,
+gap16px, Invio/Spazio, Escape e standalone. [Esito e limiti](../../qa/2026-11-04-photography-first-review.md).
+Rerun unit completo evitabile dichiarato; nessuna ripetizione CLI da Codex.
+Resta un'osservazione mista clic/Escape del menu da isolare, non fixata per ipotesi.
 
 Accepted only with real role/interaction and spacing evidence, plus covering tests. This is a small polish batch, not final acceptance of the photography design or the whole QA platform. No new roadmap or infrastructure prerequisite for these local changes.
