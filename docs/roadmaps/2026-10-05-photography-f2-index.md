@@ -7,6 +7,12 @@ Checkpoint documentale `2b8d95a`; baseline prestazioni F1 `297cae5` in
 e G02, costa panoramica regionale senza dettaglio di singoli porti o spiagge.
 G03 confermata con nuova direzione: album disposti solo visivamente, senza legame
 geografico. Sostituisce i punti rappresentativi proposti in precedenza.
+Aggiornamento 2026-11-04: la [presentazione unica dell'album](../qa/2026-11-04-photography-canonical-album-overlay.md)
+si applica anche a link diretti e reload. Nessuna seconda UI standalone:
+nuovo link sopra carta; origine fotografica/scroll validi conservati su reload.
+Rimossi i due comandi album ridondanti, chiusura con X. Questa decisione supera
+la precedente differenza tra ingresso in-app e pagina autonoma; griglia invariata.
+
 G04 confermata: apertura diretta dell'album, sovrapposto su desktop e quasi a
 tutto schermo su mobile, senza scheda intermedia obbligatoria. Griglia attuale
 conservata; su mobile foto in sequenza verticale. Nuovo F2.4 scritto, F2.3/F2.5

@@ -2,6 +2,10 @@
 
 ## Esito del primo batch
 
+Aggiornamento successivo: la seconda UI standalone e i comandi album descritti
+qui sono superati dalla [presentazione unica con URL proprio](2026-11-04-photography-canonical-album-overlay.md).
+Il presente documento conserva l'evidenza del primo batch.
+
 **Implementazione698534b approvata da Codex:** pulsanti foto nominati e
 spaziatura tra azioni/griglia corretti. Le tabelle successive conservano i
 riscontri iniziali: i due FAIL trattati non sono più lo stato corrente.
