@@ -23,6 +23,7 @@ export const texts = {
     close: 'Chiudi',
     previous: 'Precedente',
     next: 'Successiva',
+    openPhoto: 'Apri foto {nome}',
   },
   about: {
     heading: 'Contatti',
@@ -226,6 +227,14 @@ export const texts = {
       upload: 'Carica foto',
       uploadFailedItem: '{nome}: {motivo}',
       namePublished: 'Una foto con questo nome è già pubblicata. Rinomina il file e riprova.',
+      uploadErrors: {
+        TOO_LARGE: 'oltre 10 MB',
+        EMPTY_BODY: 'il file è vuoto',
+        UNSUPPORTED_MEDIA_TYPE: 'non è un\'immagine WebP',
+        INVALID_NAME: 'nome del file non valido',
+        INVALID_BODY: 'il caricamento si è interrotto',
+        NAME_PUBLISHED: 'Una foto con questo nome è già pubblicata. Rinomina il file e riprova.',
+      },
       uploadWaits: 'I caricamenti aspettano la fine della pubblicazione.',
       uploadError: 'Il caricamento non è partito: {message}',
       uploadManifestError: 'La foto è stata caricata, ma non è stato possibile aggiornare l’elenco della bozza. Riprova per aggiungerla.',

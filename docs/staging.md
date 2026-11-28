@@ -188,7 +188,7 @@ outside the verified workflow.
 it is not active in production until that version is promoted. Before serving traffic,
 verify that every version intended for staging or production contains the
 `TURNSTILE_SECRET` binding. With the sitekey present but no secret on the target
-version, the Worker refuses every contact submission with `503 TURNSTILE_NOT_CONFIGURED`.
+version, the Worker refuses every contact submission with `503 PROTECTION_UNAVAILABLE`.
 Configure the secret binding on each target version before serving it, or leave both
 the sitekey and the secret out of staging.
 

@@ -18,7 +18,7 @@ import { sitemapPathsPlugin } from './src/utils/sitemapPaths.js'
 import { wranglerConfigPath } from './src/utils/wranglerConfigPath.js'
 import { createFontsPlugin } from './src/utils/fontsPlugin.js'
 import { createAdminThemePlugin } from './src/utils/adminTheme.js'
-import { googleFontsUrl } from './theme/fonts.js'
+import { fonts } from './theme/fonts.js'
 
 // Letto una volta: serve sia al meta og:image sia alla CSP, e leggerlo due
 // volte aprirebbe la porta a due valori diversi nello stesso build.
@@ -85,6 +85,7 @@ const headersPlugin = () => ({
       fileName: '_headers',
       source: buildHeaders(wranglerConfig, {
         allowPlaceholders: process.env.ALLOW_PLACEHOLDER_CSP === '1',
+        googleFonts: Boolean(fonts.googleFontsUrl),
       }),
     })
   },
@@ -95,7 +96,7 @@ export default defineConfig({
     react(),
     devRouteFallbackPlugin(),
     siteMetaPlugin(),
-    createFontsPlugin(googleFontsUrl),
+    createFontsPlugin(fonts),
     createAdminThemePlugin({ root: __dirname }),
     ...createCustomThemePlugins({ root: __dirname, publicPages: customPages.map(page => page.html) }),
     customPagesPlugin(customPages, { publicSiteOrigin }),
@@ -122,6 +123,13 @@ export default defineConfig({
         admin: resolve(__dirname, 'admin.html'),
         ...customThemeRollupInput(resolve(__dirname, 'custom/theme.css')),
         ...customPageInputs(customPages, path => resolve(__dirname, path)),
+      },
+      output: {
+        // React in a chunk of its own, with a stable name: shared by the dashboard and any
+        // React custom page, cached once, instead of riding in whichever chunk Rollup picks.
+        manualChunks(id) {
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return 'vendor-react'
+        },
       },
     },
   },

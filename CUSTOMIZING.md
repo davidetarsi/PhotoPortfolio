@@ -77,17 +77,22 @@ Changing fonts requires **three coordinated changes** — skipping one causes si
 --font-heading: 'Playfair Display', serif;
 ```
 
-2. **`theme/fonts.js`:** replace `googleFontsUrl` with the Google Fonts URL of the new families. The build adds it to every page — the site, the dashboard and your custom pages — so there is nothing to change in the HTML files.
+2. **`theme/fonts.js` and `theme/fonts.css`:** by default the fonts are served by your own site, from the `@fontsource` npm packages: visitors' browsers never contact a third party, and the Content Security Policy allows no external font origin. To change family, install its package and list the weights you use in `theme/fonts.css`. The build adds the stylesheet to every page — the site, the dashboard and your custom pages.
 
-```js
-// Before
-export const googleFontsUrl = 'https://fonts.googleapis.com/css2?family=Fraunces:…&family=Sora:…&family=IBM+Plex+Mono:wght@400&display=swap';
-
-// After: include only the fonts you use, with the weights you use
-export const googleFontsUrl = 'https://fonts.googleapis.com/css2?family=Poppins:wght@400&family=Playfair+Display:wght@600&family=IBM+Plex+Mono:wght@400&display=swap';
+```bash
+npm install --save-exact @fontsource/poppins @fontsource/playfair-display
 ```
 
-   An empty string loads no external fonts: the CSS falls back to the next font in each `--font-*` stack. Only Google Fonts URLs are accepted, because the Content Security Policy allows only Google Fonts.
+```css
+/* theme/fonts.css */
+@import '@fontsource/poppins/400.css';
+@import '@fontsource/playfair-display/600.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+```
+
+   Variable fonts from `@fontsource-variable` register a family name ending in `Variable` (for example `'Fraunces Variable'`): use that name first in the `--font-*` stack.
+
+   To load fonts from Google Fonts instead, set `stylesheet: ''` and `googleFontsUrl` in `theme/fonts.js`; the build then allows Google's two origins in the CSP. Every visit sends the visitor's IP address to Google, which in the EU needs a legal basis. With both empty, no web fonts are loaded and the CSS falls back to the next font in each stack.
 
 3. **`theme/typography.css`:** if the new font has different weights, update the `font-weight` values in CSS rules
 

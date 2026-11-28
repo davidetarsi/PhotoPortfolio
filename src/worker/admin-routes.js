@@ -8,6 +8,26 @@ import { verifyAccessJwt } from './access-jwt.js';
 import { handleDraftRequest } from './draft-routes.js';
 
 const MESSAGE_ID_RE = /^[A-Za-z0-9-]+$/;
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/**
+ * True for a write sent by a page of another site. The Access cookie travels with
+ * such requests too, so without this check a page open in another tab could publish
+ * or discard drafts on the admin's behalf.
+ * @param {Request} request - The incoming request.
+ * @returns {boolean} Whether the request must be refused.
+ */
+function isCrossSiteWrite(request) {
+  if (SAFE_METHODS.has(request.method.toUpperCase())) return false;
+  if (request.headers.get('Sec-Fetch-Site')?.toLowerCase() === 'cross-site') return true;
+  const origin = request.headers.get('Origin');
+  if (origin === null) return false;
+  try {
+    return new URL(origin).origin !== new URL(request.url).origin;
+  } catch {
+    return true;
+  }
+}
 const MESSAGES_PREFIX = '_messages/';
 
 /**
@@ -21,6 +41,8 @@ const MESSAGES_PREFIX = '_messages/';
 export async function handleAdminRequest(request, env, deps = {}) {
   const auth = await verifyAccessJwt(request, env, deps);
   if (!auth.ok) return jsonResponse({ error: 'UNAUTHORIZED' }, 401);
+  // Checked once, before any route: every admin write, present or future, is covered.
+  if (isCrossSiteWrite(request)) return jsonResponse({ error: 'CROSS_ORIGIN_FORBIDDEN' }, 403);
 
   const { pathname } = new URL(request.url);
 

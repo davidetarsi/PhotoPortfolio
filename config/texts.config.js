@@ -25,6 +25,8 @@ export const texts = {
     close: 'Close',
     previous: 'Previous',
     next: 'Next',
+    // The label of each photo in the grid, which opens it full screen.
+    openPhoto: 'Open photo {nome}',
   },
   about: {
     heading: 'Contact',
@@ -228,6 +230,14 @@ export const texts = {
       upload: 'Upload photos',
       uploadFailedItem: '{nome}: {motivo}',
       namePublished: 'A photo with this name is already published. Rename the source file and try again.',
+      uploadErrors: {
+        TOO_LARGE: 'over 10 MB',
+        EMPTY_BODY: 'the file is empty',
+        UNSUPPORTED_MEDIA_TYPE: 'not a WebP image',
+        INVALID_NAME: 'invalid file name',
+        INVALID_BODY: 'the upload was interrupted',
+        NAME_PUBLISHED: 'A photo with this name is already published. Rename the source file and try again.',
+      },
       uploadWaits: 'Uploads wait until publishing is finished.',
       uploadError: 'The upload could not start: {message}',
       uploadManifestError: 'The photo was uploaded, but the draft list could not be refreshed. Try again to add it to the draft.',

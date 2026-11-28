@@ -1,4 +1,13 @@
-// Web fonts, in one place: the build adds this stylesheet to every page — site, dashboard
-// and custom pages. Keep the families in sync with --font-* in theme/tokens.css.
-// An empty string loads no external fonts (the CSS falls back to the next font in the stack).
-export const googleFontsUrl = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;1,9..144,400&family=Sora:wght@300;400;600&family=IBM+Plex+Mono:wght@400&display=swap';
+// Web fonts, in one place: the build adds them to every page — site, dashboard and
+// custom pages. Keep the families in sync with --font-* in theme/tokens.css.
+//
+// Set ONE of the two:
+// - stylesheet: fonts served by this site (theme/fonts.css, files from npm @fontsource).
+//   Visitors' browsers never contact a third party. The default.
+// - googleFontsUrl: fonts from Google Fonts. Every visit sends the visitor's IP to Google,
+//   which in the EU needs a legal basis; the CSP then allows Google's two origins.
+// Both empty loads no web fonts (the CSS falls back to the next font in the stack).
+export const fonts = {
+  stylesheet: '/theme/fonts.css',
+  googleFontsUrl: '',
+};
