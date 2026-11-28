@@ -136,6 +136,21 @@ describe('draft routes', () => {
     expect((await call(env, 'GET', '/api/admin/draft/albums/BAD/manifest')).status).toBe(404);
   });
 
+  it('staging upload errors are codes, and an oversized body is refused while streaming', async () => {
+    const env = makeEnv();
+    const webp = { 'Content-Type': 'image/webp' };
+    const declared = await call(env, 'PUT', '/api/admin/staging/notte/a.webp', new Uint8Array([1]),
+      { ...webp, 'Content-Length': String(10 * 1024 * 1024 + 1) });
+    expect(declared.status).toBe(413);
+    expect(await declared.json()).toEqual({ error: 'TOO_LARGE' });
+    const streamed = await call(env, 'PUT', '/api/admin/staging/notte/b.webp', new Uint8Array(10 * 1024 * 1024 + 1), webp);
+    expect(streamed.status).toBe(413);
+    expect(await (await call(env, 'PUT', '/api/admin/staging/notte/c.webp', new Uint8Array(0), webp)).json()).toEqual({ error: 'EMPTY_BODY' });
+    expect(await (await call(env, 'PUT', '/api/admin/staging/notte/d.webp', new Uint8Array([1]), { 'Content-Type': 'image/png' })).json()).toEqual({ error: 'UNSUPPORTED_MEDIA_TYPE' });
+    expect(await (await call(env, 'PUT', '/api/admin/draft/site', '{')).json()).toEqual({ error: 'MALFORMED_JSON' });
+    expect(env.PRIVATE_BUCKET.store.size).toBe(0);
+  });
+
   it('staging: upload, read back, delete; only WebP up to 10 MB', async () => {
     const env = makeEnv();
     const webp = { 'Content-Type': 'image/webp' };

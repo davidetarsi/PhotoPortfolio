@@ -30,6 +30,18 @@ async function publishedNames(slug) {
 const isFileDrag = event => Boolean(event.dataTransfer?.types?.includes('Files'));
 
 /** Keeps upload jobs and their outcomes alive while route screens change. */
+/**
+ * The reason shown for a failed upload: a known Worker code becomes interface copy,
+ * anything else (a network error, an unexpected code) keeps its own message.
+ * @param {unknown} error - The upload error.
+ * @param {object} t - The dashboard texts for the album screen.
+ * @returns {string} The reason to show.
+ */
+export function uploadFailureReason(error, t) {
+  const code = error instanceof ApiError ? error.body?.error : undefined;
+  return t.uploadErrors?.[code] ?? error?.message ?? String(error);
+}
+
 export function UploadProvider({ children }) {
   const client = useQueryClient();
   const [byAlbum, setByAlbum] = useState({});
@@ -122,9 +134,7 @@ export function UploadProvider({ children }) {
     mutation.execute().then(({ uploaded, failed }) => {
       const failures = [...refused, ...failed.map(item => formatText(t.uploadFailedItem, {
         nome: item.name,
-        motivo: item.error instanceof ApiError && item.error.status === 409 && item.error.body.error === 'NAME_PUBLISHED'
-          ? t.namePublished
-          : item.error?.message ?? String(item.error),
+        motivo: uploadFailureReason(item.error, t),
       }))];
       const done = uploaded.length === 1 ? t.uploadSuccessOne : formatText(t.uploadSuccess, { n: uploaded.length });
       const summary = failed.length === 0
