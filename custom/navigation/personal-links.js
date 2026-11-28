@@ -1,7 +1,9 @@
+import { personalTexts } from '../texts.it.js';
+
 export const personalLinks = [
-  { label: 'Software', href: '/software', matches: path => path === '/software' || path.startsWith('/software/') },
-  { label: 'Fotografia', href: '/fotografia', matches: path => path === '/fotografia' },
-  { label: 'About', href: '/about', matches: path => path === '/about' },
+  { label: personalTexts.nav.software, href: '/software', matches: path => path === '/software' || path.startsWith('/software/') },
+  { label: personalTexts.nav.photography, href: '/fotografia', matches: path => path === '/fotografia' },
+  { label: personalTexts.nav.about, href: '/about', matches: path => path === '/about' },
 ];
 
 export function normalizedPath(pathname) {

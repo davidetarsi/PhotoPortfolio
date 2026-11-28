@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { albumComposition } from '../../data/photography-layout.config.js';
 import { AlbumPrint } from '../AlbumPrint.jsx';
 import { layoutAlbumPrints } from './album-layout.js';
+import { personalTexts } from '../../texts.it.js';
 
 function sameRects(left, right) {
   return left.length === right.length && left.every((rect, index) => rect.slug === right[index]?.slug
@@ -75,7 +76,7 @@ export function AlbumComposition({
 
   return (
     <>
-      <nav className="photo-atlas__routes" aria-label="Album fotografici sulla carta">
+      <nav className="photo-atlas__routes" aria-label={personalTexts.photography.atlas.printsLabel}>
         {layout.placed.map(({ slug, rect }) => {
           const card = cardsBySlug.get(slug);
           if (!card) return null;

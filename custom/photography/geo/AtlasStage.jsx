@@ -3,7 +3,9 @@ import { atlasMapConfig, atlasMapViewConfig } from '../../data/atlas-map.config.
 import { createAtlasFrame } from './projection.js';
 import { AtlasArtwork } from '../AtlasArtwork.jsx';
 import { useAtlasViewport } from './useAtlasViewport.js';
+import { personalTexts } from '../../texts.it.js';
 
+const t = personalTexts.photography.attribution;
 const fallbackFrame = createAtlasFrame(atlasMapConfig.bounds, atlasMapConfig.width);
 const EMPTY_EXCLUSIONS = Object.freeze([]);
 
@@ -13,13 +15,13 @@ export function AtlasStage({ geometry, renderSeries, renderFooter, labelExclusio
   const size = viewport ? { width: viewport.width, height: viewport.height } : { width: 0, height: 0 };
   const attribution = (
     <details className="photo-atlas__attribution" data-atlas-reserved="attribution">
-      <summary>Fonti e limiti</summary>
+      <summary>{t.summary}</summary>
       {geometry ? (
         <>
-          <p>{geometry.attribution.land} {geometry.attribution.bathymetry} Stride raster: {geometry.attribution.stride} campioni.</p>
-          <p>Carta illustrata con geometria geografica. Gli album sono disposti per composizione visiva, non per luogo di scatto. Non per navigazione.</p>
+          <p>{geometry.attribution.land} {geometry.attribution.bathymetry} {t.stride(geometry.attribution.stride)}</p>
+          <p>{t.note}</p>
         </>
-      ) : geometryError ? <p>La carta non è disponibile temporaneamente.</p> : <p>Caricamento delle fonti geografiche locali.</p>}
+      ) : geometryError ? <p>{t.unavailable}</p> : <p>{t.loading}</p>}
     </details>
   );
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { mountAlbumGallery, texts } from '/src/api/index.js';
+import { personalTexts } from '../../texts.it.js';
 
 export function AlbumGalleryBridge({ photos, onViewerChange, viewerRef, viewerActive = false }) {
   const gridRef = useRef(null);
@@ -60,8 +61,8 @@ export function AlbumGalleryBridge({ photos, onViewerChange, viewerRef, viewerAc
       <div className="album-gallery-bridge__viewer" ref={viewerContainerRef} />
       {failed && (
         <p className="album-gallery-bridge__error" role="alert">
-          <span>Non è stato possibile caricare le fotografie.</span>
-          <button type="button" data-retry onClick={() => setAttempt(value => value + 1)}>Riprova</button>
+          <span>{personalTexts.photography.album.galleryError}</span>
+          <button type="button" data-retry onClick={() => setAttempt(value => value + 1)}>{personalTexts.common.retry}</button>
         </p>
       )}
     </div>

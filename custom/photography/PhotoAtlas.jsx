@@ -10,6 +10,9 @@ import { AlbumComposition } from './composition/AlbumComposition.jsx';
 import { isValidAtlasFrame } from './geo/projection.js';
 import { AlbumOverlay } from './album/AlbumOverlay.jsx';
 import { useAlbumNavigation } from './album/useAlbumNavigation.js';
+import { personalTexts } from '../texts.it.js';
+
+const atlasTexts = personalTexts.photography.atlas;
 
 function isPathList(value) {
   return Array.isArray(value) && value.every(path => typeof path === 'string');
@@ -157,15 +160,15 @@ export function PhotoAtlas({ site, cards, albumsError, loading = false, geometry
         <AtlasStage geometry={geometry} geometryError={geometryError} stageElementRef={stageElementRef}
           labelExclusions={labelExclusions} renderFooter={({ attribution }) => (
             <div className="photo-atlas__chart-footer" data-atlas-footer>
-              <a className="photo-atlas__all-series" href="#photo-albums" aria-label="Tutte le serie, vai al catalogo"
-                data-all-series data-atlas-reserved="all-series" onClick={navigateToCatalogue}>Tutte le serie ↓</a>
+              <a className="photo-atlas__all-series" href="#photo-albums" aria-label={atlasTexts.allSeriesLabel}
+                data-all-series data-atlas-reserved="all-series" onClick={navigateToCatalogue}>{atlasTexts.allSeries}</a>
               {attribution}
             </div>
           )} renderSeries={(size) => (
           <>
             <div className="photo-atlas__intro">
               <div className="photo-atlas__chart-heading" data-atlas-reserved="intro">
-                <p className="photo-atlas__eyebrow">Atlante fotografico · Carta n. 01</p>
+                <p className="photo-atlas__eyebrow">{atlasTexts.eyebrow}</p>
                 <h1 id="photo-atlas-title"><a className="photo-atlas__brand" href="/">{site.name}</a></h1>
                 <p className="photo-atlas__bio">{site.bio}</p>
               </div>
@@ -181,9 +184,9 @@ export function PhotoAtlas({ site, cards, albumsError, loading = false, geometry
       </section>
 
       {overlayOpen && (
-        <PersonalDialog id="photo-atlas-menu" title="Menu" onClose={closeMenu}
+        <PersonalDialog id="photo-atlas-menu" title={atlasTexts.menu} onClose={closeMenu}
           returnFocusTo={compassRef.current} fallbackFocusRef={compassRef}>
-          <nav aria-label="Navigazione principale" className="photo-atlas__menu-links">
+          <nav aria-label={personalTexts.common.mainNavigation} className="photo-atlas__menu-links">
             {personalLinks.map(link => (
               <a key={link.href} href={link.href} aria-current={link.matches(normalizedPath(window.location.pathname)) ? 'page' : undefined}>
                 {link.label}
@@ -191,7 +194,7 @@ export function PhotoAtlas({ site, cards, albumsError, loading = false, geometry
             ))}
           </nav>
           <a className="photo-atlas__all-series"
-            href="#photo-albums" aria-label="Tutte le serie, vai al catalogo" data-all-series onClick={navigateToCatalogue}>Tutte le serie ↓</a>
+            href="#photo-albums" aria-label={atlasTexts.allSeriesLabel} data-all-series onClick={navigateToCatalogue}>{atlasTexts.allSeries}</a>
         </PersonalDialog>
       )}
 

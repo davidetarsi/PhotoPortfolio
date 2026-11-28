@@ -3,14 +3,9 @@ import { PersonalDialog } from '../../ui/PersonalDialog.jsx';
 import { AlbumGalleryBridge } from './AlbumGalleryBridge.jsx';
 import { useAlbumContent } from './useAlbumContent.js';
 import './album-overlay.css';
+import { personalTexts } from '../../texts.it.js';
 
-const statusCopy = {
-  loading: 'Caricamento delle fotografie…',
-  empty: 'Nessuna foto trovata in questo album.',
-  not_found: 'Album non trovato.',
-  error: 'Non è stato possibile caricare l’album. Controlla la connessione e riprova.',
-  no_image_url: 'Le immagini non sono disponibili senza un URL pubblico R2.',
-};
+const t = personalTexts.photography.album;
 
 export function AlbumOverlay({
   slug,
@@ -31,7 +26,7 @@ export function AlbumOverlay({
     if (viewerActive) viewerRef.current?.closeViewer?.();
     else onClose?.();
   }, [viewerActive, onClose]);
-  const title = content.album?.title ?? (content.status === 'not_found' ? 'Album non trovato' : 'Album fotografico');
+  const title = content.album?.title ?? (content.status === 'not_found' ? t.notFoundTitle : t.titleFallback);
   useEffect(() => {
     const previousTitle = document.title;
     document.title = siteName ? `${title} — ${siteName}` : title;
@@ -41,15 +36,15 @@ export function AlbumOverlay({
   return (
     <PersonalDialog id="photo-atlas-album" title={title} onClose={onClose} onEscape={onEscape}
       viewerActive={viewerActive} returnFocusTo={returnFocusTo} fallbackFocusRef={fallbackFocusRef}
-      closeLabel="Chiudi album" closeIcon="×">
+      closeLabel={t.close} closeIcon="×">
       <main className="album-overlay__content" data-dialog-initial-focus tabIndex={-1}>
         <div className="album-overlay__page-content" inert={viewerActive} aria-hidden={viewerActive || undefined}>
           {content.album?.description && <p className="album-overlay__description">{content.album.description}</p>}
           {content.status !== 'ready' && (
           <section className="album-overlay__status" role={content.status === 'loading' ? 'status' : 'group'}
-            aria-label={statusCopy[content.status]}>
-            <p>{statusCopy[content.status]}</p>
-            {content.status === 'error' && <button type="button" data-retry onClick={content.retry}>Riprova</button>}
+            aria-label={t.status[content.status]}>
+            <p>{t.status[content.status]}</p>
+            {content.status === 'error' && <button type="button" data-retry onClick={content.retry}>{personalTexts.common.retry}</button>}
           </section>
           )}
         </div>

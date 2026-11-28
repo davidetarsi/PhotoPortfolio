@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import './personal-dialog.css';
+import { personalTexts } from '../texts.it.js';
 
 export function PersonalDialog({ id, title, onClose, onEscape, viewerActive = false, returnFocusTo = null,
-  fallbackFocusRef, closeLabel = 'Chiudi', closeIcon = null, children }) {
+  fallbackFocusRef, closeLabel = personalTexts.common.close, closeIcon = null, children }) {
   const dialogRef = useRef(null);
   const closeHandlerRef = useRef(onClose);
   const escapeHandlerRef = useRef(onEscape);

@@ -1,5 +1,6 @@
 import './personal-nav.css';
 import { normalizedPath, personalLinks } from './personal-links.js';
+import { personalTexts } from '../texts.it.js';
 
 function createLink(label, href, current = false, className = '') {
   const link = document.createElement('a');
@@ -15,9 +16,9 @@ export default {
     const path = normalizedPath(window.location.pathname);
     const nav = document.createElement('nav');
     nav.className = 'personal-nav';
-    nav.setAttribute('aria-label', 'Navigazione principale');
+    nav.setAttribute('aria-label', personalTexts.common.mainNavigation);
 
-    const brand = createLink(site?.name || 'Portfolio', '/', path === '/', 'personal-nav__brand');
+    const brand = createLink(site?.name || personalTexts.nav.brandFallback, '/', path === '/', 'personal-nav__brand');
     nav.append(brand);
 
     const list = document.createElement('div');

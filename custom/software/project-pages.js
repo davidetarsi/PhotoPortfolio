@@ -1,4 +1,5 @@
 import { validateProjectMeta } from './project-schema.js';
+import { personalTexts } from '../texts.it.js';
 
 const SAFE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -86,13 +87,13 @@ export async function fetchProjectDetail(slug, fetchImpl = globalThis.fetch) {
 
 export function primaryProjectAction(project) {
   if (typeof project?.productUrl === 'string' && project.productUrl) {
-    return { href: project.productUrl, label: 'Apri il progetto' };
+    return { href: project.productUrl, label: personalTexts.software.actions.product };
   }
   if (typeof project?.storeUrl === 'string' && project.storeUrl) {
-    return { href: project.storeUrl, label: 'Vai allo store' };
+    return { href: project.storeUrl, label: personalTexts.software.actions.store };
   }
   if (typeof project?.caseStudyUrl === 'string' && project.caseStudyUrl) {
-    return { href: project.caseStudyUrl, label: 'Leggi il case study' };
+    return { href: project.caseStudyUrl, label: personalTexts.software.actions.caseStudy };
   }
   return null;
 }
