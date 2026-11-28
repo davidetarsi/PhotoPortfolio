@@ -1,0 +1,6 @@
+dist
+node_modules
+coverage
+mockups
+docs
+package-lock.json

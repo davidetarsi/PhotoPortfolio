@@ -61,8 +61,8 @@ describe('validateProjectMeta', () => {
     expect(() => validateProjectMeta({ ...valid, cover }, 'packlog.md')).toThrow(/packlog\.md.*cover/);
   });
 
-  it.each(['javascript:alert(1)', 'http://example.com/demo', 'https://user:pass@example.com/demo'])
-    ('rejects unsafe optional product URL %s', (productUrl) => {
+  it.each(['javascript:alert(1)', 'http://example.com/demo', 'https://user:pass@example.com/demo'])(
+    'rejects unsafe optional product URL %s', (productUrl) => {
       expect(() => validateProjectMeta({ ...valid, productUrl }, 'packlog.md')).toThrow(/packlog\.md.*productUrl/);
     });
 

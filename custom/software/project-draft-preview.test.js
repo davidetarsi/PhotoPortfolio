@@ -163,8 +163,8 @@ describe('loadDraftPreview', () => {
     await expect(loadDraftPreview({ draftDir })).rejects.toThrow(/alpha.*alpha-draft-cover\.svg/i);
   });
 
-  it.each(['../outside.svg', '%2e%2e.svg', 'nested/cover.svg', 'nested\\cover.svg', 'cover.svg?x=1'])
-    ('rejects unsafe cover filename %s', async (coverFile) => {
+  it.each(['../outside.svg', '%2e%2e.svg', 'nested/cover.svg', 'nested\\cover.svg', 'cover.svg?x=1'])(
+    'rejects unsafe cover filename %s', async (coverFile) => {
       const draftDir = await makeDraftDirectory([entry('alpha', { coverFile })]);
 
       await expect(loadDraftPreview({ draftDir })).rejects.toThrow(/alpha.*coverFile/i);
