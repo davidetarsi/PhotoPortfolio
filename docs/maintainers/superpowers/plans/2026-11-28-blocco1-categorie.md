@@ -165,7 +165,7 @@
   - `AlbumScreen.test.jsx`, `turns featured on and off`.
   - `AlbumScreen.test.jsx`, `refuses a sixth featured album and says why`: con 5 già in evidenza, l'interruttore non cambia, compare `formatText(t.featuredFull, { n: 5 })` e non parte nessuna PUT.
   - `AlbumScreen.test.jsx`, `shows neither control when categories are off`.
-  - `AlbumsScreen.test.jsx`, `marks category and featured on each album card`.
+  - `AlbumGrouping.test.jsx` (per la configurazione con le categorie accese, comune a tutto il file), `marks category and featured on each album card`.
 - [ ] **Step 2:** `npx vitest run src/dashboard/features/album src/dashboard/features/albums` → FALLISCONO.
 - [ ] **Step 3: implementazione.**
   - Il menu della categoria è un `<select>` nativo: *Nessuna* più le categorie in ordine.
