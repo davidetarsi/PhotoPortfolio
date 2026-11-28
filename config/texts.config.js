@@ -39,6 +39,14 @@ export const texts = {
       submitLabel: 'Send',
       successMessage: 'Message sent. I will get back to you soon.',
       errorMessage: 'Something went wrong while sending. Please try again later.',
+      challengeErrorMessage: 'The anti-spam check failed. Reload the page and try again.',
+      challengeExpiredMessage: 'The anti-spam check expired. Wait a moment and try again.',
+      // Shown under each field, from the same rules the Worker applies (src/shared/contact-rules.js).
+      fieldErrors: {
+        required: 'Required.',
+        tooLong: 'Too long.',
+        invalidEmail: 'Enter a valid email address, such as name@example.com.',
+      },
     },
   },
   footer: {

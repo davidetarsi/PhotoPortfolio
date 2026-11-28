@@ -20,6 +20,29 @@
   font-size: 0.95rem;
 }
 
+.contact-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.contact-form__input[aria-invalid='true'],
+.contact-form__textarea[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+.contact-form__input[aria-invalid='true']:focus,
+.contact-form__textarea[aria-invalid='true']:focus {
+  outline: 2px solid var(--color-error);
+  outline-offset: 0;
+}
+
+.contact-form__error {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-error);
+}
+
 .contact-form__textarea {
   min-height: 140px;
   resize: vertical;
@@ -27,6 +50,7 @@
 
 .contact-form__submit {
   align-self: flex-start;
+  min-height: 44px;
   background: var(--color-accent);
   color: var(--color-bg);
   border: none;

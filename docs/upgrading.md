@@ -111,6 +111,12 @@ Opt-in, nothing changes until you set it: `PUBLIC_SITE_ORIGIN`, the public HTTPS
 
 An album whose slug is taken by a template route or by the first segment of a custom page is left out of the sitemap.
 
+### Contact form errors in place (2026-11-29)
+
+- The form checks the fields with the Worker's own rules (`contactFieldErrors` in `src/shared/contact-rules.js`) before sending, and shows each problem under its field, with a red border, instead of the browser's bubbles. An email such as `name@gmail` is refused there, not after a round trip.
+- With Turnstile, nothing is sent without a token, and a refused, failed or expired check has its own message.
+- New keys in `texts.about.form`: `challengeErrorMessage`, `challengeExpiredMessage` and `fieldErrors` (`required`, `tooLong`, `invalidEmail`). If your `config/texts.config.js` is your own copy, add them; until then the form falls back to `errorMessage`.
+
 ### Contact form protection (2026-11-28)
 
 - The contact route needs a **rate limiter**: add the binding to `wrangler.json`, in production and, with staging, in `env.staging` with a different `namespace_id` (bindings are not inherited by Wrangler environments). `npm run infra:sync` writes both from `wrangler.example.json`.

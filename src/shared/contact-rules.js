@@ -44,3 +44,21 @@ export function validateContactShape(data) {
 
   return OK;
 }
+
+/**
+ * Per-field version of the same rules, for showing errors next to each field.
+ * Agrees with validateContactShape: an empty result means the Worker accepts the fields.
+ * @param {{name?: string, email?: string, subject?: string, message?: string}} data - The form values.
+ * @returns {Record<string, 'required' | 'tooLong' | 'invalidEmail'>} The first problem of each invalid field.
+ */
+export function contactFieldErrors(data) {
+  const errors = {};
+  for (const campo of ['name', 'email', 'message']) {
+    const v = data[campo] ?? '';
+    if (v.trim().length === 0) errors[campo] = 'required';
+    else if (v.length > LIMITS[campo]) errors[campo] = 'tooLong';
+  }
+  if (!errors.email && !EMAIL_RE.test(data.email)) errors.email = 'invalidEmail';
+  if (data.subject !== undefined && data.subject.length > LIMITS.subject) errors.subject = 'tooLong';
+  return errors;
+}
