@@ -66,6 +66,9 @@ export function buildHeaders(config, options = {}) {
     '  X-Content-Type-Options: nosniff',
     '  Referrer-Policy: strict-origin-when-cross-origin',
     '  Permissions-Policy: geolocation=(), microphone=(), camera=()',
+    // No other site keeps a handle on our window, nor embeds our files as resources.
+    '  Cross-Origin-Opener-Policy: same-origin',
+    '  Cross-Origin-Resource-Policy: same-site',
     '',
     // `/admin` is mapped by the Worker to `/admin.html`; match both request paths,
     // the slash variant, and any future dashboard subroutes.
@@ -74,6 +77,7 @@ export function buildHeaders(config, options = {}) {
       "  Content-Security-Policy: frame-ancestors 'none'",
       '  ! X-Frame-Options',
       '  X-Frame-Options: DENY',
+      '  X-Robots-Tag: noindex',
     ]),
     '',
   ].join('\n');
