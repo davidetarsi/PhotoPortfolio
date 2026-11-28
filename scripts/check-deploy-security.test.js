@@ -48,7 +48,7 @@ describe('security:check CLI', () => {
     for (const environment of ['production', 'staging']) {
       const result = spawnSync(process.execPath, [script, path, environment], { encoding: 'utf8' });
       expect(result.status).toBe(0);
-      expect(result.stdout).toContain(`superato per ${environment}`);
+      expect(result.stdout).toContain(`passed for ${environment}`);
     }
     expect(readFileSync(path, 'utf8')).toBe(before);
   });
@@ -64,7 +64,7 @@ describe('security:check CLI', () => {
   it('segnala il file assente in modo deterministico', () => {
     const result = spawnSync(process.execPath, [script, '/nonexistent/wrangler.json', 'production'], { encoding: 'utf8' });
     expect(result.status).toBe(2);
-    expect(result.stderr).toContain('config: impossibile leggere');
+    expect(result.stderr).toContain('config: cannot read');
     expect(result.stderr).not.toContain('TURNSTILE_SECRET');
   });
 

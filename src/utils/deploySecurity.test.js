@@ -33,6 +33,14 @@ const validConfig = () => ({
 });
 
 describe('validateDeploySecurity', () => {
+  it('accepts an empty sitekey unless TURNSTILE_REQUIRED is "true"', () => {
+    const optional = validConfig();
+    optional.vars.TURNSTILE_SITEKEY = '';
+    expect(validateDeploySecurity(optional, 'production')).toEqual([]);
+    optional.vars.TURNSTILE_REQUIRED = 'true';
+    expect(validateDeploySecurity(optional, 'production').join('\n')).toMatch(/vars\.TURNSTILE_SITEKEY/);
+  });
+
   it('accetta config valide per produzione e staging senza mutarle', () => {
     const config = validConfig();
     const snapshot = structuredClone(config);
@@ -70,19 +78,19 @@ describe('validateDeploySecurity', () => {
     complete.env.staging.r2_buckets[1].bucket_name = complete.r2_buckets[2].bucket_name;
     complete.env.staging.ratelimits[0].namespace_id = complete.ratelimits[0].namespace_id;
     const errors = validateDeploySecurity(complete, 'staging').join('\n');
-    expect(errors).toMatch(/isolamento/i);
+    expect(errors).toMatch(/isolation/i);
   });
 
   it('rifiuta bucket messaggi che coincidono con una foto nell altro ambiente', () => {
     const stageUsesProdPhoto = validConfig();
     stageUsesProdPhoto.env.staging.r2_buckets[1].bucket_name = 'photos-prod';
     expect(validateDeploySecurity(stageUsesProdPhoto, 'staging').join('\n'))
-      .toMatch(/PRIVATE_BUCKET.*foto|PRIVATE_BUCKET.*BUCKET/i);
+      .toMatch(/PRIVATE_BUCKET.*(photo|BUCKET)/i);
 
     const prodUsesStagePhoto = validConfig();
     prodUsesStagePhoto.r2_buckets[2].bucket_name = 'photos-stage';
     expect(validateDeploySecurity(prodUsesStagePhoto, 'production').join('\n'))
-      .toMatch(/PRIVATE_BUCKET.*foto|PRIVATE_BUCKET.*BUCKET/i);
+      .toMatch(/PRIVATE_BUCKET.*(photo|BUCKET)/i);
   });
 
   it('segnala strutture malformate e valori vuoti o non stringa senza lanciare', () => {
@@ -114,9 +122,9 @@ describe('validateDeploySecurity', () => {
     expect(valueErrors).not.toContain('42');
   });
 
-  it('rifiuta i nomi bucket segnaposto usati dall esempio personale', () => {
+  it('rifiuta i nomi bucket segnaposto di wrangler.example.json', () => {
     const config = validConfig();
-    config.r2_buckets[2].bucket_name = 'il-tuo-bucket-messages';
-    expect(validateDeploySecurity(config).join('\n')).toMatch(/PRIVATE_BUCKET.*segnaposto/i);
+    config.r2_buckets[2].bucket_name = 'il-tuo-bucket-private';
+    expect(validateDeploySecurity(config).join('\n')).toMatch(/PRIVATE_BUCKET.*placeholder/i);
   });
 });

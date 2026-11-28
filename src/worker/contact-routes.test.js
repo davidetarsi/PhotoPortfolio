@@ -33,6 +33,27 @@ const post = (env, body, deps = makeDeps()) =>
   );
 
 describe('handleContactRequest', () => {
+  it.each([
+    ['sitekey without secret', { TURNSTILE_SECRET: '' }],
+    ['TURNSTILE_REQUIRED without the secret', { TURNSTILE_REQUIRED: 'true', TURNSTILE_SECRET: '' }],
+    ['TURNSTILE_REQUIRED without the sitekey', { TURNSTILE_REQUIRED: 'true', TURNSTILE_SITEKEY: '' }],
+    ['no rate limiter', { CONTACT_RATE_LIMITER: undefined }],
+  ])('refuses with 503 when protection is half configured: %s', async (_case, over) => {
+    const env = makeEnv(over);
+    const res = await post(env, VALIDO);
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: 'PROTECTION_UNAVAILABLE' });
+  });
+
+  it('without Turnstile, and not required, accepts a valid message behind the rate limit', async () => {
+    const env = makeEnv({ TURNSTILE_SECRET: '', TURNSTILE_SITEKEY: '' });
+    const verify = vi.fn(async () => false);
+    const res = await post(env, VALIDO, makeDeps({ verify }));
+    expect(res.status).toBe(200);
+    expect(verify).not.toHaveBeenCalled();
+    expect(env.CONTACT_RATE_LIMITER.limit).toHaveBeenCalledOnce();
+  });
+
   it('salva il messaggio su R2 e risponde 200', async () => {
     const env = makeEnv();
     const res = await post(env, VALIDO);
@@ -48,8 +69,8 @@ describe('handleContactRequest', () => {
     const missing = makeEnv({ PRIVATE_BUCKET: undefined });
     const missingDeps = makeDeps();
     const missingResponse = await post(missing, VALIDO, missingDeps);
-    expect(missingResponse.status).toBe(503);
-    expect(await missingResponse.json()).toEqual({ error: 'STORAGE_ERROR' });
+    expect(missingResponse.status).toBe(500);
+    expect(await missingResponse.json()).toEqual({ error: 'STORAGE_UNAVAILABLE' });
     expect(missingDeps.notify).not.toHaveBeenCalled();
     expect(missing.BUCKET.store.size).toBe(0);
 
