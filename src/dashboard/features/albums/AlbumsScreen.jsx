@@ -15,7 +15,7 @@ const t = texts.admin.albums;
 
 /** The gallery of albums: covers, number of photos, new album, order on the site. */
 export function AlbumsScreen() {
-  const { albums, albumSummaries, setAlbums, isPending } = useAlbums();
+  const { albums, categories, albumSummaries, setAlbums, isPending } = useAlbums();
   const queue = useSaveQueue();
   const client = useQueryClient();
   const navigate = useNavigate();
@@ -69,6 +69,7 @@ export function AlbumsScreen() {
           <AlbumCard
             key={album.slug}
             album={album}
+            category={categories?.find(c => c.slug === album.category) ?? null}
             summary={albumSummaries?.[album.slug]}
             index={index}
             total={albums.length}
