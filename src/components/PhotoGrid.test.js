@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { texts } from '../../config/texts.config.js';
+import { formatText } from '../shared/formatText.js';
 import { renderSkeletons, renderGrid, aspectRatio } from './PhotoGrid.js';
 
 const photos = [
@@ -105,7 +107,9 @@ describe('renderGrid', () => {
     const figures = container.querySelectorAll('.photo-grid__item');
     expect(figures[0].getAttribute('role')).toBe('button');
     expect(figures[0].getAttribute('aria-haspopup')).toBe('dialog');
-    expect(figures[0].getAttribute('aria-label')).toBe('Open photo 01.jpg');
+    expect(figures[0].getAttribute('aria-label')).toBe(
+      formatText(texts.lightbox.openPhoto, { nome: '01.jpg' }),
+    );
     expect(figures[0].tabIndex).toBe(0);
   });
 
@@ -131,7 +135,7 @@ describe('renderGrid', () => {
     const name = '<img src=x onerror=alert(1)> & alba';
     renderGrid(container, [{ ...photos[0], name }], () => {});
     const figure = container.querySelector('.photo-grid__item');
-    expect(figure.getAttribute('aria-label')).toBe(`Open photo ${name}`);
+    expect(figure.getAttribute('aria-label')).toBe(formatText(texts.lightbox.openPhoto, { nome: name }));
     expect(figure.querySelector('figcaption').textContent).toBe(name);
     expect(figure.querySelector('figcaption img')).toBeNull();
   });

@@ -33,7 +33,7 @@ describe('PublishBar', () => {
   it('counts the changes and links to the preview of the whole site', async () => {
     fakeWorker({ 'GET /api/admin/draft/status': STATUS_DRAFT });
     renderWithQuery(<PublishBar />);
-    expect(await screen.findByText('2 changes')).toBeTruthy();
+    expect(await screen.findByText(formatText(t.changesMany, { n: 2 }))).toBeTruthy();
     const preview = screen.getByRole('link', { name: t.preview });
     expect(preview.getAttribute('href')).toBe('/?preview=1');
   });
@@ -55,16 +55,20 @@ describe('PublishBar', () => {
   it('lists what publishing changes when the count is touched', async () => {
     fakeWorker({ 'GET /api/admin/draft/status': STATUS_DRAFT });
     renderWithQuery(<PublishBar />);
-    fireEvent.click(await screen.findByRole('button', { name: '2 changes' }));
+    fireEvent.click(await screen.findByRole('button', { name: formatText(t.changesMany, { n: 2 }) }));
     const sheet = await screen.findByRole('dialog', { name: t.changesTitle });
     expect([...sheet.querySelectorAll('li')].map(li => li.textContent)).toEqual([
       describeChange({ type: 'site' }),
       describeChange({ type: 'album-added', slug: 'notte' }),
     ]);
-    expect(describeChange({ type: 'photos-added', slug: 'notte', count: 3 })).toBe('notte: 3 new photos');
-    expect(describeChange({ type: 'photos-added', slug: 'notte', count: 1 })).toBe('notte: 1 new photo');
+    expect(describeChange({ type: 'photos-added', slug: 'notte', count: 3 })).toBe(
+      formatText(t.changePhotosAdded, { album: 'notte', n: 3 }),
+    );
+    expect(describeChange({ type: 'photos-added', slug: 'notte', count: 1 })).toBe(
+      formatText(t.changePhotosAddedOne, { album: 'notte' }),
+    );
     expect(describeChange({ type: 'photos-removed', slug: 'notte', count: 1 })).toBe(
-      'notte: 1 photo removed',
+      formatText(t.changePhotosRemovedOne, { album: 'notte' }),
     );
   });
 
@@ -183,7 +187,11 @@ describe('PublishBar', () => {
       queue.set('albums', { albums: [] });
     });
     fireEvent.click(screen.getByRole('button', { name: t.discard }));
-    fireEvent.click(await screen.findByRole('button', { name: t.discardConfirm }));
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog', { name: t.discardTitle })).getByRole('button', {
+        name: t.discardConfirm,
+      }),
+    );
     expect(await screen.findByText(t.discarded)).toBeTruthy();
     await act(() => queue.flush());
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
@@ -284,7 +292,11 @@ describe('PublishBar', () => {
     });
     renderWithQuery(<PublishBar />);
     fireEvent.click(await screen.findByRole('button', { name: t.discard }));
-    fireEvent.click(await screen.findByRole('button', { name: t.discardConfirm }));
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog', { name: t.discardTitle })).getByRole('button', {
+        name: t.discardConfirm,
+      }),
+    );
     expect(await screen.findByText(t.discarded)).toBeTruthy();
     expect(
       fetchMock.mock.calls.some(([path, init]) => path === '/api/admin/draft' && init?.method === 'DELETE'),
@@ -298,12 +310,16 @@ describe('PublishBar', () => {
     });
     const { client } = renderWithQuery(<PublishBar />);
     fireEvent.click(await screen.findByRole('button', { name: t.discard }));
-    fireEvent.click(await screen.findByRole('button', { name: t.discardConfirm }));
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog', { name: t.discardTitle })).getByRole('button', {
+        name: t.discardConfirm,
+      }),
+    );
     expect(await screen.findByText(t.discarded)).toBeTruthy();
     // An edit elsewhere makes the draft dirty again.
     fetchMock.mockImplementation(async () => new Response(JSON.stringify(STATUS_DRAFT), { status: 200 }));
     await act(() => client.invalidateQueries());
-    expect(await screen.findByText('2 changes')).toBeTruthy();
+    expect(await screen.findByText(formatText(t.changesMany, { n: 2 }))).toBeTruthy();
     expect(screen.queryByText(t.discarded)).toBeNull();
   });
 
@@ -314,7 +330,11 @@ describe('PublishBar', () => {
     });
     renderWithQuery(<PublishBar />);
     fireEvent.click(await screen.findByRole('button', { name: t.discard }));
-    fireEvent.click(await screen.findByRole('button', { name: t.discardConfirm }));
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog', { name: t.discardTitle })).getByRole('button', {
+        name: t.discardConfirm,
+      }),
+    );
     expect((await screen.findByRole('alert')).textContent).toBe(t.inProgress);
   });
 });

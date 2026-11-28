@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { texts } from '../../../../config/texts.config.js';
+import { formatText } from '../../../shared/formatText.js';
 import { PhotoGrid } from './PhotoGrid.jsx';
 
 const t = texts.admin.album;
@@ -20,7 +21,13 @@ describe('PhotoGrid', () => {
       />,
     );
 
-    expect(screen.getByRole('button', { name: `${t.coverAsButton} · Photo 1` }).disabled).toBe(true);
-    expect(screen.getByRole('button', { name: `${t.deletePhoto} · Photo 1` }).disabled).toBe(true);
+    expect(
+      screen.getByRole('button', { name: `${t.coverAsButton} · ${formatText(t.photoLabel, { n: 1 })}` })
+        .disabled,
+    ).toBe(true);
+    expect(
+      screen.getByRole('button', { name: `${t.deletePhoto} · ${formatText(t.photoLabel, { n: 1 })}` })
+        .disabled,
+    ).toBe(true);
   });
 });

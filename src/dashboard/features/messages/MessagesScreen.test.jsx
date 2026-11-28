@@ -26,7 +26,7 @@ describe('MessagesScreen', () => {
   it('shows a loading state while messages are being fetched', () => {
     fakeWorker({ 'GET /api/admin/messages': () => new Promise(() => {}) });
     renderScreen();
-    expect(screen.getByRole('status').textContent).toMatch(/loading/i);
+    expect(screen.getByRole('status').textContent).toBe(texts.admin.messages.loading);
   });
 
   it('shows the empty state', async () => {

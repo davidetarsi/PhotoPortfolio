@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { texts } from '../../../config/texts.config.js';
+import { formatText } from '../../shared/formatText.js';
 import { photoCount, summarizeManifest } from './album-summary.js';
 
 describe('summarizeManifest', () => {
@@ -13,8 +15,8 @@ describe('summarizeManifest', () => {
 
 describe('photoCount', () => {
   it('formats empty, singular, and plural photo counts', () => {
-    expect(photoCount(0)).toBe('No photos yet');
-    expect(photoCount(1)).toBe('1 photo');
-    expect(photoCount(3)).toBe('3 photos');
+    expect(photoCount(0)).toBe(texts.admin.albums.photoCountNone);
+    expect(photoCount(1)).toBe(texts.admin.albums.photoCountOne);
+    expect(photoCount(3)).toBe(formatText(texts.admin.albums.photoCountMany, { n: 3 }));
   });
 });
