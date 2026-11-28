@@ -8,6 +8,7 @@ import { useAlbums } from '../../api/drafts.jsx';
 import { Button } from '../../ui/Button.jsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.jsx';
 import { MoveButtons } from '../../ui/MoveButtons.jsx';
+import { useSortable } from '../../ui/useSortable.js';
 import { CategoryMarker } from './CategoryMarker.jsx';
 import { CategorySheet } from './CategorySheet.jsx';
 import './categories.css';
@@ -30,6 +31,7 @@ export function CategoriesScreen() {
   const countOf = slug => (albums ?? []).filter(album => album.category === slug).length;
 
   const move = (from, to) => setCategories(prev => moveItem(prev, from, to));
+  const listRef = useSortable(move);
   const save = category => {
     setCategories(prev =>
       sheet === 'new' ? [...prev, category] : prev.map(c => (c.slug === category.slug ? category : c)),
@@ -55,9 +57,9 @@ export function CategoriesScreen() {
       </div>
       <p className="dash-hint">{full ? formatText(t.full, { n: CATEGORY_MARKERS }) : t.intro}</p>
       {!isPending && list.length === 0 && <p className="dash-empty">{t.empty}</p>}
-      <ul className="dash-category-list" aria-label={t.sectionTitle}>
+      <ul ref={listRef} className="dash-category-list" aria-label={t.sectionTitle}>
         {list.map((category, index) => (
-          <li key={category.slug} className="dash-category-row">
+          <li key={category.slug} className="dash-category-row" draggable="true">
             <button type="button" className="dash-category-row__open" onClick={() => setSheet(category)}>
               <CategoryMarker marker={category.marker} />
               <span>{category.title}</span>

@@ -133,6 +133,22 @@ describe('categories screen', () => {
     ).toEqual(['viaggi', 'sport']);
   });
 
+  it('reorders by dragging a row onto another', async () => {
+    const fetchMock = worker([SPORT, VIAGGI]);
+    renderAt();
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    const [sport, viaggi] = rows();
+    fireEvent.dragStart(viaggi);
+    fireEvent.drop(sport.querySelector('.dash-category-row__open'));
+    await waitFor(() => expect(rows()[0].textContent).toContain('Viaggi'));
+    await queue.flush();
+    expect(
+      puts(fetchMock)
+        .at(-1)
+        .categories.map(c => c.slug),
+    ).toEqual(['viaggi', 'sport']);
+  });
+
   it('deletes after a confirmation that says how many albums are freed', async () => {
     const fetchMock = worker([SPORT, VIAGGI]);
     renderAt();

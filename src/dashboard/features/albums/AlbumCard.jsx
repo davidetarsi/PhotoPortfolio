@@ -24,10 +24,13 @@ export function AlbumCard({ album, category = null, summary, index, total, reord
         <span className="dash-album-card__cover">
           {coverName && <img src={photoSrc(album.slug, coverName)} alt="" loading="lazy" draggable="false" />}
         </span>
-        <span className="dash-album-card__title">
-          {grouped && category && <CategoryMarker marker={category.marker} />}
-          {album.title}
-        </span>
+        <span className="dash-album-card__title">{album.title}</span>
+        {grouped && category && (
+          <span className="dash-album-card__category">
+            <CategoryMarker marker={category.marker} />
+            {category.title}
+          </span>
+        )}
         {grouped && album.featured && <span className="dash-album-card__badge">{t.featuredBadge}</span>}
         <span className="dash-album-card__count">{summary ? photoCount(summary.photoCount) : ' '}</span>
       </Link>

@@ -94,7 +94,9 @@ describe('category and featured on an album', () => {
   it('marks category and featured on each album card', async () => {
     renderAt('/', [album('calcio', { category: 'sport', featured: true }), album('notte')]);
     const calcio = await screen.findByRole('link', { name: /calcio/ });
-    expect(calcio.querySelector('[data-marker="1"]')).not.toBeNull();
+    // Not by colour alone: the marker carries its number and the category is named.
+    expect(calcio.querySelector('[data-marker="1"]').textContent).toBe('1');
+    expect(within(calcio).getByText('Sport')).toBeTruthy();
     expect(within(calcio).getByText(texts.admin.albums.featuredBadge)).toBeTruthy();
     const notte = screen.getByRole('link', { name: /notte/ });
     expect(notte.querySelector('[data-marker]')).toBeNull();
