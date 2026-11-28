@@ -37,6 +37,17 @@ describe('buildHeaders', () => {
     expect(h).toContain('Strict-Transport-Security');
   });
 
+  it('isola il contesto di navigazione e tiene la dashboard fuori dai motori di ricerca', () => {
+    const h = buildHeaders(CONFIG);
+    const global = h.split('\n\n')[0];
+    expect(global).toContain('Cross-Origin-Opener-Policy: same-origin');
+    expect(global).toContain('Cross-Origin-Resource-Policy: same-site');
+    expect(global).not.toContain('X-Robots-Tag');
+    for (const path of ['/admin', '/admin/', '/admin.html', '/admin/*']) {
+      expect(h).toContain(`${path}\n  Content-Security-Policy: frame-ancestors 'none'\n  ! X-Frame-Options\n  X-Frame-Options: DENY\n  X-Robots-Tag: noindex`);
+    }
+  });
+
   it('permette WebAssembly (encoder WebP di Safari) ma non eval', () => {
     const csp = buildHeaders(CONFIG).split('\n').find(r => r.includes('Content-Security-Policy'));
     expect(csp).toMatch(/script-src[^;]*'wasm-unsafe-eval'/);
