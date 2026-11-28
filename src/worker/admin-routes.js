@@ -157,14 +157,14 @@ export async function handleAdminRequest(request, env, deps = {}) {
   }
 
   if (pathname === '/api/admin/messages' && request.method === 'GET') {
-    if (!env.MESSAGES_BUCKET) return jsonResponse({ error: 'STORAGE_ERROR' }, 503);
+    if (!env.PRIVATE_BUCKET) return jsonResponse({ error: 'STORAGE_ERROR' }, 503);
     try {
       const messages = [];
       let cursor;
       do {
-        const page = await env.MESSAGES_BUCKET.list({ prefix: MESSAGES_PREFIX, cursor, limit: 1000 });
+        const page = await env.PRIVATE_BUCKET.list({ prefix: MESSAGES_PREFIX, cursor, limit: 1000 });
         for (const { key } of page.objects) {
-          const obj = await env.MESSAGES_BUCKET.get(key);
+          const obj = await env.PRIVATE_BUCKET.get(key);
           if (obj) messages.push({ id: key.slice(MESSAGES_PREFIX.length, -'.json'.length), ...(await obj.json()) });
         }
         if (page.truncated && !page.cursor) throw new Error('R2 truncated page without cursor');
@@ -183,9 +183,9 @@ export async function handleAdminRequest(request, env, deps = {}) {
     // The ID becomes part of an R2 key. Without this regex check, an ID containing
     // slashes or dots could escape _messages/ and delete arbitrary objects.
     if (!MESSAGE_ID_RE.test(id)) return jsonResponse({ error: 'INVALID_ID' }, 400);
-    if (!env.MESSAGES_BUCKET) return jsonResponse({ error: 'STORAGE_ERROR' }, 503);
+    if (!env.PRIVATE_BUCKET) return jsonResponse({ error: 'STORAGE_ERROR' }, 503);
     try {
-      await env.MESSAGES_BUCKET.delete(`${MESSAGES_PREFIX}${id}.json`);
+      await env.PRIVATE_BUCKET.delete(`${MESSAGES_PREFIX}${id}.json`);
       return jsonResponse({ ok: true });
     } catch {
       return jsonResponse({ error: 'STORAGE_ERROR' }, 503);

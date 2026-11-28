@@ -30,4 +30,4 @@ if (errors.length) {
 }
 
 console.log(`Security preflight superato per ${environment}.`);
-console.log('Controlla comunque che MESSAGES_BUCKET sia privato e che il secret remoto TURNSTILE_SECRET sia configurato.');
+console.log('Controlla comunque che PRIVATE_BUCKET sia privato e che il secret remoto TURNSTILE_SECRET sia configurato.');

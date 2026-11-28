@@ -246,7 +246,7 @@ Turnstile widget:
       "name": "mario-portfolio-staging",
       "r2_buckets": [
         { "binding": "BUCKET", "bucket_name": "mario-portfolio-staging" },
-        { "binding": "MESSAGES_BUCKET", "bucket_name": "mario-portfolio-messages-staging" }
+        { "binding": "PRIVATE_BUCKET", "bucket_name": "mario-portfolio-messages-staging" }
       ],
       "ratelimits": [
         { "name": "CONTACT_RATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } }

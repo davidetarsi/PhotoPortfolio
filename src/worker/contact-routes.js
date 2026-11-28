@@ -38,7 +38,7 @@ async function inviaNotifica(env, messaggio, adminUrl) {
 /**
  * Handles a contact form submission: validates, stores, and notifies.
  * @param {Request} request - The incoming HTTP request with contact form data in JSON.
- * @param {object} env - Cloudflare Worker environment with MESSAGES_BUCKET and CONTACT_NOTIFY_URL.
+ * @param {object} env - Cloudflare Worker environment with PRIVATE_BUCKET and CONTACT_NOTIFY_URL.
  * @param {{now?: () => number, rand?: () => string, notify?: Function, verify?: Function}} deps - Injected dependencies for testing.
  * @returns {Promise<Response>} JSON response with ok: true on success or error details.
  */
@@ -125,8 +125,8 @@ export async function handleContactRequest(request, env, deps = {}) {
   const ts = now();
   const messaggio = buildMessage(data, ts);
   try {
-    if (!env.MESSAGES_BUCKET) throw new Error('private message binding missing');
-    await env.MESSAGES_BUCKET.put(messageKey(ts, rand()), JSON.stringify(messaggio), {
+    if (!env.PRIVATE_BUCKET) throw new Error('private message binding missing');
+    await env.PRIVATE_BUCKET.put(messageKey(ts, rand()), JSON.stringify(messaggio), {
       httpMetadata: { contentType: 'application/json' },
     });
   } catch {

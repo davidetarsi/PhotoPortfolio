@@ -29,7 +29,9 @@
     "upload": "node --env-file=.env scripts/upload.js",
     "migrate": "node --env-file=.env scripts/migrate.js",
     "infra:sync": "node scripts/gen-wrangler.js",
+    "migrate:messages": "node --env-file=.env scripts/migrate-messages.js",
     "security:check": "node scripts/check-deploy-security.js",
+    "ci:build": "npm run security:check -- wrangler.json staging && npm test && npm run build",
     "content:build": "node scripts/build-projects.js"
   },
   "devDependencies": {

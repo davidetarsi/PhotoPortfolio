@@ -15,7 +15,7 @@ const makeDeps = (over = {}) => ({
 
 const makeEnv = (over = {}) => ({
   BUCKET: makeFakeBucket(),
-  MESSAGES_BUCKET: makeFakeBucket(),
+  PRIVATE_BUCKET: makeFakeBucket(),
   TURNSTILE_SECRET: 'dummy-secret',
   TURNSTILE_SITEKEY: 'dummy-sitekey',
   CONTACT_RATE_LIMITER: { limit: vi.fn(async () => ({ success: true })) },
@@ -37,15 +37,15 @@ describe('handleContactRequest', () => {
     const env = makeEnv();
     const res = await post(env, VALIDO);
     expect(res.status).toBe(200);
-    const chiavi = [...env.MESSAGES_BUCKET.store.keys()];
+    const chiavi = [...env.PRIVATE_BUCKET.store.keys()];
     expect(chiavi).toHaveLength(1);
     expect(chiavi[0]).toBe('_messages/2027-01-15T08-00-00-000Z-aaaaaa.json');
-    expect(JSON.parse(env.MESSAGES_BUCKET.store.get(chiavi[0]).text).name).toBe('Mario');
+    expect(JSON.parse(env.PRIVATE_BUCKET.store.get(chiavi[0]).text).name).toBe('Mario');
     expect(env.BUCKET.store.size).toBe(0);
   });
 
   it('does not acknowledge or notify when private R2 is missing or write fails', async () => {
-    const missing = makeEnv({ MESSAGES_BUCKET: undefined });
+    const missing = makeEnv({ PRIVATE_BUCKET: undefined });
     const missingDeps = makeDeps();
     const missingResponse = await post(missing, VALIDO, missingDeps);
     expect(missingResponse.status).toBe(503);
@@ -54,7 +54,7 @@ describe('handleContactRequest', () => {
     expect(missing.BUCKET.store.size).toBe(0);
 
     const failing = makeEnv();
-    failing.MESSAGES_BUCKET.put = async () => { throw new Error('private R2 detail'); };
+    failing.PRIVATE_BUCKET.put = async () => { throw new Error('private R2 detail'); };
     const failingDeps = makeDeps();
     expect((await post(failing, VALIDO, failingDeps)).status).toBe(503);
     expect(failingDeps.notify).not.toHaveBeenCalled();
@@ -98,7 +98,7 @@ describe('handleContactRequest', () => {
     expect(await res.json()).toEqual({ error: 'PROTECTION_UNAVAILABLE' });
     expect(deps.verify).not.toHaveBeenCalled();
     expect(deps.notify).not.toHaveBeenCalled();
-    expect(env.MESSAGES_BUCKET.store.size).toBe(0);
+    expect(env.PRIVATE_BUCKET.store.size).toBe(0);
   });
 
   it('applica il limiter prima di verificare il token e usa solo CF-Connecting-IP', async () => {
@@ -116,7 +116,7 @@ describe('handleContactRequest', () => {
     expect(res.headers.get('Retry-After')).toBe('60');
     expect(env.CONTACT_RATE_LIMITER.limit).toHaveBeenCalledWith({ key: 'https://x.dev/api/contact:203.0.113.7' });
     expect(deps.verify).not.toHaveBeenCalled();
-    expect(env.MESSAGES_BUCKET.store.size).toBe(0);
+    expect(env.PRIVATE_BUCKET.store.size).toBe(0);
   });
 
   it('condivide la chiave limiter tra alias con slash e aggiunge header comuni al 429 diretto', async () => {
@@ -154,7 +154,7 @@ describe('handleContactRequest', () => {
       const res = await post(env, VALIDO, makeDeps());
       expect(res.status).toBe(503);
       expect(await res.json()).toEqual({ error: 'PROTECTION_UNAVAILABLE' });
-      expect(env.MESSAGES_BUCKET.store.size).toBe(0);
+      expect(env.PRIVATE_BUCKET.store.size).toBe(0);
     }
   });
 
@@ -180,7 +180,7 @@ describe('handleContactRequest', () => {
       secret: 'dummy-secret', response: 'dummy-token',
     });
     expect(res.status).toBe(403);
-    expect(env.MESSAGES_BUCKET.store.size).toBe(0);
+    expect(env.PRIVATE_BUCKET.store.size).toBe(0);
   });
 
   it('notifica dopo aver salvato', async () => {
@@ -209,7 +209,7 @@ describe('handleContactRequest', () => {
     const deps = makeDeps({ notify: async () => { throw new Error('webhook giu'); } });
     const res = await post(env, VALIDO, deps);
     expect(res.status).toBe(200);
-    expect(env.MESSAGES_BUCKET.store.size).toBe(1);
+    expect(env.PRIVATE_BUCKET.store.size).toBe(1);
   });
 
   it('registra un HTTP 429 del provider senza perdere il messaggio o esporre il secret', async () => {
@@ -219,7 +219,7 @@ describe('handleContactRequest', () => {
     try {
       const res = await post(env, VALIDO, makeDeps({ notify: undefined }));
       expect(res.status).toBe(200);
-      expect(env.MESSAGES_BUCKET.store.size).toBe(1);
+      expect(env.PRIVATE_BUCKET.store.size).toBe(1);
       expect(fetchSpy).toHaveBeenCalledOnce();
       expect(logSpy).toHaveBeenCalledWith('notification failed:', 'HTTP 429');
       expect(JSON.stringify(logSpy.mock.calls)).not.toContain('topic-segreto');
@@ -238,7 +238,7 @@ describe('handleContactRequest', () => {
     try {
       const res = await post(env, VALIDO, makeDeps({ notify: undefined }));
       expect(res.status).toBe(200);
-      expect(env.MESSAGES_BUCKET.store.size).toBe(1);
+      expect(env.PRIVATE_BUCKET.store.size).toBe(1);
       expect(logSpy).toHaveBeenCalledWith('notification failed:', 'request error');
       expect(JSON.stringify(logSpy.mock.calls)).not.toContain('topic-segreto');
     } finally {
@@ -276,7 +276,7 @@ describe('handleContactRequest', () => {
     const response = await handleContactRequest(request, env, deps);
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: 'TOO_LARGE' });
-    expect(env.MESSAGES_BUCKET.store.size).toBe(0);
+    expect(env.PRIVATE_BUCKET.store.size).toBe(0);
     expect(deps.verify).not.toHaveBeenCalled();
     expect(deps.notify).not.toHaveBeenCalled();
   });
@@ -312,8 +312,8 @@ describe('handleContactRequest', () => {
     const env = makeEnv();
     let t = 1_000_000;
     await post(env, VALIDO, makeDeps({ now: () => t++ }));
-    const [chiave] = [...env.MESSAGES_BUCKET.store.keys()];
-    const salvato = JSON.parse(env.MESSAGES_BUCKET.store.get(chiave).text);
+    const [chiave] = [...env.PRIVATE_BUCKET.store.keys()];
+    const salvato = JSON.parse(env.PRIVATE_BUCKET.store.get(chiave).text);
     const nellaChiave = new Date(
       chiave.slice('_messages/'.length, -'-aaaaaa.json'.length).replace(
         /^(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z$/, '$1T$2:$3:$4.$5Z'),
@@ -324,7 +324,7 @@ describe('handleContactRequest', () => {
   it('non salva i campi estranei arrivati dal client', async () => {
     const env = makeEnv();
     await post(env, { ...VALIDO, receivedAt: 1, ip: '1.2.3.4' });
-    const salvato = JSON.parse([...env.MESSAGES_BUCKET.store.values()][0].text);
+    const salvato = JSON.parse([...env.PRIVATE_BUCKET.store.values()][0].text);
     expect(salvato.receivedAt).toBe(NOW);
     expect('ip' in salvato).toBe(false);
   });

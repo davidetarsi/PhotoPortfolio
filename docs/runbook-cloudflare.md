@@ -373,13 +373,13 @@ Once DNS propagates (a few minutes), follow these steps **in exact order**: the 
 
 ## 9. Contact form: notifications and spam protection
 
-The contact form writes through the Worker to the private `MESSAGES_BUCKET`; photos and
+The contact form writes through the Worker to the private `PRIVATE_BUCKET`; photos and
 site data remain in `BUCKET`. Messages are read in `/admin`. Missing private storage
 returns `503 STORAGE_ERROR` and never falls back to the photo bucket.
 
 Notifications are optional. Turnstile Site Key + remote secret and a
 `CONTACT_RATE_LIMITER` binding are required for contact writes; a missing protection
-setting returns `503 PROTECTION_UNAVAILABLE`. A missing `MESSAGES_BUCKET` or failed R2
+setting returns `503 PROTECTION_UNAVAILABLE`. A missing `PRIVATE_BUCKET` or failed R2
 write returns `503 STORAGE_ERROR` and never falls back to the photo bucket.
 Only `TURNSTILE_SECRET` and `CONTACT_NOTIFY_URL` are secrets; `TURNSTILE_SITEKEY` and
 rate-limit declarations are non-secret configuration.

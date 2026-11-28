@@ -26,7 +26,7 @@ const makeEnv = (photoInitial = {}, messageInitial = {}) => ({
   ...ENV_VARS,
   ASSETS: makeFakeAssets(),
   BUCKET: makeFakeBucket(photoInitial),
-  MESSAGES_BUCKET: makeFakeBucket(messageInitial),
+  PRIVATE_BUCKET: makeFakeBucket(messageInitial),
 });
 const call = (env, method, path, body, headers = {}) =>
   handleAdminRequest(new Request(`https://x.dev${path}`, {
@@ -251,24 +251,24 @@ describe('messaggi', () => {
     const env = makeEnv({}, { '_messages/2026-01-01T00-00-00-000Z-aaa.json': M1 });
     const res = await call(env, 'DELETE', '/api/admin/messages/2026-01-01T00-00-00-000Z-aaa');
     expect(res.status).toBe(200);
-    expect(env.MESSAGES_BUCKET.store.size).toBe(0);
+    expect(env.PRIVATE_BUCKET.store.size).toBe(0);
   });
 
   it('never lists or deletes messages in the public photo bucket', async () => {
     const key = '_messages/2026-01-01T00-00-00-000Z-aaa.json';
     const env = makeEnv();
     await env.BUCKET.put(key, JSON.stringify(M1));
-    await env.MESSAGES_BUCKET.put(key, JSON.stringify(M2));
+    await env.PRIVATE_BUCKET.put(key, JSON.stringify(M2));
     const listed = await call(env, 'GET', '/api/admin/messages');
     expect((await listed.json()).messages[0].name).toBe('Lucia');
     await call(env, 'DELETE', '/api/admin/messages/2026-01-01T00-00-00-000Z-aaa');
     expect(env.BUCKET.store.has(key)).toBe(true);
-    expect(env.MESSAGES_BUCKET.store.has(key)).toBe(false);
+    expect(env.PRIVATE_BUCKET.store.has(key)).toBe(false);
   });
 
   it('fails closed if the private messages binding is missing', async () => {
     const env = makeEnv();
-    delete env.MESSAGES_BUCKET;
+    delete env.PRIVATE_BUCKET;
     expect((await call(env, 'GET', '/api/admin/messages')).status).toBe(503);
     expect((await call(env, 'DELETE', '/api/admin/messages/2026-01-01T00-00-00-000Z-aaa')).status).toBe(503);
     expect(env.BUCKET.store.size).toBe(0);
@@ -284,13 +284,13 @@ describe('messaggi', () => {
 
   it('returns sanitized storage errors for private listing and deletion failures', async () => {
     const listEnv = makeEnv();
-    listEnv.MESSAGES_BUCKET.list = async () => { throw new Error('private R2 details'); };
+    listEnv.PRIVATE_BUCKET.list = async () => { throw new Error('private R2 details'); };
     const listed = await call(listEnv, 'GET', '/api/admin/messages');
     expect(listed.status).toBe(503);
     expect(await listed.json()).toEqual({ error: 'STORAGE_ERROR' });
 
     const deleteEnv = makeEnv();
-    deleteEnv.MESSAGES_BUCKET.delete = async () => { throw new Error('private R2 details'); };
+    deleteEnv.PRIVATE_BUCKET.delete = async () => { throw new Error('private R2 details'); };
     const deleted = await call(deleteEnv, 'DELETE', '/api/admin/messages/2026-01-01T00-00-00-000Z-aaa');
     expect(deleted.status).toBe(503);
     expect(await deleted.json()).toEqual({ error: 'STORAGE_ERROR' });

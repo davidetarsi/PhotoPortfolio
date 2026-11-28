@@ -33,16 +33,16 @@ function validateEnvironment(config, environment, errors) {
   const buckets = current.r2_buckets;
   if (!Array.isArray(buckets)) add(errors, `${prefix}r2_buckets`, 'deve essere una lista di binding.');
   const photo = Array.isArray(buckets) ? buckets.find(binding => binding?.binding === 'BUCKET') : undefined;
-  const messages = Array.isArray(buckets) ? buckets.find(binding => binding?.binding === 'MESSAGES_BUCKET') : undefined;
+  const messages = Array.isArray(buckets) ? buckets.find(binding => binding?.binding === 'PRIVATE_BUCKET') : undefined;
   if (!isConfiguredString(photo?.bucket_name)) {
     add(errors, `${prefix}r2_buckets.BUCKET`, 'binding photo mancante o segnaposto.');
   }
   if (!isConfiguredString(messages?.bucket_name)) {
-    add(errors, `${prefix}r2_buckets.MESSAGES_BUCKET`, 'binding privata dei messaggi mancante o segnaposto.');
+    add(errors, `${prefix}r2_buckets.PRIVATE_BUCKET`, 'binding privata dei messaggi mancante o segnaposto.');
   }
   if (isConfiguredString(photo?.bucket_name) && isConfiguredString(messages?.bucket_name) &&
       photo.bucket_name === messages.bucket_name) {
-    add(errors, `${prefix}r2_buckets.MESSAGES_BUCKET`, 'deve usare un bucket distinto da BUCKET.');
+    add(errors, `${prefix}r2_buckets.PRIVATE_BUCKET`, 'deve usare un bucket distinto da BUCKET.');
   }
 
   const vars = current.vars;
@@ -95,7 +95,7 @@ export function validateDeploySecurity(config, environment = 'production') {
   const stagePhotoName = findBucketName(stageConfig, 'BUCKET');
   const prodPhotoName = findBucketName(config, 'BUCKET');
   if (prod.messageName && stagePhotoName && prod.messageName === stagePhotoName) {
-    add(errors, 'r2_buckets.MESSAGES_BUCKET', 'non può coincidere con il bucket foto di staging.');
+    add(errors, 'r2_buckets.PRIVATE_BUCKET', 'non può coincidere con il bucket foto di staging.');
   }
   if (environment === 'staging') {
     if (!isRecord(config.env) || !isRecord(config.env.staging)) {
@@ -104,10 +104,10 @@ export function validateDeploySecurity(config, environment = 'production') {
     }
     const stage = validateEnvironment(config, 'staging', errors);
     if (stage.messageName && prodPhotoName && stage.messageName === prodPhotoName) {
-      add(errors, 'env.staging.r2_buckets.MESSAGES_BUCKET', 'non può coincidere con il bucket foto di production.');
+      add(errors, 'env.staging.r2_buckets.PRIVATE_BUCKET', 'non può coincidere con il bucket foto di production.');
     }
     if (stage.messageName && prod.messageName && stage.messageName === prod.messageName) {
-      add(errors, 'env.staging.r2_buckets.MESSAGES_BUCKET', 'isolamento staging/prod assente.');
+      add(errors, 'env.staging.r2_buckets.PRIVATE_BUCKET', 'isolamento staging/prod assente.');
     }
     if (stage.namespace && prod.namespace && stage.namespace === prod.namespace) {
       add(errors, 'env.staging.ratelimits.CONTACT_RATE_LIMITER', 'namespace condiviso con production: isolamento staging assente.');

@@ -43,7 +43,7 @@ export function renderWrangler(example, outputs) {
 
   out.name = outputs.project_name;
   setBucketName(out.r2_buckets, 'BUCKET', outputs.bucket_prod);
-  setBucketName(out.r2_buckets, 'MESSAGES_BUCKET', outputs.bucket_messages_prod);
+  setBucketName(out.r2_buckets, 'PRIVATE_BUCKET', outputs.bucket_messages_prod);
   out.vars.R2_PUBLIC_URL = outputs.r2_public_url_prod;
   out.vars.ACCESS_AUD = outputs.access_aud_prod;
   out.vars.ACCESS_TEAM_DOMAIN = outputs.access_team_domain;
@@ -56,7 +56,7 @@ export function renderWrangler(example, outputs) {
     staging.name = `${outputs.project_name}-staging`;
     staging.r2_buckets = staging.r2_buckets ?? [];
     setBucketName(staging.r2_buckets, 'BUCKET', outputs.bucket_staging);
-    setBucketName(staging.r2_buckets, 'MESSAGES_BUCKET', outputs.bucket_messages_staging);
+    setBucketName(staging.r2_buckets, 'PRIVATE_BUCKET', outputs.bucket_messages_staging);
     staging.vars = {
       ...staging.vars,
       ACCESS_TEAM_DOMAIN: outputs.access_team_domain,
