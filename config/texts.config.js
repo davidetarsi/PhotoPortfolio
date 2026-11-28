@@ -25,6 +25,8 @@ export const texts = {
     close: 'Close',
     previous: 'Previous',
     next: 'Next',
+    // The label of each photo in the grid, which opens it full screen.
+    openPhoto: 'Open photo {nome}',
   },
   about: {
     heading: 'Contact',
