@@ -12,6 +12,7 @@
     "compress": "node scripts/compress.js",
     "upload": "node --env-file=.env scripts/upload.js",
     "migrate": "node --env-file=.env scripts/migrate.js",
+    "migrate:messages": "node --env-file=.env scripts/migrate-messages.js",
     "infra:sync": "node scripts/gen-wrangler.js"
   },
   "devDependencies": {
