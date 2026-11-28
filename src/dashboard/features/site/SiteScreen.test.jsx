@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { texts } from '../../../../config/texts.config.js';
-import { formatText } from '../../../utils/formatText.js';
+import { formatText } from '../../../shared/formatText.js';
 import { MAX_LINKS } from '../../../shared/content-rules.js';
 import { routes } from '../../App.jsx';
 import { useSaveQueue } from '../../api/drafts.jsx';

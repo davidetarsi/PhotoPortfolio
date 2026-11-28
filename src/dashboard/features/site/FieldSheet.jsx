@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { texts } from '../../../../config/texts.config.js';
-import { formatText } from '../../../utils/formatText.js';
+import { formatText } from '../../../shared/formatText.js';
 import { MAX_TEXT_LENGTH } from '../../../shared/content-rules.js';
 import { fieldProblem } from '../../lib/site-fields.js';
 import { Sheet } from '../../ui/Sheet.jsx';

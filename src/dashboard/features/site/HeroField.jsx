@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { texts } from '../../../../config/texts.config.js';
-import { formatText } from '../../../utils/formatText.js';
+import { formatText } from '../../../shared/formatText.js';
 import { useAlbums, useManifest } from '../../api/drafts.jsx';
 import { photoSrc } from '../../api/photos.js';
 import { Sheet } from '../../ui/Sheet.jsx';

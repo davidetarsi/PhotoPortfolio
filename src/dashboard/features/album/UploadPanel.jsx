@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { texts } from '../../../../config/texts.config.js';
-import { formatText } from '../../../utils/formatText.js';
+import { formatText } from '../../../shared/formatText.js';
 import { useIsPublishing } from '../../api/queries.js';
 import { useUpload } from './upload-context.jsx';
 

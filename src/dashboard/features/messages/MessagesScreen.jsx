@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { texts } from '../../../../config/texts.config.js';
 import { siteConfig } from '../../../../config/site.config.js';
-import { formatText } from '../../../utils/formatText.js';
+import { formatText } from '../../../shared/formatText.js';
 import { useDeleteMessage, useMessages } from '../../api/messages.js';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.jsx';
 import './messages.css';

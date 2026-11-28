@@ -5,19 +5,19 @@ import { configDefaults } from 'vitest/config'
 import { readFileSync, existsSync } from 'fs'
 import { pathToFileURL } from 'url'
 import { siteConfig } from './config/site.config.js'
-import { injectSiteMeta } from './src/utils/injectSiteMeta.js'
-import { buildHeaders } from './src/utils/buildHeaders.js'
-import { createDevRouteFallback } from './src/utils/devRouteFallback.js'
-import { createCustomThemePlugins, customThemeRollupInput } from './src/utils/customTheme.js'
-import { customPageInputs, validateCustomPages } from './src/utils/customPages.js'
-import { customPagesPlugin } from './src/utils/customPagesPlugin.js'
-import { isExpectedBuildWarning } from './src/utils/buildWarnings.js'
-import { injectPublicPageSeo } from './src/utils/publicPageSeo.js'
+import { injectSiteMeta } from './src/build/injectSiteMeta.js'
+import { buildHeaders } from './src/build/buildHeaders.js'
+import { createDevRouteFallback } from './src/build/devRouteFallback.js'
+import { createCustomThemePlugins, customThemeRollupInput } from './src/build/customTheme.js'
+import { customPageInputs, validateCustomPages } from './src/build/customPages.js'
+import { customPagesPlugin } from './src/build/customPagesPlugin.js'
+import { isExpectedBuildWarning } from './src/build/buildWarnings.js'
+import { injectPublicPageSeo } from './src/build/publicPageSeo.js'
 import { validatePublicSiteOrigin } from './src/shared/public-site-origin.js'
-import { sitemapPathsPlugin } from './src/utils/sitemapPaths.js'
-import { wranglerConfigPath } from './src/utils/wranglerConfigPath.js'
-import { createFontsPlugin } from './src/utils/fontsPlugin.js'
-import { createAdminThemePlugin } from './src/utils/adminTheme.js'
+import { sitemapPathsPlugin } from './src/build/sitemapPaths.js'
+import { wranglerConfigPath } from './src/build/wranglerConfigPath.js'
+import { createFontsPlugin } from './src/build/fontsPlugin.js'
+import { createAdminThemePlugin } from './src/build/adminTheme.js'
 import { fonts } from './theme/fonts.js'
 
 // Letto una volta: serve sia al meta og:image sia alla CSP, e leggerlo due
@@ -112,7 +112,7 @@ export default defineConfig({
     modulePreload: { polyfill: false },
     rollupOptions: {
       // Nasconde solo l'avviso atteso sull'import dinamico del registro degli slot
-      // (vedi src/utils/buildWarnings.js); ogni altro avviso resta visibile.
+      // (vedi src/build/buildWarnings.js); ogni altro avviso resta visibile.
       onwarn(warning, warn) {
         if (!isExpectedBuildWarning(warning)) warn(warning)
       },

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { texts } from '../../../../config/texts.config.js';
-import { formatText } from '../../../utils/formatText.js';
+import { formatText } from '../../../shared/formatText.js';
 import { useManifest, useSaveQueue } from '../../api/drafts.jsx';
 import { PublishBar } from '../publish/PublishBar.jsx';
 import { fakeWorker, renderWithQuery } from '../../test-utils.jsx';

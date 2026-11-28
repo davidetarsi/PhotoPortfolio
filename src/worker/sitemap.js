@@ -25,7 +25,7 @@ function escapeXml(value) {
     .replaceAll("'", '&apos;');
 }
 
-// The pages known at build time (src/utils/sitemapPaths.js), checked again here:
+// The pages known at build time (src/build/sitemapPaths.js), checked again here:
 // a malformed file must not put arbitrary text in the sitemap.
 async function readBuildPaths(request, assets) {
   if (!assets || typeof assets.fetch !== 'function') throw new Error('unavailable');

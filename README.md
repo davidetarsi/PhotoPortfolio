@@ -245,15 +245,15 @@ theme/           ← appearance: CSS design tokens, typography, Google Fonts
 src/pages/       ← JS entry point for each page
 src/components/  ← reusable UI components
 src/styles/      ← structural CSS (imports tokens only)
-src/utils/       ← pure functions and build helpers
-src/shared/      ← rules shared by site, dashboard and Worker (slugs, validation)
+src/build/       ← Vite plugins and build-time helpers: never shipped to the browser or the Worker
+src/shared/      ← rules and pure functions shared by site, dashboard and Worker (slugs, validation)
 src/api/         ← the public API: the only thing custom/ may import
-src/worker.js    ← Cloudflare Worker
+src/worker.js    ← Cloudflare Worker (routes in src/worker/, helpers in src/worker/lib/)
 src/core/        ← slot registry and page lifecycle: the parts a fork can replace
 src/dashboard/   ← the React /admin dashboard and its screens
 custom.example/  ← example of custom/, where a fork replaces parts of the site
 infra/           ← Terraform configuration (optional)
-scripts/         ← tools: setup, setup:secrets, migrate, upload, compress
+scripts/         ← tools: setup, setup:secrets, migrate, upload, compress (helpers in scripts/lib/)
 docs/            ← guides: runbook, staging, upgrading, slots, pages (maintainer notes in docs/maintainers/)
 public/          ← static assets (favicon). `_headers` doesn't live here: it's generated into dist/
 ```

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { injectSiteMeta } from '../utils/injectSiteMeta.js';
+import { injectSiteMeta } from '../build/injectSiteMeta.js';
 import { rewriteHead } from './page-meta.js';
 
 // Runs the real album.html through the build step and then through the Worker's

@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { texts } from '../../../../config/texts.config.js';
-import { formatText } from '../../../utils/formatText.js';
+import { formatText } from '../../../shared/formatText.js';
 import { photoCount } from '../../lib/album-summary.js';
 import { photoSrc } from '../../api/photos.js';
 import { MoveButtons } from '../../ui/MoveButtons.jsx';

@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { texts } from '../../../../config/texts.config.js';
-import { formatText } from '../../../utils/formatText.js';
+import { formatText } from '../../../shared/formatText.js';
 import { MAX_LINK_LABEL } from '../../../shared/content-rules.js';
 import { LINK_KINDS, linkKind } from '../../../shared/site-links.js';
 import { checkLink, completeLinkUrl } from '../../lib/links.js';

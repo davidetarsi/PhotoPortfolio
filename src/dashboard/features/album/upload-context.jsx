@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useIsMutating, useQueryClient } from '@tanstack/react-query';
 import { texts } from '../../../../config/texts.config.js';
-import { formatText } from '../../../utils/formatText.js';
+import { formatText } from '../../../shared/formatText.js';
 import { partitionBySupport, processFile } from '../../lib/pipeline.js';
 import { runBatch } from '../../lib/upload-manager.js';
 import { ApiError, request, upload } from '../../api/client.js';

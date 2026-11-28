@@ -13,7 +13,7 @@ vi.mock('../providers/data.js', () => ({
   fetchAlbums: mocks.fetchAlbums,
   fetchConfig: mocks.fetchConfig,
 }));
-vi.mock('../utils/validateConfig.js', () => ({ validateSiteConfig: vi.fn() }));
+vi.mock('../shared/validateConfig.js', () => ({ validateSiteConfig: vi.fn() }));
 vi.mock('../core/custom-slots.js', () => ({ slot: mocks.slot }));
 vi.mock('../core/chrome.js', () => ({ mountChrome: mocks.mountChrome }));
 

@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock('../providers/data.js', () => ({ fetchSite: mocks.fetchSite, fetchConfig: mocks.fetchConfig }));
-vi.mock('../utils/validateConfig.js', () => ({ validateSiteConfig: vi.fn() }));
+vi.mock('../shared/validateConfig.js', () => ({ validateSiteConfig: vi.fn() }));
 vi.mock('../core/page.js', () => ({ startPage: mocks.startPage }));
 vi.mock('../core/chrome.js', () => ({ mountChrome: mocks.mountChrome }));
 vi.mock('../components/ContactForm.js', () => ({ createContactForm: mocks.createContactForm }));

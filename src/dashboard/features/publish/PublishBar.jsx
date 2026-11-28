@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { texts } from '../../../../config/texts.config.js';
-import { formatText } from '../../../utils/formatText.js';
+import { formatText } from '../../../shared/formatText.js';
 import { useDiscard, useDraftStatus, usePublish } from '../../api/queries.js';
 import { useSaveQueue, useSaveState } from '../../api/drafts.jsx';
 import { Sheet } from '../../ui/Sheet.jsx';

@@ -1,6 +1,6 @@
 import { escapeHtml } from '../shared/html.js';
 import { photoUrl } from '../providers/r2.js';
-import { resolveHeroUrl } from '../utils/resolveHeroUrl.js';
+import { resolveHeroUrl } from '../shared/resolveHeroUrl.js';
 import { absolutePublicUrl } from '../shared/public-site-origin.js';
 
 /**

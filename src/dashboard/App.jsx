@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { createHashRouter, Navigate, NavLink, Outlet, RouterProvider, useLocation } from 'react-router';
 import { texts } from '../../config/texts.config.js';
-import { formatText } from '../utils/formatText.js';
+import { formatText } from '../shared/formatText.js';
 import { useDraft, useDraftStatus } from './api/queries.js';
 import { useSaveQueue, useSaveState } from './api/drafts.jsx';
 import { Icon } from './ui/Icon.jsx';
