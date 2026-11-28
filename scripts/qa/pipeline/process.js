@@ -106,7 +106,9 @@ export function runChild({
       signal?.removeEventListener('abort', terminate);
       try {
         onChildClose?.({ code, signal: closeSignal });
-      } catch {}
+      } catch {
+        /* An observer that throws must not lose the child result. */
+      }
       resolve({ exitCode: Number.isInteger(code) ? code : closeSignal ? 1 : null, stdout, stderr, timedOut });
     });
   });

@@ -38,7 +38,7 @@ const projects = [
   projectMeta('photo-portfolio-template', 'Photo Portfolio Template', 1),
 ];
 
-export function makeProjectFixtures(count = 2, { longTitles = false, cover = 'valid' } = {}) {
+export function makeProjectFixtures(count = 2, { longTitles = false } = {}) {
   return Array.from({ length: count }, (_, index) => {
     const slug = index < projects.length ? projects[index].slug : `qa-project-${index + 1}`;
     const title = longTitles

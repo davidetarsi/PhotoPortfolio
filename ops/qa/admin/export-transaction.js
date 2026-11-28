@@ -130,7 +130,6 @@ export async function runExportTransaction({ kind, archivePath, sha256, destinat
       catch { return fail('RESTORE_DIRECTORY_CREATE_FAILED'); }
       const restore = await execute({ operation: 'restore', snapshotId, restoreTarget });
       if (!restore.ok) return fail(restore.category);
-      const sourceRoot = kind === 'artifact' ? '/var/lib/portfolio-qa-admin/delivery' : '/var/backups/vps';
       const restoredPath = path.join(restoreTarget, path.relative(path.parse(archivePath).root, archivePath));
       let restored;
       try { restored = await fsImpl.inspectRestoredFile({ restoreTarget, restoredPath, runId: transactionRunId }); }

@@ -165,29 +165,27 @@ export async function preparePilot({ runId, sha, inputRoot = '/input', stateRoot
   const snapshotRoot = path.join(stateRoot, 'snapshot');
   await assertPathAbsent(path.join(stateRoot, 'pilot-prepare.log'));
   await assertPathAbsent(path.join(stateRoot, 'pilot-prepare.json'));
-  try {
-    await copySnapshot(inputRoot, snapshotRoot);
-    const example = JSON.parse(await readFile(path.join(snapshotRoot, 'wrangler.example.json'), 'utf8'));
-    await writeFile(path.join(snapshotRoot, 'wrangler.json'), `${JSON.stringify(placeholderWrangler(example), null, 2)}\n`, { flag: 'wx', mode: 0o600 });
-    const cacheRoot = path.join(stateRoot, 'npm-cache');
-    const home = path.join(stateRoot, 'home');
-    const tmp = path.join(stateRoot, 'tmp');
-    await Promise.all([cacheRoot, home, tmp].map(createPrivateDirectory));
-    const userConfig = await npmConfig(stateRoot, 'npm-userconfig');
-    const globalConfig = await npmConfig(stateRoot, 'npm-globalconfig');
-    const environment = buildChildEnvironment(stateRoot);
-    const result = await runChildImpl({
-      argv: ['/runtime/bin/node', '/runtime/lib/node_modules/npm/bin/npm-cli.js', 'ci', '--ignore-scripts', '--no-audit', '--no-fund', `--cache=${cacheRoot}`, `--userconfig=${userConfig}`, `--globalconfig=${globalConfig}`],
-      cwd: snapshotRoot, env: environment, timeoutMs: 10 * 60 * 1000, spawnImpl: pilotSpawn,
-    });
-    await writeChildLog(path.join(stateRoot, 'pilot-prepare.log'), result);
-    const status = result.timedOut ? 'BLOCKED' : result.exitCode === 0 ? 'PASS' : 'FAIL';
-    const reason = status === 'PASS' ? null : result.timedOut ? 'npm ci exceeded preparation timeout' : `npm ci failed with exit ${result.exitCode}: ${result.stderr}`;
-    const prepared = { schemaVersion: 1, runId, sha, status, preparedAt: now(), snapshot: 'snapshot', reason };
-    await writeFile(path.join(stateRoot, 'pilot-prepare.json'), `${JSON.stringify(prepared, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
-    if (status !== 'PASS') throw Object.assign(new Error(reason), { pilotStatus: status });
-    return prepared;
-  } catch (error) { throw error; }
+  await copySnapshot(inputRoot, snapshotRoot);
+  const example = JSON.parse(await readFile(path.join(snapshotRoot, 'wrangler.example.json'), 'utf8'));
+  await writeFile(path.join(snapshotRoot, 'wrangler.json'), `${JSON.stringify(placeholderWrangler(example), null, 2)}\n`, { flag: 'wx', mode: 0o600 });
+  const cacheRoot = path.join(stateRoot, 'npm-cache');
+  const home = path.join(stateRoot, 'home');
+  const tmp = path.join(stateRoot, 'tmp');
+  await Promise.all([cacheRoot, home, tmp].map(createPrivateDirectory));
+  const userConfig = await npmConfig(stateRoot, 'npm-userconfig');
+  const globalConfig = await npmConfig(stateRoot, 'npm-globalconfig');
+  const environment = buildChildEnvironment(stateRoot);
+  const result = await runChildImpl({
+    argv: ['/runtime/bin/node', '/runtime/lib/node_modules/npm/bin/npm-cli.js', 'ci', '--ignore-scripts', '--no-audit', '--no-fund', `--cache=${cacheRoot}`, `--userconfig=${userConfig}`, `--globalconfig=${globalConfig}`],
+    cwd: snapshotRoot, env: environment, timeoutMs: 10 * 60 * 1000, spawnImpl: pilotSpawn,
+  });
+  await writeChildLog(path.join(stateRoot, 'pilot-prepare.log'), result);
+  const status = result.timedOut ? 'BLOCKED' : result.exitCode === 0 ? 'PASS' : 'FAIL';
+  const reason = status === 'PASS' ? null : result.timedOut ? 'npm ci exceeded preparation timeout' : `npm ci failed with exit ${result.exitCode}: ${result.stderr}`;
+  const prepared = { schemaVersion: 1, runId, sha, status, preparedAt: now(), snapshot: 'snapshot', reason };
+  await writeFile(path.join(stateRoot, 'pilot-prepare.json'), `${JSON.stringify(prepared, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
+  if (status !== 'PASS') throw Object.assign(new Error(reason), { pilotStatus: status });
+  return prepared;
 }
 
 export async function probeIsolation(uid, protectedPaths = PROTECTED_PATHS, { lstatImpl = lstat, accessImpl = access } = {}) {

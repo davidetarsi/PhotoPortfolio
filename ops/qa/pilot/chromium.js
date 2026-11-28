@@ -248,7 +248,7 @@ async function verifyUsernsPrepared({ runId, sha, inputRoot, stateRoot, uid, tes
   return { snapshot: path.join(stateRoot, 'snapshot'), manifest };
 }
 
-export async function canaryChromiumUserns({ runId, sha, inputRoot = '/input', stateRoot = statePath(runId), uid = process.getuid?.(), runChildImpl = runChild, isolationProbe = probeIsolation, testAdapters } = {}) {
+export async function canaryChromiumUserns({ runId, sha, inputRoot = '/input', stateRoot = statePath(runId), uid = process.getuid?.(), isolationProbe = probeIsolation, testAdapters } = {}) {
   try {
     const prepared = await verifyUsernsPrepared({ runId, sha, inputRoot, stateRoot, uid, testAdapters });
     const invocationId = testAdapters?.invocationId ?? process.env.INVOCATION_ID;
@@ -389,7 +389,7 @@ async function blockedReport(stateRoot, runId, sha, stage, error) {
   return report;
 }
 
-export async function canaryChromium({ runId, sha, inputRoot = '/input', stateRoot = statePath(runId), runChildImpl = runChild, uid = process.getuid?.(), isolationProbe = probeIsolation, testAdapters } = {}) {
+export async function canaryChromium({ runId, sha, inputRoot = '/input', stateRoot = statePath(runId), uid = process.getuid?.(), isolationProbe = probeIsolation, testAdapters } = {}) {
   const out = path.join(stateRoot, 'chromium-canary');
   try {
     const prepared = await verifyPrepared({ runId, sha, inputRoot, stateRoot, uid, isolationProbe, testAdapters });

@@ -9,8 +9,8 @@ const valid = {
 };
 
 describe('validOperationalApproval', () => {
-  test.each([123, new Date('2026-10-12T12:00:00Z'), 'not-a-date', '2026-10-12'])
-  ('rejects non-ISO approvedAt value %s', approvedAt => {
+  test.each([123, new Date('2026-10-12T12:00:00Z'), 'not-a-date', '2026-10-12'])(
+  'rejects non-ISO approvedAt value %s', approvedAt => {
     expect(validOperationalApproval({ ...valid, approvedAt })).toBe(false);
   });
 

@@ -13,7 +13,6 @@ function fakeGateFs(content = releaseText, changes = {}) {
   const safeFile = { uid: 0, mode: 0o100444, nlink: 1, size: Buffer.byteLength(content), dev: 1, ino: 2, mtimeMs: 3, ctimeMs: 4, isFile: () => true, isSymbolicLink: () => false };
   let fileStats = 0;
   let handleStats = 0;
-  let cursor = 0;
   const calls = [];
   return {
     calls,
@@ -33,7 +32,6 @@ function fakeGateFs(content = releaseText, changes = {}) {
           const bytes = Buffer.from(content);
           const count = Math.max(0, Math.min(length, bytes.length - position));
           bytes.copy(buffer, bufferOffset, position, position + count);
-          cursor += count;
           return { bytesRead: count };
         },
         async close() { calls.push(['close']); },

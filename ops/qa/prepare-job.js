@@ -77,6 +77,7 @@ function parseTree(buffer) {
     }
     let name;
     try { name = utf8.decode(record.subarray(tab + 1)); } catch { throw new TypeError('Invalid Git path encoding'); }
+    // eslint-disable-next-line no-control-regex -- deliberately matches control characters.
     if (!name || name.startsWith('/') || name.includes('\\') || /[\x00-\x1f\x7f]/.test(name)
       || name.split('/').some(part => !part || part === '.' || part === '..' || part.toLowerCase() === '.git' || part === '.qa-control')) {
       throw new TypeError('Unsafe Git path');

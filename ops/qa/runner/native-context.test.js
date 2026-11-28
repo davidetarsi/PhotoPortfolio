@@ -24,7 +24,7 @@ function readerDependencies({ variant = 'valid' } = {}) {
   return {
     platform: 'linux', uid: 0, now: () => new Date('2026-10-18T10:00:00.000Z'),
     lstat: async file => stat(file), realpath: async file => file,
-    fs: { lstat: async file => stat(file), realpath: async file => file, open: async (file, flags) => {
+    fs: { lstat: async file => stat(file), realpath: async file => file, open: async () => {
       let stats = 0;
       let cursor = 0;
       return {

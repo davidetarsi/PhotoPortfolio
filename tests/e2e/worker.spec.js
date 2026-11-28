@@ -44,7 +44,9 @@ async function preparePage(page) {
         evidence.contactPost = true;
         try {
           evidence.contactPostHasQaToken = request.postDataJSON()?.['cf-turnstile-response'] === 'qa-token';
-        } catch {}
+        } catch {
+          /* A body that is not JSON carries no token. */
+        }
       }
     }
   });

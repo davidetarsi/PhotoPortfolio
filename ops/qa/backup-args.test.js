@@ -74,8 +74,8 @@ describe('buildResticArgs', () => {
     expect(argv.join(' ')).not.toContain('StrictHostKeyChecking=no');
   });
 
-  test.each(['/etc/portfolio-qa/../restic-password', '/etc/portfolio-qa/nested/../restic-password'])
-    ('rejects non-canonical password paths: %s', passwordFile => {
+  test.each(['/etc/portfolio-qa/../restic-password', '/etc/portfolio-qa/nested/../restic-password'])(
+    'rejects non-canonical password paths: %s', passwordFile => {
       const unsafe = { ...destination, passwordFile };
       expect(() => buildResticArgs({ operation: 'backup', destination: unsafe,
         trustedDestinations: [unsafe], archivePath: '/var/backups/vps/backup.tgz' })).toThrow();

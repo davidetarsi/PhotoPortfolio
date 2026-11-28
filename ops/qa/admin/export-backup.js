@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { buildResticArgs } from '../backup-args.js';
 import { executeRestic } from './exec-restic.js';
@@ -26,7 +25,7 @@ function validArchivePath(archivePath, kind) {
 }
 
 async function performExport({ archivePath, sha256, kind, approval, registeredDestination, mode,
-  applyAuthorization, budgetEvidence, trigger = 'manual', now, execImpl, fsImpl }) {
+  trigger = 'manual', execImpl, fsImpl }) {
   const failure = reason => Object.freeze({ snapshotId: null, archiveSha256: null, offsiteVerifiedAt: null,
     status: 'BLOCKED', reason });
   if (!validOperationalApproval(approval)) return failure('APPROVAL_INVALID');

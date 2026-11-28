@@ -59,8 +59,7 @@ async function publishControllerManifest({ runsRoot, manifest }) {
   const target = path.join(runsRoot, manifest.runId);
   await mkdir(target, { mode: 0o700 });
   await chmod(target, 0o700);
-  try { return await writeReport({ manifest, outDir: target }); }
-  catch (error) { throw error; }
+  return writeReport({ manifest, outDir: target });
 }
 function ambiguousRecovery(manifest, now, gate) {
   const recovered = recoverRun({ manifest, unitState: null, now });
@@ -118,7 +117,6 @@ export async function coordinateRun({ request, policy, paths, versions, adapter,
 
   let lock = await acquireRunLock({ controlRoot: checkedPaths.controlRoot, request: normalized });
   let lockRetained = false;
-  let allocated = false;
   let phaseLaunched = false;
   const nowDate = now();
   if (!(nowDate instanceof Date) || !Number.isFinite(nowDate.getTime())) { await lock.release(); throw new TypeError('Invalid controller clock'); }
@@ -130,7 +128,6 @@ export async function coordinateRun({ request, policy, paths, versions, adapter,
     try { await lstat(finalRun); throw new Error('Final run already exists'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
     await mkdir(controlRun, { mode: 0o700 });
     await chmod(controlRun, 0o700);
-    allocated = true;
     await protectedJson(path.join(controlRun, 'request.json'), normalized, 0o444);
     await protectedJson(path.join(controlRun, 'manifest.json'), initial);
     let activePhase = 'prepare';

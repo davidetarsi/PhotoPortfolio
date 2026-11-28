@@ -308,35 +308,35 @@ export async function runPipeline({ request, root, outDir, timeoutMs = 2700000, 
   } finally {
     process.removeListener('SIGINT', abort);
     process.removeListener('SIGTERM', abort);
-    if (manifest) {
-      const final = finalizeManifest(manifest, { finishedAt: now(), interrupted });
-      if (safeOutDir) {
-        const qualityInput = {
-          catalog: qualityCatalog,
-          observations: qualityObservations,
-          environment: qualityEnvironment ?? {
-            os: os.platform(),
-            arch: os.arch(),
-            node: process.version,
-            engineVersions: { chromium: null, webkit: null },
-            viewportPolicy: null,
-            fontPolicy: null,
-            fixtureDigest: null,
-            buildMode: null,
-            cachePolicy: null,
-            toolVersions: {},
-            catalogDigest: null,
-          },
-        };
-        try {
-          await writeReport({ manifest: final, outDir: safeOutDir, qualityInput });
-        } catch (error) {
-          final.status = 'UNVERIFIED';
-          final.gates.push(`Report write failed: ${error.message}`);
-        }
+  }
+  if (manifest) {
+    const final = finalizeManifest(manifest, { finishedAt: now(), interrupted });
+    if (safeOutDir) {
+      const qualityInput = {
+        catalog: qualityCatalog,
+        observations: qualityObservations,
+        environment: qualityEnvironment ?? {
+          os: os.platform(),
+          arch: os.arch(),
+          node: process.version,
+          engineVersions: { chromium: null, webkit: null },
+          viewportPolicy: null,
+          fontPolicy: null,
+          fixtureDigest: null,
+          buildMode: null,
+          cachePolicy: null,
+          toolVersions: {},
+          catalogDigest: null,
+        },
+      };
+      try {
+        await writeReport({ manifest: final, outDir: safeOutDir, qualityInput });
+      } catch (error) {
+        final.status = 'UNVERIFIED';
+        final.gates.push(`Report write failed: ${error.message}`);
       }
-      return final;
     }
+    return final;
   }
 }
 

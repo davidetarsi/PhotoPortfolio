@@ -4,7 +4,7 @@ import path from 'node:path';
 import { sha256Json } from './apply-guard.js';
 import { cleanupOwnedRestoreDirectory, isNativeContext, loadNativeContext, safeSpawn } from './native-context.js';
 import { lstatSync } from 'node:fs';
-import { lstat, mkdir, mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, open, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
