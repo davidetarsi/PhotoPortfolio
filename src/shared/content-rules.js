@@ -148,7 +148,8 @@ export function validateSiteShape(data) {
  */
 export function validateAlbumsShape(data) {
   if (!isObj(data) || !Array.isArray(data.albums)) return fail('albums: invalid shape');
-  const categories = validateCategories(data.categories);
+  // null (a hand-edited file) means no categories, like a missing field.
+  const categories = validateCategories(data.categories ?? []);
   if (!categories.ok) return categories;
   const seen = new Set();
   let featured = 0;

@@ -81,9 +81,9 @@ describe('diffDraft', () => {
     const pub = state([], {}, site, [cat('sport'), cat('eventi', { marker: 2 })]);
     const eff = state([], {}, site, [cat('sport', { title: 'Sport e mare' }), cat('viaggi', { marker: 3 })]);
     expect(diffDraft(pub, eff)).toEqual([
-      { type: 'category-renamed', slug: 'sport' },
-      { type: 'category-added', slug: 'viaggi' },
-      { type: 'category-removed', slug: 'eventi' },
+      { type: 'category-renamed', slug: 'sport', from: 'sport', title: 'Sport e mare' },
+      { type: 'category-added', slug: 'viaggi', title: 'viaggi' },
+      { type: 'category-removed', slug: 'eventi', title: 'eventi' },
     ]);
   });
 

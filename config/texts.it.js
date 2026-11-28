@@ -115,7 +115,7 @@ export const texts = {
       changePhotosReordered: '{album}: foto in un nuovo ordine',
       changeCategoryAdded: 'Nuova categoria: {category}',
       changeCategoryRemoved: 'Categoria eliminata: {category}',
-      changeCategoryRenamed: 'Categoria rinominata: {category}',
+      changeCategoryRenamed: 'Categoria rinominata: {from} → {category}',
       changeCategoriesReordered: 'Categorie in un nuovo ordine',
     },
     site: {
@@ -192,6 +192,8 @@ export const texts = {
       full: 'Al massimo {n} categorie, una per contrassegno.',
       titleInvalid: 'Nome non valido.',
       exists: 'Esiste già una categoria «{slug}».',
+      titleTaken: "Un'altra categoria si chiama già «{title}».",
+      markerTaken: 'Quel contrassegno è appena stato preso: scegline un altro.',
       moveEarlier: 'Sposta {category} in su',
       moveLater: 'Sposta {category} in giù',
       albumCountNone: 'Nessun album',

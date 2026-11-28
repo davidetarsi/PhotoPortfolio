@@ -4,7 +4,8 @@ import { formatText } from '../../../shared/formatText.js';
 import { Button } from '../../ui/Button.jsx';
 import { Sheet } from '../../ui/Sheet.jsx';
 import { CategoryMarker } from './CategoryMarker.jsx';
-import { freeMarkers, newCategory } from '../../lib/categories.js';
+import { freeMarkers, newCategory, renameCategory } from '../../lib/categories.js';
+import { MAX_CATEGORY_TITLE } from '../../../shared/content-rules.js';
 
 const t = texts.admin.categories;
 
@@ -41,18 +42,13 @@ function CategoryForm({ category, categories, onSave, onDelete, onClose }) {
 
   const submit = event => {
     event.preventDefault();
-    if (editing) {
-      const trimmed = title.trim();
-      if (!trimmed) {
-        setError(t.titleInvalid);
-        return;
-      }
-      onSave({ ...category, title: trimmed });
-      return;
-    }
-    const result = newCategory(title, marker, categories);
+    const result = editing
+      ? renameCategory(category, title, categories)
+      : newCategory(title, marker, categories);
     if (!result.ok) {
       setError(result.error);
+      // A marker taken meanwhile: offer the first one still free.
+      if (result.error === t.markerTaken) setMarker(free[0] ?? null);
       return;
     }
     onSave(result.category);
@@ -68,7 +64,7 @@ function CategoryForm({ category, categories, onSave, onDelete, onClose }) {
         className="dash-input"
         value={title}
         autoComplete="off"
-        maxLength={60}
+        maxLength={MAX_CATEGORY_TITLE}
         onChange={event => {
           setTitle(event.target.value);
           setError(null);

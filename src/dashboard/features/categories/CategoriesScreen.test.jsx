@@ -168,6 +168,8 @@ describe('categories screen', () => {
     const saved = puts(fetchMock).at(-1);
     expect(saved.categories).toEqual([VIAGGI]);
     expect(saved.albums.find(a => a.slug === 'calcio')).toMatchObject({ category: null, featured: true });
+    // The row the focus came from is gone: it goes to the screen's main action.
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: t.create }));
   });
 
   it('with 8 categories the create button is disabled and says why', async () => {
@@ -175,8 +177,11 @@ describe('categories screen', () => {
     worker(eight);
     renderAt();
     await waitFor(() => expect(rows()).toHaveLength(8));
-    expect(screen.getByRole('button', { name: t.create }).disabled).toBe(true);
-    expect(screen.getByText(formatText(t.full, { n: 8 }))).toBeTruthy();
+    const create = screen.getByRole('button', { name: t.create });
+    expect(create.disabled).toBe(true);
+    expect(document.getElementById(create.getAttribute('aria-describedby')).textContent).toBe(
+      formatText(t.full, { n: 8 }),
+    );
   });
 
   it('shows the Categories section in the navigation', async () => {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { texts } from '../../../../config/texts.config.js';
 import { formatText } from '../../../shared/formatText.js';
 import { CATEGORY_MARKERS } from '../../../shared/content-rules.js';
@@ -28,6 +28,17 @@ export function CategoriesScreen() {
   const [deleting, setDeleting] = useState(null);
   const list = categories ?? [];
   const full = list.length >= CATEGORY_MARKERS;
+  const hintId = useId();
+  const createRef = useRef(null);
+  // After a delete the row the focus would go back to is gone: the focus goes to "New
+  // category" instead, once the dialog has closed (a parent's effects run after its children's).
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (refocus.current && deleting === null) {
+      refocus.current = false;
+      createRef.current?.focus();
+    }
+  }, [deleting]);
   const countOf = slug => (albums ?? []).filter(album => album.category === slug).length;
 
   const move = (from, to) => setCategories(prev => moveItem(prev, from, to));
@@ -40,6 +51,7 @@ export function CategoriesScreen() {
   };
   const remove = () => {
     setAlbumsAndCategories(state => removeCategory(state, deleting.slug), { now: true });
+    refocus.current = true;
     setDeleting(null);
   };
 
@@ -50,12 +62,20 @@ export function CategoriesScreen() {
           {t.sectionTitle}
         </h1>
         <div className="dash-screen-head__actions">
-          <Button variant="primary" onClick={() => setSheet('new')} disabled={!categories || full}>
+          <Button
+            ref={createRef}
+            variant="primary"
+            onClick={() => setSheet('new')}
+            disabled={!categories || full}
+            aria-describedby={full ? hintId : undefined}
+          >
             {t.create}
           </Button>
         </div>
       </div>
-      <p className="dash-hint">{full ? formatText(t.full, { n: CATEGORY_MARKERS }) : t.intro}</p>
+      <p id={hintId} className="dash-hint">
+        {full ? formatText(t.full, { n: CATEGORY_MARKERS }) : t.intro}
+      </p>
       {!isPending && list.length === 0 && <p className="dash-empty">{t.empty}</p>}
       <ul ref={listRef} className="dash-category-list" aria-label={t.sectionTitle}>
         {list.map((category, index) => (

@@ -186,6 +186,10 @@ describe('validateAlbumsShape — categories', () => {
     expect(validateAlbumsShape({ albums: [album] }).ok).toBe(true);
   });
 
+  it('reads "categories": null as no categories', () => {
+    expect(validateAlbumsShape({ categories: null, albums: [album] }).ok).toBe(true);
+  });
+
   it('accepts categories, a category per album and featured flags', () => {
     const data = {
       categories: [sport, viaggi],
