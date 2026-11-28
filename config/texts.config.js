@@ -28,6 +28,11 @@ export const texts = {
       challengeErrorMessage: 'Verifica anti-spam non riuscita. Ricarica la pagina e riprova.',
       challengeExpiredMessage: 'Verifica anti-spam scaduta. Attendi un istante e riprova.',
       errorMessage: "Errore durante l'invio. Riprova più tardi.",
+      fieldErrors: {
+        required: 'Campo obbligatorio.',
+        tooLong: 'Testo troppo lungo.',
+        invalidEmail: 'Inserisci un indirizzo email valido, ad esempio nome@dominio.it.',
+      },
     },
   },
   footer: {

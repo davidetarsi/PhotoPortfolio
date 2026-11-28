@@ -14,9 +14,17 @@ const texts = {
       challengeErrorMessage: 'Verifica anti-spam non riuscita. Ricarica la pagina e riprova.',
       challengeExpiredMessage: 'Verifica anti-spam scaduta. Attendi un istante e riprova.',
       errorMessage: "Errore durante l'invio. Riprova più tardi.",
+      fieldErrors: { required: 'Campo obbligatorio.', tooLong: 'Testo troppo lungo.', invalidEmail: 'Email non valida.' },
     },
   },
 };
+
+function fillAndSubmit(form, { name = 'Mario', email = 'm@e.it', message = 'Ciao' } = {}) {
+  form.querySelector('[name="name"]').value = name;
+  form.querySelector('[name="email"]').value = email;
+  form.querySelector('[name="message"]').value = message;
+  form.dispatchEvent(new Event('submit', { cancelable: true }));
+}
 
 describe('createContactForm', () => {
   beforeEach(() => { document.body.innerHTML = ''; });
@@ -32,6 +40,62 @@ describe('createContactForm', () => {
     expect(form.querySelector('[name="email"]')).not.toBeNull();
     expect(form.querySelector('[name="message"]')).not.toBeNull();
     expect(form.querySelector('[name="botcheck"]')).not.toBeNull();
+  });
+
+  it('blocks an email without a domain suffix and shows the error under the field', async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    const form = createContactForm(siteConfig, texts);
+    document.body.appendChild(form);
+
+    fillAndSubmit(form, { email: 'mario@gmail' });
+    await Promise.resolve();
+
+    const email = form.querySelector('[name="email"]');
+    const error = form.querySelector('#contact-error-email');
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(email.getAttribute('aria-invalid')).toBe('true');
+    expect(email.getAttribute('aria-describedby')).toBe('contact-error-email');
+    expect(error.hidden).toBe(false);
+    expect(error.textContent).toBe('Email non valida.');
+    expect(document.activeElement).toBe(email);
+    expect(form.querySelector('.contact-form__feedback').textContent).toBe('');
+  });
+
+  it('marks every empty required field at once', async () => {
+    vi.stubGlobal('fetch', vi.fn());
+    const form = createContactForm(siteConfig, texts);
+    document.body.appendChild(form);
+
+    fillAndSubmit(form, { name: '  ', email: '', message: '' });
+    await Promise.resolve();
+
+    for (const field of ['name', 'email', 'message']) {
+      expect(form.querySelector(`[name="${field}"]`).getAttribute('aria-invalid')).toBe('true');
+      expect(form.querySelector(`#contact-error-${field}`).textContent).toBe('Campo obbligatorio.');
+    }
+    expect(form.querySelector('[name="subject"]').hasAttribute('aria-invalid')).toBe(false);
+    expect(document.activeElement).toBe(form.querySelector('[name="name"]'));
+  });
+
+  it('clears a field error as soon as the visitor edits it', async () => {
+    vi.stubGlobal('fetch', vi.fn());
+    const form = createContactForm(siteConfig, texts);
+    document.body.appendChild(form);
+    fillAndSubmit(form, { email: 'mario' });
+    await Promise.resolve();
+
+    const email = form.querySelector('[name="email"]');
+    email.value = 'mario@gmail.com';
+    email.dispatchEvent(new Event('input'));
+
+    expect(email.hasAttribute('aria-invalid')).toBe(false);
+    expect(form.querySelector('#contact-error-email').hidden).toBe(true);
+  });
+
+  it('turns off the browser bubbles so the inline errors are the only ones', () => {
+    const form = createContactForm(siteConfig, texts);
+    expect(form.noValidate).toBe(true);
   });
 
   it('renders subject field when needed', () => {
