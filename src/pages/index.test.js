@@ -7,18 +7,27 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../providers/data.js', () => mocks);
-vi.mock('../utils/validateConfig.js', () => ({ validateSiteConfig: vi.fn() }));
+vi.mock('../shared/validateConfig.js', () => ({ validateSiteConfig: vi.fn() }));
 vi.mock('../components/Nav.js', () => ({ renderNav: vi.fn() }));
 vi.mock('../components/Footer.js', () => ({ renderFooter: vi.fn() }));
 vi.mock('../components/Hero.js', () => ({ renderHero: vi.fn() }));
+// The seed albums are a fork's own content: pin them, as album.test.js does.
 vi.mock('../../config/albums.config.js', () => ({
-  albums: [{
-    slug: 'nome-album',
-    title: 'Titolo Album',
-    description: 'Descrizione breve dell\'album.',
-    coverName: '',
-  }],
+  albums: [
+    {
+      slug: 'album-name',
+      title: 'Album Title',
+      description: 'A short description of the album.',
+      coverName: '',
+    },
+  ],
 }));
+// This test covers the home page with the template's own parts. Pinning every slot to its
+// default keeps it true in a fork whose custom/ replaces them; custom-slots.test.js checks the fork's slots.
+vi.mock('../core/custom-slots.js', async () => {
+  const defaults = await import('../core/default-slots.js');
+  return { slot: async name => defaults[name] };
+});
 
 describe('home album bootstrap', () => {
   beforeEach(() => {
@@ -26,9 +35,7 @@ describe('home album bootstrap', () => {
     vi.resetModules();
     document.body.innerHTML = `
       <nav id="site-nav"></nav>
-      <section id="hero"></section>
-      <h2 id="albums-heading"></h2>
-      <div id="album-cards"></div>
+      <div id="landing"></div>
       <footer id="site-footer"></footer>
     `;
     mocks.fetchSite.mockResolvedValue({
@@ -41,13 +48,29 @@ describe('home album bootstrap', () => {
     });
   });
 
+  it('shows the default landing skeleton before runtime data resolves', async () => {
+    let resolveAlbums;
+    mocks.fetchAlbums.mockReturnValue(
+      new Promise(resolve => {
+        resolveAlbums = resolve;
+      }),
+    );
+    const loadingPage = import('./index.js');
+
+    await vi.waitFor(() => expect(document.querySelector('.album-card__skeleton')).not.toBeNull());
+    resolveAlbums({ ok: true, data: [] });
+    await loadingPage;
+
+    expect(document.querySelector('.album-card__skeleton')).toBeNull();
+  });
+
   it('renders the real seed card when albums.json is missing', async () => {
     mocks.fetchAlbums.mockResolvedValue({ ok: false, error: 'NOT_FOUND' });
     await import('./index.js');
 
-    const card = document.querySelector('a.album-card[href="/nome-album"]');
+    const card = document.querySelector('a.album-card[href="/album-name"]');
     expect(card).not.toBeNull();
-    expect(card.querySelector('.album-card__title').textContent).toBe('Titolo Album');
+    expect(card.querySelector('.album-card__title').textContent).toBe('Album Title');
     expect(document.querySelector('.page-error')).toBeNull();
   });
 

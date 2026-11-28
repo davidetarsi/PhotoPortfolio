@@ -50,6 +50,7 @@
 
 .contact-form__submit {
   align-self: flex-start;
+  min-height: 44px;
   background: var(--color-accent);
   color: var(--color-bg);
   border: none;

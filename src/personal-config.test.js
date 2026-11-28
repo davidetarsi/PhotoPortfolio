@@ -6,16 +6,14 @@ import { albums } from '../config/albums.config.js';
 import { siteConfig } from '../config/site.config.js';
 import { texts } from '../config/texts.config.js';
 
-const wrangler = JSON.parse(
-  readFileSync(new URL('../wrangler.json', new URL(import.meta.url)), 'utf8'),
-);
+const wrangler = JSON.parse(readFileSync(new URL('../wrangler.json', new URL(import.meta.url)), 'utf8'));
 
 describe('personal site seed configuration', () => {
   it('keeps the personal identity and the new hero shape', () => {
     expect(siteConfig.name).toBe('Davide Tarsi');
     expect(siteConfig.bio).toBe('Fotografo sportivo e di viaggio.');
     expect(siteConfig.language).toBe('it');
-    expect(siteConfig.social).toEqual(expect.any(Object));
+    expect(siteConfig.links).toEqual(expect.any(Array));
     expect(siteConfig).toHaveProperty('provider', 'r2');
     expect(siteConfig).toHaveProperty('r2PublicUrl');
     expect(siteConfig.heroImage).toEqual({ album: 'sport', name: '4x5-crop-7302.webp' });

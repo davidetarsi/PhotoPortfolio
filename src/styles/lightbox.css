@@ -60,6 +60,17 @@
   opacity: 1;
 }
 
-.lightbox__close { top: var(--space-md); right: var(--space-md); }
-.lightbox__prev  { left: var(--space-md); top: 50%; transform: translateY(-50%); }
-.lightbox__next  { right: var(--space-md); top: 50%; transform: translateY(-50%); }
+.lightbox__close {
+  top: var(--space-md);
+  right: var(--space-md);
+}
+.lightbox__prev {
+  left: var(--space-md);
+  top: 50%;
+  transform: translateY(-50%);
+}
+.lightbox__next {
+  right: var(--space-md);
+  top: 50%;
+  transform: translateY(-50%);
+}

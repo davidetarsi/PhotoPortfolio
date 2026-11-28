@@ -13,8 +13,9 @@ describe('albumsToRuntime', () => {
     });
   });
   it('coverName assente → coverName null; description assente → stringa vuota', () => {
-    expect(albumsToRuntime([{ slug: 'x', title: 'X' }]))
-      .toEqual({ albums: [{ slug: 'x', title: 'X', description: '', coverName: null }] });
+    expect(albumsToRuntime([{ slug: 'x', title: 'X' }])).toEqual({
+      albums: [{ slug: 'x', title: 'X', description: '', coverName: null }],
+    });
   });
   it('coverName assente diventa null', () => {
     const out = albumsToRuntime([{ slug: 'a', title: 'A', description: '' }]);
@@ -40,16 +41,27 @@ describe('albumsToRuntime', () => {
 });
 
 describe('siteToRuntime', () => {
-  it('costruisce site.json con hero referenziale e social puliti', () => {
+  it('builds site.json with a referential hero and the seed links', () => {
     const cfg = {
-      name: 'Davide', bio: 'Bio',
+      name: 'Davide',
+      bio: 'Bio',
       heroImage: { album: 'sport', name: 'hero.webp' },
-      social: { instagram: 'https://instagram.com/x', vuoto: undefined },
+      links: [{ url: 'https://instagram.com/x' }, { url: 'mailto:a@b.c', label: 'Scrivimi' }],
     };
     expect(siteToRuntime(cfg)).toEqual({
-      name: 'Davide', bio: 'Bio',
+      name: 'Davide',
+      bio: 'Bio',
       hero: { album: 'sport', name: 'hero.webp' },
-      social: { instagram: 'https://instagram.com/x' },
+      links: [{ url: 'https://instagram.com/x' }, { url: 'mailto:a@b.c', label: 'Scrivimi' }],
     });
+  });
+
+  it('writes no links field when there are none', () => {
+    expect(siteToRuntime({ name: 'Davide', links: [] })).not.toHaveProperty('links');
+  });
+
+  it('converts an old social object into links, skipping empty values', () => {
+    const cfg = { name: 'Davide', social: { instagram: 'https://instagram.com/x', vuoto: undefined } };
+    expect(siteToRuntime(cfg).links).toEqual([{ url: 'https://instagram.com/x' }]);
   });
 });

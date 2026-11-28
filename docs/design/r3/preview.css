@@ -1,0 +1,7 @@
+.r3-preview { max-width: 1800px; margin-inline: auto; padding: calc(var(--nav-height, 4rem) + 16px) 12px 24px; }
+.r3-preview__notice { margin: 0 auto 12px; max-width: 72rem; padding: 12px 16px; border: 1px solid var(--personal-border); background: var(--personal-surface); color: var(--personal-text); font: 600 14px/1.5 system-ui, sans-serif; }
+.r3-preview__controls { display: flex; flex-wrap: wrap; gap: 12px 20px; max-width: 72rem; margin: 0 auto 20px; padding: 12px 16px; border: 1px solid var(--personal-border); background: var(--personal-surface); color: var(--personal-text); }
+.r3-preview__controls label { display: grid; min-width: 11rem; gap: 4px; font: 600 14px/1.4 system-ui, sans-serif; }
+.r3-preview__controls select { min-height: 44px; padding: 8px 10px; border: 1px solid var(--personal-border); background: var(--personal-bg); color: var(--personal-text); font: inherit; }
+.r3-preview__controls :focus-visible { outline: var(--personal-focus-width) solid var(--personal-focus); outline-offset: var(--personal-focus-offset); }
+.r3-preview .photo-atlas { width: min(100%, 1500px); }

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="{{SITE_LANG}}">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{PAGE_TITLE}} — {{SITE_NAME}}</title>
+    <meta name="description" content="{{PAGE_DESCRIPTION}}" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="{{PAGE_TITLE}}" />
+    <meta property="og:description" content="{{PAGE_DESCRIPTION}}" />
+    <meta property="og:image" content="{{PAGE_IMAGE}}" />
+    <meta property="og:url" content="{{PAGE_URL}}" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="{{PAGE_TITLE}}" />
+    <meta name="twitter:description" content="{{PAGE_DESCRIPTION}}" />
+    <meta name="twitter:image" content="{{PAGE_IMAGE}}" />
+    <link rel="canonical" href="{{PAGE_URL}}" />
+  </head>
+  <body>
+    <header id="site-nav"></header>
+    <main class="page-main" id="software-root" data-project-slug="{{PAGE_SLUG}}"></main>
+    <div id="site-footer"></div>
+    <script type="module" src="/custom/software/project-entry.jsx"></script>
+  </body>
+</html>

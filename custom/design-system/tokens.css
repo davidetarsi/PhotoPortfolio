@@ -1,0 +1,27 @@
+:where(.personal-theme, .personal-nav) {
+  --personal-space-1: 4px;
+  --personal-space-2: 8px;
+  --personal-space-3: 12px;
+  --personal-space-4: 16px;
+  --personal-space-6: 24px;
+  --personal-space-8: 32px;
+  --personal-space-12: 48px;
+  --personal-target: 44px;
+  --personal-focus-width: 3px;
+  --personal-focus-offset: 3px;
+  --personal-motion: 180ms;
+  --personal-radius-1: 4px;
+  --personal-radius-2: 8px;
+  --personal-radius-3: 16px;
+  /* Families are chosen once, in theme/tokens.css next to theme/fonts.css. */
+  --personal-font-body: var(--font-body);
+  --personal-font-mono: var(--font-mono);
+  --personal-font-editorial: var(--font-heading);
+  --personal-font-size-body: 16px;
+  --personal-line-height-body: 1.5;
+  --personal-font-size-caption: 12px;
+  /* Elevation of dialogs, the same on every theme. */
+  --personal-shadow-dialog: 0 1.5rem 4rem rgb(12 24 34 / 38%);
+  --personal-dialog-edge: rgb(255 255 255 / 42%);
+  --personal-scrim: rgb(8 18 26 / 66%);
+}

@@ -1,0 +1,78 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { AlbumComposition } from './AlbumComposition.jsx';
+
+const cards = Array.from({ length: 8 }, (_, index) => ({
+  slug: `album-${index + 1}`,
+  title: `Album ${index + 1}`,
+  description: '',
+  coverUrl: null,
+}));
+const stageSize = { width: 1200, height: 900 };
+const roots = [];
+let originalRect;
+
+function rect(width, height) {
+  return { left: 0, top: 0, right: width, bottom: height, width, height };
+}
+
+async function render(props = {}) {
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+  roots.push([root, container]);
+  await act(async () =>
+    root.render(<AlbumComposition cards={cards} stageSize={stageSize} reservedRects={[]} {...props} />),
+  );
+  return { root, container };
+}
+
+afterEach(async () => {
+  for (const [root, container] of roots.splice(0)) {
+    await act(async () => root.unmount());
+    container.remove();
+  }
+  HTMLElement.prototype.getBoundingClientRect = originalRect;
+});
+
+describe('AlbumComposition', () => {
+  it('measures only the first three cards and keeps probes inert and hidden from assistive technology', async () => {
+    originalRect = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
+      return this.matches('[data-layout-probe]') ? rect(160, 180) : rect(0, 0);
+    };
+    const onPlacementChange = vi.fn();
+    const { container, root } = await render({ onPlacementChange });
+
+    expect(container.querySelectorAll('.photo-atlas__routes a[href^="/album-"]')).toHaveLength(3);
+    expect(container.querySelectorAll('[data-layout-probe]')).toHaveLength(3);
+    expect(container.querySelector('[data-layout-probes]')?.getAttribute('aria-hidden')).toBe('true');
+    expect(container.querySelector('[data-layout-probes]')?.hasAttribute('inert')).toBe(true);
+    expect(container.querySelector('[data-layout-probes] [id]')).toBeNull();
+    expect(onPlacementChange).toHaveBeenCalledTimes(1);
+
+    await act(async () =>
+      root.render(
+        <AlbumComposition
+          cards={cards}
+          stageSize={stageSize}
+          reservedRects={[]}
+          onPlacementChange={onPlacementChange}
+        />,
+      ),
+    );
+    expect(onPlacementChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('places no print when the stage is too small', async () => {
+    originalRect = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
+      return this.matches('[data-layout-probe]') ? rect(160, 180) : rect(0, 0);
+    };
+    const { container } = await render({ stageSize: { width: 100, height: 80 } });
+
+    expect(container.querySelectorAll('.photo-atlas__routes a')).toHaveLength(0);
+    expect(container.querySelectorAll('[data-layout-probe]')).toHaveLength(3);
+  });
+});

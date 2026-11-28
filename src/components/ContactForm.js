@@ -1,5 +1,6 @@
 import '../styles/contact-form.css';
 import { contactFieldErrors } from '../shared/contact-rules.js';
+import { html } from '../shared/html.js';
 
 const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
@@ -7,15 +8,24 @@ let turnstileLoaded = false;
 
 async function loadTurnstile() {
   if (turnstileLoaded) return;
-  if (window.turnstile) { turnstileLoaded = true; return; }
+  if (window.turnstile) {
+    turnstileLoaded = true;
+    return;
+  }
 
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     const script = document.createElement('script');
     script.src = TURNSTILE_SCRIPT;
     script.async = true;
     script.defer = true;
-    script.onload = () => { turnstileLoaded = true; resolve(); };
-    script.onerror = () => { turnstileLoaded = true; resolve(); };
+    script.onload = () => {
+      turnstileLoaded = true;
+      resolve();
+    };
+    script.onerror = () => {
+      turnstileLoaded = true;
+      resolve();
+    };
     document.head.appendChild(script);
   });
 }
@@ -28,6 +38,8 @@ async function loadTurnstile() {
  */
 export function createContactForm(siteConfig, texts) {
   const form = document.createElement('form');
+  // For the dashboard's preview: focusing the success message scrolls to the form.
+  form.setAttribute('data-field', 'texts.about.form.successMessage');
   form.className = 'contact-form';
 
   const hasTurnstile = siteConfig.turnstileSitekey?.trim();
@@ -35,7 +47,7 @@ export function createContactForm(siteConfig, texts) {
   // novalidate: the browser bubbles only know about "@", not the rules the Worker applies.
   // Errors are shown under each field instead, from the same rules (contact-rules.js).
   form.noValidate = true;
-  form.innerHTML = `
+  form.innerHTML = html`
     <div class="contact-form__fields">
       <div class="contact-form__field">
         <input class="contact-form__input" type="text" name="name" required>
@@ -54,7 +66,7 @@ export function createContactForm(siteConfig, texts) {
         <p class="contact-form__error" id="contact-error-message" hidden></p>
       </div>
       <input class="contact-form__honeypot" type="checkbox" name="botcheck">
-      ${hasTurnstile ? '<div class="contact-form__turnstile" data-sitekey="' + siteConfig.turnstileSitekey + '" data-theme="auto"></div>' : ''}
+      ${hasTurnstile ? html`<div class="contact-form__turnstile" data-sitekey="${siteConfig.turnstileSitekey}" data-theme="auto"></div>` : ''}
       <button class="contact-form__submit" type="submit"></button>
     </div>
     <p class="contact-form__feedback" aria-live="polite"></p>
@@ -98,17 +110,17 @@ export function createContactForm(siteConfig, texts) {
   submitBtn.textContent = texts.about.form.submitLabel;
 
   const feedbackEl = form.querySelector('.contact-form__feedback');
-  const challengeErrorMessage = texts.about.form.challengeErrorMessage
-    ?? texts.about.form.errorMessage;
-  const challengeExpiredMessage = texts.about.form.challengeExpiredMessage
-    ?? challengeErrorMessage;
+  const challengeErrorMessage = texts.about.form.challengeErrorMessage ?? texts.about.form.errorMessage;
+  const challengeExpiredMessage = texts.about.form.challengeExpiredMessage ?? challengeErrorMessage;
   let turnstileWidgetId = null;
 
   form.addEventListener('submit', async e => {
     e.preventDefault();
     feedbackEl.textContent = '';
 
-    const values = Object.fromEntries(FIELDS.map(field => [field, form.querySelector(`[name="${field}"]`).value]));
+    const values = Object.fromEntries(
+      FIELDS.map(field => [field, form.querySelector(`[name="${field}"]`).value]),
+    );
     const errors = contactFieldErrors(values);
     for (const field of FIELDS) setFieldError(field, errors[field]);
     const firstInvalid = FIELDS.find(field => errors[field]);
@@ -133,9 +145,10 @@ export function createContactForm(siteConfig, texts) {
       // A configured widget must provide a token before the request leaves the
       // browser. Otherwise the Worker can only reject it as CHALLENGE_FAILED.
       if (hasTurnstile) {
-        const token = window.turnstile && turnstileWidgetId !== null
-          ? window.turnstile.getResponse(turnstileWidgetId)
-          : '';
+        const token =
+          window.turnstile && turnstileWidgetId !== null
+            ? window.turnstile.getResponse(turnstileWidgetId)
+            : '';
         if (!token) {
           feedbackEl.textContent = challengeErrorMessage;
           return;
@@ -184,7 +197,7 @@ export function createContactForm(siteConfig, texts) {
           action: 'contact',
           theme: 'auto',
           appearance: 'interaction-only',
-          'error-callback': (code) => {
+          'error-callback': code => {
             console.error('[ContactForm] Turnstile error:', code);
             feedbackEl.textContent = challengeErrorMessage;
           },

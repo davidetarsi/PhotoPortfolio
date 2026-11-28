@@ -3,29 +3,87 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
+    "predev": "npm run content:build",
     "dev": "vite",
+    "prebuild": "npm run content:build && npm run atlas:check",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
+    "qa:browser": "node scripts/qa/public-pages-browser.js",
+    "qa:visual": "node scripts/qa/visual/run.js",
+    "qa:performance": "node scripts/qa/performance/run.js",
+    "qa:seo": "node scripts/qa/seo/run.js",
+    "qa:worker": "node scripts/qa/worker/run.js",
+    "qa:all": "node scripts/qa/pipeline/run.js",
+    "projects:preview": "node scripts/preview-projects.js",
+    "photography:preview": "node scripts/preview-photography.js",
+    "atlas:source": "node scripts/maps/fetch-source.js",
+    "atlas:build": "node scripts/maps/build-atlas.js",
+    "atlas:check": "node scripts/maps/build-atlas.js --check",
     "compress": "node scripts/compress.js",
     "upload": "node --env-file=.env scripts/upload.js",
     "migrate": "node --env-file=.env scripts/migrate.js",
+    "infra:sync": "node scripts/gen-wrangler.js",
     "migrate:messages": "node --env-file=.env scripts/migrate-messages.js",
-    "infra:sync": "node scripts/gen-wrangler.js"
+    "setup": "node scripts/setup.js",
+    "setup:secrets": "node scripts/setup-secrets.js",
+    "security:check": "node scripts/check-deploy-security.js",
+    "ci:build": "npm run security:check -- wrangler.json staging && npm test && npm run build",
+    "content:build": "node scripts/build-projects.js",
+    "lint": "eslint . && stylelint \"**/*.css\"",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "^3.1083.0",
+    "@axe-core/playwright": "^4.13.0",
+    "@eslint/js": "9.39.5",
+    "@playwright/test": "1.63.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.7",
+    "@vitejs/plugin-react": "^6.1.1",
+    "d3-contour": "4.0.2",
+    "d3-geo": "3.1.1",
+    "eslint": "9.39.5",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react": "7.37.5",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.14.0",
+    "gray-matter": "^4.0.3",
+    "js-yaml": "4.3.2",
     "jsdom": "^29.1.1",
+    "marked": "^18.0.14",
+    "msw": "2.15.0",
+    "playwright": "^1.63.0",
+    "prettier": "3.10.1",
+    "sanitize-html": "^2.17.7",
     "sharp": "^0.35.3",
+    "stylelint": "18.1.0",
     "vite": "^8.1.1",
     "vitest": "^4.1.10",
-    "wrangler": "^4.107.0"
+    "wrangler": "^4.149.0"
+  },
+  "overrides": {
+    "gray-matter": {
+      "js-yaml": "$js-yaml"
+    }
   },
   "dependencies": {
+    "@fontsource-variable/fraunces": "5.3.0",
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@fontsource/sora": "5.3.0",
     "@jsquash/webp": "^1.5.0",
-    "exifr": "^7.1.3"
+    "@tanstack/react-query": "^5.104.0",
+    "exifr": "^7.1.3",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "react-router": "^7.18.4"
   },
   "license": "MIT"
 }

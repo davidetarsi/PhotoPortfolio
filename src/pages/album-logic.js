@@ -2,7 +2,7 @@
  * Pure logic for album page state from three parallel fetches.
  * Decides which UI state to render: photos, empty, not found, or error.
  */
-import { findAlbumBySlug } from '../utils/findAlbumBySlug.js';
+import { findAlbumBySlug } from '../shared/findAlbumBySlug.js';
 
 /**
  * Resolves the state of an album page.

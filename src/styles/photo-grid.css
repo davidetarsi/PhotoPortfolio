@@ -42,7 +42,9 @@
 @media (hover: hover) {
   .photo-grid__item:hover img {
     transform: scale(1.02);
-    transition: opacity 0.5s ease, transform 0.3s ease;
+    transition:
+      opacity 0.5s ease,
+      transform 0.3s ease;
   }
 }
 
@@ -82,13 +84,21 @@
 }
 
 @keyframes photo-grid-shimmer {
-  to { background-position: -200% 0; }
+  to {
+    background-position: -200% 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .photo-grid__skeleton { animation: none; }
-  .photo-grid__item img { transition: none; }
-  .photo-grid__item:hover img { transform: none; }
+  .photo-grid__skeleton {
+    animation: none;
+  }
+  .photo-grid__item img {
+    transition: none;
+  }
+  .photo-grid__item:hover img {
+    transform: none;
+  }
 }
 
 .photo-grid__error {

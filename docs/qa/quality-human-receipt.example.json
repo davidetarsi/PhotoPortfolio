@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "sha": "0123456789abcdef0123456789abcdef01234567",
+  "checkedAt": "2026-10-16T09:30:00Z",
+  "reviewerAlias": "reviewer-example",
+  "device": {
+    "type": "desktop",
+    "model": "computer sintetico",
+    "osVersion": "macOS 26.0",
+    "emulated": false
+  },
+  "browser": {
+    "name": "Chrome",
+    "version": "155.0.8059.84"
+  },
+  "assistiveTool": null,
+  "zoom": 100,
+  "taskId": "software-project-value",
+  "outcome": "blocked",
+  "notes": "Esempio, non prova eseguita"
+}

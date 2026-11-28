@@ -6,7 +6,8 @@ import { S3Client, PutObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s
 import { fileURLToPath } from 'url';
 import { siteConfig } from '../config/site.config.js';
 import { albums } from '../config/albums.config.js';
-import { decideMigration } from '../src/utils/decideMigration.js';
+import { decideMigration } from './lib/decideMigration.js';
+import { normalizeLinks } from '../src/shared/site-links.js';
 
 /**
  * Transforms album config to runtime format for R2 storage.
@@ -30,20 +31,19 @@ export function albumsToRuntime(legacyAlbums) {
 
 /**
  * Transforms site config to runtime format for R2 storage.
- * Filters social links to keep only string values.
+ * Links come from `links`, or are converted from an old `social` object.
  * @param {Object} cfg - Site configuration object.
- * @returns {Object} Runtime site structure with name, bio, hero, and social.
+ * @returns {Object} Runtime site structure with name, bio, hero, and links.
  */
 export function siteToRuntime(cfg) {
-  const social = {};
-  for (const [k, v] of Object.entries(cfg.social ?? {})) {
-    if (typeof v === 'string') social[k] = v;
-  }
+  const links = normalizeLinks(cfg);
+  // Only when there are some: an empty list would hide the current dashboard's
+  // Instagram field, which is saved in `social` until the new dashboard replaces it.
   return {
     name: cfg.name,
     bio: cfg.bio ?? '',
     hero: cfg.heroImage ?? null,
-    social,
+    ...(links.length > 0 ? { links } : {}),
   };
 }
 
@@ -60,7 +60,9 @@ async function main() {
 
   const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME } = process.env;
   if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET_NAME) {
-    process.stderr.write('Missing R2 environment variables (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME required in .env).\n');
+    process.stderr.write(
+      'Missing R2 environment variables (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME required in .env).\n',
+    );
     process.exit(1);
   }
   const s3 = new S3Client({
@@ -90,8 +92,13 @@ async function main() {
   if (decisione.messaggio) process.stdout.write(`${decisione.messaggio}\n`);
   if (!decisione.procedi) process.exit(1);
 
-  for (const [key, body] of [['_site/site.json', siteJson], ['_data/albums.json', albumsJson]]) {
-    await s3.send(new PutObjectCommand({ Bucket: R2_BUCKET_NAME, Key: key, Body: body, ContentType: 'application/json' }));
+  for (const [key, body] of [
+    ['_site/site.json', siteJson],
+    ['_data/albums.json', albumsJson],
+  ]) {
+    await s3.send(
+      new PutObjectCommand({ Bucket: R2_BUCKET_NAME, Key: key, Body: body, ContentType: 'application/json' }),
+    );
     process.stdout.write(`✓ uploaded ${key}\n`);
   }
 }

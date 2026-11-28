@@ -1,0 +1,173 @@
+.dash-back {
+  display: inline-block;
+  margin-bottom: 1rem;
+  color: var(--admin-muted);
+  text-decoration: none;
+  font: 0.8rem/1 var(--admin-font-mono);
+}
+.dash-back:hover {
+  color: var(--admin-ink);
+}
+.dash-album-details {
+  display: grid;
+  gap: 0.4rem;
+  max-width: 40rem;
+  margin-bottom: 1.5rem;
+}
+.dash-album-details__title {
+  font: 500 1.35rem/1.2 var(--admin-font-display);
+  min-height: 52px;
+}
+.dash-album-details__subtitle {
+  padding: 0.6rem 0.75rem;
+  resize: vertical;
+  min-height: 64px;
+}
+
+.dash-photo-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+}
+.dash-photo {
+  display: grid;
+  gap: 0.3rem;
+}
+.dash-photo-grid--reordering .dash-photo {
+  cursor: grab;
+}
+.dash-photo__figure {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 4 / 5;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--admin-raised);
+  box-shadow: 0 0 0 1px var(--admin-line);
+}
+.dash-photo__figure img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.dash-photo__number {
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0.3rem;
+  font: 0.7rem/1 var(--admin-font-mono);
+  color: var(--admin-on-photo);
+  text-shadow: 0 1px 2px var(--admin-on-photo-shadow);
+}
+.dash-photo__cover {
+  position: absolute;
+  left: 0.4rem;
+  top: 0.4rem;
+  padding: 0.2rem 0.45rem;
+  border-radius: 999px;
+  background: var(--admin-accent);
+  color: var(--admin-on-accent);
+  font: 500 0.65rem/1 var(--admin-font-mono);
+  text-transform: uppercase;
+}
+.dash-photo__actions {
+  display: flex;
+  gap: 0.3rem;
+}
+.dash-photo__actions button {
+  flex: 1;
+  min-height: 36px;
+  border-radius: var(--admin-radius);
+  border: 1px solid var(--admin-line);
+  background: transparent;
+  color: var(--admin-ink);
+  cursor: pointer;
+}
+.dash-photo__actions button[aria-pressed='true'] {
+  background: var(--admin-accent);
+  border-color: var(--admin-accent);
+  color: var(--admin-on-accent);
+}
+.dash-photo__actions button:disabled,
+.dash-photo__actions button[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+.dash-photo__delete {
+  color: var(--admin-danger) !important;
+}
+.dash-album__danger {
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--admin-line);
+}
+@media (max-width: 640px) {
+  .dash-photo-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+}
+
+.dash-upload {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  margin: 0 0 1.25rem;
+  padding: 1rem;
+  border: 1.5px dashed var(--admin-line);
+  border-radius: var(--admin-radius);
+}
+.dash-upload--dragging {
+  border-color: var(--admin-accent);
+  background: color-mix(in srgb, var(--admin-accent) 8%, transparent);
+}
+.dash-upload__button {
+  cursor: pointer;
+}
+.dash-upload__button.is-disabled {
+  opacity: 0.55;
+  pointer-events: none;
+}
+/* The real control is the hidden input before the button: its keyboard focus shows on the button. */
+.dash-upload__input:focus-visible + .dash-upload__button {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 2px;
+}
+.dash-upload__hint {
+  margin: 0;
+  color: var(--admin-muted);
+  font-size: 0.85rem;
+}
+.dash-upload__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 0.75rem/1.5 var(--admin-font-mono);
+  color: var(--admin-muted);
+}
+.dash-upload__row--done {
+  color: var(--admin-ok);
+}
+.dash-upload__row--failed {
+  color: var(--admin-danger);
+}
+.dash-upload__summary p {
+  margin: 0;
+}
+.dash-upload__summary ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.85rem;
+}
+.dash-upload__summary--ok {
+  color: var(--admin-ok);
+}
+.dash-upload__summary--error {
+  color: var(--admin-danger);
+}
+.dash-upload__retry {
+  margin-top: 0.5rem;
+}

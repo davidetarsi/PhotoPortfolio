@@ -4,27 +4,29 @@
  * touch swipe gestures, and click-outside-to-close.
  */
 import '../styles/lightbox.css';
+import { html } from '../shared/html.js';
+import { texts } from '../../config/texts.config.js';
 
 /**
  * Instantiates a lightbox with photo array.
  * @param {Array} photos - Array of photo objects with fullUrl, name.
  * @returns {object} Object with open(index, triggerEl), close(), and destroy() methods.
  */
-export function createLightbox(photos) {
+export function createLightbox(photos, { onClose, container = document.body } = {}) {
   const el = document.createElement('div');
   el.className = 'lightbox';
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-modal', 'true');
-  el.setAttribute('aria-label', 'Foto a schermo intero');
+  el.setAttribute('aria-label', texts.lightbox.label);
   el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = `
-    <button class="lightbox__close" aria-label="Chiudi">×</button>
-    <button class="lightbox__prev" aria-label="Precedente">‹</button>
+  el.innerHTML = html`
+    <button class="lightbox__close" aria-label="${texts.lightbox.close}">×</button>
+    <button class="lightbox__prev" aria-label="${texts.lightbox.previous}">‹</button>
     <img class="lightbox__img" src="" alt="">
-    <button class="lightbox__next" aria-label="Successiva">›</button>
+    <button class="lightbox__next" aria-label="${texts.lightbox.next}">›</button>
     <div class="lightbox__caption"></div>
   `;
-  document.body.appendChild(el);
+  container.appendChild(el);
 
   let current = 0;
   let _triggerEl = null;
@@ -50,18 +52,21 @@ export function createLightbox(photos) {
   }
 
   function close() {
+    const wasOpen = el.classList.contains('lightbox--open');
     el.classList.remove('lightbox--open');
     el.setAttribute('aria-hidden', 'true');
     imgEl.src = '';
-    if (_triggerEl) { _triggerEl.focus(); _triggerEl = null; }
+    if (wasOpen) onClose?.(current);
+    if (_triggerEl) {
+      _triggerEl.focus({ preventScroll: true });
+      _triggerEl = null;
+    }
   }
 
   // For code that creates multiple lightboxes in a page's lifetime (e.g., admin preview
-  // changing photos per album): removes the element from the DOM.
-  // There is no way to unbind the document keydown listener from here, but once
-  // closed and removed it stays harmless (the guard "classList.contains('lightbox--open')"
-  // at the top of the listener will never trigger again).
+  // changing photos per album): removes both the element and its document listener.
   function destroy() {
+    document.removeEventListener('keydown', onDocumentKeydown);
     close();
     el.remove();
   }
@@ -72,39 +77,66 @@ export function createLightbox(photos) {
   }
 
   closeBtn.addEventListener('click', close);
-  prevBtn.addEventListener('click', e => { e.stopPropagation(); step(-1); });
-  nextBtn.addEventListener('click', e => { e.stopPropagation(); step(1); });
-  el.addEventListener('click', e => { if (e.target === el) close(); });
+  prevBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    step(-1);
+  });
+  nextBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    step(1);
+  });
+  el.addEventListener('click', e => {
+    if (e.target === el) close();
+  });
 
   el.addEventListener('keydown', e => {
     if (!el.classList.contains('lightbox--open')) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+      return;
+    }
     const focusable = [...el.querySelectorAll('button')];
     if (e.key === 'Tab') {
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
       if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault(); last.focus();
+        e.preventDefault();
+        last.focus();
       } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault(); first.focus();
+        e.preventDefault();
+        first.focus();
       }
     }
   });
 
-  document.addEventListener('keydown', e => {
+  function onDocumentKeydown(e) {
     if (!el.classList.contains('lightbox--open')) return;
-    if (e.key === 'Escape') close();
+    if (e.key === 'Escape' && !e.defaultPrevented) close();
     if (e.key === 'ArrowLeft') step(-1);
     if (e.key === 'ArrowRight') step(1);
-  });
+  }
+  document.addEventListener('keydown', onDocumentKeydown);
 
   let touchX = null;
-  el.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
-  el.addEventListener('touchend', e => {
-    if (touchX === null) return;
-    const dx = e.changedTouches[0].clientX - touchX;
-    if (Math.abs(dx) > 45) step(dx > 0 ? -1 : 1);
-    touchX = null;
-  }, { passive: true });
+  el.addEventListener(
+    'touchstart',
+    e => {
+      touchX = e.touches[0].clientX;
+    },
+    { passive: true },
+  );
+  el.addEventListener(
+    'touchend',
+    e => {
+      if (touchX === null) return;
+      const dx = e.changedTouches[0].clientX - touchX;
+      if (Math.abs(dx) > 45) step(dx > 0 ? -1 : 1);
+      touchX = null;
+    },
+    { passive: true },
+  );
 
   return { open, close, destroy };
 }

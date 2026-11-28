@@ -16,7 +16,9 @@ describe('fetchSite', () => {
     expect(global.fetch).toHaveBeenCalledWith('/api/data/site');
   });
   it('rete giù → NETWORK; 404 → NOT_FOUND; 500 → UNKNOWN', async () => {
-    mockFetch(async () => { throw new TypeError('net'); });
+    mockFetch(async () => {
+      throw new TypeError('net');
+    });
     expect((await fetchSite()).error).toBe('NETWORK');
     mockFetch(async () => jsonRes({ error: 'x' }, 404));
     expect((await fetchSite()).error).toBe('NOT_FOUND');
@@ -32,7 +34,7 @@ describe('fetchSite', () => {
 });
 
 describe('fetchAlbums', () => {
-  it('estrae direttamente l\'array albums', async () => {
+  it("estrae direttamente l'array albums", async () => {
     mockFetch(async () => jsonRes(ALBUMS));
     expect(await fetchAlbums()).toEqual({ ok: true, data: ALBUMS.albums });
   });
@@ -68,7 +70,9 @@ describe('fetchConfig', () => {
     expect((await fetchConfig()).error).toBe('MALFORMED');
   });
   it('rete giù → NETWORK', async () => {
-    mockFetch(async () => { throw new TypeError('net'); });
+    mockFetch(async () => {
+      throw new TypeError('net');
+    });
     expect((await fetchConfig()).error).toBe('NETWORK');
   });
 });

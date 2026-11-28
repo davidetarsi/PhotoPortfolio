@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createLightbox } from './Lightbox.js';
 
 const photos = [
@@ -13,10 +13,44 @@ describe('createLightbox', () => {
     document.body.innerHTML = '';
     lb = createLightbox(photos);
   });
-  afterEach(() => { document.body.innerHTML = ''; });
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
 
   it('appends a .lightbox element to body', () => {
     expect(document.querySelector('.lightbox')).not.toBeNull();
+  });
+
+  it('monta nel contenitore opzionale invece che sotto il top-layer', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const contained = createLightbox(photos, { container: host });
+
+    contained.open(0);
+    expect(host.querySelector('.lightbox--open')).not.toBeNull();
+    contained.close();
+    contained.destroy();
+
+    expect(host.querySelector('.lightbox')).toBeNull();
+    host.remove();
+  });
+
+  it('Escape chiude la foto senza propagare al dialogo album', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const contained = createLightbox(photos, { container: host });
+    const parentEscape = vi.fn();
+    host.addEventListener('keydown', parentEscape);
+    contained.open(0);
+
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    host.querySelector('.lightbox').dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(parentEscape).not.toHaveBeenCalled();
+    expect(host.querySelector('.lightbox--open')).toBeNull();
+    contained.destroy();
+    host.remove();
   });
 
   it('is hidden by default (aria-hidden=true, no open class)', () => {
@@ -98,5 +132,52 @@ describe('createLightbox', () => {
     const el = document.querySelector('.lightbox');
     el.click();
     expect(el.classList.contains('lightbox--open')).toBe(false);
+  });
+
+  it.each([
+    ['Escape', () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))],
+    ['close button', () => document.querySelector('.lightbox__close').click()],
+    ['backdrop', () => document.querySelector('.lightbox').click()],
+    ['destroy', () => lb.destroy()],
+  ])('calls onClose once when %s closes an open lightbox', (_, close) => {
+    const onClose = vi.fn();
+    lb.destroy();
+    lb = createLightbox(photos, { onClose });
+    lb.open(1);
+
+    close();
+    lb.close();
+
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(onClose).toHaveBeenCalledWith(1);
+  });
+
+  it('does not call onClose when the lightbox is already closed', () => {
+    const onClose = vi.fn();
+    lb.destroy();
+    lb = createLightbox(photos, { onClose });
+
+    lb.close();
+    lb.destroy();
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('removes the document keyboard handler on destroy', () => {
+    const onClose = vi.fn();
+    lb.destroy();
+    const add = vi.spyOn(document, 'addEventListener');
+    const remove = vi.spyOn(document, 'removeEventListener');
+    lb = createLightbox(photos, { onClose });
+    const keydown = add.mock.calls.find(([type]) => type === 'keydown')[1];
+    lb.open(0);
+    lb.destroy();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(remove).toHaveBeenCalledWith('keydown', keydown);
+    expect(document.querySelector('.lightbox')).toBeNull();
+    add.mockRestore();
+    remove.mockRestore();
   });
 });

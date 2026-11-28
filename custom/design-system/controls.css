@@ -1,0 +1,125 @@
+:where(.personal-theme, .personal-nav) .personal-action,
+:where(.personal-theme, .personal-nav) .personal-selection {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  min-height: var(--personal-target);
+  font: inherit;
+  line-height: var(--personal-line-height-body);
+  overflow-wrap: anywhere;
+  transition:
+    background-color var(--personal-motion) ease,
+    border-color var(--personal-motion) ease,
+    color var(--personal-motion) ease;
+}
+
+:where(.personal-theme, .personal-nav) .personal-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--personal-space-2);
+  padding: var(--personal-space-2) var(--personal-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--personal-radius-2);
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.2em;
+}
+
+:where(.personal-theme, .personal-nav) .personal-action--primary {
+  border-color: var(--personal-accent);
+  background: var(--personal-accent);
+  color: var(--personal-on-accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+:where(.personal-theme, .personal-nav) .personal-action--secondary {
+  border-color: var(--personal-border);
+  background: var(--personal-surface);
+  color: var(--personal-text);
+  font-weight: 650;
+}
+
+:where(.personal-theme, .personal-nav) .personal-action--text {
+  padding-inline: var(--personal-space-2);
+  color: var(--personal-accent);
+  text-decoration: underline;
+}
+
+:where(.personal-theme, .personal-nav) .personal-action:hover {
+  border-color: var(--personal-focus);
+  color: var(--personal-accent);
+}
+
+:where(.personal-theme, .personal-nav) .personal-action--primary:hover {
+  background: var(--personal-surface);
+  color: var(--personal-text);
+}
+
+:where(.personal-theme, .personal-nav) .personal-selection {
+  border: 1px solid var(--personal-border);
+  border-radius: var(--personal-radius-2);
+  background: var(--personal-surface);
+  color: var(--personal-text);
+  cursor: pointer;
+  text-align: left;
+}
+
+:where(.personal-theme, .personal-nav) .personal-selection[aria-pressed='true'] {
+  border-color: var(--personal-accent);
+  box-shadow: inset 0 -3px 0 var(--personal-accent);
+}
+
+:where(.personal-theme, .personal-nav) .personal-selection:hover:not(:disabled) {
+  border-color: var(--personal-focus);
+}
+
+:where(.personal-theme, .personal-nav) .personal-selection:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+:where(.personal-theme, .personal-nav) :is(.personal-action, .personal-selection):focus-visible {
+  outline: var(--personal-focus-width) solid var(--personal-focus);
+  outline-offset: var(--personal-focus-offset);
+}
+
+:where(.personal-theme, .personal-nav) :is(a, button):focus-visible {
+  outline: var(--personal-focus-width) solid var(--personal-focus);
+  outline-offset: var(--personal-focus-offset);
+}
+
+:where(.personal-theme, .personal-nav) .personal-status,
+:where(.personal-theme, .personal-nav) .personal-editorial {
+  min-width: 0;
+  color: var(--personal-text);
+  font: var(--personal-font-size-body)/var(--personal-line-height-body) var(--personal-font-body);
+  overflow-wrap: anywhere;
+}
+
+:where(.personal-theme, .personal-nav) .personal-status > :first-child,
+:where(.personal-theme, .personal-nav) .personal-editorial > :first-child {
+  margin-top: 0;
+}
+:where(.personal-theme, .personal-nav) .personal-status > :last-child,
+:where(.personal-theme, .personal-nav) .personal-editorial > :last-child {
+  margin-bottom: 0;
+}
+
+:where(.personal-theme, .personal-nav) :is(h1, h2, h3) {
+  color: var(--personal-text);
+}
+
+:where([data-personal-theme='software']) :is(h1, h2, h3) {
+  font-family: var(--personal-font-mono);
+}
+
+:where([data-personal-theme='photography']) :is(h1, h2, h3) {
+  font-family: var(--personal-font-editorial);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.personal-theme, .personal-nav) :is(.personal-action, .personal-selection) {
+    transition: none;
+  }
+}

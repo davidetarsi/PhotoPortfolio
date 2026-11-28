@@ -1,0 +1,92 @@
+.personal-dialog#photo-atlas-album {
+  box-sizing: border-box;
+  width: calc(100vw - 1rem);
+  max-width: 72rem;
+  max-height: calc(100vh - 1rem);
+  max-height: calc(100svh - 1rem);
+  max-height: calc(100dvh - 1rem);
+  margin: auto;
+  overflow: hidden;
+  border-color: var(--personal-border);
+  background: var(--personal-bg);
+  box-shadow:
+    var(--personal-shadow-dialog),
+    0 0 0 1px var(--personal-dialog-edge) inset;
+}
+
+.personal-dialog#photo-atlas-album .personal-dialog__surface {
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  max-height: inherit;
+  padding: max(clamp(1rem, 3vw, 2rem), env(safe-area-inset-top, 0px))
+    max(clamp(1rem, 3vw, 2rem), env(safe-area-inset-right, 0px))
+    max(clamp(1rem, 3vw, 2rem), env(safe-area-inset-bottom, 0px))
+    max(clamp(1rem, 3vw, 2rem), env(safe-area-inset-left, 0px));
+}
+
+.personal-dialog#photo-atlas-album .personal-dialog__header {
+  flex: 0 0 auto;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--personal-border);
+}
+
+.personal-dialog#photo-atlas-album .personal-dialog__close {
+  border: 0;
+  background: transparent;
+  color: var(--personal-text);
+  box-shadow: none;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.personal-dialog#photo-atlas-album .personal-dialog__content {
+  min-height: 0;
+  flex: 1 1 auto;
+  margin-top: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.personal-dialog#photo-atlas-album[data-viewer-active='true'] .personal-dialog__content {
+  overflow: hidden;
+}
+
+.album-overlay__content {
+  outline: none;
+}
+.album-overlay__description {
+  max-width: 70ch;
+  margin: 1rem 0;
+}
+.album-overlay__status {
+  min-height: 8rem;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 0.75rem;
+}
+.album-overlay__status p {
+  margin: 0;
+}
+.album-overlay__status button,
+.album-gallery-bridge__error button {
+  min-height: var(--personal-target);
+}
+.album-gallery-bridge__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--personal-border);
+}
+
+@media (min-width: 64rem) and (min-height: 521px) {
+  .personal-dialog#photo-atlas-album {
+    width: min(72rem, calc(100vw - 4rem));
+    max-height: calc(100vh - 4rem);
+    max-height: calc(100svh - 4rem);
+    max-height: calc(100dvh - 4rem);
+  }
+}

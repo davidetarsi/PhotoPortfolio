@@ -1,0 +1,35 @@
+[Unit]
+Description=Portfolio QA controller for run %i
+After=local-fs.target
+ConditionPathIsExecutable=/opt/portfolio-qa/runtime/bin/node
+ConditionPathExists=/opt/portfolio-qa/controller/ops/qa/runner/native-controller.js
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+WorkingDirectory=/opt/portfolio-qa/controller
+Slice=portfolio-qa.slice
+ExecStart=/opt/portfolio-qa/runtime/bin/node /opt/portfolio-qa/controller/ops/qa/runner/native-controller.js --run-id %i
+Environment=PATH=/opt/portfolio-qa/runtime/bin:/usr/bin:/bin
+Environment=LANG=C
+Environment=LC_ALL=C
+Environment=SYSTEMD_PAGER=cat
+Environment=SYSTEMD_COLORS=0
+UMask=0077
+Restart=no
+TimeoutStartSec=2h
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+RestrictAddressFamilies=AF_UNIX
+ReadWritePaths=/srv/portfolio-qa/workspaces
+ReadWritePaths=/var/lib/portfolio-qa/control
+ReadWritePaths=/var/lib/portfolio-qa/runs
+ReadWritePaths=/var/lib/portfolio-qa/jails
+ReadOnlyPaths=/var/cache/portfolio-qa/seed
+ReadOnlyPaths=/var/cache/portfolio-qa/seed-provenance.json
+ReadWritePaths=/var/cache/portfolio-qa
