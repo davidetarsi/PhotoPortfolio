@@ -247,4 +247,15 @@ describe('dashboard frame', () => {
     const input = await screen.findByLabelText(texts.admin.album.upload);
     expect(input.disabled).toBe(false);
   });
+
+  it('without categories in the config there is no Categories section, and its address shows the albums', async () => {
+    fakeWorker({
+      'GET /api/admin/draft': DRAFT,
+      'GET /api/admin/draft/status': { hasDraft: false, publishing: false, changes: [] },
+    });
+    const { router } = renderDashboard('/categories');
+    expect(await screen.findByRole('heading', { name: texts.admin.albums.sectionTitle })).toBeTruthy();
+    expect(router.state.location.pathname).toBe('/');
+    expect(screen.queryByRole('link', { name: texts.admin.common.navCategories })).toBeNull();
+  });
 });

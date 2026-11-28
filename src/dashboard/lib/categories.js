@@ -1,6 +1,7 @@
 import { CATEGORY_MARKERS, SLUG_RE, slugifyTitle } from '../../shared/content-rules.js';
 import { formatText } from '../../shared/formatText.js';
 import { texts } from '../../../config/texts.config.js';
+import { adminConfig } from '../../../config/admin.config.js';
 
 const t = texts.admin.categories;
 
@@ -37,4 +38,9 @@ export function removeCategory({ albums, categories }, slug) {
 /** How many albums are featured. */
 export function featuredCount(albums) {
   return albums.filter(album => album.featured === true).length;
+}
+
+/** Whether this site manages categories from the dashboard (config/admin.config.js). */
+export function categoriesEnabled() {
+  return adminConfig.categories === true;
 }

@@ -3,6 +3,7 @@ const PATHS = {
   albums: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   site: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   messages: 'M3 6h18v12H3zM3 6l9 7 9-7',
+  categories: 'M3 12V4h8l10 10-8 8L3 12zM7.5 8.5h.01',
 };
 
 /**
