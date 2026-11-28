@@ -51,6 +51,13 @@ describe('renderWrangler', () => {
     expect(r.env.staging.vars.ACCESS_AUD).toBe('aud-staging');
   });
 
+  it('dà allo staging lo stesso rate limit del form, con un namespace suo', () => {
+    const example = { ...EXAMPLE, ratelimits: [{ name: 'CONTACT_RATE_LIMITER', namespace_id: '1001', simple: { limit: 5, period: 60 } }] };
+    const r = renderWrangler(example, OUTPUTS_WITH_STAGING);
+    expect(r.ratelimits).toEqual(example.ratelimits);
+    expect(r.env.staging.ratelimits).toEqual([{ name: 'CONTACT_RATE_LIMITER', namespace_id: '1002', simple: { limit: 5, period: 60 } }]);
+  });
+
   it('non muta l oggetto di esempio ricevuto', () => {
     const copia = structuredClone(EXAMPLE);
     renderWrangler(EXAMPLE, OUTPUTS_WITH_STAGING);

@@ -51,20 +51,23 @@ describe('home page delegates to the landing slot', () => {
     expect(data.r2PublicUrl).toBe('https://pub-test.r2.dev');
   });
 
-  it('starts chrome while landing is pending and emits ready after both mounts settle', async () => {
+  it('starts chrome after landing mount settles and emits ready after both mounts settle', async () => {
     const landingLoader = deferred();
     let finishLanding;
     mount.mockImplementationOnce(() => new Promise(resolve => { finishLanding = resolve; }));
     slot.mockImplementationOnce(() => landingLoader.promise);
     const loadingPage = import('./index.js');
-    await vi.waitFor(() => expect(chrome).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(slot).toHaveBeenCalledWith('landing'));
+    expect(chrome).not.toHaveBeenCalled();
     expect(mount).not.toHaveBeenCalled();
     expect(owner.ready).not.toHaveBeenCalled();
 
     landingLoader.resolve({ mount });
     await vi.waitFor(() => expect(mount).toHaveBeenCalledOnce());
+    expect(chrome).not.toHaveBeenCalled();
     expect(owner.ready).not.toHaveBeenCalled();
     finishLanding({ destroy() {} });
+    await vi.waitFor(() => expect(chrome).toHaveBeenCalledOnce());
     await loadingPage;
 
     expect(owner.ready).toHaveBeenCalledWith({ site: expect.objectContaining({ name: 'Runtime' }) });

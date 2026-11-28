@@ -237,7 +237,7 @@ when an immediate production rollout is intentional.
 it is not active in production until that version is promoted. Before serving traffic,
 verify that every version intended for staging or production contains the
 `TURNSTILE_SECRET` binding. With the sitekey present but no secret on the target
-version, the Worker refuses every contact submission with `503 TURNSTILE_NOT_CONFIGURED`
+version, the Worker refuses every contact submission with `503 PROTECTION_UNAVAILABLE`
 and logs why, so the form shows its error message until the secret is set. The
 [staging guide](staging.md) explains the same Worker's version-preview secret model.
 
@@ -436,7 +436,7 @@ outside the verified workflow.
 
 > ⚠️ **Set both, or neither.** A half-configuration stops the form, in one of two ways.
 > With the sitekey but no secret, the Worker refuses every submission with
-> `TURNSTILE_NOT_CONFIGURED`: otherwise it would draw the widget and verify nothing.
+> `PROTECTION_UNAVAILABLE`: otherwise it would draw the widget and verify nothing.
 > With the secret but no sitekey, the client never draws the widget, never sends a
 > token, and the Worker rejects every submission with `CHALLENGE_FAILED`. Either way the
 > form fails for everyone until both are set. Leaving out both is a legitimate

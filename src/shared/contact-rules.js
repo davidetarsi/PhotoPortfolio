@@ -10,7 +10,8 @@ export const LIMITS = { name: 100, email: 254, subject: 200, message: 5000 };
 // is impossible in regex, and rejecting valid addresses is worse than accepting
 // a fake one that won't receive a reply anyway. The real check happens when
 // the email server accepts the SMTP handshake.
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Quotes and angle brackets are excluded too: the address ends up in a mailto link.
+const EMAIL_RE = /^[^\s@"<>]+@[^\s@"<>]+\.[^\s@"<>]+$/;
 
 const fail = error => ({ ok: false, error });
 const OK = { ok: true };

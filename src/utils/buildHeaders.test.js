@@ -48,6 +48,20 @@ describe('buildHeaders', () => {
     }
   });
 
+  it('con i font serviti dal sito non autorizza nessuna origine Google', () => {
+    const csp = buildHeaders(CONFIG, { googleFonts: false }).split('\n').find(r => r.includes('Content-Security-Policy'));
+    expect(csp).toContain("style-src 'self';");
+    expect(csp).toContain("font-src 'self';");
+    expect(csp).not.toContain('fonts.googleapis.com');
+    expect(csp).not.toContain('fonts.gstatic.com');
+  });
+
+  it('con Google Fonts autorizza solo le due origini di Google', () => {
+    const csp = buildHeaders(CONFIG, { googleFonts: true }).split('\n').find(r => r.includes('Content-Security-Policy'));
+    expect(csp).toContain("style-src 'self' https://fonts.googleapis.com");
+    expect(csp).toContain("font-src 'self' https://fonts.gstatic.com");
+  });
+
   it('permette WebAssembly (encoder WebP di Safari) ma non eval', () => {
     const csp = buildHeaders(CONFIG).split('\n').find(r => r.includes('Content-Security-Policy'));
     expect(csp).toMatch(/script-src[^;]*'wasm-unsafe-eval'/);

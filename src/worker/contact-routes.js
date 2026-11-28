@@ -8,6 +8,7 @@ import { validateContactShape } from '../shared/contact-rules.js';
 import { buildMessage, messageKey } from '../utils/buildMessage.js';
 import { notifyBody } from '../utils/notifyBody.js';
 import { verifyTurnstile } from './turnstile.js';
+import { readBoundedBody } from './bounded-body.js';
 
 const MAX_BODY = 16 * 1024;
 const NOTIFY_TIMEOUT_MS = 3000;
@@ -17,6 +18,10 @@ class NotificationHttpError extends Error {
     super('notification endpoint rejected the request');
     this.status = status;
   }
+}
+
+function isConfigured(value) {
+  return typeof value === 'string' && value.trim() !== '';
 }
 
 function randSuffix() {
@@ -37,35 +42,60 @@ async function inviaNotifica(env, messaggio, adminUrl) {
 /**
  * Handles a contact form submission: validates, stores, and notifies.
  * @param {Request} request - The incoming HTTP request with contact form data in JSON.
- * @param {object} env - Cloudflare Worker environment with BUCKET and CONTACT_NOTIFY_URL.
+ * @param {object} env - Cloudflare Worker environment with PRIVATE_BUCKET and CONTACT_NOTIFY_URL.
  * @param {{now?: () => number, rand?: () => string, notify?: Function, verify?: Function}} deps - Injected dependencies for testing.
  * @returns {Promise<Response>} JSON response with ok: true on success or error details.
  */
 export async function handleContactRequest(request, env, deps = {}) {
   if (request.method !== 'POST') return jsonResponse({ error: 'METHOD_NOT_ALLOWED' }, 405);
 
-  // A sitekey without its secret would draw the widget and verify nothing. Refuse instead,
-  // so a forgotten `wrangler versions secret put TURNSTILE_SECRET` shows up at once.
-  if (env.TURNSTILE_SITEKEY && !env.TURNSTILE_SECRET) {
-    console.error('contact: TURNSTILE_SITEKEY is set but TURNSTILE_SECRET is missing; refusing submissions.');
-    return jsonResponse({ error: 'TURNSTILE_NOT_CONFIGURED' }, 503);
+  // Fail closed: a form that refuses is noticed at once, one that accepts everything is not.
+  // Turnstile is optional unless TURNSTILE_REQUIRED is "true", but never half configured:
+  // a sitekey without its secret would draw the widget and verify nothing.
+  const limiter = env.CONTACT_RATE_LIMITER;
+  const hasSecret = isConfigured(env.TURNSTILE_SECRET);
+  const hasSitekey = isConfigured(env.TURNSTILE_SITEKEY);
+  const turnstileRequired = env.TURNSTILE_REQUIRED === 'true';
+  if ((hasSitekey && !hasSecret) || (turnstileRequired && !(hasSecret && hasSitekey)) ||
+      typeof limiter?.limit !== 'function') {
+    console.error('contact: Turnstile or CONTACT_RATE_LIMITER is not configured; refusing submissions.');
+    return jsonResponse({ error: 'PROTECTION_UNAVAILABLE' }, 503);
   }
+
+  let limitResult;
+  try {
+    const url = new URL(request.url);
+    const ip = request.headers.get('CF-Connecting-IP')?.trim() || 'anonymous';
+    const route = url.pathname.replace(/\/+$/, '') || '/';
+    limitResult = await limiter.limit({ key: `${url.origin}${route}:${ip}` });
+  } catch {
+    return jsonResponse({ error: 'PROTECTION_UNAVAILABLE' }, 503);
+  }
+  if (limitResult?.success === false) {
+    const response = jsonResponse({ error: 'RATE_LIMITED' }, 429);
+    response.headers.set('Retry-After', '60');
+    return response;
+  }
+  if (limitResult?.success !== true) return jsonResponse({ error: 'PROTECTION_UNAVAILABLE' }, 503);
 
   const now = deps.now ?? Date.now;
   const rand = deps.rand ?? randSuffix;
   const notify = deps.notify ?? inviaNotifica;
-  const verify = deps.verify ?? ((token) => verifyTurnstile(token, env.TURNSTILE_SECRET ?? ''));
+  const verify = deps.verify ?? ((token, options) => verifyTurnstile(
+    token, env.TURNSTILE_SECRET, deps.fetch ?? fetch, options,
+  ));
 
-  // Check Content-Length before reading: oversized bodies are rejected without
-  // loading into memory. The header can be omitted or lie, so actual length
-  // is double-checked as a second defense.
-  const dichiarata = Number(request.headers.get('Content-Length'));
-  if (Number.isFinite(dichiarata) && dichiarata > MAX_BODY) {
-    return jsonResponse({ error: 'TOO_LARGE' }, 400);
+  if (!/^application\/json(?:\s*;|\s*$)/i.test(request.headers.get('Content-Type') ?? '')) {
+    return jsonResponse({ error: 'UNSUPPORTED_MEDIA_TYPE' }, 415);
   }
 
-  const raw = await request.text();
-  if (raw.length > MAX_BODY) return jsonResponse({ error: 'TOO_LARGE' }, 400);
+  let raw;
+  try {
+    const bytes = await readBoundedBody(request, { maxBytes: MAX_BODY, timeoutMs: 5_000 });
+    raw = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch (error) {
+    return jsonResponse({ error: error?.code === 'TOO_LARGE' ? 'TOO_LARGE' : 'INVALID_BODY' }, 400);
+  }
 
   let data;
   try {
@@ -78,12 +108,31 @@ export async function handleContactRequest(request, env, deps = {}) {
   // with variations; one receiving success stops and moves on.
   if (data?.botcheck) return jsonResponse({ ok: true });
 
-  if (!(await verify(data?.['cf-turnstile-response'] ?? ''))) {
-    return jsonResponse({ error: 'CHALLENGE_FAILED' }, 403);
-  }
-
   const esito = validateContactShape(data);
   if (!esito.ok) return jsonResponse({ error: 'INVALID', detail: esito.error }, 400);
+
+  // With a secret, every submission must carry a token Cloudflare confirms for this
+  // hostname and the "contact" action. Without one, the honeypot and the rate limit remain.
+  if (hasSecret) {
+    const token = data?.['cf-turnstile-response'];
+    if (typeof token !== 'string' || token.trim().length === 0 || token.length > 2048) {
+      return jsonResponse({ error: 'CHALLENGE_FAILED' }, 403);
+    }
+    const url = new URL(request.url);
+    let verified = false;
+    try {
+      verified = await verify(token, {
+        required: true,
+        expectedHostname: url.hostname,
+        expectedAction: 'contact',
+      });
+    } catch {
+      verified = false;
+    }
+    if (!verified) {
+      return jsonResponse({ error: 'CHALLENGE_FAILED' }, 403);
+    }
+  }
 
   // Call now() exactly once: calling it twice produces different timestamps
   // for the key and the message content. Tests with frozen time would never catch this.
@@ -99,7 +148,7 @@ export async function handleContactRequest(request, env, deps = {}) {
       httpMetadata: { contentType: 'application/json' },
     });
   } catch {
-    return jsonResponse({ error: 'STORAGE_ERROR' }, 500);
+    return jsonResponse({ error: 'STORAGE_ERROR' }, 503);
   }
 
   // Message is already safely stored. If notification fails, the visitor

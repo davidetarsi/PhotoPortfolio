@@ -102,6 +102,22 @@ An update that renames a slot, changes a contract method, changes a field of a s
 
 The current slot contracts, handle ownership, page events, custom CSS ordering and explicit override errors are documented in [the extension guide](slots.md). `custom.example/` is the runnable reference; copy it to `custom/` in a disposable checkout before trying it.
 
+### Contact form protection (2026-11-28)
+
+- The contact route needs a **rate limiter**: add the binding to `wrangler.json`, in production and, with staging, in `env.staging` with a different `namespace_id` (bindings are not inherited by Wrangler environments). `npm run infra:sync` writes both from `wrangler.example.json`.
+
+  ```jsonc
+  "ratelimits": [
+    { "name": "CONTACT_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }
+  ]
+  ```
+
+  Without it the form answers `503 PROTECTION_UNAVAILABLE` on purpose: a form that refuses is noticed at once, one that accepts everything is not.
+- `TURNSTILE_NOT_CONFIGURED` is now `PROTECTION_UNAVAILABLE`. With a secret, the Worker also checks that the token was issued for your hostname and the `contact` action; the widget sends that action.
+- Turnstile stays optional. To make it mandatory, set `"TURNSTILE_REQUIRED": "true"` in `vars`: without both sitekey and secret the form then refuses every submission.
+- The form reads at most 16 KB of body, only as `application/json`, and the contact email rule refuses quotes and angle brackets.
+- `npm run security:check -- wrangler.json [production|staging]` checks the private bucket, the rate limiter and, where required, the sitekey before a deploy: use it in your build command.
+
 ### Links and editable page texts (2026-09-27)
 
 - **Changed `ctx` field:** `site.social` (an object of network → URL) is now `site.links`, an ordered array of `{ url, label? }`. A component of yours that reads `site.social` must read `site.links`; `linkLabel(link, texts)` in the public API gives the text to show.

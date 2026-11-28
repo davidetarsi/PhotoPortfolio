@@ -32,6 +32,27 @@ const call = (env, method, path, body, headers = {}) =>
     ...(body !== undefined ? { body: typeof body === 'string' ? body : JSON.stringify(body) } : {}),
   }), env, deps);
 
+describe('cross-origin writes', () => {
+  it.each([
+    ['POST', '/api/admin/publish', { Origin: 'https://evil.test' }],
+    ['PUT', '/api/admin/draft/site', { Origin: 'https://evil.test' }],
+    ['DELETE', '/api/admin/draft', { 'Sec-Fetch-Site': 'cross-site' }],
+    ['DELETE', '/api/admin/messages/abc', { Origin: 'null' }],
+  ])('403 for %s %s from another site, before touching storage', async (method, path, headers) => {
+    const env = makeEnv({}, { '_messages/abc.json': { name: 'Eva' } });
+    const res = await call(env, method, path, method === 'PUT' ? SITE : undefined, headers);
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: 'CROSS_ORIGIN_FORBIDDEN' });
+    expect(env.PRIVATE_BUCKET.store.has('_messages/abc.json')).toBe(true);
+  });
+
+  it('accepts writes from the same origin and reads from anywhere', async () => {
+    const env = makeEnv({}, { '_messages/abc.json': { name: 'Eva' } });
+    expect((await call(env, 'PUT', '/api/admin/draft/site', SITE, { Origin: 'https://x.dev', 'Sec-Fetch-Site': 'same-origin' })).status).toBe(200);
+    expect((await call(env, 'GET', '/api/admin/messages', undefined, { Origin: 'https://evil.test' })).status).toBe(200);
+  });
+});
+
 describe('auth gate', () => {
   it('401 senza token; 401 con token invalido', async () => {
     const env = makeEnv();

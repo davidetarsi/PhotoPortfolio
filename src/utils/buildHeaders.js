@@ -42,8 +42,10 @@ export function buildHeaders(config, options = {}) {
   const csp = [
     "default-src 'self'",
     conTurnstile("script-src 'self' 'wasm-unsafe-eval'"),
-    "style-src 'self' https://fonts.googleapis.com",
-    'font-src https://fonts.gstatic.com',
+    // Google origins only when theme/fonts.js loads fonts from Google: self-hosted
+    // fonts keep visitors' requests on this site.
+    options.googleFonts ? "style-src 'self' https://fonts.googleapis.com" : "style-src 'self'",
+    options.googleFonts ? "font-src 'self' https://fonts.gstatic.com" : "font-src 'self'",
     `img-src 'self' data: ${lista}`,
     conTurnstile(`connect-src 'self' ${lista}`),
     "form-action 'self'",
