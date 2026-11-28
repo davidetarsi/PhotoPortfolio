@@ -152,7 +152,11 @@ export async function publishStep(env, { photosPerStep = PHOTOS_PER_STEP } = {})
       await writeJson(env.BUCKET, PUBLISHED.manifest(album.slug), effective.manifests.get(album.slug) ?? []);
     }
   }
-  if (draft.albums) await writeJson(env.BUCKET, PUBLISHED.albums, { albums: effective.albums });
+  if (draft.albums) {
+    // Without categories albums.json keeps its old shape, for forks that do not use them.
+    const { albums, categories } = effective;
+    await writeJson(env.BUCKET, PUBLISHED.albums, categories.length ? { albums, categories } : { albums });
+  }
   if (draft.site) await writeJson(env.BUCKET, PUBLISHED.site, effective.site);
 
   // 4. Delete what the site no longer uses.

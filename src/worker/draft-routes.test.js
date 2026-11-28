@@ -63,6 +63,7 @@ describe('draft routes', () => {
     expect(await (await call(env, 'GET', '/api/admin/draft')).json()).toEqual({
       site: SITE,
       albums: [ALBUM],
+      categories: [],
       albumSummaries: { notte: { photoCount: 1, firstPhoto: 'a.webp' } },
       hasDraft: false,
     });
@@ -72,6 +73,7 @@ describe('draft routes', () => {
     expect(await (await call(env, 'GET', '/api/admin/draft')).json()).toEqual({
       site: edited,
       albums: [ALBUM],
+      categories: [],
       albumSummaries: { notte: { photoCount: 1, firstPhoto: 'a.webp' } },
       hasDraft: true,
     });
@@ -79,10 +81,23 @@ describe('draft routes', () => {
     expect(JSON.parse(env.BUCKET.store.get('_site/site.json').text)).toEqual(SITE);
   });
 
+  it('GET /draft returns the categories, from the draft or else the published albums.json', async () => {
+    const SPORT = { slug: 'sport', title: 'Sport', marker: 1 };
+    const env = makeEnv({ '_data/albums.json': { albums: [ALBUM], categories: [SPORT] } });
+    expect((await (await call(env, 'GET', '/api/admin/draft')).json()).categories).toEqual([SPORT]);
+    const draft = {
+      albums: [{ ...ALBUM, category: 'viaggi' }],
+      categories: [{ slug: 'viaggi', title: 'Viaggi', marker: 2 }],
+    };
+    expect((await call(env, 'PUT', '/api/admin/draft/albums', draft)).status).toBe(200);
+    expect((await (await call(env, 'GET', '/api/admin/draft')).json()).categories).toEqual(draft.categories);
+  });
+
   it('GET /draft on a new installation: no site, no albums', async () => {
     expect(await (await call(makeEnv(), 'GET', '/api/admin/draft')).json()).toEqual({
       site: null,
       albums: [],
+      categories: [],
       albumSummaries: {},
       hasDraft: false,
     });
@@ -124,6 +139,7 @@ describe('draft routes', () => {
     expect(await res.json()).toEqual({
       site: null,
       albums: [ALBUM, album2, album4],
+      categories: [],
       albumSummaries: {
         notte: { photoCount: 2, firstPhoto: 'draft.webp' },
         mare: { photoCount: 0, firstPhoto: null },

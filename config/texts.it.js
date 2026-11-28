@@ -112,6 +112,10 @@ export const texts = {
       changePhotosRemoved: '{album}: {n} foto tolte',
       changePhotosRemovedOne: '{album}: 1 foto tolta',
       changePhotosReordered: '{album}: foto in un nuovo ordine',
+      changeCategoryAdded: 'Nuova categoria: {category}',
+      changeCategoryRemoved: 'Categoria eliminata: {category}',
+      changeCategoryRenamed: 'Categoria rinominata: {category}',
+      changeCategoriesReordered: 'Categorie in un nuovo ordine',
     },
     site: {
       sectionTitle: 'Sito',

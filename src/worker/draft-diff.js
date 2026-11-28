@@ -56,5 +56,25 @@ export function diffDraft(published, effective) {
   for (const album of published.albums) {
     if (!after.has(album.slug)) changes.push({ type: 'album-removed', slug: album.slug });
   }
+  changes.push(...diffCategories(published.categories ?? [], effective.categories ?? []));
+  return changes;
+}
+
+// Categories added, removed, renamed (only the title can change), and a new order of those kept.
+function diffCategories(published, effective) {
+  const changes = [];
+  const before = new Map(published.map(category => [category.slug, category]));
+  const after = new Map(effective.map(category => [category.slug, category]));
+  const keptBefore = published.map(c => c.slug).filter(slug => after.has(slug));
+  const keptAfter = effective.map(c => c.slug).filter(slug => before.has(slug));
+  if (!same(keptBefore, keptAfter)) changes.push({ type: 'categories-reordered' });
+  for (const category of effective) {
+    if (!before.has(category.slug)) changes.push({ type: 'category-added', slug: category.slug });
+    else if (!same(before.get(category.slug), category))
+      changes.push({ type: 'category-renamed', slug: category.slug });
+  }
+  for (const category of published) {
+    if (!after.has(category.slug)) changes.push({ type: 'category-removed', slug: category.slug });
+  }
   return changes;
 }

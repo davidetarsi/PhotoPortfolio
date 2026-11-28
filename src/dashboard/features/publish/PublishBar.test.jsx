@@ -67,6 +67,16 @@ describe('PublishBar', () => {
     expect(describeChange({ type: 'photos-added', slug: 'notte', count: 1 })).toBe(
       formatText(t.changePhotosAddedOne, { album: 'notte' }),
     );
+    expect(describeChange({ type: 'category-added', slug: 'sport' })).toBe(
+      formatText(t.changeCategoryAdded, { category: 'sport' }),
+    );
+    expect(describeChange({ type: 'category-removed', slug: 'sport' })).toBe(
+      formatText(t.changeCategoryRemoved, { category: 'sport' }),
+    );
+    expect(describeChange({ type: 'category-renamed', slug: 'sport' })).toBe(
+      formatText(t.changeCategoryRenamed, { category: 'sport' }),
+    );
+    expect(describeChange({ type: 'categories-reordered' })).toBe(t.changeCategoriesReordered);
     expect(describeChange({ type: 'photos-removed', slug: 'notte', count: 1 })).toBe(
       formatText(t.changePhotosRemovedOne, { album: 'notte' }),
     );

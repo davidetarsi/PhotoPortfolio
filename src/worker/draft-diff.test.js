@@ -5,11 +5,13 @@ import { diffDraft } from './draft-diff.js';
 const site = { name: 'Davide', bio: '', hero: null, links: [] };
 const album = (slug, extra = {}) => ({ slug, title: slug, description: '', coverName: null, ...extra });
 const photo = name => ({ name, width: 4, height: 3 });
-const state = (albums, manifests = {}, s = site) => ({
+const state = (albums, manifests = {}, s = site, categories = undefined) => ({
   site: s,
   albums,
+  ...(categories ? { categories } : {}),
   manifests: new Map(Object.entries(manifests)),
 });
+const cat = (slug, extra = {}) => ({ slug, title: slug, marker: 1, ...extra });
 
 describe('diffDraft', () => {
   it('no changes when the draft equals the published site', () => {
@@ -73,5 +75,25 @@ describe('diffDraft', () => {
       { type: 'album-added', slug: 'notte' },
       { type: 'photos-added', slug: 'notte', count: 1 },
     ]);
+  });
+
+  it('reports categories added, removed and renamed', () => {
+    const pub = state([], {}, site, [cat('sport'), cat('eventi', { marker: 2 })]);
+    const eff = state([], {}, site, [cat('sport', { title: 'Sport e mare' }), cat('viaggi', { marker: 3 })]);
+    expect(diffDraft(pub, eff)).toEqual([
+      { type: 'category-renamed', slug: 'sport' },
+      { type: 'category-added', slug: 'viaggi' },
+      { type: 'category-removed', slug: 'eventi' },
+    ]);
+  });
+
+  it('notices categories put in a new order, and nothing else', () => {
+    const pub = state([], {}, site, [cat('sport'), cat('viaggi', { marker: 2 })]);
+    const eff = state([], {}, site, [cat('viaggi', { marker: 2 }), cat('sport')]);
+    expect(diffDraft(pub, eff)).toEqual([{ type: 'categories-reordered' }]);
+  });
+
+  it('missing categories on either side mean none', () => {
+    expect(diffDraft(state([]), state([], {}, site, []))).toEqual([]);
   });
 });
