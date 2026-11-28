@@ -67,15 +67,41 @@ describe('albumsToCards', () => {
       { slug: 'x', title: 'X', description: '', coverName: null },
     ];
     expect(albumsToCards(albums, 'https://pub.r2.dev')).toEqual([
-      { slug: 'sport', title: 'Sport', description: 'd', coverUrl: 'https://pub.r2.dev/sport/c.webp' },
-      { slug: 'x', title: 'X', description: '', coverUrl: null },
+      {
+        slug: 'sport',
+        title: 'Sport',
+        description: 'd',
+        coverUrl: 'https://pub.r2.dev/sport/c.webp',
+        category: null,
+        featured: false,
+      },
+      { slug: 'x', title: 'X', description: '', coverUrl: null, category: null, featured: false },
     ]);
+  });
+
+  it('carries the category and the featured flag', () => {
+    const albums = [
+      {
+        slug: 'calcio',
+        title: 'Calcio',
+        description: '',
+        coverName: null,
+        category: 'sport',
+        featured: true,
+      },
+    ];
+    expect(albumsToCards(albums, 'https://pub.r2.dev')[0]).toMatchObject({
+      category: 'sport',
+      featured: true,
+    });
   });
 
   it('cover presente senza dominio pubblico → coverUrl null', () => {
     expect(
       albumsToCards([{ slug: 'sport', title: 'Sport', description: 'd', coverName: 'c.webp' }], undefined),
-    ).toEqual([{ slug: 'sport', title: 'Sport', description: 'd', coverUrl: null }]);
+    ).toEqual([
+      { slug: 'sport', title: 'Sport', description: 'd', coverUrl: null, category: null, featured: false },
+    ]);
   });
 });
 

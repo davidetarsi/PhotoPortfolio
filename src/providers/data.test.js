@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { fetchSite, fetchAlbums, fetchManifest, fetchConfig } from './data.js';
+import { fetchSite, fetchAlbums, fetchAlbumCollection, fetchManifest, fetchConfig } from './data.js';
 
 const SITE = { name: 'Davide', bio: '', hero: null, social: {} };
 const ALBUMS = { albums: [{ slug: 'sport', title: 'Sport', description: '', coverName: null }] };
@@ -30,6 +30,21 @@ describe('fetchSite', () => {
     expect((await fetchSite()).error).toBe('MALFORMED');
     mockFetch(async () => new Response('{rotto', { status: 200 }));
     expect((await fetchSite()).error).toBe('MALFORMED');
+  });
+});
+
+describe('fetchAlbumCollection', () => {
+  it('returns albums and categories', async () => {
+    const categories = [{ slug: 'sport', title: 'Sport', marker: 1 }];
+    mockFetch(async () => jsonRes({ ...ALBUMS, categories }));
+    expect(await fetchAlbumCollection()).toEqual({ ok: true, data: { albums: ALBUMS.albums, categories } });
+  });
+  it('an albums.json without categories gives none', async () => {
+    mockFetch(async () => jsonRes(ALBUMS));
+    expect(await fetchAlbumCollection()).toEqual({
+      ok: true,
+      data: { albums: ALBUMS.albums, categories: [] },
+    });
   });
 });
 
