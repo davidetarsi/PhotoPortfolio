@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { TechnologyList } from '../ui/TechnologyList.jsx';
+import { ProjectCover } from './ProjectCover.jsx';
 import { ActionLink } from '../ui/ActionLink.jsx';
 import { StatusMessage } from '../ui/StatusMessage.jsx';
 import { personalTexts } from '../texts.it.js';
@@ -16,29 +17,16 @@ function RecoveryLinks() {
 }
 
 function ProjectCard({ project }) {
-  const [coverFailed, setCoverFailed] = useState(false);
-  const hasCover = typeof project.cover === 'string' && project.cover.length > 0 && !coverFailed;
-  const monogram = project.title.trim().slice(0, 1).toLocaleUpperCase(personalTexts.locale);
-
   return (
     <article className="software-card" data-project-card>
       <a className="software-card__link" href={`/software/${project.slug}`}>
-        <span className="software-card__cover" aria-hidden="true">
-          {hasCover ? (
-            <img src={project.cover} alt="" loading="lazy" onError={() => setCoverFailed(true)} />
-          ) : (
-            <span className="software-card__cover-fallback" data-cover-fallback>{monogram || 'S'}</span>
-          )}
-        </span>
+        <ProjectCover project={project} block="software-card" as="span" loading="lazy" />
         <span className="software-card__content">
           <span className="software-card__eyebrow">{s.projectEyebrow}</span>
           <h2 className="software-card__title">{project.title}</h2>
           <p className="software-card__summary">{project.summary}</p>
-          {Array.isArray(project.technologies) && project.technologies.length > 0 && (
-            <span className="software-card__technologies" aria-label={personalTexts.common.technologies}>
-              {project.technologies.map((technology) => <span key={technology}>{technology}</span>)}
-            </span>
-          )}
+          <TechnologyList technologies={project.technologies} variant="tags" className="software-card__technologies"
+            label={personalTexts.common.technologies} />
           <span className="software-card__more">{s.actions.discover} <span aria-hidden="true">→</span></span>
         </span>
       </a>

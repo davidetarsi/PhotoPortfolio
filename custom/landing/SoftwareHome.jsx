@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { FallbackImage } from '../ui/FallbackImage.jsx';
+import { TechnologyList } from '../ui/TechnologyList.jsx';
 import { primaryProjectAction } from '../software/project-pages.js';
 import { ActionLink } from '../ui/ActionLink.jsx';
 import { EditorialPanel } from '../ui/EditorialPanel.jsx';
@@ -15,13 +17,6 @@ function PhotographyFallback() {
   return <span className="software-home__photo-placeholder" role="img" aria-label={h.photography.unavailable}>{h.photography.unavailable}</span>;
 }
 
-function PhotographyImage({ src, name }) {
-  const [failed, setFailed] = useState(false);
-  return failed
-    ? <PhotographyFallback />
-    : <img src={src} alt={h.photography.alt(name)} loading="lazy" onError={() => setFailed(true)} />;
-}
-
 function PhotographyCard({ site }) {
   return (
     <a className="software-home__photography" href="/fotografia">
@@ -31,7 +26,7 @@ function PhotographyCard({ site }) {
         <span>{h.photography.body}</span>
         <span className="software-home__text-link">{h.photography.link} <span aria-hidden="true">↗</span></span>
       </span>
-      {site?.heroUrl ? <PhotographyImage key={site.heroUrl} src={site.heroUrl} name={site.name} /> : <PhotographyFallback />}
+      <FallbackImage src={site?.heroUrl} alt={h.photography.alt(site?.name)} loading="lazy" fallback={<PhotographyFallback />} />
     </a>
   );
 }
@@ -45,11 +40,8 @@ function ProjectPanel({ project, onNext, showNext }) {
       <p className="software-home__eyebrow">{h.selectedEyebrow}</p>
       <h2 id="home-project-title">{project.title}</h2>
       <p className="software-home__summary">{project.summary}</p>
-      {Array.isArray(project.technologies) && project.technologies.length > 0 && (
-        <ul className="software-home__technologies" aria-label={personalTexts.common.technologies}>
-          {project.technologies.map(technology => <li key={technology}>{technology}</li>)}
-        </ul>
-      )}
+      <TechnologyList technologies={project.technologies} className="software-home__technologies"
+        label={personalTexts.common.technologies} />
       <div className="software-home__project-actions">
         {action && <ActionLink className="software-home__primary-action" variant="primary" href={action.href}>{action.label} <span aria-hidden="true">↗</span></ActionLink>}
         <ActionLink className="software-home__detail-action" variant="text" href={detailHref}>{s.actions.details}</ActionLink>

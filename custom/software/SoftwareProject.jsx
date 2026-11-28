@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { TechnologyList } from '../ui/TechnologyList.jsx';
+import { ProjectCover } from './ProjectCover.jsx';
 import { primaryProjectAction } from './project-pages.js';
 import { ActionLink } from '../ui/ActionLink.jsx';
 import { StatusMessage } from '../ui/StatusMessage.jsx';
@@ -6,22 +7,6 @@ import { personalTexts } from '../texts.it.js';
 
 const s = personalTexts.software;
 const t = s.project;
-
-function Cover({ project }) {
-  const [failed, setFailed] = useState(false);
-  const hasCover = typeof project.cover === 'string' && project.cover.length > 0 && !failed;
-  const monogram = project.title.trim().slice(0, 1).toLocaleUpperCase(personalTexts.locale);
-
-  return (
-    <div className="software-project__cover" aria-hidden="true">
-      {hasCover ? (
-        <img src={project.cover} alt="" fetchPriority="high" onError={() => setFailed(true)} />
-      ) : (
-        <span className="software-project__cover-fallback" data-cover-fallback>{monogram || 'S'}</span>
-      )}
-    </div>
-  );
-}
 
 function ProjectMetadata({ project }) {
   const dates = [project.startedAt, project.completedAt].filter(Boolean);
@@ -91,15 +76,13 @@ export function SoftwareProject({ project, status = 'ready' }) {
             )}
           </div>
         </div>
-        <Cover project={project} />
+        <ProjectCover project={project} block="software-project" fetchPriority="high" />
       </header>
 
       {technologies.length > 0 && (
         <section className="software-project__technology-section" aria-labelledby="software-project-technologies">
           <h2 id="software-project-technologies">{personalTexts.common.technologies}</h2>
-          <ul className="software-project__technologies">
-            {technologies.map((technology) => <li key={technology}>{technology}</li>)}
-          </ul>
+          <TechnologyList technologies={technologies} className="software-project__technologies" />
         </section>
       )}
 

@@ -10,9 +10,21 @@ import { AlbumComposition } from './composition/AlbumComposition.jsx';
 import { isValidAtlasFrame } from './geo/projection.js';
 import { AlbumOverlay } from './album/AlbumOverlay.jsx';
 import { useAlbumNavigation } from './album/useAlbumNavigation.js';
+import { sameRects } from './geo/rects.js';
 import { personalTexts } from '../texts.it.js';
 
 const atlasTexts = personalTexts.photography.atlas;
+
+// The link down to the catalogue, on the chart and in the menu. `reserved` keeps the
+// print layout off it on the chart.
+function AllSeriesLink({ onNavigate, reserved = false }) {
+  return (
+    <a className="photo-atlas__all-series" href="#photo-albums" aria-label={atlasTexts.allSeriesLabel}
+      data-all-series data-atlas-reserved={reserved ? 'all-series' : undefined} onClick={onNavigate}>
+      {atlasTexts.allSeries}
+    </a>
+  );
+}
 
 function isPathList(value) {
   return Array.isArray(value) && value.every(path => typeof path === 'string');
@@ -99,14 +111,8 @@ export function PhotoAtlas({ site, cards, albumsError, loading = false, geometry
   }, [selectedSlug]);
 
   const labelExclusions = useMemo(() => [...reservedRects, ...placedRects], [reservedRects, placedRects]);
-  const handlePlacementChange = useCallback((rects) => setPlacedRects((previous) => {
-    const unchanged = previous.length === rects.length && previous.every((rect, index) => {
-      const next = rects[index];
-      return rect.slug === next.slug && ['left', 'top', 'width', 'height']
-        .every((key) => Math.abs(rect[key] - next[key]) < 0.05);
-    });
-    return unchanged ? previous : rects;
-  }), []);
+  const handlePlacementChange = useCallback((rects) => setPlacedRects((previous) =>
+    sameRects(previous, rects, { sameIdentity: (rect, next) => rect.slug === next.slug }) ? previous : rects), []);
   useLayoutEffect(() => {
     const stage = stageElementRef.current;
     if (!stage) return undefined;
@@ -123,9 +129,7 @@ export function PhotoAtlas({ site, cards, albumsError, loading = false, geometry
           height: rect.height,
         };
       });
-      setReservedRects((previous) => previous.length === next.length && previous.every((rect, index) =>
-        ['left', 'top', 'width', 'height'].every((key) => Math.abs(rect[key] - next[index][key]) < 0.05))
-        ? previous : next);
+      setReservedRects((previous) => sameRects(previous, next) ? previous : next);
     };
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
     observer?.observe(stage);
@@ -160,8 +164,7 @@ export function PhotoAtlas({ site, cards, albumsError, loading = false, geometry
         <AtlasStage geometry={geometry} geometryError={geometryError} stageElementRef={stageElementRef}
           labelExclusions={labelExclusions} renderFooter={({ attribution }) => (
             <div className="photo-atlas__chart-footer" data-atlas-footer>
-              <a className="photo-atlas__all-series" href="#photo-albums" aria-label={atlasTexts.allSeriesLabel}
-                data-all-series data-atlas-reserved="all-series" onClick={navigateToCatalogue}>{atlasTexts.allSeries}</a>
+              <AllSeriesLink onNavigate={navigateToCatalogue} reserved />
               {attribution}
             </div>
           )} renderSeries={(size) => (
@@ -193,8 +196,7 @@ export function PhotoAtlas({ site, cards, albumsError, loading = false, geometry
               </a>
             ))}
           </nav>
-          <a className="photo-atlas__all-series"
-            href="#photo-albums" aria-label={atlasTexts.allSeriesLabel} data-all-series onClick={navigateToCatalogue}>{atlasTexts.allSeries}</a>
+          <AllSeriesLink onNavigate={navigateToCatalogue} />
         </PersonalDialog>
       )}
 
