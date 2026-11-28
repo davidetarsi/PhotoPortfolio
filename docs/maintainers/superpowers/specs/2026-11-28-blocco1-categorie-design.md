@@ -1,6 +1,6 @@
 # Blocco 1 — Categorie di album e album in evidenza
 
-Data: 28/11/2026. Stato: approvato da Davide nella conversazione, da pianificare.
+Data: 28/11/2026. Stato: approvato da Davide il 28/11/2026.
 Riguarda due repository: `PhotoPortfolioTemplate` (dati e dashboard) e `PhotoPortfolio` (il sito).
 
 ## Perché
@@ -22,7 +22,7 @@ Chi apre il portfolio deve vedere subito delle foto. Per questo la carta di `/fo
 
 - Foto condivise tra più album: una foto in due album si carica due volte, come oggi. Spiegato e deciso il 28/11: lo spazio occupato è trascurabile e la pubblicazione resta semplice. Un pulsante "Copia in un altro album" può arrivare più avanti, fuori da questo blocco.
 - Un livello "sezione → album" nella finestra della carta. Avrà senso con 4–5 album per categoria; le categorie di oggi serviranno anche lì.
-- Una legenda delle categorie sulla carta. Il contrassegno compare su filtri, post-it e stampe del catalogo; la legenda è rimandata.
+- Una legenda delle categorie sulla carta: il post-it mostra contrassegno e nome della categoria, quindi non serve. Resta un'aggiunta possibile più avanti.
 - Modelli di visualizzazione del template: home e album del template non cambiano aspetto in questo blocco.
 - Scala tipografica e breakpoint (U3/U4): si fanno dopo, sui contenuti veri.
 
@@ -135,7 +135,7 @@ Le parti seguenti compaiono solo con le categorie accese.
 - I post-it sono gli album con `featured: true`, nell'ordine degli album, al massimo 5.
 - Se nessun album è in evidenza, la carta mostra i primi 3 album come oggi. **Scelta di chi ha scritto questo documento**, per non avere mai una carta vuota.
 - `photography-layout.config.js` passa da 3 a 5 posizioni; `maxVisible` diventa 5. Le due posizioni nuove vanno scelte guardando la carta a 390 e 1440 px, senza coprire titolo, bussola e attribuzione (le aree riservate esistenti).
-- Ogni post-it porta il contrassegno della sua categoria; nessun contrassegno se l'album non ha categoria.
+- Ogni post-it porta il contrassegno della sua categoria **e il nome della categoria in piccolo** (per esempio `▲ Sport`), così il post-it si spiega da solo senza legenda. Deciso con Davide il 28/11. Nessun contrassegno se l'album non ha categoria.
 
 ### Catalogo (`custom/photography/SeriesList.jsx`)
 
