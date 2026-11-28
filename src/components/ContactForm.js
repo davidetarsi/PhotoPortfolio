@@ -1,6 +1,7 @@
 import '../styles/contact-form.css';
+import { contactFieldErrors } from '../shared/contact-rules.js';
 
-const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
 let turnstileLoaded = false;
 
@@ -31,12 +32,27 @@ export function createContactForm(siteConfig, texts) {
 
   const hasTurnstile = siteConfig.turnstileSitekey?.trim();
 
+  // novalidate: the browser bubbles only know about "@", not the rules the Worker applies.
+  // Errors are shown under each field instead, from the same rules (contact-rules.js).
+  form.noValidate = true;
   form.innerHTML = `
     <div class="contact-form__fields">
-      <input class="contact-form__input" type="text" name="name" required>
-      <input class="contact-form__input" type="email" name="email" required>
-      <input class="contact-form__input" type="text" name="subject">
-      <textarea class="contact-form__textarea" name="message" required></textarea>
+      <div class="contact-form__field">
+        <input class="contact-form__input" type="text" name="name" required>
+        <p class="contact-form__error" id="contact-error-name" hidden></p>
+      </div>
+      <div class="contact-form__field">
+        <input class="contact-form__input" type="email" name="email" required>
+        <p class="contact-form__error" id="contact-error-email" hidden></p>
+      </div>
+      <div class="contact-form__field">
+        <input class="contact-form__input" type="text" name="subject">
+        <p class="contact-form__error" id="contact-error-subject" hidden></p>
+      </div>
+      <div class="contact-form__field">
+        <textarea class="contact-form__textarea" name="message" required></textarea>
+        <p class="contact-form__error" id="contact-error-message" hidden></p>
+      </div>
       <input class="contact-form__honeypot" type="checkbox" name="botcheck">
       ${hasTurnstile ? '<div class="contact-form__turnstile" data-sitekey="' + siteConfig.turnstileSitekey + '" data-theme="auto"></div>' : ''}
       <button class="contact-form__submit" type="submit"></button>
@@ -52,14 +68,55 @@ export function createContactForm(siteConfig, texts) {
   form.querySelector('[name="email"]').setAttribute('aria-label', texts.about.form.emailPlaceholder);
   form.querySelector('[name="message"]').setAttribute('aria-label', texts.about.form.messagePlaceholder);
 
+  const FIELDS = ['name', 'email', 'subject', 'message'];
+  const fieldErrorTexts = texts.about.form.fieldErrors ?? {};
+
+  function setFieldError(field, code) {
+    const input = form.querySelector(`[name="${field}"]`);
+    const errorEl = form.querySelector(`#contact-error-${field}`);
+    if (code) {
+      errorEl.textContent = fieldErrorTexts[code] ?? texts.about.form.errorMessage;
+      errorEl.hidden = false;
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', errorEl.id);
+    } else {
+      errorEl.textContent = '';
+      errorEl.hidden = true;
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-describedby');
+    }
+  }
+
+  // A corrected field loses its error while the visitor types.
+  for (const field of FIELDS) {
+    form.querySelector(`[name="${field}"]`).addEventListener('input', () => {
+      if (form.querySelector(`[name="${field}"]`).getAttribute('aria-invalid')) setFieldError(field, null);
+    });
+  }
+
   const submitBtn = form.querySelector('.contact-form__submit');
   submitBtn.textContent = texts.about.form.submitLabel;
 
   const feedbackEl = form.querySelector('.contact-form__feedback');
+  const challengeErrorMessage = texts.about.form.challengeErrorMessage
+    ?? texts.about.form.errorMessage;
+  const challengeExpiredMessage = texts.about.form.challengeExpiredMessage
+    ?? challengeErrorMessage;
+  let turnstileWidgetId = null;
 
   form.addEventListener('submit', async e => {
     e.preventDefault();
     feedbackEl.textContent = '';
+
+    const values = Object.fromEntries(FIELDS.map(field => [field, form.querySelector(`[name="${field}"]`).value]));
+    const errors = contactFieldErrors(values);
+    for (const field of FIELDS) setFieldError(field, errors[field]);
+    const firstInvalid = FIELDS.find(field => errors[field]);
+    if (firstInvalid) {
+      form.querySelector(`[name="${firstInvalid}"]`).focus();
+      return;
+    }
+
     submitBtn.disabled = true;
     try {
       // Build the payload from form fields.
@@ -73,10 +130,17 @@ export function createContactForm(siteConfig, texts) {
       const subjectVal = form.querySelector('[name="subject"]').value.trim();
       if (subjectVal) payload.subject = subjectVal;
 
-      // Add Turnstile token if available.
-      if (window.turnstile && hasTurnstile) {
-        const token = window.turnstile.getResponse();
-        if (token) payload['cf-turnstile-response'] = token;
+      // A configured widget must provide a token before the request leaves the
+      // browser. Otherwise the Worker can only reject it as CHALLENGE_FAILED.
+      if (hasTurnstile) {
+        const token = window.turnstile && turnstileWidgetId !== null
+          ? window.turnstile.getResponse(turnstileWidgetId)
+          : '';
+        if (!token) {
+          feedbackEl.textContent = challengeErrorMessage;
+          return;
+        }
+        payload['cf-turnstile-response'] = token;
       }
 
       const res = await fetch('/api/contact', {
@@ -88,12 +152,19 @@ export function createContactForm(siteConfig, texts) {
       if (data.ok) {
         feedbackEl.textContent = texts.about.form.successMessage;
         form.reset();
-        // Reset Turnstile if available.
-        if (window.turnstile && hasTurnstile) {
-          window.turnstile.reset();
+        if (window.turnstile && turnstileWidgetId !== null) {
+          window.turnstile.reset(turnstileWidgetId);
         }
       } else {
-        feedbackEl.textContent = texts.about.form.errorMessage;
+        console.warn('[ContactForm] submission rejected:', res.status, data?.error ?? 'UNKNOWN');
+        if (data?.error === 'CHALLENGE_FAILED') {
+          feedbackEl.textContent = challengeErrorMessage;
+          if (window.turnstile && turnstileWidgetId !== null) {
+            window.turnstile.reset(turnstileWidgetId);
+          }
+        } else {
+          feedbackEl.textContent = texts.about.form.errorMessage;
+        }
       }
     } catch (err) {
       console.error('[ContactForm] submit error:', err);
@@ -108,10 +179,21 @@ export function createContactForm(siteConfig, texts) {
     loadTurnstile().then(() => {
       const turnstileDiv = form.querySelector('.contact-form__turnstile');
       if (turnstileDiv && window.turnstile) {
-        window.turnstile.render(turnstileDiv, {
+        turnstileWidgetId = window.turnstile.render(turnstileDiv, {
           sitekey: siteConfig.turnstileSitekey,
+          action: 'contact',
           theme: 'auto',
           appearance: 'interaction-only',
+          'error-callback': (code) => {
+            console.error('[ContactForm] Turnstile error:', code);
+            feedbackEl.textContent = challengeErrorMessage;
+          },
+          'expired-callback': () => {
+            feedbackEl.textContent = challengeExpiredMessage;
+            if (turnstileWidgetId !== null) {
+              window.turnstile.reset(turnstileWidgetId);
+            }
+          },
         });
       }
     });

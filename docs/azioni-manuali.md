@@ -64,9 +64,9 @@ anche quando Git non segnala un conflitto. Le configurazioni `config/*.config.js
 fallback che diventano comportamento pubblico live quando R2 non è disponibile, quindi
 vanno migrate insieme alla configurazione reale. Se `main` e `staging` divergono,
 fermarsi invece di risolvere alla cieca. La voce 7, che era la più urgente, è chiusa:
-la configurazione Cloudflare è stata provata contro l'API vera. Resta la 9, che è
-l'unica con una conseguenza silenziosa — senza `TURNSTILE_SECRET` il form non si rompe,
-accetta tutto.
+la configurazione Cloudflare è stata provata contro l'API vera. Resta la 9: dal
+28/11/2026 (hotfix `messaggi-e-turnstile`) il form **rifiuta ogni invio con 503** finché
+sitekey e secret non sono configurati entrambi, invece di accettare tutto.
 
 ---
 
@@ -263,10 +263,13 @@ Turnstile del tuo sito non esiste. Finché non fai la 7B, crealo a mano — è l
 Per il sito esistente di Davide non blocca nulla: il workflow con `env.staging` completo
 è stato verificato. Resta però da progettare e provare il primo setup per un nuovo
 adopter. La preview generata deve esistere prima di poter creare l'applicazione Access,
-mentre il comando `npx wrangler versions upload --env staging` richiede già un blocco
-`env.staging` completo, incluso `ACCESS_AUD` ricavato da Access. Finché questa dipendenza
-non ha una sequenza verificata, non si può descrivere staging come un'opzione turnkey
-per chi parte da zero.
+mentre il comando completo `npx wrangler versions upload --env staging --name {worker-name} --preview-alias staging`
+richiede già un blocco `env.staging` completo, incluso `ACCESS_AUD` ricavato da Access.
+`--env staging` seleziona quei binding, ma senza `--name {worker-name}` Wrangler può
+targettare il Worker separato indicato da `env.staging.name`. `--preview-alias staging`
+pubblica l'URL alias della versione sul Worker top-level. Finché questa dipendenza non ha
+una sequenza verificata, non si può descrivere staging come un'opzione turnkey per chi
+parte da zero.
 
 ---
 
@@ -286,6 +289,30 @@ non si vede navigando il sito, ed è proprio quello che il punto 2 serviva a sis
 
 ---
 
+### 9B. Messaggi fuori dal bucket pubblico — da fare insieme alla 9 (28/11/2026)
+
+Fino all'hotfix del 28/11/2026 il form salvava i messaggi in `BUCKET`, cioè nel bucket
+delle foto, che è pubblico. Il ramo `fix/messaggi-bucket-privato` li manda in un bucket
+privato (`PRIVATE_BUCKET`), aggiunge il rate limit e chiude il form finché Turnstile non è
+configurato. L'ordine conta:
+
+1. **Crea i bucket privati** con i nomi scritti in `wrangler.json`, che seguono la
+   convenzione del template: `<nome-bucket-foto>-private` per la produzione e
+   `<nome-bucket-foto>-private-staging` per lo staging
+   (`npx wrangler r2 bucket create <nome>`).
+   **Non** collegarci un dominio pubblico né attivare `r2.dev`.
+2. **Turnstile** (voce 9): widget con hostname del sito, sitekey in `wrangler.json`,
+   segreto con `npx wrangler secret put TURNSTILE_SECRET` (e `--env staging`).
+3. **Deploy** su staging, prova del form e della lista Messaggi, poi stesso tree in produzione.
+   I `namespace_id` del rate limiter (1001 produzione, 1002 staging) sono numeri scelti da noi:
+   vanno solo tenuti distinti tra i due ambienti.
+4. **Migrazione dei messaggi già salvati**, con `R2_PRIVATE_BUCKET_NAME` aggiunto al `.env`:
+   - `npm run migrate:messages` — elenca soltanto;
+   - `npm run migrate:messages -- --copy` — copia e verifica;
+   - `npm run migrate:messages -- --copy --delete-source` — cancella le copie pubbliche, e
+     solo se tutte le copie sono state verificate.
+5. Controllo finale: nel bucket foto non deve restare niente sotto `_messages/`.
+
 ### 9. I due secret del form di contatto
 
 **Dove:** sul tuo computer, dopo la voce 7.
@@ -294,9 +321,12 @@ Il form scrive i messaggi su R2 da solo, ma due cose restano da configurare, **e
 come secret e non come `vars`**:
 
 ```bash
-npx wrangler secret put TURNSTILE_SECRET      # dal pannello Turnstile
-npx wrangler secret put CONTACT_NOTIFY_URL    # dove vuoi ricevere le notifiche
+npx wrangler versions secret put TURNSTILE_SECRET      # dal pannello Turnstile
+npx wrangler versions secret put CONTACT_NOTIFY_URL    # dove vuoi ricevere le notifiche
 ```
+
+Questi comandi devono restare senza `--env staging`: i secret sono configurati sul Worker
+top-level e non su un Worker separato nominato dall'ambiente Wrangler.
 
 > **Il widget Turnstile del tuo sito non esiste ancora.** Lo smoke test della voce 7 ha
 > creato le otto risorse e poi le ha distrutte, widget compreso. Finché non decidi la
@@ -309,10 +339,13 @@ npx wrangler secret put CONTACT_NOTIFY_URL    # dove vuoi ricevere le notifiche
 
 | sitekey in `wrangler.json` | secret | Cosa succede davvero |
 |---|---|---|
-| assente o vuota | assente | **sano.** Niente widget, `verifyTurnstile` lascia passare tutto, resta l'honeypot |
+| assente o vuota | assente | form chiuso: **503 a ogni invio** (`PROTECTION_UNAVAILABLE`) |
 | non vuota | presente | **sano.** Protezione attiva |
-| non vuota | assente | fallisce **aperto**: il widget appare, ma dietro non valida nessuno |
-| assente o vuota | **presente** | fallisce **chiuso**: **403 a ogni invio, per tutti** |
+| non vuota | assente | form chiuso: **503 a ogni invio** |
+| assente o vuota | presente | form chiuso: **503 a ogni invio** |
+
+Dal 28/11/2026 ogni combinazione a metà chiude il form invece di lasciarlo passare: un
+form fermo si nota subito, uno che accetta tutto no.
 
 Arrivando dalla voce 5, `TURNSTILE_SITEKEY` deve essere presente ma vuota in entrambi
 gli ambienti: finché il widget non esiste, non impostare `TURNSTILE_SECRET`. Senza
@@ -332,8 +365,19 @@ oppure rimandi Turnstile del tutto e fai **solo** `CONTACT_NOTIFY_URL`: è la pr
 della tabella, una configurazione legittima in cui il form funziona e l'honeypot continua
 a fermare i bot più ingenui.
 
-I secret sono **per ambiente**: `npx wrangler secret put TURNSTILE_SECRET` vale per la
-produzione, e serve un secondo giro con `--env staging`.
+Produzione e l'URL della versione staging appartengono allo stesso Worker. Configura i
+secret su quel Worker con i comandi sopra e carica la versione con:
+
+```bash
+npx wrangler versions upload --env staging --name {worker-name} --preview-alias staging
+```
+
+Qui `--env staging` seleziona i binding di staging, `--name {worker-name}` forza il
+Worker top-level anche se `env.staging.name` contiene `{project-name}-staging`, e
+`--preview-alias staging` crea l'alias URL della version preview. Non omettere `--name` e
+non usare `{project-name}-staging` come target: indicherebbe un Worker diverso. Un Worker
+Wrangler deliberatamente separato deve gestire i propri secret ed è fuori dal workflow
+verificato.
 
 > ⚠️ **Non metterli in `wrangler.json`**, che è versionato: un URL Telegram contiene il
 > token del bot, e finirebbe su GitHub.
@@ -342,7 +386,9 @@ Per le notifiche la via più rapida è [ntfy.sh](https://ntfy.sh/): nessun accou
 un nome di topic **lungo e casuale** e installi l'app. Le tre ricette stanno nella
 [sezione 9 del runbook](runbook-cloudflare.md#9-contact-form-notifications-and-spam-protection).
 
-**Fatto quando:** invii un messaggio dal sito vero, arriva la notifica, e lo vedi in `/admin`.
+**Fatto quando:** staging e produzione accettano ciascuna un invio neutro protetto da
+Turnstile, lo salvano in `/admin` e consegnano una notifica ntfy che non contiene né
+email né corpo del messaggio.
 
 **E la verifica che nessun test può fare al posto tuo:** controlla che la notifica
 ricevuta **non contenga il testo del messaggio**. C'è un test automatico che lo

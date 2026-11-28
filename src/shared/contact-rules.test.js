@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateContactShape, LIMITS } from './contact-rules.js';
+import { validateContactShape, contactFieldErrors, LIMITS } from './contact-rules.js';
 
 const valido = { name: 'Mario', email: 'mario@esempio.it', message: 'Ciao' };
 
@@ -26,7 +26,7 @@ describe('validateContactShape', () => {
   });
 
   it('rifiuta un email senza forma di email', () => {
-    for (const email of ['mario', 'mario@', '@esempio.it', 'mario esempio.it']) {
+    for (const email of ['mario', 'mario@', '@esempio.it', 'mario esempio.it', 'a"b@esempio.it', 'a<b@esempio.it', 'a@es>empio.it']) {
       expect(validateContactShape({ ...valido, email }).ok).toBe(false);
     }
   });
@@ -49,5 +49,30 @@ describe('validateContactShape', () => {
 
   it('rifiuta campi di tipo sbagliato', () => {
     expect(validateContactShape({ ...valido, message: 42 }).ok).toBe(false);
+  });
+});
+
+describe('contactFieldErrors', () => {
+  const valid = { name: 'Mario', email: 'mario@gmail.com', message: 'Ciao' };
+
+  it('returns no errors for fields the Worker accepts', () => {
+    expect(contactFieldErrors(valid)).toEqual({});
+    expect(validateContactShape(valid).ok).toBe(true);
+  });
+
+  it.each(['mario', 'mario@gmail', '@gmail.com', 'mario@.com', 'ma rio@gmail.com', 'mario@gmail.'])(
+    'rejects %s as an invalid email, like the Worker', email => {
+      expect(contactFieldErrors({ ...valid, email })).toEqual({ email: 'invalidEmail' });
+      expect(validateContactShape({ ...valid, email }).ok).toBe(false);
+    });
+
+  it('reports empty and blank required fields', () => {
+    expect(contactFieldErrors({ name: ' ', email: '', message: '' }))
+      .toEqual({ name: 'required', email: 'required', message: 'required' });
+  });
+
+  it('reports fields over the limits', () => {
+    expect(contactFieldErrors({ ...valid, message: 'a'.repeat(LIMITS.message + 1), subject: 'a'.repeat(LIMITS.subject + 1) }))
+      .toEqual({ message: 'tooLong', subject: 'tooLong' });
   });
 });

@@ -37,6 +37,29 @@ describe('renderMessages', () => {
     expect(link.getAttribute('href')).toContain('l@e.it');
   });
 
+  it('mostra come testo il markup scritto da un visitatore', async () => {
+    deps.api.listMessages = vi.fn(async () => ({ ok: true, data: { messages: [{
+      id: 'x', name: '<meta http-equiv="refresh" content="0;url=https://evil.test">Eva',
+      email: 'e@e.it', subject: '<a href="https://evil.test">Fattura</a>',
+      message: '<img src=x onerror="alert(1)"><b>ciao</b>', receivedAt: 1,
+    }] } }));
+    await renderMessages(root, deps, texts);
+    expect(root.querySelector('meta, img, b, a[href^="https://"]')).toBeNull();
+    expect(root.querySelector('.admin-message__name').textContent).toContain('<meta');
+    expect(root.querySelector('.admin-message__subject').textContent).toBe('<a href="https://evil.test">Fattura</a>');
+    expect(root.querySelector('.admin-message__body').textContent).toContain('onerror');
+  });
+
+  it('non lascia uscire l email dall attributo del mailto', async () => {
+    deps.api.listMessages = vi.fn(async () => ({ ok: true, data: { messages: [{
+      id: 'x', name: 'Eva', email: 'a"onfocus="alert(1)@e.it', message: 'ciao', receivedAt: 1,
+    }] } }));
+    await renderMessages(root, deps, texts);
+    const link = root.querySelector('.admin-message__reply');
+    expect(link.hasAttribute('onfocus')).toBe(false);
+    expect(link.getAttribute('href')).toBe('mailto:a%22onfocus%3D%22alert(1)@e.it');
+  });
+
   it('elimina un messaggio e lo toglie dall elenco', async () => {
     await renderMessages(root, deps, texts);
     root.querySelector('.admin-message__delete').click();

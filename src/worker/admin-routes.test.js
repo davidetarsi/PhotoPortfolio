@@ -22,7 +22,12 @@ beforeEach(async () => {
   });
 });
 
-const makeEnv = (initial = {}) => ({ ...ENV_VARS, ASSETS: makeFakeAssets(), BUCKET: makeFakeBucket(initial) });
+const makeEnv = (photoInitial = {}, messageInitial = {}) => ({
+  ...ENV_VARS,
+  ASSETS: makeFakeAssets(),
+  BUCKET: makeFakeBucket(photoInitial),
+  PRIVATE_BUCKET: makeFakeBucket(messageInitial),
+});
 const call = (env, method, path, body, headers = {}) =>
   handleAdminRequest(new Request(`https://x.dev${path}`, {
     method,
@@ -44,6 +49,20 @@ describe('auth gate', () => {
   it('il worker instrada /api/admin/* verso il gate (401 senza token)', async () => {
     const res = await worker.fetch(new Request('https://x.dev/api/admin/site', { method: 'PUT', body: '{}' }), makeEnv());
     expect(res.status).toBe(401);
+  });
+
+  it('rifiuta mutazioni autenticate con origine o fetch site cross-site prima di storage', async () => {
+    const env = makeEnv();
+    const origin = await call(env, 'PUT', '/api/admin/site', SITE, { Origin: 'https://evil.example' });
+    const fetchSite = await call(env, 'PUT', '/api/admin/site', SITE, { 'Sec-Fetch-Site': 'cross-site' });
+    expect(origin.status).toBe(403);
+    expect(fetchSite.status).toBe(403);
+    expect(env.BUCKET.store.has('_site/site.json')).toBe(false);
+  });
+
+  it('consente il bearer JWT da CLI senza Origin esplicito', async () => {
+    const env = makeEnv();
+    expect((await call(env, 'PUT', '/api/admin/site', SITE)).status).toBe(200);
   });
 });
 
@@ -88,10 +107,10 @@ describe('PUT /api/admin/albums/:slug/manifest', () => {
     expect((await call(env, 'PUT', '/api/admin/albums/sport/manifest', [{ name: 'a.jpg', width: 1, height: 1 }])).status).toBe(400);
     expect((await call(env, 'PUT', '/api/admin/albums/NO SLUG/manifest', manifest)).status).toBe(404);
   });
-  it('404 su slug riservato (es. "admin") anche se passa SLUG_RE', async () => {
+  it('salva il manifest anche per un album con slug riservato', async () => {
     const env = makeEnv();
     const manifest = [{ name: 'a.webp', width: 10, height: 20 }];
-    expect((await call(env, 'PUT', '/api/admin/albums/admin/manifest', manifest)).status).toBe(404);
+    expect((await call(env, 'PUT', '/api/admin/albums/admin/manifest', manifest)).status).toBe(200);
   });
 });
 
@@ -138,9 +157,9 @@ describe('PUT /api/admin/albums/:slug/photos/:name', () => {
     expect(await res.json()).toEqual({ error: 'STORAGE_ERROR' });
   });
 
-  it('400 su slug riservato (es. "admin") anche se passa SLUG_RE', async () => {
+  it('carica una foto anche in un album con slug riservato', async () => {
     const env = makeEnv();
-    expect((await put(env, '/api/admin/albums/admin/photos/a.webp', new Uint8Array([1]))).status).toBe(400);
+    expect((await put(env, '/api/admin/albums/admin/photos/a.webp', new Uint8Array([1]))).status).toBe(200);
   });
 });
 
@@ -186,9 +205,10 @@ describe('DELETE /api/admin/albums/:slug', () => {
     expect((await call(makeEnv(), 'DELETE', '/api/admin/albums/fantasma')).status).toBe(200);
   });
 
-  it('404 su slug riservato (es. "admin") anche se passa SLUG_RE — nessuna scrittura tentata', async () => {
-    const env = makeEnv();
-    expect((await call(env, 'DELETE', '/api/admin/albums/admin')).status).toBe(404);
+  it('elimina anche un album con slug riservato', async () => {
+    const env = makeEnv({ 'admin/a.webp': 'BIN' });
+    expect((await call(env, 'DELETE', '/api/admin/albums/admin')).status).toBe(200);
+    expect(env.BUCKET.store.has('admin/a.webp')).toBe(false);
   });
 
   it('DELETE album: errore R2 durante list → 500 con JSON pulito', async () => {
@@ -205,7 +225,7 @@ describe('messaggi', () => {
   const M2 = { name: 'Lucia', email: 'l@e.it', message: 'Secondo', receivedAt: 2000 };
 
   it('elenca i messaggi, dal piu recente', async () => {
-    const env = makeEnv({
+    const env = makeEnv({}, {
       '_messages/2026-01-01T00-00-00-000Z-aaa.json': M1,
       '_messages/2026-02-01T00-00-00-000Z-bbb.json': M2,
     });
@@ -222,16 +242,58 @@ describe('messaggi', () => {
   });
 
   it('non tira dentro oggetti che non sono messaggi', async () => {
-    const env = makeEnv({ '_site/site.json': SITE, '_messages/2026-01-01T00-00-00-000Z-aaa.json': M1 });
+    const env = makeEnv({ '_site/site.json': SITE }, { '_messages/2026-01-01T00-00-00-000Z-aaa.json': M1 });
     const { messages } = await (await call(env, 'GET', '/api/admin/messages')).json();
     expect(messages).toHaveLength(1);
   });
 
   it('cancella un messaggio', async () => {
-    const env = makeEnv({ '_messages/2026-01-01T00-00-00-000Z-aaa.json': M1 });
+    const env = makeEnv({}, { '_messages/2026-01-01T00-00-00-000Z-aaa.json': M1 });
     const res = await call(env, 'DELETE', '/api/admin/messages/2026-01-01T00-00-00-000Z-aaa');
     expect(res.status).toBe(200);
+    expect(env.PRIVATE_BUCKET.store.size).toBe(0);
+  });
+
+  it('never lists or deletes messages in the public photo bucket', async () => {
+    const key = '_messages/2026-01-01T00-00-00-000Z-aaa.json';
+    const env = makeEnv();
+    await env.BUCKET.put(key, JSON.stringify(M1));
+    await env.PRIVATE_BUCKET.put(key, JSON.stringify(M2));
+    const listed = await call(env, 'GET', '/api/admin/messages');
+    expect((await listed.json()).messages[0].name).toBe('Lucia');
+    await call(env, 'DELETE', '/api/admin/messages/2026-01-01T00-00-00-000Z-aaa');
+    expect(env.BUCKET.store.has(key)).toBe(true);
+    expect(env.PRIVATE_BUCKET.store.has(key)).toBe(false);
+  });
+
+  it('fails closed if the private messages binding is missing', async () => {
+    const env = makeEnv();
+    delete env.PRIVATE_BUCKET;
+    expect((await call(env, 'GET', '/api/admin/messages')).status).toBe(503);
+    expect((await call(env, 'DELETE', '/api/admin/messages/2026-01-01T00-00-00-000Z-aaa')).status).toBe(503);
     expect(env.BUCKET.store.size).toBe(0);
+  });
+
+  it('paginates private message listings beyond the first R2 page', async () => {
+    const initial = Object.fromEntries(Array.from({ length: 1203 }, (_, i) => [
+      `_messages/2026-01-01T00-00-00-000Z-${String(i).padStart(4, '0')}.json`, M1,
+    ]));
+    const res = await call(makeEnv({}, initial), 'GET', '/api/admin/messages');
+    expect((await res.json()).messages).toHaveLength(1203);
+  });
+
+  it('returns sanitized storage errors for private listing and deletion failures', async () => {
+    const listEnv = makeEnv();
+    listEnv.PRIVATE_BUCKET.list = async () => { throw new Error('private R2 details'); };
+    const listed = await call(listEnv, 'GET', '/api/admin/messages');
+    expect(listed.status).toBe(503);
+    expect(await listed.json()).toEqual({ error: 'STORAGE_ERROR' });
+
+    const deleteEnv = makeEnv();
+    deleteEnv.PRIVATE_BUCKET.delete = async () => { throw new Error('private R2 details'); };
+    const deleted = await call(deleteEnv, 'DELETE', '/api/admin/messages/2026-01-01T00-00-00-000Z-aaa');
+    expect(deleted.status).toBe(503);
+    expect(await deleted.json()).toEqual({ error: 'STORAGE_ERROR' });
   });
 
   it('un id con una barra non puo uscire da _messages/', async () => {
@@ -242,7 +304,7 @@ describe('messaggi', () => {
   });
 
   it('senza token di Access non si elencano i messaggi', async () => {
-    const env = makeEnv({ '_messages/2026-01-01T00-00-00-000Z-aaa.json': M1 });
+    const env = makeEnv({}, { '_messages/2026-01-01T00-00-00-000Z-aaa.json': M1 });
     const res = await handleAdminRequest(
       new Request('https://x.dev/api/admin/messages', { method: 'GET' }), env, deps);
     expect(res.status).toBe(401);
