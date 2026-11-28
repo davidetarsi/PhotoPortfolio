@@ -35,7 +35,10 @@ export function overlayUnsaved(queryKey, data, queue) {
   if (data === undefined) return data;
   if (queryKey[0] === keys.draft[0]) {
     let next = data;
-    if (queue.holds('albums')) next = { ...next, albums: queue.valueOf('albums').albums };
+    if (queue.holds('albums')) {
+      const { albums, categories } = queue.valueOf('albums');
+      next = { ...next, albums, categories };
+    }
     if (queue.holds('site')) next = { ...next, site: queue.valueOf('site') };
     let summaries;
     for (const { slug } of next.albums ?? []) {
@@ -143,11 +146,14 @@ export function useAlbums() {
   const client = useQueryClient();
   const queue = useSaveQueue();
   const draft = useDraft();
-  const setAlbums = (next, options) => {
-    const current = client.getQueryData(keys.draft)?.albums;
-    if (!current) return false;
-    const albums = resolve(next, current);
-    const albumSummaries = client.getQueryData(keys.draft)?.albumSummaries ?? {};
+  // Albums and categories are one document (albums.json): every save carries both, so a
+  // change to one never drops the other.
+  const setAlbumsAndCategories = (next, options) => {
+    const data = client.getQueryData(keys.draft);
+    if (!data?.albums) return false;
+    const current = { albums: data.albums, categories: data.categories ?? [] };
+    const { albums, categories } = resolve(next, current);
+    const albumSummaries = data.albumSummaries ?? {};
     const summariesForAlbums = Object.fromEntries(
       albums
         .filter(album => Object.hasOwn(albumSummaries, album.slug))
@@ -155,11 +161,28 @@ export function useAlbums() {
     );
     // A fetch already running would answer with the old list: drop it.
     client.cancelQueries({ queryKey: keys.draft });
-    client.setQueryData(keys.draft, old => ({ ...old, albums, albumSummaries: summariesForAlbums }));
-    queue.set('albums', { albums }, options);
+    client.setQueryData(keys.draft, old => ({
+      ...old,
+      albums,
+      categories,
+      albumSummaries: summariesForAlbums,
+    }));
+    queue.set('albums', { albums, categories }, options);
     return true;
   };
-  return { ...draft, albums: draft.data?.albums, albumSummaries: draft.data?.albumSummaries, setAlbums };
+  const setAlbums = (next, options) =>
+    setAlbumsAndCategories(state => ({ ...state, albums: resolve(next, state.albums) }), options);
+  const setCategories = (next, options) =>
+    setAlbumsAndCategories(state => ({ ...state, categories: resolve(next, state.categories) }), options);
+  return {
+    ...draft,
+    albums: draft.data?.albums,
+    categories: draft.data ? (draft.data.categories ?? []) : undefined,
+    albumSummaries: draft.data?.albumSummaries,
+    setAlbums,
+    setCategories,
+    setAlbumsAndCategories,
+  };
 }
 
 /**
