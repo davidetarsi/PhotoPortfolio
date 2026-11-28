@@ -147,3 +147,81 @@ Come concordato: blocchi 1–3 (contenuti, accettazione, dominio), poi il blocco
 | **Totale prima dei blocchi** | **circa 17–26** |
 
 Nota: P4 e P5 toccano solo `custom/`, che il template non modifica mai. Non influiscono sul merge. Se un giorno servisse la dashboard prima, il merge si può anticipare a dopo P3 senza costi aggiuntivi.
+
+---
+
+## Stato di avanzamento — 28 novembre 2026, sera
+
+**P0–P5 eseguite.** Il merge M è fermo su due azioni tue, descritte sotto.
+
+### Decisioni applicate
+
+- **D1:** `PRIVATE_BUCKET`, bucket `<bucket-foto>-private` e `<bucket-foto>-private-staging`, come nel template.
+- **Turnstile:** obbligatorio nel sito tramite `vars.TURNSTILE_REQUIRED: "true"`. Nel template resta facoltativo e il codice è lo stesso.
+
+### Rami del sito
+
+Sono solo locali: il push è rifiutato perché la deploy key del server è in sola lettura su `davidetarsi/photoportfolio`.
+
+| Ramo | Parte da | Contiene |
+|---|---|---|
+| `hotfix/messaggi-e-turnstile` | `main` | R0.1, R0.2 |
+| `fix/messaggi-bucket-privato` | hotfix | R1.1 (bucket privato, rate limit, `migrate:messages`) |
+| `fix/config-deploy` | lavoro personale + hotfix | R1.2 (`ci:build`), R2.4 |
+| `chore/lint-custom` | config-deploy | R3.1 lato sito |
+| `feat/align-contact-template` | lint-custom | file del form identici al template |
+| `feat/align-seo-template` | align-contact | sitemap generica identica al template |
+| `feat/ui-tokens` | align-seo | R4.1, R4.2, R4.3 |
+| `refactor/personal-components` | ui-tokens | R5.1–R5.4 |
+
+### Rami del template
+
+Sono pubblicati e partono tutti dal ramo della dashboard. La PR va aperta verso `main` dopo T0.
+
+| Ramo | Voce |
+|---|---|
+| `fix/admin-origin-check` | R1.3 |
+| `fix/upload-bounded-errors` | R2.2 |
+| `fix/security-headers` | R2.3 |
+| `fix/self-hosted-fonts` | R2.1 |
+| `chore/repo-hygiene` | R2.4 |
+| `chore/lint-tooling` | R3.1 |
+| `feat/upstream-contact-protection` | R3.2 contatti (su `fix/upload-bounded-errors`) |
+| `feat/upstream-seo` | R3.2 SEO |
+| `feat/upstream-album-gallery` | R3.2 galleria |
+| `feat/api-start-page` | R3.3 (su `feat/upstream-album-gallery`) |
+| `chore/vendor-react-chunk` | R5.5 |
+
+I rami toccano in parte gli stessi file (`package.json`, `package-lock.json`, `http.js`, `docs/upgrading.md`): unendoli uno dopo l'altro qualche conflitto piccolo è atteso.
+
+### Verifiche
+
+- Ogni ramo ha passato test e build.
+- Il sito in fondo alla catena: 1887 test passati e 4 saltati, `npm run lint` pulito (ESLint 0 errori, Stylelint 0 su `custom/`), build verde.
+- Le modifiche visive di P4 e P5 sono state confrontate nell'anteprima fotografica (atlante, foglio album, lightbox, menu, catalogo): identiche al pixel, a font caricati.
+
+### Rimandato, con motivo
+
+- **U3 e U4 (scala tipografica e breakpoint):** consolidare vuol dire arrotondare i valori (dodici `font-size` tra `.76` e `.84rem`, nove `clamp()`, `600px` contro `40rem`…), cioè cambiare l'aspetto. Si fa nel blocco 1, guardando i contenuti veri. I valori identici a un token già esistente sono stati sostituiti.
+- **U1, spaziature e raggi:** restano due scale, perché il contratto del design system personale vieta di ridefinire le variabili del template. I valori coincidono già. I font hanno una sola fonte.
+- **A8 (dividere `src/utils/`) e la riformattazione di massa con Prettier nel template:** vanno fatte subito dopo l'unione delle PR, altrimenti vanno in conflitto con tutte.
+- **AsyncState:** non introdotto. `StatusMessage` centralizza già il markup, e i quattro usi differiscono per contenuto e azioni.
+- **Regole React Compiler (`react-hooks` v7):** restano avvisi. Sono 6 nel template e 14 in `custom/`, quasi tutti "stato reimpostato in un effetto" e "ref letto durante il render".
+
+### Note per il merge M
+
+- `securityHeaders.js` del sito usa `frame-ancestors 'none'` ovunque. Il template usa `'self'` sulle pagine pubbliche per l'anteprima della dashboard, più `'wasm-unsafe-eval'`. Vanno riconciliati prima di applicarlo nel Worker.
+- Lato sito di R2.1: togliere i link Google da `custom/pages/*.html`, ora che li carica il plugin.
+- Testi: passare a `config/texts.it.js` del template, che contiene già `lightbox.openPhoto` e gli errori di upload.
+- `scripts/qa/photography-overlays.js` verifica ancora il flusso di `AlbumSheet`, che è stato rimosso: va aggiornato.
+- Un test di `PhotoAtlas` ("keeps modified map clicks native") è fallito una volta sotto carico e passa da solo: da tenere d'occhio.
+
+### Azioni tue, in ordine
+
+1. **Dare accesso in scrittura** alla deploy key del server su `davidetarsi/photoportfolio`, oppure dirmi come preferisci ricevere i rami.
+2. **T0:** unire la dashboard nel `main` del template.
+3. **Aprire e unire le PR del template** elencate sopra.
+4. **Hotfix in produzione:** creare i bucket privati e il widget Turnstile (voce 9B di `azioni-manuali.md`), poi deploy di `fix/messaggi-bucket-privato` via staging, poi `npm run migrate:messages`.
+5. **Workers Builds:** usare `npm run ci:build` come comando di build.
+
+Dopo i punti 2 e 3 faccio M: sincronizzazione del sito col template, A8 e Prettier.
