@@ -53,12 +53,12 @@ describe('UploadPanel', () => {
   });
 
   it('lists the photos that failed, with the reason', async () => {
-    worker({ 'PUT /api/admin/staging/notte/bosco.webp': { status: 413, body: { error: 'File over 10MB' } } });
+    worker({ 'PUT /api/admin/staging/notte/bosco.webp': { status: 413, body: { error: 'TOO_LARGE' } } });
     renderUpload(<Panel setManifest={vi.fn(() => true)} />);
     choose([file('bosco.jpg')]);
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain(formatText(t.uploadPartial, { uploaded: 0, failed: 1 }));
-    expect(alert.textContent).toContain(formatText(t.uploadFailedItem, { nome: 'bosco.webp', motivo: 'File over 10MB' }));
+    expect(alert.textContent).toContain(formatText(t.uploadFailedItem, { nome: 'bosco.webp', motivo: t.uploadErrors.TOO_LARGE }));
   });
 
   it('Publish waits while photos are being uploaded', async () => {

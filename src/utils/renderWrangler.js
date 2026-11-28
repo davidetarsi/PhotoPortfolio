@@ -62,6 +62,13 @@ export function renderWrangler(example, outputs) {
         R2_PUBLIC_URL: outputs.r2_public_url_staging,
         TURNSTILE_SITEKEY: outputs.turnstile_sitekey ?? '',
       },
+      // Bindings are not inherited by Wrangler environments, and staging must not share
+      // production's rate-limit counters: same rule, its own namespace.
+      ...(out.ratelimits?.length ? {
+        ratelimits: out.ratelimits.map(limit => ({
+          ...limit, namespace_id: String(Number(limit.namespace_id) + 1),
+        })),
+      } : {}),
     };
   } else if (out.env) {
     delete out.env.staging;

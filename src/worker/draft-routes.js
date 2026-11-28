@@ -4,6 +4,7 @@
  * so every route here is already authenticated.
  */
 import { jsonResponse } from './http.js';
+import { readBoundedBody } from './bounded-body.js';
 import {
   SLUG_RE, PHOTO_NAME_RE, MAX_PHOTO_BYTES,
   validateSiteShape, validateAlbumsShape, validateManifestShape,
@@ -12,6 +13,7 @@ import { PUBLISHED, DRAFT, STAGING, readJson, writeJson, deletePrefix, hasDraft,
 import { diffDraft } from './draft-diff.js';
 import { publishStep } from './publish.js';
 
+const UPLOAD_TIMEOUT_MS = 60_000;
 const MANIFEST_RE = /^\/api\/admin\/draft\/albums\/([^/]+)\/manifest$/;
 const STAGING_RE = /^\/api\/admin\/staging\/([^/]+)\/([^/]+)$/;
 const PREVIEW_PHOTO_RE = /^\/api\/admin\/preview\/photo\/([^/]+)\/([^/]+)$/;
@@ -24,7 +26,7 @@ function decodePhotoName(slug, rawName) {
 
 async function saveValidated(request, key, validate, env) {
   let data;
-  try { data = await request.json(); } catch { return jsonResponse({ error: 'Malformed JSON' }, 400); }
+  try { data = await request.json(); } catch { return jsonResponse({ error: 'MALFORMED_JSON' }, 400); }
   const check = validate(data);
   if (!check.ok) return jsonResponse({ error: check.error }, 400);
   try {
@@ -38,10 +40,17 @@ async function saveValidated(request, key, validate, env) {
 async function handleStaging(request, env, slug, name) {
   const key = STAGING.photo(slug, name);
   if (request.method === 'PUT') {
-    if (request.headers.get('Content-Type') !== 'image/webp') return jsonResponse({ error: 'Expected image/webp' }, 415);
-    const bytes = await request.arrayBuffer();
-    if (bytes.byteLength > MAX_PHOTO_BYTES) return jsonResponse({ error: 'File over 10MB' }, 413);
-    if (bytes.byteLength === 0) return jsonResponse({ error: 'Empty body' }, 400);
+    if (request.headers.get('Content-Type') !== 'image/webp') return jsonResponse({ error: 'UNSUPPORTED_MEDIA_TYPE' }, 415);
+    // Read with a cap: an oversized upload is refused while streaming, not after
+    // landing whole in the Worker's memory.
+    let bytes;
+    try {
+      bytes = await readBoundedBody(request, { maxBytes: MAX_PHOTO_BYTES, timeoutMs: UPLOAD_TIMEOUT_MS });
+    } catch (error) {
+      if (error?.code === 'TOO_LARGE') return jsonResponse({ error: 'TOO_LARGE' }, 413);
+      return jsonResponse({ error: 'INVALID_BODY' }, 400);
+    }
+    if (bytes.byteLength === 0) return jsonResponse({ error: 'EMPTY_BODY' }, 400);
     // A staged photo wins over the published one at publication: one with the name of a
     // published photo would be copied over it before the site stops naming it.
     const published = (await readJson(env.BUCKET, PUBLISHED.manifest(slug))) ?? [];
@@ -176,7 +185,7 @@ export async function handleDraftRequest(request, env, pathname) {
   if (staging) {
     const slug = staging[1];
     const name = decodePhotoName(slug, staging[2]);
-    if (!name) return jsonResponse({ error: 'Invalid name or slug' }, 400);
+    if (!name) return jsonResponse({ error: 'INVALID_NAME' }, 400);
     return handleStaging(request, env, slug, name);
   }
 
@@ -187,7 +196,7 @@ export async function handleDraftRequest(request, env, pathname) {
     if (method !== 'GET') return jsonResponse({ error: 'METHOD_NOT_ALLOWED' }, 405);
     const slug = previewPhoto[1];
     const name = decodePhotoName(slug, previewPhoto[2]);
-    if (!name) return jsonResponse({ error: 'Invalid name or slug' }, 400);
+    if (!name) return jsonResponse({ error: 'INVALID_NAME' }, 400);
     const obj = (await env.PRIVATE_BUCKET.get(STAGING.photo(slug, name))) ?? (await env.BUCKET.get(PUBLISHED.photo(slug, name)));
     if (!obj) return jsonResponse({ error: 'NOT_FOUND' }, 404);
     // The preview reloads after each save: the browser keeps the photo and asks whether it

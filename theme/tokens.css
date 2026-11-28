@@ -23,7 +23,7 @@
 
   /* Typography — Stile 1 Cinematic */
   --font-body: 'Sora', sans-serif;
-  --font-heading: 'Fraunces', serif;
+  --font-heading: 'Fraunces Variable', 'Fraunces', serif;
   --font-mono: 'IBM Plex Mono', monospace;
 
   /* Spacing scale */

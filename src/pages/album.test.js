@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   fetchSite: vi.fn(),
@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   renderSkeletons: vi.fn(),
   renderGrid: vi.fn(),
   createLightbox: vi.fn(),
+  mountAlbumGallery: vi.fn(),
   renderNav: vi.fn(),
   renderFooter: vi.fn(),
 }));
@@ -19,9 +20,25 @@ vi.mock('../components/Nav.js', () => ({ renderNav: mocks.renderNav }));
 vi.mock('../components/Footer.js', () => ({ renderFooter: mocks.renderFooter }));
 vi.mock('../components/PhotoGrid.js', () => ({ renderSkeletons: mocks.renderSkeletons, renderGrid: mocks.renderGrid }));
 vi.mock('../components/Lightbox.js', () => ({ createLightbox: mocks.createLightbox }));
+vi.mock('../components/AlbumGallery.js', () => ({ mountAlbumGallery: mocks.mountAlbumGallery }));
+vi.mock('../../config/site.config.js', () => ({
+  siteConfig: { r2PublicUrl: undefined },
+}));
+vi.mock('../../config/albums.config.js', () => ({
+  albums: [{
+    slug: 'album-name',
+    title: 'Album Title',
+    description: 'Descrizione breve dell\'album.',
+    coverName: '',
+  }],
+}));
 vi.mock('../core/custom-slots.js', () => ({ slot: mocks.slot }));
 
 describe('album bootstrap from the build seed', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
@@ -47,6 +64,7 @@ describe('album bootstrap from the build seed', () => {
       return defaults[name];
     });
     mocks.createLightbox.mockReturnValue({ open: vi.fn(), close: vi.fn(), destroy: vi.fn() });
+    mocks.mountAlbumGallery.mockResolvedValue({ destroy: vi.fn(), closeViewer: vi.fn() });
   });
 
   it('recognizes the seeded album and renders the empty-album state', async () => {
@@ -58,6 +76,7 @@ describe('album bootstrap from the build seed', () => {
   });
 
   it('shows an explicit no-image state when the manifest exists but the public URL is absent', async () => {
+    vi.stubEnv('VITE_R2_PUBLIC_URL', 'https://ci.example.invalid');
     mocks.fetchConfig.mockResolvedValue({ ok: false, error: 'NOT_FOUND' });
     mocks.fetchManifest.mockResolvedValue({
       ok: true,
@@ -71,37 +90,30 @@ describe('album bootstrap from the build seed', () => {
     expect(document.querySelector('#photo-grid img')).toBeNull();
   });
 
-  it('emits photo events and readiness with the resolved album data', async () => {
+  it('mounts the shared gallery and reports readiness with the resolved album data', async () => {
     const { on } = await import('../core/events.js');
-    const opened = vi.fn();
-    const closed = vi.fn();
     const ready = vi.fn();
-    const off = [on('photo:open', opened), on('photo:close', closed), on('page:ready', ready)];
+    const off = on('page:ready', ready);
     const photo = { name: 'photo.webp', width: 100, height: 80 };
     mocks.fetchAlbums.mockResolvedValue({ ok: true, data: [{ slug: 'album-name', title: 'Titolo Album', description: '', coverName: null }] });
     mocks.fetchManifest.mockResolvedValue({ ok: true, data: [photo] });
 
     await import('./album.js');
 
-    const [, , onPhotoClick] = mocks.renderGrid.mock.calls[0];
-    onPhotoClick(0, document.createElement('figure'));
-    mocks.createLightbox.mock.calls[0][1].onClose(0);
-
-    expect(opened).toHaveBeenCalledWith({ index: 0, photo: expect.objectContaining({ name: 'photo.webp' }) });
-    expect(closed).toHaveBeenCalledWith({ index: 0, photo: expect.objectContaining({ name: 'photo.webp' }) });
+    expect(mocks.mountAlbumGallery).toHaveBeenCalledOnce();
+    expect(mocks.mountAlbumGallery.mock.calls[0][1]).toEqual(expect.objectContaining({
+      photos: [expect.objectContaining({ name: 'photo.webp' })],
+      signal: expect.any(AbortSignal),
+    }));
     expect(ready).toHaveBeenCalledWith(expect.objectContaining({ page: 'album', album: expect.objectContaining({ slug: 'album-name' }) }));
-    off.forEach(unsubscribe => unsubscribe());
+    off();
   });
 
   it('keeps chrome and reports a failed custom photo slot without rejecting the page entry', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     mocks.fetchAlbums.mockResolvedValue({ ok: true, data: [{ slug: 'album-name', title: 'Album', description: '', coverName: null }] });
     mocks.fetchManifest.mockResolvedValue({ ok: true, data: [{ name: 'photo.webp', width: 100, height: 80 }] });
-    mocks.slot.mockImplementation(async name => {
-      if (name === 'photoGrid') throw new Error('custom grid failed');
-      const defaults = await import('../core/default-slots.js');
-      return defaults[name];
-    });
+    mocks.mountAlbumGallery.mockRejectedValue(new Error('custom grid failed'));
 
     await expect(import('./album.js')).resolves.toBeDefined();
 
