@@ -13,7 +13,9 @@ describe('draft-store', () => {
   });
 
   it('deletePrefix removes every key under a prefix, past one page of results', async () => {
-    const files = Object.fromEntries(Array.from({ length: 2500 }, (_, i) => [`draft/${String(i).padStart(4, '0')}.json`, '{}']));
+    const files = Object.fromEntries(
+      Array.from({ length: 2500 }, (_, i) => [`draft/${String(i).padStart(4, '0')}.json`, '{}']),
+    );
     const bucket = makeFakeBucket({ ...files, 'other/keep.json': '{}' });
     expect(await deletePrefix(bucket, 'draft/')).toBe(2500);
     expect(await listKeys(bucket, 'draft/')).toEqual([]);

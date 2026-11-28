@@ -3,9 +3,15 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { texts } from '../../config/texts.config.js';
 import { DraftState, routes } from './App.jsx';
-import { formatText } from '../utils/formatText.js';
+import { formatText } from '../shared/formatText.js';
 import { useSaveQueue } from './api/drafts.jsx';
-import { fakeWorker, installDialogPolyfill, makeQueryClient, Providers, renderWithQuery } from './test-utils.jsx';
+import {
+  fakeWorker,
+  installDialogPolyfill,
+  makeQueryClient,
+  Providers,
+  renderWithQuery,
+} from './test-utils.jsx';
 
 vi.mock('./lib/encoder.js', () => ({
   makeProcessDeps: async () => ({
@@ -18,7 +24,14 @@ vi.mock('./lib/encoder.js', () => ({
 /** The whole dashboard at a hash path, e.g. '/album/notte', with the real routes in memory. */
 function renderDashboard(path = '/') {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
-  return { router, ...render(<Providers client={makeQueryClient()}><RouterProvider router={router} /></Providers>) };
+  return {
+    router,
+    ...render(
+      <Providers client={makeQueryClient()}>
+        <RouterProvider router={router} />
+      </Providers>,
+    ),
+  };
 }
 
 beforeAll(installDialogPolyfill);
@@ -38,7 +51,9 @@ describe('dashboard frame', () => {
     expect(await screen.findByText(texts.admin.publish.allPublished)).toBeTruthy();
     const nav = screen.getByRole('navigation', { name: texts.admin.common.navLabel });
     expect([...nav.querySelectorAll('a')].map(a => a.textContent)).toEqual([
-      texts.admin.common.navAlbums, texts.admin.common.navSite, texts.admin.common.navMessages,
+      texts.admin.common.navAlbums,
+      texts.admin.common.navSite,
+      texts.admin.common.navMessages,
     ]);
     expect(screen.getByRole('link', { name: texts.admin.common.navAlbums }).className).toContain('active');
   });
@@ -48,7 +63,9 @@ describe('dashboard frame', () => {
     const { router } = renderDashboard('/');
     fireEvent.click(await screen.findByRole('link', { name: texts.admin.common.navSite }));
     expect(await screen.findByRole('heading', { name: texts.admin.site.sectionTitle })).toBeTruthy();
-    await act(async () => { await router.navigate('/album/notte'); });
+    await act(async () => {
+      await router.navigate('/album/notte');
+    });
     // Not in this draft: the album screen says so.
     expect(await screen.findByText(texts.admin.album.notFound)).toBeTruthy();
   });
@@ -65,10 +82,15 @@ describe('dashboard frame', () => {
       'PUT /api/admin/draft/albums': [{ status: 500, body: { error: 'STORAGE_ERROR' } }, { ok: true }],
     });
     let queue;
-    function WithQueue() { queue = useSaveQueue(); return <DraftState />; }
+    function WithQueue() {
+      queue = useSaveQueue();
+      return <DraftState />;
+    }
     renderWithQuery(<WithQueue />);
     await screen.findByText(texts.admin.publish.allPublished);
-    act(() => { queue.set('albums', { albums: [] }); });
+    act(() => {
+      queue.set('albums', { albums: [] });
+    });
     expect(screen.getByText(texts.admin.publish.saving)).toBeTruthy();
     await act(() => queue.flush());
     expect(screen.getByRole('alert').textContent).toContain('STORAGE_ERROR');
@@ -82,12 +104,19 @@ describe('dashboard frame', () => {
       'PUT /api/admin/draft/site': { status: 400, body: { error: 'site.name is required' } },
     });
     let queue;
-    function WithQueue() { queue = useSaveQueue(); return <DraftState />; }
+    function WithQueue() {
+      queue = useSaveQueue();
+      return <DraftState />;
+    }
     renderWithQuery(<WithQueue />);
     await screen.findByText(texts.admin.publish.allPublished);
-    act(() => { queue.set('site', { name: '' }); });
+    act(() => {
+      queue.set('site', { name: '' });
+    });
     await act(() => queue.flush());
-    expect(screen.getByRole('alert').textContent).toBe(formatText(texts.admin.publish.saveRefused, { message: 'site.name is required' }));
+    expect(screen.getByRole('alert').textContent).toBe(
+      formatText(texts.admin.publish.saveRefused, { message: 'site.name is required' }),
+    );
     expect(screen.queryByRole('button', { name: texts.admin.publish.retry })).toBeNull();
   });
 
@@ -115,7 +144,10 @@ describe('dashboard frame', () => {
     fakeWorker({
       'GET /api/admin/draft': { ...DRAFT, albums: [{ slug: 'notte', title: 'Notte', coverName: null }] },
       'GET /api/admin/draft/albums/notte/manifest': () => photos,
-      'PUT /api/admin/staging/notte/bosco.webp': () => new Promise(resolve => { finish = resolve; }),
+      'PUT /api/admin/staging/notte/bosco.webp': () =>
+        new Promise(resolve => {
+          finish = resolve;
+        }),
     });
     const { router } = renderDashboard('/album/notte');
     const input = await screen.findByLabelText(texts.admin.album.upload);
@@ -123,32 +155,63 @@ describe('dashboard frame', () => {
     await waitFor(() => expect(document.querySelector('input[type=file]').disabled).toBe(true));
     const live = screen.getByRole('status', { name: texts.admin.album.uploadAnnouncementLabel });
     expect(live.textContent).toContain(texts.admin.album.uploadStartedOne);
-    expect(live.textContent).toContain(formatText(texts.admin.album.uploadProgress, { nome: 'bosco.webp', fase: texts.admin.album.uploadPhases.uploading }));
-    await act(async () => { await router.navigate('/site'); });
+    expect(live.textContent).toContain(
+      formatText(texts.admin.album.uploadProgress, {
+        nome: 'bosco.webp',
+        fase: texts.admin.album.uploadPhases.uploading,
+      }),
+    );
+    await act(async () => {
+      await router.navigate('/site');
+    });
     expect(await screen.findByRole('heading', { name: texts.admin.site.sectionTitle })).toBeTruthy();
-    expect(live.textContent).toContain(formatText(texts.admin.album.uploadProgress, { nome: 'bosco.webp', fase: texts.admin.album.uploadPhases.uploading }));
-    await act(async () => { finish(new Response('{"ok":true}', { status: 200 })); });
-    await act(async () => { await router.navigate('/album/notte'); });
-    expect(await screen.findByText(texts.admin.album.uploadSuccessOne, { selector: '.dash-upload__summary p' })).toBeTruthy();
+    expect(live.textContent).toContain(
+      formatText(texts.admin.album.uploadProgress, {
+        nome: 'bosco.webp',
+        fase: texts.admin.album.uploadPhases.uploading,
+      }),
+    );
+    await act(async () => {
+      finish(new Response('{"ok":true}', { status: 200 }));
+    });
+    await act(async () => {
+      await router.navigate('/album/notte');
+    });
+    expect(
+      await screen.findByText(texts.admin.album.uploadSuccessOne, { selector: '.dash-upload__summary p' }),
+    ).toBeTruthy();
   });
 
   it('keeps an upload error and its retry available after leaving and reopening the album', async () => {
     fakeWorker({
       'GET /api/admin/draft': { ...DRAFT, albums: [{ slug: 'notte', title: 'Notte', coverName: null }] },
       'GET /api/admin/draft/albums/notte/manifest': () => [{ name: 'a.webp', width: 4, height: 3 }],
-      'PUT /api/admin/staging/notte/bosco.webp': [{ status: 500, body: { error: 'STORAGE_ERROR' } }, { ok: true }],
+      'PUT /api/admin/staging/notte/bosco.webp': [
+        { status: 500, body: { error: 'STORAGE_ERROR' } },
+        { ok: true },
+      ],
     });
     const { router } = renderDashboard('/album/notte');
-    fireEvent.change(await screen.findByLabelText(texts.admin.album.upload), { target: { files: [new File(['x'], 'bosco.jpg', { type: 'image/jpeg' })] } });
+    fireEvent.change(await screen.findByLabelText(texts.admin.album.upload), {
+      target: { files: [new File(['x'], 'bosco.jpg', { type: 'image/jpeg' })] },
+    });
     expect(await screen.findByRole('alert')).toBeTruthy();
-    await act(async () => { await router.navigate('/messages'); });
+    await act(async () => {
+      await router.navigate('/messages');
+    });
     expect(await screen.findByRole('heading', { name: texts.admin.messages.sectionTitle })).toBeTruthy();
-    await act(async () => { await router.navigate('/album/notte'); });
-    await waitFor(() => expect(document.querySelector('.dash-upload__summary')?.textContent).toContain(
-      texts.admin.album.uploadPartial.replace('{uploaded}', '0').replace('{failed}', '1'),
-    ));
+    await act(async () => {
+      await router.navigate('/album/notte');
+    });
+    await waitFor(() =>
+      expect(document.querySelector('.dash-upload__summary')?.textContent).toContain(
+        texts.admin.album.uploadPartial.replace('{uploaded}', '0').replace('{failed}', '1'),
+      ),
+    );
     fireEvent.click(await screen.findByRole('button', { name: texts.admin.album.retry }));
-    expect(await screen.findByText(texts.admin.album.uploadSuccessOne, { selector: '.dash-upload__summary p' })).toBeTruthy();
+    expect(
+      await screen.findByText(texts.admin.album.uploadSuccessOne, { selector: '.dash-upload__summary p' }),
+    ).toBeTruthy();
   });
 
   it('prevents file-drop navigation on Albums, Site, and Messages', async () => {
@@ -160,7 +223,9 @@ describe('dashboard frame', () => {
       ['/site', texts.admin.site.sectionTitle],
       ['/messages', texts.admin.messages.sectionTitle],
     ]) {
-      await act(async () => { await router.navigate(path); });
+      await act(async () => {
+        await router.navigate(path);
+      });
       if (heading) await screen.findByRole('heading', { name: heading });
       expect(fireEvent.dragOver(document.body, { dataTransfer: transfer })).toBe(false);
       expect(fireEvent.drop(document.body, { dataTransfer: transfer })).toBe(false);

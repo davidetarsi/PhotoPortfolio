@@ -13,7 +13,7 @@ Niente database. Nessun server da mantenere. Zero euro al mese.
 
 [🇬🇧 English](README.md) · **🇮🇹 Italiano**
 
-🔗 **Demo dal vivo:** *(in arrivo)*
+🔗 **Demo dal vivo:** _(in arrivo)_
 
 </div>
 
@@ -70,17 +70,17 @@ Questo template sta nel mezzo. Il sito è statico e velocissimo, ma le foto vivo
 
 ## 📸 Screenshot
 
-*(in arrivo — home, vista album e dashboard di caricamento)*
+_(in arrivo — home, vista album e dashboard di caricamento)_
 
 ## 🧰 Cosa serve
 
-| | |
-|---|---|
-| ☁️ **Account Cloudflare** | il piano gratuito basta |
-| 🐙 **Un account GitHub o GitLab** | per fare il fork del template e far pubblicare a Cloudflare ogni push |
-| 🌐 **Un dominio su Cloudflare** | serve per la dashboard `/admin`: Cloudflare Access sa proteggere solo `/admin` unicamente sul tuo dominio. Senza, puoi comunque provare il sito in locale |
-| 🟢 **Node.js 22.12+** | `wrangler`, usato durante l'installazione, richiede Node 22 |
-| 🧱 **Terraform 1.9+** | consigliato; il [percorso manuale](docs/runbook-cloudflare.md#5-manual-path--creating-resources-from-cloudflare-dashboard) funziona anche senza |
+|                                   |                                                                                                                                                           |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ☁️ **Account Cloudflare**         | il piano gratuito basta                                                                                                                                   |
+| 🐙 **Un account GitHub o GitLab** | per fare il fork del template e far pubblicare a Cloudflare ogni push                                                                                     |
+| 🌐 **Un dominio su Cloudflare**   | serve per la dashboard `/admin`: Cloudflare Access sa proteggere solo `/admin` unicamente sul tuo dominio. Senza, puoi comunque provare il sito in locale |
+| 🟢 **Node.js 22.12+**             | `wrangler`, usato durante l'installazione, richiede Node 22                                                                                               |
+| 🧱 **Terraform 1.9+**             | consigliato; il [percorso manuale](docs/runbook-cloudflare.md#5-manual-path--creating-resources-from-cloudflare-dashboard) funziona anche senza           |
 
 Costo ricorrente: **zero**, salvo il dominio.
 
@@ -109,7 +109,7 @@ git merge upstream/main
 
 I conflitti, se ci sono, cadranno su `config/` e `theme/` — cioè su ciò che hai personalizzato tu. Tieni le tue modifiche dentro quei file e gli aggiornamenti resteranno indolori. Il tuo `wrangler.json` non viene mai toccato: il template contiene solo `wrangler.example.json`.
 
-> ⚠️ **Hai fatto il fork prima del 26 settembre 2026?** Le versioni precedenti del template contenevano un `wrangler.json` coi segnaposto. Il prossimo merge si ferma una volta con un conflitto *modify/delete* su quel file: tieni il tuo con `git add wrangler.json` e fai il commit. [docs/upgrading.md](docs/upgrading.md) è la procedura normale per aggiornare la produzione.
+> ⚠️ **Hai fatto il fork prima del 26 settembre 2026?** Le versioni precedenti del template contenevano un `wrangler.json` coi segnaposto. Il prossimo merge si ferma una volta con un conflitto _modify/delete_ su quel file: tieni il tuo con `git add wrangler.json` e fai il commit. [docs/upgrading.md](docs/upgrading.md) è la procedura normale per aggiornare la produzione.
 
 > 💡 Preferisci un repo privato e slegato dal fork? Allora `git clone` di questo repo, poi ripunta `origin` sul tuo e aggiungi `upstream` come sopra: il risultato per gli aggiornamenti è identico.
 
@@ -127,7 +127,7 @@ L'anteprima locale mostra il seed di `config/`, senza foto: le foto stanno in R2
 
 ## ⚙️ Allestire un nuovo portfolio
 
-Segui i passi nell'ordine: ognuno ha bisogno del precedente. Il [runbook Cloudflare](docs/runbook-cloudflare.md) *(in inglese)* ha i dettagli di ogni passo.
+Segui i passi nell'ordine: ognuno ha bisogno del precedente. Il [runbook Cloudflare](docs/runbook-cloudflare.md) _(in inglese)_ ha i dettagli di ogni passo.
 
 ### 1. Crea l'infrastruttura
 
@@ -183,8 +183,8 @@ Il sito e la dashboard partono da questi file: se vuoi, modificali prima, poi fa
 
 - **`config/site.config.js`** — nome, bio, link (profili social, sito, email), hero
 - **`config/albums.config.js`** — album di esempio, mostrati in home finché non crei il primo album dalla dashboard
-- **`config/texts.config.js`** *(facoltativo)* — testi dell'interfaccia
-- **`config/admin.config.js`** *(facoltativo)* — stile della dashboard
+- **`config/texts.config.js`** _(facoltativo)_ — testi dell'interfaccia
+- **`config/admin.config.js`** _(facoltativo)_ — stile della dashboard
 - **`theme/tokens.css`**, **`theme/typography.css`** e **`theme/fonts.js`** — colori, tipografia e l'unico link a Google Fonts usato da tutte le pagine
 
 ### 7. Entra in `/admin`
@@ -201,22 +201,22 @@ Le vecchie route di scrittura diretta della dashboard sono state rimosse. La das
 - Dalla pagina About mandati un messaggio: compare nella schermata **Messaggi** della dashboard e come notifica se l'hai configurata. Il Worker lo legge dal bucket privato attraverso l'API autenticata dei Messaggi.
 - `https://<worker>.<account>.workers.dev` non risponde più; se hai collegato il dominio a mano o attivato lo staging risponde ancora, e lì `/admin` non deve farti entrare.
 
-Esiste un ambiente di staging facoltativo, ma non è pronto all'uso per una prima installazione: vedi [`docs/staging.md`](docs/staging.md) *(in inglese)*.
+Esiste un ambiente di staging facoltativo, ma non è pronto all'uso per una prima installazione: vedi [`docs/staging.md`](docs/staging.md) _(in inglese)_.
 
 ## ⚠️ Errori da evitare
 
-| Non fare | Fai invece |
-|---|---|
-| Usare "Use this template" | Fai un fork, così potrai ricevere gli aggiornamenti ([sopra](#-come-partire-e-come-restare-aggiornati)) |
-| Usare Node 20 | Node 22.12 o successivo |
-| Lasciare il sito senza il tuo dominio | Collegalo al Worker (passo 4): `/admin` funziona solo lì |
-| Lanciare `npm run migrate` dopo aver usato la dashboard | Non serve: i dati li crea la dashboard. Se lo usi, solo prima del primo salvataggio da `/admin` |
-| Pubblicare una build fatta con `ALLOW_PLACEHOLDER_CSP=1` | Usala solo per verificare che il template compili |
-| Mettere un URL di notifica o qualunque segreto in `wrangler.json` | `npx wrangler versions secret put …`: il file è pubblico nel tuo repository |
-| Impostare la sitekey di Turnstile senza il secret, o il contrario | Impostali entrambi, o nessuno ([runbook §9](docs/runbook-cloudflare.md#9-contact-form-notifications-and-spam-protection)) |
-| Servire le foto di produzione da `r2.dev` | Aggiungi un dominio per le foto ([runbook §8](docs/runbook-cloudflare.md#8-custom-domain-for-photos)): `r2.dev` ha limiti di traffico |
-| Mettere `keep_managed_domain = false` prima che il dominio foto funzioni | Verifica prima il dominio, poi spegni `r2.dev` |
-| Aggiornare un'installazione che ha già lo staging senza `enable_staging = true` | Impostalo prima del primo `terraform plan`, altrimenti Terraform propone di distruggere lo staging |
+| Non fare                                                                        | Fai invece                                                                                                                            |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Usare "Use this template"                                                       | Fai un fork, così potrai ricevere gli aggiornamenti ([sopra](#-come-partire-e-come-restare-aggiornati))                               |
+| Usare Node 20                                                                   | Node 22.12 o successivo                                                                                                               |
+| Lasciare il sito senza il tuo dominio                                           | Collegalo al Worker (passo 4): `/admin` funziona solo lì                                                                              |
+| Lanciare `npm run migrate` dopo aver usato la dashboard                         | Non serve: i dati li crea la dashboard. Se lo usi, solo prima del primo salvataggio da `/admin`                                       |
+| Pubblicare una build fatta con `ALLOW_PLACEHOLDER_CSP=1`                        | Usala solo per verificare che il template compili                                                                                     |
+| Mettere un URL di notifica o qualunque segreto in `wrangler.json`               | `npx wrangler versions secret put …`: il file è pubblico nel tuo repository                                                           |
+| Impostare la sitekey di Turnstile senza il secret, o il contrario               | Impostali entrambi, o nessuno ([runbook §9](docs/runbook-cloudflare.md#9-contact-form-notifications-and-spam-protection))             |
+| Servire le foto di produzione da `r2.dev`                                       | Aggiungi un dominio per le foto ([runbook §8](docs/runbook-cloudflare.md#8-custom-domain-for-photos)): `r2.dev` ha limiti di traffico |
+| Mettere `keep_managed_domain = false` prima che il dominio foto funzioni        | Verifica prima il dominio, poi spegni `r2.dev`                                                                                        |
+| Aggiornare un'installazione che ha già lo staging senza `enable_staging = true` | Impostalo prima del primo `terraform plan`, altrimenti Terraform propone di distruggere lo staging                                    |
 
 ## 🖼️ Come si usa il sito una volta online
 
@@ -231,13 +231,13 @@ I file in `config/` forniscono il seed iniziale. Le modifiche dalla dashboard si
 
 ## 🎨 Personalizzazione
 
-Leggi [`CUSTOMIZING.md`](CUSTOMIZING.md) *(in inglese)* per sapere:
+Leggi [`CUSTOMIZING.md`](CUSTOMIZING.md) _(in inglese)_ per sapere:
 
 - Dove mettere le mani per ogni tipo di modifica
 - La distinzione tra contenuto (R2 + dashboard) e aspetto/testi (file)
 - Cosa non toccare, per evitare conflitti ai futuri merge dal template
 
-Per sostituire componenti delle pagine, eventi del ciclo di vita e tema personalizzato, vedi la [guida alle estensioni](docs/slots.md) *(in inglese)*. Per aggiungere pagine tue — un archivio, una pagina per progetto — vedi [pagine](docs/pages.md) *(in inglese)*. Copia [`custom.example/`](custom.example/) in `custom/` per provare entrambe in locale.
+Per sostituire componenti delle pagine, eventi del ciclo di vita e tema personalizzato, vedi la [guida alle estensioni](docs/slots.md) _(in inglese)_. Per aggiungere pagine tue — un archivio, una pagina per progetto — vedi [pagine](docs/pages.md) _(in inglese)_. Copia [`custom.example/`](custom.example/) in `custom/` per provare entrambe in locale.
 
 ## 🏗️ Struttura del progetto
 
@@ -247,34 +247,34 @@ theme/           ← aspetto: design token CSS, tipografia, Google Fonts
 src/pages/       ← entry point JS per ciascuna pagina
 src/components/  ← componenti UI riusabili
 src/styles/      ← CSS strutturale (importa solo i token)
-src/utils/       ← funzioni pure e utilità di build
-src/shared/      ← regole condivise da sito, dashboard e Worker (slug, validazione)
+src/build/       ← plugin Vite e utilità di build: mai inclusi nel browser o nel Worker
+src/shared/      ← regole e funzioni pure condivise da sito, dashboard e Worker (slug, validazione)
 src/api/         ← l'API pubblica: l'unica cosa che custom/ può importare
-src/worker.js    ← Cloudflare Worker
+src/worker.js    ← Cloudflare Worker (route in src/worker/, utilità in src/worker/lib/)
 src/core/        ← registro degli slot e ciclo di vita delle pagine: le parti che un fork può sostituire
 src/dashboard/   ← dashboard React /admin e le sue schermate
 custom.example/  ← esempio di custom/, dove un fork sostituisce parti del sito
 infra/           ← configurazione Terraform (facoltativa)
-scripts/         ← strumenti: setup, setup:secrets, migrate, upload, compress
+scripts/         ← strumenti: setup, setup:secrets, migrate, upload, compress (utilità in scripts/lib/)
 docs/            ← guide: runbook, staging, aggiornamenti, slot, pagine (note del maintainer in docs/maintainers/)
 public/          ← asset statici (favicon). `_headers` non sta qui: si genera in dist/
 ```
 
 ## 🧱 Architettura
 
-| Strato | Tecnologia |
-|---|---|
-| **Hosting** | Cloudflare Workers (asset statici + API per `/admin`) |
-| **Storage foto** | Cloudflare R2 (bucket pubblico via r2.dev o dominio custom) |
-| **Messaggi di contatto** | Cloudflare R2, un bucket privato letto solo dal Worker |
-| **Autenticazione admin** | Cloudflare Access (Zero Trust) con JWT |
-| **Bundler** | Vite 8.x multipagina — entry point in `vite.config.js` |
-| **Intestazioni di sicurezza** | generate da `wrangler.json` a build time |
-| **Meta tag OpenGraph** | iniettati a build time da `site.config.js` |
-| **Framework** | vanilla JS/HTML/CSS nel sito pubblico; React disponibile per i tuoi componenti in `custom/` |
-| **Installazione** | `npm run setup` (Terraform) e `npm run setup:secrets` |
-| **Compressione foto** | `npm run compress -- --input <percorso>` — per HEIC, TIFF e caricamenti massivi (Sharp, WebP 1900px q85) |
-| **Upload foto diretto** | `npm run upload -- --album <slug> --input <optimized-directory>` — carica direttamente su R2 una directory preparata e il suo `manifest.json`; richiede le credenziali facoltative in `.env` e non è il normale flusso della dashboard. |
+| Strato                        | Tecnologia                                                                                                                                                                                                                              |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Hosting**                   | Cloudflare Workers (asset statici + API per `/admin`)                                                                                                                                                                                   |
+| **Storage foto**              | Cloudflare R2 (bucket pubblico via r2.dev o dominio custom)                                                                                                                                                                             |
+| **Messaggi di contatto**      | Cloudflare R2, un bucket privato letto solo dal Worker                                                                                                                                                                                  |
+| **Autenticazione admin**      | Cloudflare Access (Zero Trust) con JWT                                                                                                                                                                                                  |
+| **Bundler**                   | Vite 8.x multipagina — entry point in `vite.config.js`                                                                                                                                                                                  |
+| **Intestazioni di sicurezza** | generate da `wrangler.json` a build time                                                                                                                                                                                                |
+| **Meta tag OpenGraph**        | iniettati a build time da `site.config.js`                                                                                                                                                                                              |
+| **Framework**                 | vanilla JS/HTML/CSS nel sito pubblico; React disponibile per i tuoi componenti in `custom/`                                                                                                                                             |
+| **Installazione**             | `npm run setup` (Terraform) e `npm run setup:secrets`                                                                                                                                                                                   |
+| **Compressione foto**         | `npm run compress -- --input <percorso>` — per HEIC, TIFF e caricamenti massivi (Sharp, WebP 1900px q85)                                                                                                                                |
+| **Upload foto diretto**       | `npm run upload -- --album <slug> --input <optimized-directory>` — carica direttamente su R2 una directory preparata e il suo `manifest.json`; richiede le credenziali facoltative in `.env` e non è il normale flusso della dashboard. |
 
 ## 🤝 Contribuire
 

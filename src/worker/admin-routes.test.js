@@ -17,20 +17,29 @@ beforeEach(async () => {
   kit = await makeJwtTestKit();
   deps = { fetchJwks: kit.fetchJwks, now: () => NOW };
   token = await kit.signToken({
-    aud: ['aud-123'], iss: 'https://team.cloudflareaccess.com',
-    exp: Math.floor(NOW / 1000) + 3600, iat: Math.floor(NOW / 1000),
+    aud: ['aud-123'],
+    iss: 'https://team.cloudflareaccess.com',
+    exp: Math.floor(NOW / 1000) + 3600,
+    iat: Math.floor(NOW / 1000),
   });
 });
 
 const makeEnv = (initial = {}, messages = {}) => ({
-  ...ENV_VARS, ASSETS: makeFakeAssets(), BUCKET: makeFakeBucket(initial), PRIVATE_BUCKET: makeFakeBucket(messages),
+  ...ENV_VARS,
+  ASSETS: makeFakeAssets(),
+  BUCKET: makeFakeBucket(initial),
+  PRIVATE_BUCKET: makeFakeBucket(messages),
 });
 const call = (env, method, path, body, headers = {}) =>
-  handleAdminRequest(new Request(`https://x.dev${path}`, {
-    method,
-    headers: { 'Cf-Access-Jwt-Assertion': token, 'Content-Type': 'application/json', ...headers },
-    ...(body !== undefined ? { body: typeof body === 'string' ? body : JSON.stringify(body) } : {}),
-  }), env, deps);
+  handleAdminRequest(
+    new Request(`https://x.dev${path}`, {
+      method,
+      headers: { 'Cf-Access-Jwt-Assertion': token, 'Content-Type': 'application/json', ...headers },
+      ...(body !== undefined ? { body: typeof body === 'string' ? body : JSON.stringify(body) } : {}),
+    }),
+    env,
+    deps,
+  );
 
 describe('cross-origin writes', () => {
   it.each([
@@ -48,36 +57,61 @@ describe('cross-origin writes', () => {
 
   it('accepts writes from the same origin and reads from anywhere', async () => {
     const env = makeEnv({}, { '_messages/abc.json': { name: 'Eva' } });
-    expect((await call(env, 'PUT', '/api/admin/draft/site', SITE, { Origin: 'https://x.dev', 'Sec-Fetch-Site': 'same-origin' })).status).toBe(200);
-    expect((await call(env, 'GET', '/api/admin/messages', undefined, { Origin: 'https://evil.test' })).status).toBe(200);
+    expect(
+      (
+        await call(env, 'PUT', '/api/admin/draft/site', SITE, {
+          Origin: 'https://x.dev',
+          'Sec-Fetch-Site': 'same-origin',
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (await call(env, 'GET', '/api/admin/messages', undefined, { Origin: 'https://evil.test' })).status,
+    ).toBe(200);
   });
 });
 
 describe('auth gate', () => {
   it('401 senza token; 401 con token invalido', async () => {
     const env = makeEnv();
-    const noTok = await handleAdminRequest(new Request('https://x.dev/api/admin/site', { method: 'PUT', body: '{}' }), env, deps);
+    const noTok = await handleAdminRequest(
+      new Request('https://x.dev/api/admin/site', { method: 'PUT', body: '{}' }),
+      env,
+      deps,
+    );
     expect(noTok.status).toBe(401);
-    const bad = await handleAdminRequest(new Request('https://x.dev/api/admin/site', {
-      method: 'PUT', body: '{}', headers: { 'Cf-Access-Jwt-Assertion': 'x.y.z' },
-    }), env, deps);
+    const bad = await handleAdminRequest(
+      new Request('https://x.dev/api/admin/site', {
+        method: 'PUT',
+        body: '{}',
+        headers: { 'Cf-Access-Jwt-Assertion': 'x.y.z' },
+      }),
+      env,
+      deps,
+    );
     expect(bad.status).toBe(401);
   });
 
   it('il worker instrada /api/admin/* verso il gate (401 senza token)', async () => {
-    const res = await worker.fetch(new Request('https://x.dev/api/admin/site', { method: 'PUT', body: '{}' }), makeEnv());
+    const res = await worker.fetch(
+      new Request('https://x.dev/api/admin/site', { method: 'PUT', body: '{}' }),
+      makeEnv(),
+    );
     expect(res.status).toBe(401);
   });
 });
 
 describe('old direct-write routes', () => {
   it('return 404 and leave both buckets untouched', async () => {
-    const env = makeEnv({
-      '_site/site.json': SITE,
-      '_data/albums.json': ALBUMS,
-      'sport/manifest.json': [{ name: 'old.webp', width: 10, height: 20 }],
-      'sport/old.webp': 'IMAGE',
-    }, { '_messages/example.json': { name: 'Mario' } });
+    const env = makeEnv(
+      {
+        '_site/site.json': SITE,
+        '_data/albums.json': ALBUMS,
+        'sport/manifest.json': [{ name: 'old.webp', width: 10, height: 20 }],
+        'sport/old.webp': 'IMAGE',
+      },
+      { '_messages/example.json': { name: 'Mario' } },
+    );
     const publicBefore = new Map(env.BUCKET.store);
     const privateBefore = new Map(env.PRIVATE_BUCKET.store);
     const oldWrites = [
@@ -106,10 +140,13 @@ describe('messaggi', () => {
   const M2 = { name: 'Lucia', email: 'l@e.it', message: 'Secondo', receivedAt: 2000 };
 
   it('elenca i messaggi del bucket privato, dal piu recente', async () => {
-    const env = makeEnv({}, {
-      '_messages/2026-01-01T00-00-00-000Z-aaa.json': M1,
-      '_messages/2026-02-01T00-00-00-000Z-bbb.json': M2,
-    });
+    const env = makeEnv(
+      {},
+      {
+        '_messages/2026-01-01T00-00-00-000Z-aaa.json': M1,
+        '_messages/2026-02-01T00-00-00-000Z-bbb.json': M2,
+      },
+    );
     const res = await call(env, 'GET', '/api/admin/messages');
     expect(res.status).toBe(200);
     const { messages } = await res.json();
@@ -120,7 +157,10 @@ describe('messaggi', () => {
   it('elenca anche oltre i 1000 oggetti di una pagina di R2', async () => {
     const many = {};
     for (let i = 0; i < 1001; i++) {
-      many[`_messages/2026-01-01T00-00-00-${String(i).padStart(4, '0')}Z-aaa.json`] = { ...M1, receivedAt: i };
+      many[`_messages/2026-01-01T00-00-00-${String(i).padStart(4, '0')}Z-aaa.json`] = {
+        ...M1,
+        receivedAt: i,
+      };
     }
     const { messages } = await (await call(makeEnv({}, many), 'GET', '/api/admin/messages')).json();
     expect(messages).toHaveLength(1001);
@@ -159,7 +199,10 @@ describe('messaggi', () => {
   });
 
   it('senza bucket privato risponde 500, senza leggere quello pubblico', async () => {
-    const env = { ...makeEnv({ '_messages/2026-01-01T00-00-00-000Z-aaa.json': M1 }), PRIVATE_BUCKET: undefined };
+    const env = {
+      ...makeEnv({ '_messages/2026-01-01T00-00-00-000Z-aaa.json': M1 }),
+      PRIVATE_BUCKET: undefined,
+    };
     const res = await call(env, 'GET', '/api/admin/messages');
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: 'STORAGE_UNAVAILABLE' });
@@ -168,7 +211,10 @@ describe('messaggi', () => {
   it('senza token di Access non si elencano i messaggi', async () => {
     const env = makeEnv({}, { '_messages/2026-01-01T00-00-00-000Z-aaa.json': M1 });
     const res = await handleAdminRequest(
-      new Request('https://x.dev/api/admin/messages', { method: 'GET' }), env, deps);
+      new Request('https://x.dev/api/admin/messages', { method: 'GET' }),
+      env,
+      deps,
+    );
     expect(res.status).toBe(401);
   });
 });

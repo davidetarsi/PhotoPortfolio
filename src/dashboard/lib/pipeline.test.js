@@ -1,9 +1,16 @@
 // src/dashboard/lib/pipeline.test.js
 import { describe, it, expect, vi } from 'vitest';
-import { targetDimensions, shouldUploadAsIs, processFile, partitionBySupport, MAX_DIMENSION, WEBP_QUALITY } from './pipeline.js';
+import {
+  targetDimensions,
+  shouldUploadAsIs,
+  processFile,
+  partitionBySupport,
+  MAX_DIMENSION,
+  WEBP_QUALITY,
+} from './pipeline.js';
 
 describe('targetDimensions', () => {
-  it('riduce il lato lungo a 1900 mantenendo l\'aspect ratio', () => {
+  it("riduce il lato lungo a 1900 mantenendo l'aspect ratio", () => {
     expect(targetDimensions(3800, 1900)).toEqual({ width: 1900, height: 950 });
     expect(targetDimensions(1900, 3800)).toEqual({ width: 950, height: 1900 });
   });
@@ -64,7 +71,9 @@ describe('partitionBySupport', () => {
 
   it('tiene jpeg, png e webp', () => {
     const { supported, unsupported } = partitionBySupport([
-      file('a.jpg', 'image/jpeg'), file('b.png', 'image/png'), file('c.webp', 'image/webp'),
+      file('a.jpg', 'image/jpeg'),
+      file('b.png', 'image/png'),
+      file('c.webp', 'image/webp'),
     ]);
     expect(supported).toHaveLength(3);
     expect(unsupported).toHaveLength(0);
@@ -90,7 +99,9 @@ describe('partitionBySupport', () => {
 
   it('divide un gruppo misto conservando l ordine', () => {
     const { supported, unsupported } = partitionBySupport([
-      file('a.jpg', 'image/jpeg'), file('b.heic', 'image/heic'), file('c.png', 'image/png'),
+      file('a.jpg', 'image/jpeg'),
+      file('b.heic', 'image/heic'),
+      file('c.png', 'image/png'),
     ]);
     expect(supported.map(f => f.name)).toEqual(['a.jpg', 'c.png']);
     expect(unsupported.map(f => f.name)).toEqual(['b.heic']);

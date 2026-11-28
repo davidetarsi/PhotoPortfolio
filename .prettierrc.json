@@ -3,5 +3,6 @@
   "semi": true,
   "trailingComma": "all",
   "printWidth": 110,
-  "arrowParens": "avoid"
+  "arrowParens": "avoid",
+  "embeddedLanguageFormatting": "off"
 }

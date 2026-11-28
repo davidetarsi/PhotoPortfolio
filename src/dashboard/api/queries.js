@@ -23,7 +23,11 @@ const isDraftQuery = query => String(query.queryKey[0]).startsWith('draft');
 export function useDraft() {
   // Never refetched over changes still waiting to be saved (see drafts.jsx).
   const queue = useContext(SaveQueueContext);
-  return useQuery({ queryKey: keys.draft, queryFn: () => request('/api/admin/draft'), refetchOnWindowFocus: () => !queue?.busy() });
+  return useQuery({
+    queryKey: keys.draft,
+    queryFn: () => request('/api/admin/draft'),
+    refetchOnWindowFocus: () => !queue?.busy(),
+  });
 }
 
 /** What publishing would change ({ hasDraft, publishing, changes }). */

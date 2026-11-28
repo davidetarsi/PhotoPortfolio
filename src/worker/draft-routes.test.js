@@ -15,20 +15,31 @@ beforeEach(async () => {
   kit = await makeJwtTestKit();
   deps = { fetchJwks: kit.fetchJwks, now: () => NOW };
   token = await kit.signToken({
-    aud: ['aud-123'], iss: 'https://team.cloudflareaccess.com',
-    exp: Math.floor(NOW / 1000) + 3600, iat: Math.floor(NOW / 1000),
+    aud: ['aud-123'],
+    iss: 'https://team.cloudflareaccess.com',
+    exp: Math.floor(NOW / 1000) + 3600,
+    iat: Math.floor(NOW / 1000),
   });
 });
 
 const makeEnv = (published = {}, privateFiles = {}) => ({
-  ...ENV_VARS, ASSETS: makeFakeAssets(), BUCKET: makeFakeBucket(published), PRIVATE_BUCKET: makeFakeBucket(privateFiles),
+  ...ENV_VARS,
+  ASSETS: makeFakeAssets(),
+  BUCKET: makeFakeBucket(published),
+  PRIVATE_BUCKET: makeFakeBucket(privateFiles),
 });
 const call = (env, method, path, body, headers = { 'Content-Type': 'application/json' }) =>
-  handleAdminRequest(new Request(`https://x.dev${path}`, {
-    method,
-    headers: { 'Cf-Access-Jwt-Assertion': token, ...headers },
-    ...(body !== undefined ? { body: typeof body === 'string' || body instanceof Uint8Array ? body : JSON.stringify(body) } : {}),
-  }), env, deps);
+  handleAdminRequest(
+    new Request(`https://x.dev${path}`, {
+      method,
+      headers: { 'Cf-Access-Jwt-Assertion': token, ...headers },
+      ...(body !== undefined
+        ? { body: typeof body === 'string' || body instanceof Uint8Array ? body : JSON.stringify(body) }
+        : {}),
+    }),
+    env,
+    deps,
+  );
 
 describe('draft routes', () => {
   it('are closed without an Access token', async () => {
@@ -49,42 +60,66 @@ describe('draft routes', () => {
       '_data/albums.json': { albums: [ALBUM] },
       'notte/manifest.json': [{ name: 'a.webp', width: 1, height: 1 }],
     });
-    expect(await (await call(env, 'GET', '/api/admin/draft')).json())
-      .toEqual({ site: SITE, albums: [ALBUM], albumSummaries: { notte: { photoCount: 1, firstPhoto: 'a.webp' } }, hasDraft: false });
+    expect(await (await call(env, 'GET', '/api/admin/draft')).json()).toEqual({
+      site: SITE,
+      albums: [ALBUM],
+      albumSummaries: { notte: { photoCount: 1, firstPhoto: 'a.webp' } },
+      hasDraft: false,
+    });
 
     const edited = { ...SITE, bio: 'Bozza' };
     expect((await call(env, 'PUT', '/api/admin/draft/site', edited)).status).toBe(200);
-    expect(await (await call(env, 'GET', '/api/admin/draft')).json())
-      .toEqual({ site: edited, albums: [ALBUM], albumSummaries: { notte: { photoCount: 1, firstPhoto: 'a.webp' } }, hasDraft: true });
+    expect(await (await call(env, 'GET', '/api/admin/draft')).json()).toEqual({
+      site: edited,
+      albums: [ALBUM],
+      albumSummaries: { notte: { photoCount: 1, firstPhoto: 'a.webp' } },
+      hasDraft: true,
+    });
     // Saving the draft never touches the published site.
     expect(JSON.parse(env.BUCKET.store.get('_site/site.json').text)).toEqual(SITE);
   });
 
   it('GET /draft on a new installation: no site, no albums', async () => {
-    expect(await (await call(makeEnv(), 'GET', '/api/admin/draft')).json())
-      .toEqual({ site: null, albums: [], albumSummaries: {}, hasDraft: false });
+    expect(await (await call(makeEnv(), 'GET', '/api/admin/draft')).json()).toEqual({
+      site: null,
+      albums: [],
+      albumSummaries: {},
+      hasDraft: false,
+    });
   });
 
   it('GET /draft reads each effective album manifest once, preferring draft over published and treating missing or empty as empty', async () => {
     const album2 = { ...ALBUM, slug: 'mare', title: 'Mare' };
     const album3 = { ...ALBUM, slug: 'citta', title: 'Città' };
     const album4 = { ...ALBUM, slug: 'senigallia', title: 'Senigallia' };
-    const env = makeEnv({
-      '_data/albums.json': { albums: [ALBUM, album2, album3, album4] },
-      'notte/manifest.json': [{ name: 'published.webp', width: 1, height: 1 }],
-      'mare/manifest.json': [{ name: 'sea.webp', width: 1, height: 1 }],
-      'citta/manifest.json': [{ name: 'unused.webp', width: 1, height: 1 }],
-    }, {
-      'draft/albums.json': { albums: [ALBUM, album2, album4] },
-      'draft/albums/notte/manifest.json': [{ name: 'draft.webp', width: 1, height: 1 }, { name: 'second.webp', width: 1, height: 1 }],
-      'draft/albums/mare/manifest.json': [],
-    });
+    const env = makeEnv(
+      {
+        '_data/albums.json': { albums: [ALBUM, album2, album3, album4] },
+        'notte/manifest.json': [{ name: 'published.webp', width: 1, height: 1 }],
+        'mare/manifest.json': [{ name: 'sea.webp', width: 1, height: 1 }],
+        'citta/manifest.json': [{ name: 'unused.webp', width: 1, height: 1 }],
+      },
+      {
+        'draft/albums.json': { albums: [ALBUM, album2, album4] },
+        'draft/albums/notte/manifest.json': [
+          { name: 'draft.webp', width: 1, height: 1 },
+          { name: 'second.webp', width: 1, height: 1 },
+        ],
+        'draft/albums/mare/manifest.json': [],
+      },
+    );
     const publicGets = [];
     const privateGets = [];
     const publicGet = env.BUCKET.get.bind(env.BUCKET);
     const privateGet = env.PRIVATE_BUCKET.get.bind(env.PRIVATE_BUCKET);
-    env.BUCKET.get = async key => { publicGets.push(key); return publicGet(key); };
-    env.PRIVATE_BUCKET.get = async key => { privateGets.push(key); return privateGet(key); };
+    env.BUCKET.get = async key => {
+      publicGets.push(key);
+      return publicGet(key);
+    };
+    env.PRIVATE_BUCKET.get = async key => {
+      privateGets.push(key);
+      return privateGet(key);
+    };
     const res = await call(env, 'GET', '/api/admin/draft');
     expect(await res.json()).toEqual({
       site: null,
@@ -102,7 +137,7 @@ describe('draft routes', () => {
 
   it('GET /draft fails when reading an effective album manifest fails', async () => {
     const env = makeEnv({ '_data/albums.json': { albums: [ALBUM] } });
-    env.PRIVATE_BUCKET.get = async key => key === 'draft/albums/notte/manifest.json' ? null : null;
+    env.PRIVATE_BUCKET.get = async key => (key === 'draft/albums/notte/manifest.json' ? null : null);
     env.BUCKET.get = async key => {
       if (key === 'notte/manifest.json') throw new Error('storage offline');
       if (key === '_data/albums.json') return { json: async () => ({ albums: [ALBUM] }) };
@@ -122,7 +157,9 @@ describe('draft routes', () => {
     const env = makeEnv();
     expect((await call(env, 'PUT', '/api/admin/draft/site', { name: '' })).status).toBe(400);
     expect((await call(env, 'PUT', '/api/admin/draft/albums', { albums: 'no' })).status).toBe(400);
-    expect((await call(env, 'PUT', '/api/admin/draft/albums/notte/manifest', [{ name: 'x.jpg' }])).status).toBe(400);
+    expect(
+      (await call(env, 'PUT', '/api/admin/draft/albums/notte/manifest', [{ name: 'x.jpg' }])).status,
+    ).toBe(400);
     expect((await call(env, 'PUT', '/api/admin/draft/site', '{not json')).status).toBe(400);
     expect(env.PRIVATE_BUCKET.store.size).toBe(0);
   });
@@ -139,22 +176,42 @@ describe('draft routes', () => {
   it('staging upload errors are codes, and an oversized body is refused while streaming', async () => {
     const env = makeEnv();
     const webp = { 'Content-Type': 'image/webp' };
-    const declared = await call(env, 'PUT', '/api/admin/staging/notte/a.webp', new Uint8Array([1]),
-      { ...webp, 'Content-Length': String(10 * 1024 * 1024 + 1) });
+    const declared = await call(env, 'PUT', '/api/admin/staging/notte/a.webp', new Uint8Array([1]), {
+      ...webp,
+      'Content-Length': String(10 * 1024 * 1024 + 1),
+    });
     expect(declared.status).toBe(413);
     expect(await declared.json()).toEqual({ error: 'TOO_LARGE' });
-    const streamed = await call(env, 'PUT', '/api/admin/staging/notte/b.webp', new Uint8Array(10 * 1024 * 1024 + 1), webp);
+    const streamed = await call(
+      env,
+      'PUT',
+      '/api/admin/staging/notte/b.webp',
+      new Uint8Array(10 * 1024 * 1024 + 1),
+      webp,
+    );
     expect(streamed.status).toBe(413);
-    expect(await (await call(env, 'PUT', '/api/admin/staging/notte/c.webp', new Uint8Array(0), webp)).json()).toEqual({ error: 'EMPTY_BODY' });
-    expect(await (await call(env, 'PUT', '/api/admin/staging/notte/d.webp', new Uint8Array([1]), { 'Content-Type': 'image/png' })).json()).toEqual({ error: 'UNSUPPORTED_MEDIA_TYPE' });
-    expect(await (await call(env, 'PUT', '/api/admin/draft/site', '{')).json()).toEqual({ error: 'MALFORMED_JSON' });
+    expect(
+      await (await call(env, 'PUT', '/api/admin/staging/notte/c.webp', new Uint8Array(0), webp)).json(),
+    ).toEqual({ error: 'EMPTY_BODY' });
+    expect(
+      await (
+        await call(env, 'PUT', '/api/admin/staging/notte/d.webp', new Uint8Array([1]), {
+          'Content-Type': 'image/png',
+        })
+      ).json(),
+    ).toEqual({ error: 'UNSUPPORTED_MEDIA_TYPE' });
+    expect(await (await call(env, 'PUT', '/api/admin/draft/site', '{')).json()).toEqual({
+      error: 'MALFORMED_JSON',
+    });
     expect(env.PRIVATE_BUCKET.store.size).toBe(0);
   });
 
   it('staging: upload, read back, delete; only WebP up to 10 MB', async () => {
     const env = makeEnv();
     const webp = { 'Content-Type': 'image/webp' };
-    expect((await call(env, 'PUT', '/api/admin/staging/notte/c.webp', new Uint8Array([1, 2]), webp)).status).toBe(200);
+    expect(
+      (await call(env, 'PUT', '/api/admin/staging/notte/c.webp', new Uint8Array([1, 2]), webp)).status,
+    ).toBe(200);
     expect(env.PRIVATE_BUCKET.store.has('staging/notte/c.webp')).toBe(true);
     expect(env.BUCKET.store.size).toBe(0);
 
@@ -162,8 +219,13 @@ describe('draft routes', () => {
     expect(read.status).toBe(200);
     expect(read.headers.get('Content-Type')).toBe('image/webp');
 
-    expect((await call(env, 'PUT', '/api/admin/staging/notte/c.webp', 'x', { 'Content-Type': 'image/png' })).status).toBe(415);
-    expect((await call(env, 'PUT', '/api/admin/staging/notte/..%2Fx.webp', new Uint8Array([1]), webp)).status).toBe(400);
+    expect(
+      (await call(env, 'PUT', '/api/admin/staging/notte/c.webp', 'x', { 'Content-Type': 'image/png' }))
+        .status,
+    ).toBe(415);
+    expect(
+      (await call(env, 'PUT', '/api/admin/staging/notte/..%2Fx.webp', new Uint8Array([1]), webp)).status,
+    ).toBe(400);
     expect((await call(env, 'DELETE', '/api/admin/staging/notte/c.webp')).status).toBe(200);
     expect((await call(env, 'GET', '/api/admin/staging/notte/c.webp')).status).toBe(404);
   });
@@ -175,27 +237,43 @@ describe('draft routes', () => {
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({ error: 'NAME_PUBLISHED' });
     expect(env.PRIVATE_BUCKET.store.has('staging/notte/bosco.webp')).toBe(false);
-    expect((await call(env, 'PUT', '/api/admin/staging/notte/bosco-2.webp', new Uint8Array([1]), webp)).status).toBe(200);
+    expect(
+      (await call(env, 'PUT', '/api/admin/staging/notte/bosco-2.webp', new Uint8Array([1]), webp)).status,
+    ).toBe(200);
   });
 
   it('status lists the changes; DELETE /draft discards draft and waiting photos', async () => {
-    const env = makeEnv({ '_site/site.json': SITE, '_data/albums.json': { albums: [ALBUM] } }, {
-      'draft/site.json': { ...SITE, bio: 'Bozza' },
-      'staging/notte/c.webp': 'C',
+    const env = makeEnv(
+      { '_site/site.json': SITE, '_data/albums.json': { albums: [ALBUM] } },
+      {
+        'draft/site.json': { ...SITE, bio: 'Bozza' },
+        'staging/notte/c.webp': 'C',
+      },
+    );
+    expect(await (await call(env, 'GET', '/api/admin/draft/status')).json()).toEqual({
+      hasDraft: true,
+      publishing: false,
+      changes: [{ type: 'site' }],
     });
-    expect(await (await call(env, 'GET', '/api/admin/draft/status')).json())
-      .toEqual({ hasDraft: true, publishing: false, changes: [{ type: 'site' }] });
 
     expect((await call(env, 'DELETE', '/api/admin/draft')).status).toBe(200);
     expect(env.PRIVATE_BUCKET.store.size).toBe(0);
-    expect(await (await call(env, 'GET', '/api/admin/draft/status')).json()).toEqual({ hasDraft: false, publishing: false, changes: [] });
+    expect(await (await call(env, 'GET', '/api/admin/draft/status')).json()).toEqual({
+      hasDraft: false,
+      publishing: false,
+      changes: [],
+    });
   });
 
   it('DELETE /draft also removes photos an interrupted publication copied but never published', async () => {
-    const env = makeEnv({
-      'notte/manifest.json': [{ name: 'a.webp', width: 1, height: 1 }],
-      'notte/a.webp': 'A', 'notte/c.webp': 'C',
-    }, { 'draft/copied.json': ['notte/c.webp', 'notte/a.webp'], 'draft/site.json': SITE });
+    const env = makeEnv(
+      {
+        'notte/manifest.json': [{ name: 'a.webp', width: 1, height: 1 }],
+        'notte/a.webp': 'A',
+        'notte/c.webp': 'C',
+      },
+      { 'draft/copied.json': ['notte/c.webp', 'notte/a.webp'], 'draft/site.json': SITE },
+    );
     expect((await call(env, 'DELETE', '/api/admin/draft')).status).toBe(200);
     expect(env.BUCKET.store.has('notte/c.webp')).toBe(false);
     expect(env.BUCKET.store.has('notte/a.webp')).toBe(true);
@@ -233,7 +311,10 @@ describe('draft routes', () => {
   });
 
   it('preview photos: the waiting one first, then the published one, else 404', async () => {
-    const env = makeEnv({ 'notte/a.webp': 'PUBLIC-A', 'notte/b.webp': 'PUBLIC-B' }, { 'staging/notte/a.webp': 'STAGED-A' });
+    const env = makeEnv(
+      { 'notte/a.webp': 'PUBLIC-A', 'notte/b.webp': 'PUBLIC-B' },
+      { 'staging/notte/a.webp': 'STAGED-A' },
+    );
     const a = await call(env, 'GET', '/api/admin/preview/photo/notte/a.webp');
     expect(await a.text()).toBe('STAGED-A');
     expect(a.headers.get('Cache-Control')).toBe('private, no-cache');
@@ -250,30 +331,44 @@ describe('draft routes', () => {
     env.BUCKET.get = async key => ({ ...(await realGet(key)), httpEtag: '"v1"' });
     const first = await call(env, 'GET', '/api/admin/preview/photo/notte/a.webp');
     expect(first.headers.get('ETag')).toBe('"v1"');
-    const again = await call(env, 'GET', '/api/admin/preview/photo/notte/a.webp', undefined, { 'If-None-Match': '"v1"' });
+    const again = await call(env, 'GET', '/api/admin/preview/photo/notte/a.webp', undefined, {
+      'If-None-Match': '"v1"',
+    });
     expect(again.status).toBe(304);
   });
 
   it('preview photos are closed without an Access token', async () => {
-    const res = await handleAdminRequest(new Request('https://x.dev/api/admin/preview/photo/notte/a.webp'), makeEnv(), deps);
+    const res = await handleAdminRequest(
+      new Request('https://x.dev/api/admin/preview/photo/notte/a.webp'),
+      makeEnv(),
+      deps,
+    );
     expect(res.status).toBe(401);
   });
 
   it('publish: POST only; 409 with the problems when the draft cannot be published', async () => {
-    const env = makeEnv({ '_data/albums.json': { albums: [ALBUM] } }, {
-      'draft/albums/notte/manifest.json': [{ name: 'ghost.webp', width: 1, height: 1 }],
-    });
+    const env = makeEnv(
+      { '_data/albums.json': { albums: [ALBUM] } },
+      {
+        'draft/albums/notte/manifest.json': [{ name: 'ghost.webp', width: 1, height: 1 }],
+      },
+    );
     expect((await call(env, 'GET', '/api/admin/publish')).status).toBe(405);
     const res = await call(env, 'POST', '/api/admin/publish');
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({
-      error: 'PUBLISH_CHECK_FAILED', problems: [{ slug: 'notte', name: 'ghost.webp', reason: 'PHOTO_MISSING' }],
+      error: 'PUBLISH_CHECK_FAILED',
+      problems: [{ slug: 'notte', name: 'ghost.webp', reason: 'PHOTO_MISSING' }],
     });
   });
 
   it('publish: a step that completes', async () => {
     const env = makeEnv({}, { 'draft/site.json': SITE });
-    expect(await (await call(env, 'POST', '/api/admin/publish')).json()).toEqual({ done: true, copied: 0, remaining: 0 });
+    expect(await (await call(env, 'POST', '/api/admin/publish')).json()).toEqual({
+      done: true,
+      copied: 0,
+      remaining: 0,
+    });
     expect(JSON.parse(env.BUCKET.store.get('_site/site.json').text)).toEqual(SITE);
   });
 });

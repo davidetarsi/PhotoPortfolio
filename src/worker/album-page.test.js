@@ -3,19 +3,18 @@ import { describe, expect, it } from 'vitest';
 import worker from '../worker.js';
 import { makeFakeAssets, makeFakeBucket } from './test-helpers.js';
 
-const albumHtml = '<html><head><title>Album — Seed</title><meta name="description" content="Seed" /></head><body></body></html>';
+const albumHtml =
+  '<html><head><title>Album — Seed</title><meta name="description" content="Seed" /></head><body></body></html>';
 const albums = { albums: [{ slug: 'sport', title: 'Sport', description: 'Gare', coverName: 'c.webp' }] };
 const site = { name: 'Davide', bio: 'Bio', hero: null, social: {} };
 
-const run = (path, bucket) => worker.fetch(
-  new Request(`https://example.com${path}`),
-  {
+const run = (path, bucket) =>
+  worker.fetch(new Request(`https://example.com${path}`), {
     ASSETS: makeFakeAssets({ '/album.html': albumHtml }),
     BUCKET: makeFakeBucket(bucket),
     R2_PUBLIC_URL: 'https://photos.example.com',
     PUBLIC_SITE_ORIGIN: 'https://portfolio.example',
-  },
-);
+  });
 
 describe('album pages', () => {
   it('cold start: no albums.json → page unchanged, 200', async () => {
@@ -35,14 +34,11 @@ describe('album pages', () => {
   });
 
   it('keeps album metadata but omits canonical URLs without a configured public origin', async () => {
-    const res = await worker.fetch(
-      new Request('https://preview.pages.dev/sport'),
-      {
-        ASSETS: makeFakeAssets({ '/album.html': albumHtml }),
-        BUCKET: makeFakeBucket({ '_data/albums.json': albums, '_site/site.json': site }),
-        R2_PUBLIC_URL: 'https://photos.example.com',
-      },
-    );
+    const res = await worker.fetch(new Request('https://preview.pages.dev/sport'), {
+      ASSETS: makeFakeAssets({ '/album.html': albumHtml }),
+      BUCKET: makeFakeBucket({ '_data/albums.json': albums, '_site/site.json': site }),
+      R2_PUBLIC_URL: 'https://photos.example.com',
+    });
     const body = await res.text();
     expect(res.status).toBe(200);
     expect(body).toContain('<title>Sport — Davide</title>');
@@ -53,15 +49,12 @@ describe('album pages', () => {
 
   it('returns a sanitized unavailable response when the configured public origin is invalid', async () => {
     const assets = makeFakeAssets({ '/album.html': albumHtml });
-    const response = await worker.fetch(
-      new Request('https://preview.pages.dev/sport'),
-      {
-        ASSETS: assets,
-        BUCKET: makeFakeBucket({ '_data/albums.json': albums }),
-        R2_PUBLIC_URL: 'https://photos.example.com',
-        PUBLIC_SITE_ORIGIN: 'http://localhost',
-      },
-    );
+    const response = await worker.fetch(new Request('https://preview.pages.dev/sport'), {
+      ASSETS: assets,
+      BUCKET: makeFakeBucket({ '_data/albums.json': albums }),
+      R2_PUBLIC_URL: 'https://photos.example.com',
+      PUBLIC_SITE_ORIGIN: 'http://localhost',
+    });
     expect(response.status).toBe(503);
     expect(response.headers.get('Cache-Control')).toBe('no-store');
     expect(await response.text()).not.toContain('localhost');
@@ -105,11 +98,16 @@ describe('album pages', () => {
   });
 
   it('R2 read failure → page unchanged, 200', async () => {
-    const bucket = { async get() { throw new Error('R2 unavailable'); } };
-    const res = await worker.fetch(
-      new Request('https://example.com/sport'),
-      { ASSETS: makeFakeAssets({ '/album.html': albumHtml }), BUCKET: bucket, R2_PUBLIC_URL: 'https://photos.example.com' },
-    );
+    const bucket = {
+      async get() {
+        throw new Error('R2 unavailable');
+      },
+    };
+    const res = await worker.fetch(new Request('https://example.com/sport'), {
+      ASSETS: makeFakeAssets({ '/album.html': albumHtml }),
+      BUCKET: bucket,
+      R2_PUBLIC_URL: 'https://photos.example.com',
+    });
     expect(res.status).toBe(200);
     expect(await res.text()).toBe(albumHtml);
   });
@@ -119,20 +117,26 @@ describe('album pages', () => {
     const bucket = {
       get: key => (key === '_site/site.json' ? Promise.reject(new Error('R2 unavailable')) : store.get(key)),
     };
-    const res = await worker.fetch(
-      new Request('https://example.com/sport'),
-      { ASSETS: makeFakeAssets({ '/album.html': albumHtml }), BUCKET: bucket, R2_PUBLIC_URL: 'https://photos.example.com' },
-    );
+    const res = await worker.fetch(new Request('https://example.com/sport'), {
+      ASSETS: makeFakeAssets({ '/album.html': albumHtml }),
+      BUCKET: bucket,
+      R2_PUBLIC_URL: 'https://photos.example.com',
+    });
     expect(res.status).toBe(200);
     expect(await res.text()).toContain('<title>Sport</title>');
   });
 
   it('asset not found → that response, untouched', async () => {
-    const assets = { async fetch() { return new Response('missing', { status: 404 }); } };
-    const res = await worker.fetch(
-      new Request('https://example.com/sport'),
-      { ASSETS: assets, BUCKET: makeFakeBucket({ '_data/albums.json': albums }), R2_PUBLIC_URL: 'https://photos.example.com' },
-    );
+    const assets = {
+      async fetch() {
+        return new Response('missing', { status: 404 });
+      },
+    };
+    const res = await worker.fetch(new Request('https://example.com/sport'), {
+      ASSETS: assets,
+      BUCKET: makeFakeBucket({ '_data/albums.json': albums }),
+      R2_PUBLIC_URL: 'https://photos.example.com',
+    });
     expect(res.status).toBe(404);
     expect(await res.text()).toBe('missing');
   });
@@ -148,15 +152,22 @@ describe('album page headers', () => {
     async fetch() {
       return new Response(albumHtml, {
         status: 200,
-        headers: { 'Content-Type': 'text/html', 'Content-Length': '999', ETag: '"asset-etag"', 'X-Extra': 'kept' },
+        headers: {
+          'Content-Type': 'text/html',
+          'Content-Length': '999',
+          ETag: '"asset-etag"',
+          'X-Extra': 'kept',
+        },
       });
     },
   };
   const data = { '_data/albums.json': albums, '_site/site.json': site };
-  const request = path => worker.fetch(
-    new Request(`https://example.com${path}`),
-    { ASSETS: assetsWithHeaders, BUCKET: makeFakeBucket(data), R2_PUBLIC_URL: 'https://photos.example.com' },
-  );
+  const request = path =>
+    worker.fetch(new Request(`https://example.com${path}`), {
+      ASSETS: assetsWithHeaders,
+      BUCKET: makeFakeBucket(data),
+      R2_PUBLIC_URL: 'https://photos.example.com',
+    });
 
   it.each([
     ['/sport', 200],

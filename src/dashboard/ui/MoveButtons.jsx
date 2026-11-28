@@ -10,8 +10,16 @@ export function MoveButtons({ index, total, onMove, earlierLabel, laterLabel, ve
   const arrow = (to, label, symbol) => {
     const blocked = to < 0 || to >= total;
     return (
-      <button type="button" aria-label={label} aria-disabled={blocked || undefined}
-        onClick={() => { if (!blocked) onMove(index, to); }}>{symbol}</button>
+      <button
+        type="button"
+        aria-label={label}
+        aria-disabled={blocked || undefined}
+        onClick={() => {
+          if (!blocked) onMove(index, to);
+        }}
+      >
+        {symbol}
+      </button>
     );
   };
   return (

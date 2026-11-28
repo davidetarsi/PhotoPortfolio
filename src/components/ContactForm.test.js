@@ -17,9 +17,12 @@ const texts = {
 };
 
 describe('createContactForm', () => {
-  beforeEach(() => { document.body.innerHTML = ''; });
+  beforeEach(() => {
+    document.body.innerHTML = '';
+  });
   afterEach(() => {
-    document.head.querySelectorAll('script[src*="challenges.cloudflare.com/turnstile"]')
+    document.head
+      .querySelectorAll('script[src*="challenges.cloudflare.com/turnstile"]')
       .forEach(script => script.remove());
     vi.unstubAllGlobals();
   });
@@ -47,13 +50,9 @@ describe('createContactForm', () => {
   it('carica Turnstile nella modalita di rendering esplicita', () => {
     createContactForm({ turnstileSitekey: 'test-sitekey' }, texts);
 
-    const script = document.head.querySelector(
-      'script[src*="challenges.cloudflare.com/turnstile"]',
-    );
+    const script = document.head.querySelector('script[src*="challenges.cloudflare.com/turnstile"]');
     expect(script).not.toBeNull();
-    expect(script.src).toBe(
-      'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit',
-    );
+    expect(script.src).toBe('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit');
   });
 
   it('invia a /api/contact, non a un servizio esterno', async () => {
@@ -103,9 +102,12 @@ describe('createContactForm', () => {
   });
 
   it('shows successMessage in feedback element on ok true', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      json: () => Promise.resolve({ ok: true }),
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        json: () => Promise.resolve({ ok: true }),
+      }),
+    );
 
     const form = createContactForm(siteConfig, texts);
     document.body.appendChild(form);
@@ -115,14 +117,16 @@ describe('createContactForm', () => {
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await new Promise(r => setTimeout(r, 0));
 
-    expect(form.querySelector('.contact-form__feedback').textContent)
-      .toBe(texts.about.form.successMessage);
+    expect(form.querySelector('.contact-form__feedback').textContent).toBe(texts.about.form.successMessage);
   });
 
   it('calls form.reset() on ok true', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      json: () => Promise.resolve({ ok: true }),
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        json: () => Promise.resolve({ ok: true }),
+      }),
+    );
 
     const form = createContactForm(siteConfig, texts);
     document.body.appendChild(form);
@@ -137,9 +141,12 @@ describe('createContactForm', () => {
   });
 
   it('shows errorMessage in feedback element on ok false or error', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      json: () => Promise.resolve({ ok: false }),
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        json: () => Promise.resolve({ ok: false }),
+      }),
+    );
 
     const form = createContactForm(siteConfig, texts);
     document.body.appendChild(form);
@@ -149,17 +156,19 @@ describe('createContactForm', () => {
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await new Promise(r => setTimeout(r, 0));
 
-    expect(form.querySelector('.contact-form__feedback').textContent)
-      .toBe(texts.about.form.errorMessage);
+    expect(form.querySelector('.contact-form__feedback').textContent).toBe(texts.about.form.errorMessage);
   });
 
   it('inputs have aria-label attributes matching placeholders', () => {
     const form = createContactForm(siteConfig, texts);
-    expect(form.querySelector('[name="name"]').getAttribute('aria-label'))
-      .toBe(texts.about.form.namePlaceholder);
-    expect(form.querySelector('[name="email"]').getAttribute('aria-label'))
-      .toBe(texts.about.form.emailPlaceholder);
-    expect(form.querySelector('[name="message"]').getAttribute('aria-label'))
-      .toBe(texts.about.form.messagePlaceholder);
+    expect(form.querySelector('[name="name"]').getAttribute('aria-label')).toBe(
+      texts.about.form.namePlaceholder,
+    );
+    expect(form.querySelector('[name="email"]').getAttribute('aria-label')).toBe(
+      texts.about.form.emailPlaceholder,
+    );
+    expect(form.querySelector('[name="message"]').getAttribute('aria-label')).toBe(
+      texts.about.form.messagePlaceholder,
+    );
   });
 });

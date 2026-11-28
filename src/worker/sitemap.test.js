@@ -4,19 +4,31 @@ import { handleSitemapRequest } from './sitemap.js';
 import { makeFakeBucket } from './test-helpers.js';
 
 const PATHS = { paths: ['/', '/about', '/software', '/software/packlog'], reserved: ['software'] };
-const ALBUMS = { albums: [
-  { slug: 'sport', title: 'Sport', description: '', coverName: null },
-  { slug: 'software', title: 'Shadowed', description: '', coverName: null },
-  { slug: 'admin', title: 'Reserved', description: '', coverName: null },
-] };
+const ALBUMS = {
+  albums: [
+    { slug: 'sport', title: 'Sport', description: '', coverName: null },
+    { slug: 'software', title: 'Shadowed', description: '', coverName: null },
+    { slug: 'admin', title: 'Reserved', description: '', coverName: null },
+  ],
+};
 
 function assets(body, { ok = true } = {}) {
-  return { fetch: async () => new Response(JSON.stringify(body), { status: ok ? 200 : 404, headers: { 'Content-Type': 'application/json' } }) };
+  return {
+    fetch: async () =>
+      new Response(JSON.stringify(body), {
+        status: ok ? 200 : 404,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+  };
 }
 const env = (over = {}) => ({
-  PUBLIC_SITE_ORIGIN: 'https://example.com', ASSETS: assets(PATHS), BUCKET: makeFakeBucket({ '_data/albums.json': ALBUMS }), ...over,
+  PUBLIC_SITE_ORIGIN: 'https://example.com',
+  ASSETS: assets(PATHS),
+  BUCKET: makeFakeBucket({ '_data/albums.json': ALBUMS }),
+  ...over,
 });
-const get = (e, method = 'GET') => handleSitemapRequest(new Request('https://worker.dev/sitemap.xml', { method }), e);
+const get = (e, method = 'GET') =>
+  handleSitemapRequest(new Request('https://worker.dev/sitemap.xml', { method }), e);
 
 describe('handleSitemapRequest', () => {
   it('lists the build pages and the albums on the public origin, skipping shadowed and reserved slugs', async () => {
@@ -25,8 +37,11 @@ describe('handleSitemapRequest', () => {
     expect(res.headers.get('Content-Type')).toBe('application/xml; charset=utf-8');
     const locs = [...(await res.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
     expect(locs).toEqual([
-      'https://example.com/', 'https://example.com/about', 'https://example.com/software',
-      'https://example.com/software/packlog', 'https://example.com/sport',
+      'https://example.com/',
+      'https://example.com/about',
+      'https://example.com/software',
+      'https://example.com/software/packlog',
+      'https://example.com/sport',
     ]);
   });
 

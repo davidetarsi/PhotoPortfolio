@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { keepCustomThemeLast } from './custom-theme.js';
 
-afterEach(() => { document.head.innerHTML = ''; });
+afterEach(() => {
+  document.head.innerHTML = '';
+});
 
 describe('lazy custom theme order', () => {
   it('moves the existing theme link after CSS added by a lazy slot without duplicating it', () => {
@@ -14,8 +16,11 @@ describe('lazy custom theme order', () => {
     keepCustomThemeLast();
 
     const stylesheets = [...document.querySelectorAll('link[rel="stylesheet"]')];
-    expect(stylesheets.map(link => link.getAttribute('href')))
-      .toEqual(['/assets/base.css', '/assets/lazy.css', '/assets/theme.css']);
+    expect(stylesheets.map(link => link.getAttribute('href'))).toEqual([
+      '/assets/base.css',
+      '/assets/lazy.css',
+      '/assets/theme.css',
+    ]);
     expect(document.querySelectorAll('link[data-custom-theme]')).toHaveLength(1);
   });
 

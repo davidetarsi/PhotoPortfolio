@@ -38,7 +38,9 @@ describe('validatePublicSiteOrigin', () => {
   });
 
   it('joins site-relative paths without allowing an alternate authority', () => {
-    expect(absolutePublicUrl('/software/packlog', 'https://portfolio.example')).toBe('https://portfolio.example/software/packlog');
+    expect(absolutePublicUrl('/software/packlog', 'https://portfolio.example')).toBe(
+      'https://portfolio.example/software/packlog',
+    );
     expect(() => absolutePublicUrl('//evil.example/path', 'https://portfolio.example')).toThrow();
     expect(() => absolutePublicUrl('https://evil.example/path', 'https://portfolio.example')).toThrow();
   });

@@ -11,7 +11,11 @@ const t = texts.admin.site;
  */
 export function PreviewFrame({ frameRef, page, full = false, className = '' }) {
   return (
-    <iframe ref={frameRef} src={previewSrc(page)} title={t.previewTitle}
-      className={`dash-preview${full ? ' dash-preview--full' : ''} ${className}`.trim()} />
+    <iframe
+      ref={frameRef}
+      src={previewSrc(page)}
+      title={t.previewTitle}
+      className={`dash-preview${full ? ' dash-preview--full' : ''} ${className}`.trim()}
+    />
   );
 }

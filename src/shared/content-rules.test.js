@@ -1,7 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import {
-  SLUG_RE, RESERVED_SLUGS, TEMPLATE_ROUTES, PHOTO_NAME_RE, MAX_PHOTO_BYTES, slugifyTitle,
-  validateSiteShape, validateAlbumsShape, validateManifestShape, validateConfigShape, isLinkUrl,
+  SLUG_RE,
+  RESERVED_SLUGS,
+  TEMPLATE_ROUTES,
+  PHOTO_NAME_RE,
+  MAX_PHOTO_BYTES,
+  slugifyTitle,
+  validateSiteShape,
+  validateAlbumsShape,
+  validateManifestShape,
+  validateConfigShape,
+  isLinkUrl,
 } from './content-rules.js';
 
 describe('regex e costanti', () => {
@@ -55,18 +64,24 @@ describe('validateSiteShape', () => {
   it('accepts links and page texts; social becomes optional', () => {
     const { social: _, ...noSocial } = ok;
     expect(validateSiteShape(noSocial).ok).toBe(true);
-    expect(validateSiteShape({
-      ...noSocial,
-      links: [{ url: 'https://instagram.com/x' }, { url: 'mailto:a@b.c', label: 'Scrivimi' }],
-      texts: { 'about.heading': 'Scrivimi', 'landing.albumsSectionHeading': 'Album' },
-    }).ok).toBe(true);
+    expect(
+      validateSiteShape({
+        ...noSocial,
+        links: [{ url: 'https://instagram.com/x' }, { url: 'mailto:a@b.c', label: 'Scrivimi' }],
+        texts: { 'about.heading': 'Scrivimi', 'landing.albumsSectionHeading': 'Album' },
+      }).ok,
+    ).toBe(true);
   });
   it('rejects bad links', () => {
     expect(validateSiteShape({ ...ok, links: {} }).ok).toBe(false);
     expect(validateSiteShape({ ...ok, links: [{ url: 'http://insecure.example' }] }).ok).toBe(false);
     expect(validateSiteShape({ ...ok, links: [{ url: 'javascript:alert(1)' }] }).ok).toBe(false);
-    expect(validateSiteShape({ ...ok, links: [{ url: 'https://x.y', label: 'x'.repeat(41) }] }).ok).toBe(false);
-    expect(validateSiteShape({ ...ok, links: Array.from({ length: 13 }, () => ({ url: 'https://x.y' })) }).ok).toBe(false);
+    expect(validateSiteShape({ ...ok, links: [{ url: 'https://x.y', label: 'x'.repeat(41) }] }).ok).toBe(
+      false,
+    );
+    expect(
+      validateSiteShape({ ...ok, links: Array.from({ length: 13 }, () => ({ url: 'https://x.y' })) }).ok,
+    ).toBe(false);
   });
   it('rejects texts that are not editable or too long', () => {
     expect(validateSiteShape({ ...ok, texts: { 'nav.homeLabel': 'Casa' } }).ok).toBe(false);
@@ -84,7 +99,14 @@ describe('validateAlbumsShape', () => {
     expect(validateAlbumsShape({ albums: [{ ...album, coverName: 'a.webp' }] }).ok).toBe(true);
   });
   it('accetta uno slug riservato: sul sito vince la rotta del template, la lista resta valida', () => {
-    expect(validateAlbumsShape({ albums: [{ ...album, slug: 'admin' }, { ...album, slug: 'index' }] }).ok).toBe(true);
+    expect(
+      validateAlbumsShape({
+        albums: [
+          { ...album, slug: 'admin' },
+          { ...album, slug: 'index' },
+        ],
+      }).ok,
+    ).toBe(true);
   });
   it('rifiuta duplicati, title vuoto, coverName invalido', () => {
     expect(validateAlbumsShape({ albums: [album, album] }).ok).toBe(false);
@@ -111,7 +133,9 @@ describe('validateManifestShape', () => {
   it('accetta capturedAt/uploadedAt opzionali, se presenti devono essere numeri finiti', () => {
     expect(validateManifestShape([{ ...entry, capturedAt: 1700000000000 }]).ok).toBe(true);
     expect(validateManifestShape([{ ...entry, uploadedAt: 1700000000000 }]).ok).toBe(true);
-    expect(validateManifestShape([{ ...entry, capturedAt: 1700000000000, uploadedAt: 1700000000001 }]).ok).toBe(true);
+    expect(
+      validateManifestShape([{ ...entry, capturedAt: 1700000000000, uploadedAt: 1700000000001 }]).ok,
+    ).toBe(true);
     expect(validateManifestShape([entry]).ok).toBe(true); // nessuno dei due: ok comunque (retrocompatibilità)
   });
   it('rifiuta capturedAt/uploadedAt non numerici quando presenti', () => {

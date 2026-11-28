@@ -3,7 +3,7 @@ import { siteConfig } from '../../config/site.config.js';
 import { albums as buildAlbums } from '../../config/albums.config.js';
 import { texts } from '../../config/texts.config.js';
 import { mergeTexts } from '../shared/merge-texts.js';
-import { validateSiteConfig } from '../utils/validateConfig.js';
+import { validateSiteConfig } from '../shared/validateConfig.js';
 import { fetchSite, fetchAlbums, fetchManifest, fetchConfig } from '../providers/data.js';
 import { photosFromManifest } from '../providers/r2.js';
 import { resolveSiteContent, resolveAlbums } from './home-logic.js';
@@ -32,10 +32,12 @@ const sitePromise = Promise.all([fetchSite(), fetchConfig()]).then(([siteRes, co
 });
 const albumsPromise = fetchAlbums();
 const manifestPromise = fetchManifest(slug);
-const chromeMount = owner.track(sitePromise.then(({ site }) => {
-  if (owner.destroyed) return;
-  return mountChrome({ site, texts: mergeTexts(texts, site.texts), owner });
-}));
+const chromeMount = owner.track(
+  sitePromise.then(({ site }) => {
+    if (owner.destroyed) return;
+    return mountChrome({ site, texts: mergeTexts(texts, site.texts), owner });
+  }),
+);
 
 function showMessage(text, withHomeLink = false) {
   const p = document.createElement('p');
@@ -73,7 +75,11 @@ if (albumPage.kind === 'not_found') {
   } else {
     const photos = photosFromManifest(albumPage.entries, slug, r2PublicUrl);
     const controller = new AbortController();
-    owner.track({ destroy() { controller.abort(); } });
+    owner.track({
+      destroy() {
+        controller.abort();
+      },
+    });
     contentMount = mountAlbumGallery(gridEl, { photos, texts, signal: controller.signal }).catch(error => {
       if (error?.name !== 'AbortError' && !owner.destroyed) showMessage(texts.album.error.unknown);
       throw error;

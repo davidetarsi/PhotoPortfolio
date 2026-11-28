@@ -31,17 +31,23 @@ describe('createSlotResolver', () => {
   });
 
   it('rejects an unknown override name at creation, naming the known slots', () => {
-    expect(() => createSlotResolver(defaults, { langing: async () => ({}) }, contracts))
-      .toThrow(/custom\/slots\.js.*"langing".*landing, lightbox/);
+    expect(() => createSlotResolver(defaults, { langing: async () => ({}) }, contracts)).toThrow(
+      /custom\/slots\.js.*"langing".*landing, lightbox/,
+    );
   });
 
   it('rejects an override that is not a loader function', () => {
-    expect(() => createSlotResolver(defaults, { landing: { mount() {} } }, contracts))
-      .toThrow(/custom\/slots\.js.*"landing".*\(\) => import/);
+    expect(() => createSlotResolver(defaults, { landing: { mount() {} } }, contracts)).toThrow(
+      /custom\/slots\.js.*"landing".*\(\) => import/,
+    );
   });
 
   it('rejects an implementation that misses its contract method', async () => {
-    const slot = createSlotResolver(defaults, { lightbox: async () => ({ default: { mount() {} } }) }, contracts);
+    const slot = createSlotResolver(
+      defaults,
+      { lightbox: async () => ({ default: { mount() {} } }) },
+      contracts,
+    );
     await expect(slot('lightbox')).rejects.toThrow(/"lightbox".*create\(/);
   });
 
@@ -51,21 +57,31 @@ describe('createSlotResolver', () => {
   });
 
   it('refuses defaults that do not cover every declared slot', () => {
-    expect(() => createSlotResolver({ landing: defaults.landing }, {}, contracts))
-      .toThrow(/default implementation.*"lightbox"/);
+    expect(() => createSlotResolver({ landing: defaults.landing }, {}, contracts)).toThrow(
+      /default implementation.*"lightbox"/,
+    );
   });
 
   it('names custom/slots.js and the slot when a loader fails, keeping the cause', async () => {
     const cause = new Error('Failed to fetch dynamically imported module');
-    const slot = createSlotResolver(defaults, { landing: async () => { throw cause; } }, contracts);
+    const slot = createSlotResolver(
+      defaults,
+      {
+        landing: async () => {
+          throw cause;
+        },
+      },
+      contracts,
+    );
     const error = await slot('landing').catch(e => e);
     expect(error.message).toMatch(/custom\/slots\.js.*"landing".*failed to load.*Failed to fetch/);
     expect(error.cause).toBe(cause);
   });
 
   it('refuses a default that does not implement its contract', () => {
-    expect(() => createSlotResolver({ ...defaults, lightbox: { mount() {} } }, {}, contracts))
-      .toThrow(/default implementation.*"lightbox".*create\(/);
+    expect(() => createSlotResolver({ ...defaults, lightbox: { mount() {} } }, {}, contracts)).toThrow(
+      /default implementation.*"lightbox".*create\(/,
+    );
   });
 });
 
@@ -80,12 +96,10 @@ describe('overridesFrom', () => {
   });
 
   it('rejects a module without a default export, naming custom/slots.js', () => {
-    expect(() => overridesFrom({ landing: async () => ({}) }))
-      .toThrow(/custom\/slots\.js.*export default/);
+    expect(() => overridesFrom({ landing: async () => ({}) })).toThrow(/custom\/slots\.js.*export default/);
   });
 
   it('rejects a default export that is not an object', () => {
-    expect(() => overridesFrom({ default: () => ({}) }))
-      .toThrow(/custom\/slots\.js.*export default/);
+    expect(() => overridesFrom({ default: () => ({}) })).toThrow(/custom\/slots\.js.*export default/);
   });
 });

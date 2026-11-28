@@ -25,15 +25,18 @@ function escapeXml(value) {
     .replaceAll("'", '&apos;');
 }
 
-// The pages known at build time (src/utils/sitemapPaths.js), checked again here:
+// The pages known at build time (src/build/sitemapPaths.js), checked again here:
 // a malformed file must not put arbitrary text in the sitemap.
 async function readBuildPaths(request, assets) {
   if (!assets || typeof assets.fetch !== 'function') throw new Error('unavailable');
   const assetResponse = await assets.fetch(new URL(PATHS_FILE, request.url));
   if (!assetResponse?.ok) throw new Error('unavailable');
   const data = await assetResponse.json();
-  const valid = Array.isArray(data?.paths) && data.paths.every(path => typeof path === 'string' && PATH_RE.test(path))
-    && Array.isArray(data?.reserved) && data.reserved.every(segment => typeof segment === 'string' && SEGMENT_RE.test(segment));
+  const valid =
+    Array.isArray(data?.paths) &&
+    data.paths.every(path => typeof path === 'string' && PATH_RE.test(path)) &&
+    Array.isArray(data?.reserved) &&
+    data.reserved.every(segment => typeof segment === 'string' && SEGMENT_RE.test(segment));
   if (!valid) throw new Error('unavailable');
   return data;
 }
@@ -53,7 +56,9 @@ function serializeSitemap(origin, buildPaths, albums) {
   for (const { slug } of [...albums].sort((left, right) => left.slug.localeCompare(right.slug, 'en'))) {
     if (!taken.has(slug)) paths.add(`/${slug}`);
   }
-  const entries = [...paths].map(path => `  <url><loc>${escapeXml(absolutePublicUrl(path, origin))}</loc></url>`).join('\n');
+  const entries = [...paths]
+    .map(path => `  <url><loc>${escapeXml(absolutePublicUrl(path, origin))}</loc></url>`)
+    .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>\n`;
 }
 
@@ -68,7 +73,7 @@ function serializeSitemap(origin, buildPaths, albums) {
 export async function handleSitemapRequest(request, env) {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return response(request, 'Method Not Allowed', 405, {
-      'Allow': 'GET, HEAD',
+      Allow: 'GET, HEAD',
       'Cache-Control': 'no-store',
       'Content-Type': 'text/plain; charset=utf-8',
     });
@@ -83,7 +88,10 @@ export async function handleSitemapRequest(request, env) {
   if (!origin) return unavailable(request);
 
   try {
-    const [buildPaths, albums] = await Promise.all([readBuildPaths(request, env.ASSETS), readAlbums(env.BUCKET)]);
+    const [buildPaths, albums] = await Promise.all([
+      readBuildPaths(request, env.ASSETS),
+      readAlbums(env.BUCKET),
+    ]);
     return response(request, serializeSitemap(origin, buildPaths, albums), 200, {
       'Cache-Control': 'public, max-age=0, must-revalidate',
       'Content-Type': 'application/xml; charset=utf-8',

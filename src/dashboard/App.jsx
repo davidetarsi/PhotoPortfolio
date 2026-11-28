@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { createHashRouter, Navigate, NavLink, Outlet, RouterProvider, useLocation } from 'react-router';
 import { texts } from '../../config/texts.config.js';
-import { formatText } from '../utils/formatText.js';
+import { formatText } from '../shared/formatText.js';
 import { useDraft, useDraftStatus } from './api/queries.js';
 import { useSaveQueue, useSaveState } from './api/drafts.jsx';
 import { Icon } from './ui/Icon.jsx';
@@ -51,15 +51,27 @@ export function DraftState() {
       <span className="dash-state dash-state--error" role="alert">
         <span className="dash-state__dot" aria-hidden="true" />
         {formatText(t.publish.saveFailed, { message: save.error.message })}
-        <button type="button" className="dash-state__retry" onClick={() => queue.flush()}>{t.publish.retry}</button>
+        <button type="button" className="dash-state__retry" onClick={() => queue.flush()}>
+          {t.publish.retry}
+        </button>
       </span>
     );
   }
   if (save.paused && save.pending > 0) {
-    return <span className="dash-state dash-state--draft" role="status"><span className="dash-state__dot" aria-hidden="true" />{t.publish.waitingPublication}</span>;
+    return (
+      <span className="dash-state dash-state--draft" role="status">
+        <span className="dash-state__dot" aria-hidden="true" />
+        {t.publish.waitingPublication}
+      </span>
+    );
   }
   if (save.pending > 0 || save.saving) {
-    return <span className="dash-state dash-state--draft" role="status"><span className="dash-state__dot" aria-hidden="true" />{t.publish.saving}</span>;
+    return (
+      <span className="dash-state dash-state--draft" role="status">
+        <span className="dash-state__dot" aria-hidden="true" />
+        {t.publish.saving}
+      </span>
+    );
   }
   if (!data) return null;
   const draft = data.hasDraft || data.publishing;
@@ -80,7 +92,9 @@ export function Shell() {
   const queue = useSaveQueue();
   const location = useLocation();
   // Changing screen saves what is waiting at once (spec: "subito quando si cambia vista").
-  useEffect(() => { queue.flush(); }, [location.pathname, queue]);
+  useEffect(() => {
+    queue.flush();
+  }, [location.pathname, queue]);
   const siteName = draft.data?.site?.name;
   const sections = [
     { to: '/', end: true, icon: 'albums', label: t.common.navAlbums },
@@ -103,7 +117,13 @@ export function Shell() {
           ))}
         </nav>
         <main className="dash-main">
-          {draft.isError ? <p className="dash-error" role="alert">{t.common.loadError}</p> : <Outlet />}
+          {draft.isError ? (
+            <p className="dash-error" role="alert">
+              {t.common.loadError}
+            </p>
+          ) : (
+            <Outlet />
+          )}
         </main>
         {!draft.isError && <PublishBar />}
       </div>

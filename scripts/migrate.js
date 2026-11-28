@@ -6,7 +6,7 @@ import { S3Client, PutObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s
 import { fileURLToPath } from 'url';
 import { siteConfig } from '../config/site.config.js';
 import { albums } from '../config/albums.config.js';
-import { decideMigration } from '../src/utils/decideMigration.js';
+import { decideMigration } from './lib/decideMigration.js';
 import { normalizeLinks } from '../src/shared/site-links.js';
 
 /**
@@ -60,7 +60,9 @@ async function main() {
 
   const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME } = process.env;
   if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET_NAME) {
-    process.stderr.write('Missing R2 environment variables (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME required in .env).\n');
+    process.stderr.write(
+      'Missing R2 environment variables (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME required in .env).\n',
+    );
     process.exit(1);
   }
   const s3 = new S3Client({
@@ -90,8 +92,13 @@ async function main() {
   if (decisione.messaggio) process.stdout.write(`${decisione.messaggio}\n`);
   if (!decisione.procedi) process.exit(1);
 
-  for (const [key, body] of [['_site/site.json', siteJson], ['_data/albums.json', albumsJson]]) {
-    await s3.send(new PutObjectCommand({ Bucket: R2_BUCKET_NAME, Key: key, Body: body, ContentType: 'application/json' }));
+  for (const [key, body] of [
+    ['_site/site.json', siteJson],
+    ['_data/albums.json', albumsJson],
+  ]) {
+    await s3.send(
+      new PutObjectCommand({ Bucket: R2_BUCKET_NAME, Key: key, Body: body, ContentType: 'application/json' }),
+    );
     process.stdout.write(`✓ uploaded ${key}\n`);
   }
 }

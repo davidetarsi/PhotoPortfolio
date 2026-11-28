@@ -7,21 +7,25 @@ const sourceRoot = new URL('../', import.meta.url);
 
 async function sourceFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
-  const files = await Promise.all(entries.map(entry => {
-    const path = join(directory, entry.name);
-    return entry.isDirectory() ? sourceFiles(path) : /\.(?:js|jsx|ts|tsx)$/.test(entry.name) ? [path] : [];
-  }));
+  const files = await Promise.all(
+    entries.map(entry => {
+      const path = join(directory, entry.name);
+      return entry.isDirectory() ? sourceFiles(path) : /\.(?:js|jsx|ts|tsx)$/.test(entry.name) ? [path] : [];
+    }),
+  );
   return files.flat();
 }
 
 function importedSpecifiers(source) {
   const specifiers = [];
-  const pattern = /(?:\bimport\s+(?:[^'";]*?\s+from\s*)?|\bexport\s+[^'";]*?\s+from\s*|\bimport\s*\(\s*)['"]([^'"]+)['"]/g;
+  const pattern =
+    /(?:\bimport\s+(?:[^'";]*?\s+from\s*)?|\bexport\s+[^'";]*?\s+from\s*|\bimport\s*\(\s*)['"]([^'"]+)['"]/g;
   for (const match of source.matchAll(pattern)) specifiers.push(match[1]);
   return specifiers;
 }
 
-const isLegacySpecifier = specifier => /(?:^|\/)admin\/|(?:^|\/)pages\/admin\.js$|(?:^|\/)styles\/admin\.css$/.test(specifier);
+const isLegacySpecifier = specifier =>
+  /(?:^|\/)admin\/|(?:^|\/)pages\/admin\.js$|(?:^|\/)styles\/admin\.css$/.test(specifier);
 
 describe('dashboard source imports', () => {
   it('does not import removed legacy admin UI modules', async () => {

@@ -32,14 +32,20 @@ export function createPageLifecycle({ setup, bus = defaultBus, target = globalTh
     const addCleanup = cleanup => {
       if (typeof cleanup !== 'function') return;
       if (destroyed) {
-        try { cleanup(); } catch (error) { report(error, `Setup cleanup for page "${page}"`); }
+        try {
+          cleanup();
+        } catch (error) {
+          report(error, `Setup cleanup for page "${page}"`);
+        }
       } else {
         cleanups.add(cleanup);
       }
     };
 
     const owner = {
-      get destroyed() { return destroyed; },
+      get destroyed() {
+        return destroyed;
+      },
       track(handleOrPromise) {
         if (handleOrPromise && typeof handleOrPromise.then === 'function') {
           return Promise.resolve(handleOrPromise).then(
@@ -55,7 +61,8 @@ export function createPageLifecycle({ setup, bus = defaultBus, target = globalTh
           );
         }
         if (destroyed) disposeHandle(handleOrPromise);
-        else if (handleOrPromise && typeof handleOrPromise === 'object') cleanups.add(() => disposeHandle(handleOrPromise));
+        else if (handleOrPromise && typeof handleOrPromise === 'object')
+          cleanups.add(() => disposeHandle(handleOrPromise));
         return handleOrPromise;
       },
       ready(detail = {}) {
@@ -69,7 +76,11 @@ export function createPageLifecycle({ setup, bus = defaultBus, target = globalTh
         target?.removeEventListener?.('pagehide', onPageHide);
         target?.removeEventListener?.('pageshow', onPageShow);
         for (const cleanup of [...cleanups].reverse()) {
-          try { cleanup(); } catch (error) { report(error, `Cleanup for page "${page}"`); }
+          try {
+            cleanup();
+          } catch (error) {
+            report(error, `Cleanup for page "${page}"`);
+          }
         }
         cleanups.clear();
       },

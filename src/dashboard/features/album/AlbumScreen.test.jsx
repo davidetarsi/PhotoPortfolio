@@ -11,17 +11,29 @@ const t = texts.admin.album;
 beforeAll(installDialogPolyfill);
 
 const NOTTE = { slug: 'notte', title: 'Notte', description: 'Cieli', coverName: 'b.webp' };
-const DRAFT = { site: { name: 'D', bio: '', hero: null }, albums: [NOTTE, { slug: 'viaggio', title: 'Viaggio', description: '', coverName: null }], hasDraft: false };
+const DRAFT = {
+  site: { name: 'D', bio: '', hero: null },
+  albums: [NOTTE, { slug: 'viaggio', title: 'Viaggio', description: '', coverName: null }],
+  hasDraft: false,
+};
 const STATUS = { hasDraft: false, publishing: false, changes: [] };
 const photo = name => ({ name, width: 4, height: 3 });
 
 let queue;
 let queryClient;
-function QueueSpy() { queue = useSaveQueue(); return null; }
+function QueueSpy() {
+  queue = useSaveQueue();
+  return null;
+}
 function renderAt(path) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   queryClient = makeQueryClient();
-  render(<Providers client={queryClient}><QueueSpy /><RouterProvider router={router} /></Providers>);
+  render(
+    <Providers client={queryClient}>
+      <QueueSpy />
+      <RouterProvider router={router} />
+    </Providers>,
+  );
   return router;
 }
 function worker(extra = {}) {
@@ -38,7 +50,8 @@ const lastPut = (fetchMock, path) => {
   const call = fetchMock.mock.calls.filter(([p, init]) => p === path && init?.method === 'PUT').at(-1);
   return call && JSON.parse(call[1].body);
 };
-const photoNames = () => [...document.querySelectorAll('.dash-photo img')].map(img => img.getAttribute('src').split('/').pop());
+const photoNames = () =>
+  [...document.querySelectorAll('.dash-photo img')].map(img => img.getAttribute('src').split('/').pop());
 
 describe('open album', () => {
   it('shows title, subtitle and the photos in order, the cover marked', async () => {
@@ -60,7 +73,11 @@ describe('open album', () => {
     fireEvent.change(title, { target: { value: 'Notte in montagna' } });
     fireEvent.change(screen.getByLabelText(t.subtitleLabel), { target: { value: 'Cieli stellati' } });
     await act(() => queue.flush());
-    expect(lastPut(fetchMock, '/api/admin/draft/albums').albums[0]).toEqual({ ...NOTTE, title: 'Notte in montagna', description: 'Cieli stellati' });
+    expect(lastPut(fetchMock, '/api/admin/draft/albums').albums[0]).toEqual({
+      ...NOTTE,
+      title: 'Notte in montagna',
+      description: 'Cieli stellati',
+    });
   });
 
   it('chooses the cover', async () => {
@@ -81,7 +98,11 @@ describe('open album', () => {
     const first = screen.getByRole('button', { name: 'Move photo 1 earlier' });
     expect([first.disabled, first.getAttribute('aria-disabled')]).toEqual([false, 'true']);
     await act(() => queue.flush());
-    expect(lastPut(fetchMock, '/api/admin/draft/albums/notte/manifest').map(p => p.name)).toEqual(['a.webp', 'c.webp', 'b.webp']);
+    expect(lastPut(fetchMock, '/api/admin/draft/albums/notte/manifest').map(p => p.name)).toEqual([
+      'a.webp',
+      'c.webp',
+      'b.webp',
+    ]);
   });
 
   it('deletes a photo after a confirmation; deleting the cover clears it', async () => {
@@ -93,9 +114,16 @@ describe('open album', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: t.deletePhoto }));
     await waitFor(() => expect(photoNames()).toEqual(['a.webp', 'c.webp']));
     await act(() => queue.flush());
-    expect(lastPut(fetchMock, '/api/admin/draft/albums/notte/manifest').map(p => p.name)).toEqual(['a.webp', 'c.webp']);
+    expect(lastPut(fetchMock, '/api/admin/draft/albums/notte/manifest').map(p => p.name)).toEqual([
+      'a.webp',
+      'c.webp',
+    ]);
     expect(lastPut(fetchMock, '/api/admin/draft/albums').albums[0].coverName).toBeNull();
-    expect(fetchMock.mock.calls.some(([path, init]) => path === '/api/admin/staging/notte/b.webp' && init?.method === 'DELETE')).toBe(true);
+    expect(
+      fetchMock.mock.calls.some(
+        ([path, init]) => path === '/api/admin/staging/notte/b.webp' && init?.method === 'DELETE',
+      ),
+    ).toBe(true);
   });
 
   it('deletes the album after a confirmation and goes back to the gallery', async () => {
@@ -125,12 +153,20 @@ describe('open album', () => {
     fireEvent.drop(tiles[0].querySelector('img'));
     await waitFor(() => expect(photoNames()).toEqual(['c.webp', 'a.webp', 'b.webp']));
     await act(() => queue.flush());
-    expect(lastPut(fetchMock, '/api/admin/draft/albums/notte/manifest').map(p => p.name)).toEqual(['c.webp', 'a.webp', 'b.webp']);
+    expect(lastPut(fetchMock, '/api/admin/draft/albums/notte/manifest').map(p => p.name)).toEqual([
+      'c.webp',
+      'a.webp',
+      'b.webp',
+    ]);
   });
 
   it('after Discard the title shows what is left in the draft, and is not saved back', async () => {
     const fetchMock = worker({
-      'GET /api/admin/draft/status': { hasDraft: true, publishing: false, changes: [{ type: 'album-changed', slug: 'notte' }] },
+      'GET /api/admin/draft/status': {
+        hasDraft: true,
+        publishing: false,
+        changes: [{ type: 'album-changed', slug: 'notte' }],
+      },
       'DELETE /api/admin/draft': { ok: true },
     });
     renderAt('/album/notte');
@@ -142,7 +178,10 @@ describe('open album', () => {
     await waitFor(() => expect(screen.getByLabelText(t.titleLabel).value).toBe('Notte'));
     fireEvent.change(screen.getByLabelText(t.subtitleLabel), { target: { value: 'Cieli stellati' } });
     await act(() => queue.flush());
-    expect(lastPut(fetchMock, '/api/admin/draft/albums').albums[0]).toEqual({ ...NOTTE, description: 'Cieli stellati' });
+    expect(lastPut(fetchMock, '/api/admin/draft/albums').albums[0]).toEqual({
+      ...NOTTE,
+      description: 'Cieli stellati',
+    });
   });
 
   it('deleting the home image says so, and leaves the home without one (publishing would stop otherwise)', async () => {
@@ -176,14 +215,18 @@ describe('open album', () => {
   });
 
   it('deleting another photo leaves the home image alone', async () => {
-    worker({ 'GET /api/admin/draft': { ...DRAFT, site: { ...DRAFT.site, hero: { album: 'notte', name: 'a.webp' } } } });
+    worker({
+      'GET /api/admin/draft': { ...DRAFT, site: { ...DRAFT.site, hero: { album: 'notte', name: 'a.webp' } } },
+    });
     renderAt('/album/notte');
     fireEvent.click(await screen.findByRole('button', { name: `${t.deletePhoto} · Photo 2` }));
     expect((await screen.findByRole('alertdialog')).textContent).not.toContain(t.heroGoes);
   });
 
   it('distinguishes a failed manifest read from an empty album and blocks deletion with unknown photos', async () => {
-    worker({ 'GET /api/admin/draft/albums/notte/manifest': { status: 500, body: { error: 'STORAGE_ERROR' } } });
+    worker({
+      'GET /api/admin/draft/albums/notte/manifest': { status: 500, body: { error: 'STORAGE_ERROR' } },
+    });
     renderAt('/album/notte');
     expect((await screen.findByRole('alert')).textContent).toBe(t.manifestError);
     expect(screen.queryByText(t.empty)).toBeNull();
@@ -192,7 +235,10 @@ describe('open album', () => {
 
   it('blocks every manifest-dependent action after a refetch fails while stale photos remain visible', async () => {
     const fetchMock = worker({
-      'GET /api/admin/draft/albums/notte/manifest': [[photo('a.webp'), photo('b.webp')], { status: 500, body: { error: 'STORAGE_ERROR' } }],
+      'GET /api/admin/draft/albums/notte/manifest': [
+        [photo('a.webp'), photo('b.webp')],
+        { status: 500, body: { error: 'STORAGE_ERROR' } },
+      ],
     });
     renderAt('/album/notte');
     const cover = await screen.findByRole('button', { name: `${t.coverAsButton} · Photo 2` });
@@ -204,11 +250,21 @@ describe('open album', () => {
     expect(cover.disabled).toBe(true);
     expect(screen.getByRole('button', { name: `${t.deletePhoto} · Photo 2` }).disabled).toBe(true);
     expect(screen.getByRole('button', { name: t.deleteAlbum }).disabled).toBe(true);
-    expect(fetchMock.mock.calls.some(([path, init]) => path === '/api/admin/staging/notte/b.webp' && init?.method === 'DELETE')).toBe(false);
+    expect(
+      fetchMock.mock.calls.some(
+        ([path, init]) => path === '/api/admin/staging/notte/b.webp' && init?.method === 'DELETE',
+      ),
+    ).toBe(false);
   });
 
   it('does not lock photo controls for an interrupted server publication', async () => {
-    worker({ 'GET /api/admin/draft/status': { hasDraft: true, publishing: true, changes: [{ type: 'photos-added', slug: 'notte', count: 1 }] } });
+    worker({
+      'GET /api/admin/draft/status': {
+        hasDraft: true,
+        publishing: true,
+        changes: [{ type: 'photos-added', slug: 'notte', count: 1 }],
+      },
+    });
     renderAt('/album/notte');
     expect(await screen.findByRole('button', { name: `${t.coverAsButton} · Photo 2` })).toBeTruthy();
     expect(screen.getByRole('button', { name: `${t.coverAsButton} · Photo 2` }).disabled).toBe(false);
@@ -219,15 +275,24 @@ describe('open album', () => {
     let finish;
     fakeWorker({
       'GET /api/admin/draft': DRAFT,
-      'GET /api/admin/draft/status': { hasDraft: true, publishing: true, changes: [{ type: 'photos-added', slug: 'notte', count: 1 }] },
+      'GET /api/admin/draft/status': {
+        hasDraft: true,
+        publishing: true,
+        changes: [{ type: 'photos-added', slug: 'notte', count: 1 }],
+      },
       'GET /api/admin/draft/albums/notte/manifest': [[photo('a.webp'), photo('b.webp')]],
-      'POST /api/admin/publish': () => new Promise(resolve => { finish = () => resolve({ done: true, copied: 0, remaining: 0 }); }),
+      'POST /api/admin/publish': () =>
+        new Promise(resolve => {
+          finish = () => resolve({ done: true, copied: 0, remaining: 0 });
+        }),
     });
     const router = createMemoryRouter(routes, { initialEntries: ['/album/notte'] });
-    render(<Providers client={makeQueryClient()}>
-      <QueueSpy />
-      <RouterProvider router={router} />
-    </Providers>);
+    render(
+      <Providers client={makeQueryClient()}>
+        <QueueSpy />
+        <RouterProvider router={router} />
+      </Providers>,
+    );
 
     const cover = await screen.findByRole('button', { name: `${t.coverAsButton} · Photo 2` });
     const deletePhoto = screen.getByRole('button', { name: `${t.deletePhoto} · Photo 2` });

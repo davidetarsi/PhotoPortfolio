@@ -8,14 +8,28 @@ describe('useIsPublishing', () => {
   it('is true exactly while a publication runs: saves wait for it', async () => {
     let finish;
     // The Worker answers only when the test says so.
-    vi.stubGlobal('fetch', vi.fn(() => new Promise(resolve => { finish = resolve; })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        () =>
+          new Promise(resolve => {
+            finish = resolve;
+          }),
+      ),
+    );
     const client = makeQueryClient();
     const wrapper = ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-    const { result } = renderHook(() => ({ publishing: useIsPublishing(), publish: usePublish() }), { wrapper });
+    const { result } = renderHook(() => ({ publishing: useIsPublishing(), publish: usePublish() }), {
+      wrapper,
+    });
     expect(result.current.publishing).toBe(false);
-    act(() => { result.current.publish.mutate(); });
+    act(() => {
+      result.current.publish.mutate();
+    });
     await waitFor(() => expect(result.current.publishing).toBe(true));
-    await act(async () => { finish(new Response(JSON.stringify({ done: true, copied: 0, remaining: 0 }), { status: 200 })); });
+    await act(async () => {
+      finish(new Response(JSON.stringify({ done: true, copied: 0, remaining: 0 }), { status: 200 }));
+    });
     await waitFor(() => expect(result.current.publishing).toBe(false));
   });
 });

@@ -16,12 +16,14 @@ const site = { name: 'Davide', bio: 'Foto e codice', hero: null };
 
 describe('albumMeta', () => {
   it('uses album title, description and cover', () => {
-    expect(albumMeta({
-      site,
-      album: { slug: 'sport', title: 'Sport', description: 'Gare', coverName: 'c.webp' },
-      r2PublicUrl: 'https://photos.example.com',
-      url,
-    })).toEqual({
+    expect(
+      albumMeta({
+        site,
+        album: { slug: 'sport', title: 'Sport', description: 'Gare', coverName: 'c.webp' },
+        r2PublicUrl: 'https://photos.example.com',
+        url,
+      }),
+    ).toEqual({
       title: 'Sport — Davide',
       description: 'Gare',
       image: 'https://photos.example.com/sport/c.webp',

@@ -1,5 +1,5 @@
 /* The dashboard's own look ("B — camera oscura"). A site with custom/theme.css overrides
-   these at start-up with its colours and fonts (src/utils/adminTheme.js). Panels, lines
+   these at start-up with its colours and fonts (src/build/adminTheme.js). Panels, lines
    and muted text are mixed from background and text, so a light site theme that sets
    only those two still gives a readable dashboard. */
 :root {

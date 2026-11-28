@@ -7,7 +7,10 @@ afterEach(() => vi.useRealTimers());
 
 function makeQueue(saveImpl = async () => {}) {
   const saved = [];
-  const save = vi.fn(async (key, value) => { await saveImpl(key, value); saved.push([key, value]); });
+  const save = vi.fn(async (key, value) => {
+    await saveImpl(key, value);
+    saved.push([key, value]);
+  });
   return { queue: createSaveQueue({ save }), save, saved };
 }
 
@@ -59,7 +62,9 @@ describe('createSaveQueue', () => {
 
   it('a failed save keeps the change and reports the error; the next flush retries', async () => {
     let fail = true;
-    const { queue, saved } = makeQueue(async () => { if (fail) throw new Error('offline'); });
+    const { queue, saved } = makeQueue(async () => {
+      if (fail) throw new Error('offline');
+    });
     queue.set('albums', 1);
     await queue.flush();
     expect(queue.getState()).toMatchObject({ pending: 1, error: { key: 'albums', message: 'offline' } });
@@ -71,7 +76,13 @@ describe('createSaveQueue', () => {
 
   it('a change made while a save runs is saved right after it', async () => {
     let release;
-    const { queue, saved } = makeQueue(key => (key === 'albums' && !release ? new Promise(r => { release = r; }) : undefined));
+    const { queue, saved } = makeQueue(key =>
+      key === 'albums' && !release
+        ? new Promise(r => {
+            release = r;
+          })
+        : undefined,
+    );
     queue.set('albums', 1);
     const first = queue.flush();
     queue.set('manifest:notte', []);
@@ -82,7 +93,9 @@ describe('createSaveQueue', () => {
 
   it('a save that fails keeps its place in line; its error clears only when it is saved', async () => {
     let fail = true;
-    const { queue, saved } = makeQueue(async key => { if (key === 'albums' && fail) throw new Error('offline'); });
+    const { queue, saved } = makeQueue(async key => {
+      if (key === 'albums' && fail) throw new Error('offline');
+    });
     queue.set('albums', 1);
     queue.set('manifest:nuovo', []);
     await queue.flush();
@@ -95,7 +108,12 @@ describe('createSaveQueue', () => {
 
   it('clear(): a save running at that moment that then fails is not brought back', async () => {
     let reject;
-    const { queue } = makeQueue(() => new Promise((_, r) => { reject = r; }));
+    const { queue } = makeQueue(
+      () =>
+        new Promise((_, r) => {
+          reject = r;
+        }),
+    );
     queue.set('albums', 'discarded');
     const running = queue.flush();
     queue.pause();
@@ -108,7 +126,13 @@ describe('createSaveQueue', () => {
 
   it('valueOf and holds cover the value waiting and the one being saved', async () => {
     let release;
-    const { queue } = makeQueue((key, value) => (value === 'saving' ? new Promise(r => { release = r; }) : undefined));
+    const { queue } = makeQueue((key, value) =>
+      value === 'saving'
+        ? new Promise(r => {
+            release = r;
+          })
+        : undefined,
+    );
     queue.set('albums', 'saving');
     const running = queue.flush();
     expect(queue.holds('albums')).toBe(true);
@@ -133,7 +157,9 @@ describe('createSaveQueue', () => {
 
   it('a value the Worker refuses is set aside: the other resources still save, and it stays on screen', async () => {
     const refusal = Object.assign(new Error('site.name is required'), { status: 400 });
-    const { queue, saved } = makeQueue(async key => { if (key === 'site') throw refusal; });
+    const { queue, saved } = makeQueue(async key => {
+      if (key === 'site') throw refusal;
+    });
     queue.set('site', { name: '' });
     queue.set('albums', 'renamed');
     await queue.flush();
@@ -173,7 +199,9 @@ describe('createSaveQueue', () => {
   });
 
   it('clear() also forgets a refused value', async () => {
-    const { queue } = makeQueue(async () => { throw Object.assign(new Error('bad'), { status: 400 }); });
+    const { queue } = makeQueue(async () => {
+      throw Object.assign(new Error('bad'), { status: 400 });
+    });
     queue.set('site', { name: '' });
     await queue.flush();
     queue.clear();
@@ -183,14 +211,18 @@ describe('createSaveQueue', () => {
 
   it('only the answers that say the value is wrong are refusals', async () => {
     for (const status of [400, 413, 415, 422]) {
-      const { queue } = makeQueue(async () => { throw Object.assign(new Error('bad'), { status }); });
+      const { queue } = makeQueue(async () => {
+        throw Object.assign(new Error('bad'), { status });
+      });
       queue.set('site', 1);
       await queue.flush();
       expect(queue.getState().error.refused, String(status)).toBe(true);
     }
     // A network failure (0), an expired session (401, 403) or the server (500) may work on Retry.
     for (const status of [0, 401, 403, 500]) {
-      const { queue } = makeQueue(async () => { throw Object.assign(new Error('try again'), { status }); });
+      const { queue } = makeQueue(async () => {
+        throw Object.assign(new Error('try again'), { status });
+      });
       queue.set('site', 1);
       await queue.flush();
       expect(queue.getState().error.refused, String(status)).toBe(false);
@@ -237,4 +269,3 @@ describe('createSaveQueue', () => {
     expect(queue.getState().pending).toBe(1);
   });
 });
-

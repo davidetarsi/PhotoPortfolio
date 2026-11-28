@@ -3,7 +3,12 @@
  * Every function returns a result object, never throws. Callers decide asymmetric
  * fallback behavior for each case (e.g., use build config if fetch fails).
  */
-import { validateSiteShape, validateAlbumsShape, validateManifestShape, validateConfigShape } from '../shared/content-rules.js';
+import {
+  validateSiteShape,
+  validateAlbumsShape,
+  validateManifestShape,
+  validateConfigShape,
+} from '../shared/content-rules.js';
 import { isPreview, startPreviewBridge } from '../core/preview-mode.js';
 
 /**
@@ -38,9 +43,9 @@ async function fetchValidated(url, validate) {
 const PREVIEW = isPreview();
 let draftRequest;
 const fetchDraft = () => {
-  draftRequest ??= fetchValidated('/api/admin/draft', data => (
-    data && typeof data === 'object' && Array.isArray(data.albums) ? { ok: true } : { ok: false }
-  ));
+  draftRequest ??= fetchValidated('/api/admin/draft', data =>
+    data && typeof data === 'object' && Array.isArray(data.albums) ? { ok: true } : { ok: false },
+  );
   return draftRequest;
 };
 if (PREVIEW) startPreviewBridge({ draft: fetchDraft });
@@ -57,7 +62,9 @@ export async function fetchSite() {
   const res = await fetchDraft();
   if (!res.ok) return res;
   if (res.data.site === null) return { ok: false, error: 'NOT_FOUND' };
-  return validateSiteShape(res.data.site).ok ? { ok: true, data: res.data.site } : { ok: false, error: 'MALFORMED' };
+  return validateSiteShape(res.data.site).ok
+    ? { ok: true, data: res.data.site }
+    : { ok: false, error: 'MALFORMED' };
 }
 
 /**
@@ -68,7 +75,9 @@ export async function fetchAlbums() {
   if (PREVIEW) {
     const res = await fetchDraft();
     if (!res.ok) return res;
-    return validateAlbumsShape({ albums: res.data.albums }).ok ? { ok: true, data: res.data.albums } : { ok: false, error: 'MALFORMED' };
+    return validateAlbumsShape({ albums: res.data.albums }).ok
+      ? { ok: true, data: res.data.albums }
+      : { ok: false, error: 'MALFORMED' };
   }
   const res = await fetchValidated('/api/data/albums', validateAlbumsShape);
   return res.ok ? { ok: true, data: res.data.albums } : res;
@@ -92,5 +101,8 @@ export function fetchManifest(slug) {
 export async function fetchConfig() {
   const res = await fetchValidated('/api/data/config', validateConfigShape);
   if (!PREVIEW || !res.ok) return res;
-  return { ok: true, data: { ...res.data, r2PublicUrl: `${globalThis.location.origin}${PREVIEW_PHOTO_BASE}` } };
+  return {
+    ok: true,
+    data: { ...res.data, r2PublicUrl: `${globalThis.location.origin}${PREVIEW_PHOTO_BASE}` },
+  };
 }

@@ -30,9 +30,15 @@ export default [
       // both deliberate; rewriting them is tracked as debt in the maintainers' roadmap.
       'react-hooks/set-state-in-effect': 'warn',
       'react-hooks/refs': 'warn',
-      'no-unused-vars': ['error', {
-        argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrors: 'none', ignoreRestSiblings: true,
-      }],
+      'no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          caughtErrors: 'none',
+          ignoreRestSiblings: true,
+        },
+      ],
     },
   },
   {

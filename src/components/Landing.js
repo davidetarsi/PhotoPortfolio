@@ -35,12 +35,17 @@ export const landing = {
     if (albums === null) {
       const p = document.createElement('p');
       p.className = 'page-error';
-      p.textContent = albumsError === 'NETWORK' ? pageTexts.album.error.network : pageTexts.album.error.unknown;
+      p.textContent =
+        albumsError === 'NETWORK' ? pageTexts.album.error.network : pageTexts.album.error.unknown;
       cardsEl.appendChild(p);
     } else {
       albumsToCards(albums, r2PublicUrl).forEach(card => cardsEl.appendChild(createAlbumCard(card)));
     }
 
-    return { destroy() { container.replaceChildren(); } };
+    return {
+      destroy() {
+        container.replaceChildren();
+      },
+    };
   },
 };

@@ -8,7 +8,7 @@ export const siteConfig = {
   name: 'Photographer Name',
   bio: 'A short description of the photographer.',
   language: 'en',
-  heroImage: null,  // after upload: { album: 'album-name', name: 'photo.webp' }
+  heroImage: null, // after upload: { album: 'album-name', name: 'photo.webp' }
   links: [
     // { url: 'https://instagram.com/...' },
     // { url: 'mailto:me@example.com', label: 'Write to me' },

@@ -2,7 +2,7 @@
  * Pure logic for home page bootstrap: testable without DOM or network.
  */
 import { photoUrl } from '../providers/r2.js';
-import { resolveHeroUrl } from '../utils/resolveHeroUrl.js';
+import { resolveHeroUrl } from '../shared/resolveHeroUrl.js';
 import { normalizeLinks } from '../shared/site-links.js';
 
 /**

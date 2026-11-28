@@ -19,16 +19,32 @@ async function templateMarks() {
   const footer = document.createElement('div');
   renderFooter(footer, texts, [{ url: 'https://instagram.com/x' }]);
   const land = document.createElement('div');
-  await landing.mount(land, { texts, data: Promise.resolve({ site: { name: 'N', bio: '', heroUrl: null }, albums: [], albumsError: null, r2PublicUrl: '' }) });
+  await landing.mount(land, {
+    texts,
+    data: Promise.resolve({
+      site: { name: 'N', bio: '', heroUrl: null },
+      albums: [],
+      albumsError: null,
+      r2PublicUrl: '',
+    }),
+  });
   const about = new DOMParser().parseFromString(aboutHtml, 'text/html');
   root.append(hero, nav, footer, land, createContactForm({ turnstileSitekey: '' }, texts));
-  return new Set([...root.querySelectorAll('[data-field]'), ...about.querySelectorAll('[data-field]')]
-    .map(el => el.getAttribute('data-field')));
+  return new Set(
+    [...root.querySelectorAll('[data-field]'), ...about.querySelectorAll('[data-field]')].map(el =>
+      el.getAttribute('data-field'),
+    ),
+  );
 }
 
 describe('preview fields', () => {
   it('are the site fields plus every editable text', () => {
-    expect(PREVIEW_FIELDS).toEqual(['site.name', 'site.bio', 'site.links', ...EDITABLE_TEXT_KEYS.map(key => `texts.${key}`)]);
+    expect(PREVIEW_FIELDS).toEqual([
+      'site.name',
+      'site.bio',
+      'site.links',
+      ...EDITABLE_TEXT_KEYS.map(key => `texts.${key}`),
+    ]);
   });
 
   it('are all marked in the template, and the template marks nothing else', async () => {

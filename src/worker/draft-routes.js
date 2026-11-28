@@ -6,10 +6,23 @@
 import { jsonResponse } from './http.js';
 import { readBoundedBody } from './bounded-body.js';
 import {
-  SLUG_RE, PHOTO_NAME_RE, MAX_PHOTO_BYTES,
-  validateSiteShape, validateAlbumsShape, validateManifestShape,
+  SLUG_RE,
+  PHOTO_NAME_RE,
+  MAX_PHOTO_BYTES,
+  validateSiteShape,
+  validateAlbumsShape,
+  validateManifestShape,
 } from '../shared/content-rules.js';
-import { PUBLISHED, DRAFT, STAGING, readJson, writeJson, deletePrefix, hasDraft, loadStates } from './draft-store.js';
+import {
+  PUBLISHED,
+  DRAFT,
+  STAGING,
+  readJson,
+  writeJson,
+  deletePrefix,
+  hasDraft,
+  loadStates,
+} from './draft-store.js';
 import { diffDraft } from './draft-diff.js';
 import { publishStep } from './publish.js';
 
@@ -20,13 +33,21 @@ const PREVIEW_PHOTO_RE = /^\/api\/admin\/preview\/photo\/([^/]+)\/([^/]+)$/;
 
 function decodePhotoName(slug, rawName) {
   let name;
-  try { name = decodeURIComponent(rawName); } catch { return null; }
+  try {
+    name = decodeURIComponent(rawName);
+  } catch {
+    return null;
+  }
   return SLUG_RE.test(slug) && PHOTO_NAME_RE.test(name) ? name : null;
 }
 
 async function saveValidated(request, key, validate, env) {
   let data;
-  try { data = await request.json(); } catch { return jsonResponse({ error: 'MALFORMED_JSON' }, 400); }
+  try {
+    data = await request.json();
+  } catch {
+    return jsonResponse({ error: 'MALFORMED_JSON' }, 400);
+  }
   const check = validate(data);
   if (!check.ok) return jsonResponse({ error: check.error }, 400);
   try {
@@ -40,7 +61,8 @@ async function saveValidated(request, key, validate, env) {
 async function handleStaging(request, env, slug, name) {
   const key = STAGING.photo(slug, name);
   if (request.method === 'PUT') {
-    if (request.headers.get('Content-Type') !== 'image/webp') return jsonResponse({ error: 'UNSUPPORTED_MEDIA_TYPE' }, 415);
+    if (request.headers.get('Content-Type') !== 'image/webp')
+      return jsonResponse({ error: 'UNSUPPORTED_MEDIA_TYPE' }, 415);
     // Read with a cap: an oversized upload is refused while streaming, not after
     // landing whole in the Worker's memory.
     let bytes;
@@ -61,7 +83,9 @@ async function handleStaging(request, env, slug, name) {
   if (request.method === 'GET') {
     const obj = await env.PRIVATE_BUCKET.get(key);
     if (!obj) return jsonResponse({ error: 'NOT_FOUND' }, 404);
-    return new Response(obj.body, { headers: { 'Content-Type': 'image/webp', 'Cache-Control': 'private, no-store' } });
+    return new Response(obj.body, {
+      headers: { 'Content-Type': 'image/webp', 'Cache-Control': 'private, no-store' },
+    });
   }
   if (request.method === 'DELETE') {
     await env.PRIVATE_BUCKET.delete(key);
@@ -82,7 +106,8 @@ async function removeUnpublishedCopies(env) {
   for (const key of copied) {
     const slug = key.slice(0, key.indexOf('/'));
     const name = key.slice(key.indexOf('/') + 1);
-    if (!manifests.has(slug)) manifests.set(slug, (await readJson(env.BUCKET, PUBLISHED.manifest(slug))) ?? []);
+    if (!manifests.has(slug))
+      manifests.set(slug, (await readJson(env.BUCKET, PUBLISHED.manifest(slug))) ?? []);
     if (!manifests.get(slug).some(entry => entry.name === name)) orphans.push(key);
   }
   for (let i = 0; i < orphans.length; i += 1000) await env.BUCKET.delete(orphans.slice(i, i + 1000));
@@ -96,9 +121,12 @@ async function removeUnpublishedCopies(env) {
  * @returns {Promise<Response|null>}
  */
 export async function handleDraftRequest(request, env, pathname) {
-  const isDraftRoute = pathname === '/api/admin/draft' || pathname.startsWith('/api/admin/draft/')
-    || pathname.startsWith('/api/admin/staging/') || pathname === '/api/admin/publish'
-    || pathname.startsWith('/api/admin/preview/');
+  const isDraftRoute =
+    pathname === '/api/admin/draft' ||
+    pathname.startsWith('/api/admin/draft/') ||
+    pathname.startsWith('/api/admin/staging/') ||
+    pathname === '/api/admin/publish' ||
+    pathname.startsWith('/api/admin/preview/');
   if (!isDraftRoute) return null;
   // The draft lives only in the private bucket: never fall back to the public one.
   if (!env.PRIVATE_BUCKET) return jsonResponse({ error: 'STORAGE_UNAVAILABLE' }, 500);
@@ -116,11 +144,15 @@ export async function handleDraftRequest(request, env, pathname) {
       const albums = (draftAlbums ?? pubAlbums)?.albums ?? [];
       let albumSummaries;
       try {
-        albumSummaries = Object.fromEntries(await Promise.all(albums.map(async ({ slug }) => {
-          const draftManifest = await readJson(env.PRIVATE_BUCKET, DRAFT.manifest(slug));
-          const manifest = draftManifest ?? await readJson(env.BUCKET, PUBLISHED.manifest(slug)) ?? [];
-          return [slug, { photoCount: manifest.length, firstPhoto: manifest[0]?.name ?? null }];
-        })));
+        albumSummaries = Object.fromEntries(
+          await Promise.all(
+            albums.map(async ({ slug }) => {
+              const draftManifest = await readJson(env.PRIVATE_BUCKET, DRAFT.manifest(slug));
+              const manifest = draftManifest ?? (await readJson(env.BUCKET, PUBLISHED.manifest(slug))) ?? [];
+              return [slug, { photoCount: manifest.length, firstPhoto: manifest[0]?.name ?? null }];
+            }),
+          ),
+        );
       } catch {
         return jsonResponse({ error: 'STORAGE_ERROR' }, 500);
       }
@@ -134,7 +166,8 @@ export async function handleDraftRequest(request, env, pathname) {
     if (method === 'DELETE') {
       // Past this note a publication has started overwriting the public site: discarding
       // now would leave it half-published. Finish it with "Publish" instead.
-      if (await env.PRIVATE_BUCKET.get(DRAFT.cleanup)) return jsonResponse({ error: 'PUBLISH_IN_PROGRESS' }, 409);
+      if (await env.PRIVATE_BUCKET.get(DRAFT.cleanup))
+        return jsonResponse({ error: 'PUBLISH_IN_PROGRESS' }, 409);
       await removeUnpublishedCopies(env);
       await deletePrefix(env.PRIVATE_BUCKET, DRAFT.prefix);
       await deletePrefix(env.PRIVATE_BUCKET, STAGING.prefix);
@@ -173,8 +206,10 @@ export async function handleDraftRequest(request, env, pathname) {
     const slug = manifest[1];
     if (!SLUG_RE.test(slug)) return jsonResponse({ error: 'NOT_FOUND' }, 404);
     if (method === 'GET') {
-      const entries = (await readJson(env.PRIVATE_BUCKET, DRAFT.manifest(slug)))
-        ?? (await readJson(env.BUCKET, PUBLISHED.manifest(slug))) ?? [];
+      const entries =
+        (await readJson(env.PRIVATE_BUCKET, DRAFT.manifest(slug))) ??
+        (await readJson(env.BUCKET, PUBLISHED.manifest(slug))) ??
+        [];
       return jsonResponse(entries);
     }
     if (method === 'PUT') return saveValidated(request, DRAFT.manifest(slug), validateManifestShape, env);
@@ -197,14 +232,21 @@ export async function handleDraftRequest(request, env, pathname) {
     const slug = previewPhoto[1];
     const name = decodePhotoName(slug, previewPhoto[2]);
     if (!name) return jsonResponse({ error: 'INVALID_NAME' }, 400);
-    const obj = (await env.PRIVATE_BUCKET.get(STAGING.photo(slug, name))) ?? (await env.BUCKET.get(PUBLISHED.photo(slug, name)));
+    const obj =
+      (await env.PRIVATE_BUCKET.get(STAGING.photo(slug, name))) ??
+      (await env.BUCKET.get(PUBLISHED.photo(slug, name)));
     if (!obj) return jsonResponse({ error: 'NOT_FOUND' }, 404);
     // The preview reloads after each save: the browser keeps the photo and asks whether it
     // changed (names can be reused, so it is never cached without asking).
-    const headers = { 'Content-Type': 'image/webp', 'Cache-Control': 'private, no-cache', 'X-Content-Type-Options': 'nosniff' };
+    const headers = {
+      'Content-Type': 'image/webp',
+      'Cache-Control': 'private, no-cache',
+      'X-Content-Type-Options': 'nosniff',
+    };
     if (obj.httpEtag) {
       headers.ETag = obj.httpEtag;
-      if (request.headers.get('If-None-Match') === obj.httpEtag) return new Response(null, { status: 304, headers });
+      if (request.headers.get('If-None-Match') === obj.httpEtag)
+        return new Response(null, { status: 304, headers });
     }
     return new Response(obj.body, { headers });
   }
@@ -213,7 +255,8 @@ export async function handleDraftRequest(request, env, pathname) {
     if (method !== 'POST') return jsonResponse({ error: 'METHOD_NOT_ALLOWED' }, 405);
     try {
       const result = await publishStep(env);
-      if (result.problems) return jsonResponse({ error: 'PUBLISH_CHECK_FAILED', problems: result.problems }, 409);
+      if (result.problems)
+        return jsonResponse({ error: 'PUBLISH_CHECK_FAILED', problems: result.problems }, 409);
       return jsonResponse(result);
     } catch {
       return jsonResponse({ error: 'STORAGE_ERROR' }, 500);

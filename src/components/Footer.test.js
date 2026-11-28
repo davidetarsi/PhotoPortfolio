@@ -3,7 +3,9 @@ import { renderFooter } from './Footer.js';
 
 describe('renderFooter', () => {
   let container;
-  beforeEach(() => { container = document.createElement('div'); });
+  beforeEach(() => {
+    container = document.createElement('div');
+  });
 
   it('renders the copyright text from texts.footer', () => {
     renderFooter(container, { footer: { copyright: '© 2026' } });
@@ -30,12 +32,19 @@ describe('renderFooter', () => {
       { url: 'mailto:a@b.c' },
     ]);
     const links = [...container.querySelectorAll('.site-footer__link')];
-    expect(links.map(a => a.getAttribute('href'))).toEqual(['https://instagram.com/x', 'https://github.com/x', 'mailto:a@b.c']);
+    expect(links.map(a => a.getAttribute('href'))).toEqual([
+      'https://instagram.com/x',
+      'https://github.com/x',
+      'mailto:a@b.c',
+    ]);
     expect(links.map(a => a.textContent)).toEqual(['Instagram', 'Codice', 'Email']);
   });
 
   it('shows the icon of each kind of link, hidden from screen readers', () => {
-    renderFooter(container, { footer: { copyright: '© 2026' } }, [{ url: 'https://instagram.com/x' }, { url: 'mailto:a@b.c' }]);
+    renderFooter(container, { footer: { copyright: '© 2026' } }, [
+      { url: 'https://instagram.com/x' },
+      { url: 'mailto:a@b.c' },
+    ]);
     const icons = [...container.querySelectorAll('.site-footer__link svg')];
     expect(icons).toHaveLength(2);
     expect(icons.every(svg => svg.getAttribute('aria-hidden') === 'true')).toBe(true);

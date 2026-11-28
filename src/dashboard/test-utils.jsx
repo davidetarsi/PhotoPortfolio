@@ -16,8 +16,12 @@ afterEach(() => {
 export function installDialogPolyfill() {
   const proto = globalThis.HTMLDialogElement?.prototype;
   if (!proto || proto.showModal) return;
-  proto.showModal = function showModal() { this.setAttribute('open', ''); };
-  proto.close = function close() { this.removeAttribute('open'); };
+  proto.showModal = function showModal() {
+    this.setAttribute('open', '');
+  };
+  proto.close = function close() {
+    this.removeAttribute('open');
+  };
 }
 
 export function makeQueryClient() {
@@ -41,14 +45,17 @@ export function renderWithQuery(ui, client = makeQueryClient()) {
   return { client, ...result, rerender };
 }
 
-const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+const json = (body, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 /**
  * A fake Worker: `routes` maps 'METHOD /path' to a body, a function of the request, or an
  * array of answers used in turn. Unknown routes answer 404. Returns the fetch mock.
  */
 export function fakeWorker(answers) {
-  const queues = new Map(Object.entries(answers).map(([key, value]) => [key, Array.isArray(value) ? [...value] : value]));
+  const queues = new Map(
+    Object.entries(answers).map(([key, value]) => [key, Array.isArray(value) ? [...value] : value]),
+  );
   const fetchMock = vi.fn(async (path, init = {}) => {
     const key = `${init.method ?? 'GET'} ${path}`;
     let answer = queues.get(key);

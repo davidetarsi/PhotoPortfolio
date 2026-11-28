@@ -59,7 +59,11 @@ export function createSaveQueue({ save, delay = SAVE_DELAY_MS, onSaved }) {
   };
   const schedule = () => {
     clearTimeout(timer);
-    timer = paused ? null : setTimeout(() => { flush(); }, delay);
+    timer = paused
+      ? null
+      : setTimeout(() => {
+          flush();
+        }, delay);
   };
 
   async function run() {
@@ -98,8 +102,13 @@ export function createSaveQueue({ save, delay = SAVE_DELAY_MS, onSaved }) {
     clearTimeout(timer);
     timer = null;
     if (paused) return Promise.resolve();
-    if (!running) running = run().finally(() => { running = null; });
-    return running.then(() => (pending.size > 0 && !paused && !(error && pending.has(error.key)) ? flush() : undefined));
+    if (!running)
+      running = run().finally(() => {
+        running = null;
+      });
+    return running.then(() =>
+      pending.size > 0 && !paused && !(error && pending.has(error.key)) ? flush() : undefined,
+    );
   }
 
   return {
@@ -109,7 +118,8 @@ export function createSaveQueue({ save, delay = SAVE_DELAY_MS, onSaved }) {
       if (error?.refused && error.key === key) error = refusedError();
       pending.set(key, value); // an existing key keeps its place in the order
       notify();
-      if (now) flush(); else schedule();
+      if (now) flush();
+      else schedule();
     },
     flush,
     /** Holds every save (a publication is running). Changes keep accumulating. */
@@ -142,9 +152,8 @@ export function createSaveQueue({ save, delay = SAVE_DELAY_MS, onSaved }) {
     /** True when this resource has a value that is not saved: waiting, being saved or refused. */
     holds: key => pending.has(key) || inFlight?.key === key || refused.has(key),
     /** The value waiting (else being saved, else refused) for this resource, or undefined. */
-    valueOf: key => (pending.has(key) ? pending.get(key)
-      : inFlight?.key === key ? inFlight.value
-        : refused.get(key)?.value),
+    valueOf: key =>
+      pending.has(key) ? pending.get(key) : inFlight?.key === key ? inFlight.value : refused.get(key)?.value,
     getState: () => state,
     subscribe(listener) {
       listeners.add(listener);

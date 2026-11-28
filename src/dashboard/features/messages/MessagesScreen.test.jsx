@@ -7,8 +7,20 @@ import { fakeWorker, installDialogPolyfill, makeQueryClient, Providers } from '.
 const t = texts.admin.messages;
 beforeAll(installDialogPolyfill);
 
-const message = (extra = {}) => ({ id: '2026-01-01T00-00-00-000Z-abc123', name: 'Ada Lovelace', email: 'ada@example.test', message: 'Hello there', receivedAt: Date.UTC(2026, 0, 2), ...extra });
-const renderScreen = client => render(<Providers client={client ?? makeQueryClient()}><MessagesScreen /></Providers>);
+const message = (extra = {}) => ({
+  id: '2026-01-01T00-00-00-000Z-abc123',
+  name: 'Ada Lovelace',
+  email: 'ada@example.test',
+  message: 'Hello there',
+  receivedAt: Date.UTC(2026, 0, 2),
+  ...extra,
+});
+const renderScreen = client =>
+  render(
+    <Providers client={client ?? makeQueryClient()}>
+      <MessagesScreen />
+    </Providers>,
+  );
 
 describe('MessagesScreen', () => {
   it('shows a loading state while messages are being fetched', () => {
@@ -39,11 +51,17 @@ describe('MessagesScreen', () => {
     expect(within(row).getByText('ada@example.test')).toBeTruthy();
     expect(within(row).getByText('Hello there')).toBeTruthy();
     expect(within(row).getByText(new Date(Date.UTC(2026, 0, 2)).toLocaleDateString('en'))).toBeTruthy();
-    expect(within(row).getByRole('link', { name: t.reply }).getAttribute('href')).toBe('mailto:ada@example.test');
+    expect(within(row).getByRole('link', { name: t.reply }).getAttribute('href')).toBe(
+      'mailto:ada@example.test',
+    );
   });
 
   it('does not treat a saved email query as mailto headers', async () => {
-    fakeWorker({ 'GET /api/admin/messages': { messages: [message({ email: 'victim@example.com?bcc=attacker%40example.com' })] } });
+    fakeWorker({
+      'GET /api/admin/messages': {
+        messages: [message({ email: 'victim@example.com?bcc=attacker%40example.com' })],
+      },
+    });
     renderScreen();
     const row = await screen.findByRole('article');
     expect(within(row).getByText('victim@example.com?bcc=attacker%40example.com')).toBeTruthy();
@@ -59,7 +77,10 @@ describe('MessagesScreen', () => {
   });
 
   it('asks for confirmation, leaves the message on cancel, and deletes after confirmation', async () => {
-    const fetchMock = fakeWorker({ 'GET /api/admin/messages': [{ messages: [message()] }, { messages: [] }], 'DELETE /api/admin/messages/2026-01-01T00-00-00-000Z-abc123': { ok: true } });
+    const fetchMock = fakeWorker({
+      'GET /api/admin/messages': [{ messages: [message()] }, { messages: [] }],
+      'DELETE /api/admin/messages/2026-01-01T00-00-00-000Z-abc123': { ok: true },
+    });
     renderScreen();
     const row = await screen.findByRole('article');
     fireEvent.click(within(row).getByRole('button', { name: t.delete }));
@@ -75,21 +96,44 @@ describe('MessagesScreen', () => {
     await waitFor(() => expect(screen.queryByRole('article')).toBeNull());
     expect(await screen.findByText(t.empty)).toBeTruthy();
     expect(await screen.findByRole('status')).toHaveProperty('textContent', t.deleted);
-    expect(fetchMock.mock.calls.some(([path, init]) => path.endsWith('/2026-01-01T00-00-00-000Z-abc123') && init?.method === 'DELETE')).toBe(true);
+    expect(
+      fetchMock.mock.calls.some(
+        ([path, init]) => path.endsWith('/2026-01-01T00-00-00-000Z-abc123') && init?.method === 'DELETE',
+      ),
+    ).toBe(true);
   });
 
   it('shows a delete error and keeps the message when deletion fails', async () => {
-    fakeWorker({ 'GET /api/admin/messages': { messages: [message()] }, 'DELETE /api/admin/messages/2026-01-01T00-00-00-000Z-abc123': { status: 500, body: { error: 'STORAGE_UNAVAILABLE' } } });
+    fakeWorker({
+      'GET /api/admin/messages': { messages: [message()] },
+      'DELETE /api/admin/messages/2026-01-01T00-00-00-000Z-abc123': {
+        status: 500,
+        body: { error: 'STORAGE_UNAVAILABLE' },
+      },
+    });
     renderScreen();
     const row = await screen.findByRole('article');
     fireEvent.click(within(row).getByRole('button', { name: t.delete }));
-    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: t.confirmDeleteAction }));
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: t.confirmDeleteAction }),
+    );
     expect(await screen.findByRole('alert')).toHaveProperty('textContent', t.deleteError);
     expect(screen.getByRole('article')).toBeTruthy();
   });
 
   it('renders hostile HTML-looking visitor data literally', async () => {
-    fakeWorker({ 'GET /api/admin/messages': { messages: [message({ name: '<img src=x onerror=alert(1)>', email: 'x@example.test', subject: '<script>alert(2)</script>', message: '<b>not markup</b>' })] } });
+    fakeWorker({
+      'GET /api/admin/messages': {
+        messages: [
+          message({
+            name: '<img src=x onerror=alert(1)>',
+            email: 'x@example.test',
+            subject: '<script>alert(2)</script>',
+            message: '<b>not markup</b>',
+          }),
+        ],
+      },
+    });
     renderScreen();
     const row = await screen.findByRole('article');
     expect(within(row).getByText('<img src=x onerror=alert(1)>')).toBeTruthy();

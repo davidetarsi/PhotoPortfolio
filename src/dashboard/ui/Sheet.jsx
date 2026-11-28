@@ -10,7 +10,16 @@ import './ui.css';
  *   role?: string, describedBy?: string, dismissible?: boolean}} props
  *   `dismissible: false` ignores Esc and the backdrop (while an action is running).
  */
-export function Sheet({ open, onClose, title, children, className = '', role, describedBy, dismissible = true }) {
+export function Sheet({
+  open,
+  onClose,
+  title,
+  children,
+  className = '',
+  role,
+  describedBy,
+  dismissible = true,
+}) {
   const ref = useRef(null);
   const titleId = useId();
   // The latest `open`, for the browser's own "close" event.
@@ -45,15 +54,22 @@ export function Sheet({ open, onClose, title, children, className = '', role, de
       aria-labelledby={titleId}
       aria-describedby={describedBy}
       // Esc: the browser fires "cancel"; the parent closes by changing `open`.
-      onCancel={event => { event.preventDefault(); if (dismissible) onClose(); }}
+      onCancel={event => {
+        event.preventDefault();
+        if (dismissible) onClose();
+      }}
       // Some browsers close the dialog anyway (a second Esc): keep the parent in step.
-      onClose={() => { if (openRef.current) onClose(); }}
+      onClose={() => {
+        if (openRef.current) onClose();
+      }}
       // A press and a release on the backdrop both land on the dialog element itself.
       onPointerDown={event => {
         downOnBackdrop.current = event.target === ref.current;
         upOnBackdrop.current = false;
       }}
-      onPointerUp={event => { upOnBackdrop.current = event.target === ref.current; }}
+      onPointerUp={event => {
+        upOnBackdrop.current = event.target === ref.current;
+      }}
       onPointerCancel={() => {
         downOnBackdrop.current = false;
         upOnBackdrop.current = false;
@@ -66,7 +82,9 @@ export function Sheet({ open, onClose, title, children, className = '', role, de
       }}
     >
       <div className="dash-sheet__body">
-        <h2 id={titleId} className="dash-sheet__title">{title}</h2>
+        <h2 id={titleId} className="dash-sheet__title">
+          {title}
+        </h2>
         {children}
       </div>
     </dialog>

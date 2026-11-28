@@ -7,7 +7,9 @@ vi.mock('./custom-slots.js', () => ({ slot: mocked.slot }));
 
 function deferred() {
   let resolve;
-  const promise = new Promise(r => { resolve = r; });
+  const promise = new Promise(r => {
+    resolve = r;
+  });
   return { promise, resolve };
 }
 
@@ -21,9 +23,9 @@ describe('mountChrome', () => {
     const navLoad = deferred();
     const footerMount = vi.fn();
     const navMount = vi.fn();
-    mocked.slot.mockImplementation(name => name === 'nav'
-      ? navLoad.promise
-      : Promise.resolve({ mount: footerMount }));
+    mocked.slot.mockImplementation(name =>
+      name === 'nav' ? navLoad.promise : Promise.resolve({ mount: footerMount }),
+    );
     const owner = createPageLifecycle({ target: new EventTarget() })('home');
 
     const complete = mountChrome({ site: { name: 'Test', social: {} }, texts: {}, owner });
@@ -41,9 +43,11 @@ describe('mountChrome', () => {
   it('logs a failing footer while a successful nav still mounts', async () => {
     const navMount = vi.fn();
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    mocked.slot.mockImplementation(name => name === 'footer'
-      ? Promise.reject(new Error('footer unavailable'))
-      : Promise.resolve({ mount: navMount }));
+    mocked.slot.mockImplementation(name =>
+      name === 'footer'
+        ? Promise.reject(new Error('footer unavailable'))
+        : Promise.resolve({ mount: navMount }),
+    );
     const owner = createPageLifecycle({ target: new EventTarget() })('home');
 
     await mountChrome({ site: { name: 'Test', social: {} }, texts: {}, owner });

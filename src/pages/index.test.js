@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../providers/data.js', () => mocks);
-vi.mock('../utils/validateConfig.js', () => ({ validateSiteConfig: vi.fn() }));
+vi.mock('../shared/validateConfig.js', () => ({ validateSiteConfig: vi.fn() }));
 vi.mock('../components/Nav.js', () => ({ renderNav: vi.fn() }));
 vi.mock('../components/Footer.js', () => ({ renderFooter: vi.fn() }));
 vi.mock('../components/Hero.js', () => ({ renderHero: vi.fn() }));
@@ -39,7 +39,11 @@ describe('home album bootstrap', () => {
 
   it('shows the default landing skeleton before runtime data resolves', async () => {
     let resolveAlbums;
-    mocks.fetchAlbums.mockReturnValue(new Promise(resolve => { resolveAlbums = resolve; }));
+    mocks.fetchAlbums.mockReturnValue(
+      new Promise(resolve => {
+        resolveAlbums = resolve;
+      }),
+    );
     const loadingPage = import('./index.js');
 
     await vi.waitFor(() => expect(document.querySelector('.album-card__skeleton')).not.toBeNull());

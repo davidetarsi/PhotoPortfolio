@@ -10,12 +10,17 @@ let data;
 beforeEach(async () => {
   vi.resetModules();
   window.history.replaceState(null, '', '/?preview=1');
-  vi.stubGlobal('fetch', vi.fn(async url => {
-    if (url === '/api/admin/draft') return jsonRes({ site: SITE, albums: ALBUMS, hasDraft: true });
-    if (url === '/api/admin/draft/albums/notte/manifest') return jsonRes([{ name: 'a.webp', width: 4, height: 3 }]);
-    if (url === '/api/data/config') return jsonRes({ r2PublicUrl: 'https://pub.r2.dev', turnstileSitekey: null });
-    return jsonRes({ error: 'NOT_FOUND' }, 404);
-  }));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async url => {
+      if (url === '/api/admin/draft') return jsonRes({ site: SITE, albums: ALBUMS, hasDraft: true });
+      if (url === '/api/admin/draft/albums/notte/manifest')
+        return jsonRes([{ name: 'a.webp', width: 4, height: 3 }]);
+      if (url === '/api/data/config')
+        return jsonRes({ r2PublicUrl: 'https://pub.r2.dev', turnstileSitekey: null });
+      return jsonRes({ error: 'NOT_FOUND' }, 404);
+    }),
+  );
   data = await import('./data.js');
 });
 afterEach(() => {
@@ -50,7 +55,9 @@ describe('data in preview mode', () => {
 
   it('without the dashboard sign-in the draft fails, and so do site and albums', async () => {
     vi.resetModules();
-    fetch.mockImplementation(async () => { throw new TypeError('redirected to the sign-in page'); });
+    fetch.mockImplementation(async () => {
+      throw new TypeError('redirected to the sign-in page');
+    });
     data = await import('./data.js');
     expect((await data.fetchSite()).error).toBe('NETWORK');
     expect((await data.fetchAlbums()).error).toBe('NETWORK');

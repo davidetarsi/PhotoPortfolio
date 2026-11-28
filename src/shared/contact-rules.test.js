@@ -26,7 +26,15 @@ describe('validateContactShape', () => {
   });
 
   it('rifiuta un email senza forma di email', () => {
-    for (const email of ['mario', 'mario@', '@esempio.it', 'mario esempio.it', 'a"b@esempio.it', 'a<b@esempio.it', 'a@es>empio.it']) {
+    for (const email of [
+      'mario',
+      'mario@',
+      '@esempio.it',
+      'mario esempio.it',
+      'a"b@esempio.it',
+      'a<b@esempio.it',
+      'a@es>empio.it',
+    ]) {
       expect(validateContactShape({ ...valido, email }).ok).toBe(false);
     }
   });

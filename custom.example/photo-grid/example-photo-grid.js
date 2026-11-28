@@ -22,6 +22,10 @@ export default {
     });
 
     container.replaceChildren(grid);
-    return { destroy() { container.replaceChildren(); } };
+    return {
+      destroy() {
+        container.replaceChildren();
+      },
+    };
   },
 };

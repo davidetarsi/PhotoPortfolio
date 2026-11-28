@@ -46,6 +46,10 @@ export default {
 
     main.appendChild(inner);
     container.replaceChildren(main);
-    return { destroy() { container.replaceChildren(); } };
+    return {
+      destroy() {
+        container.replaceChildren();
+      },
+    };
   },
 };
