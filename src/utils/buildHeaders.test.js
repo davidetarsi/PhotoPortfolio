@@ -27,10 +27,20 @@ describe('buildHeaders', () => {
 
   it('mantiene le direttive di irrigidimento', () => {
     const h = buildHeaders(CONFIG);
-    expect(h).toContain("frame-ancestors 'none'");
+    expect(h).toContain("frame-ancestors 'self'");
+    expect(h).toContain('X-Frame-Options: SAMEORIGIN');
+    for (const path of ['/admin', '/admin/', '/admin.html', '/admin/*']) {
+      expect(h).toContain(`${path}\n  Content-Security-Policy: frame-ancestors 'none'\n  ! X-Frame-Options\n  X-Frame-Options: DENY`);
+    }
     expect(h).toContain("object-src 'none'");
     expect(h).toContain('X-Content-Type-Options: nosniff');
     expect(h).toContain('Strict-Transport-Security');
+  });
+
+  it('permette WebAssembly (encoder WebP di Safari) ma non eval', () => {
+    const csp = buildHeaders(CONFIG).split('\n').find(r => r.includes('Content-Security-Policy'));
+    expect(csp).toMatch(/script-src[^;]*'wasm-unsafe-eval'/);
+    expect(csp).not.toContain("'unsafe-eval'");
   });
 
   it('con Turnstile configurato autorizza il suo script, la sua connessione e il suo iframe', () => {

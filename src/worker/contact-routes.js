@@ -44,6 +44,13 @@ async function inviaNotifica(env, messaggio, adminUrl) {
 export async function handleContactRequest(request, env, deps = {}) {
   if (request.method !== 'POST') return jsonResponse({ error: 'METHOD_NOT_ALLOWED' }, 405);
 
+  // A sitekey without its secret would draw the widget and verify nothing. Refuse instead,
+  // so a forgotten `wrangler versions secret put TURNSTILE_SECRET` shows up at once.
+  if (env.TURNSTILE_SITEKEY && !env.TURNSTILE_SECRET) {
+    console.error('contact: TURNSTILE_SITEKEY is set but TURNSTILE_SECRET is missing; refusing submissions.');
+    return jsonResponse({ error: 'TURNSTILE_NOT_CONFIGURED' }, 503);
+  }
+
   const now = deps.now ?? Date.now;
   const rand = deps.rand ?? randSuffix;
   const notify = deps.notify ?? inviaNotifica;
@@ -80,11 +87,20 @@ export async function handleContactRequest(request, env, deps = {}) {
 
   // Call now() exactly once: calling it twice produces different timestamps
   // for the key and the message content. Tests with frozen time would never catch this.
+  // Messages are personal data: only the private bucket, never the public photo bucket.
+  if (!env.PRIVATE_BUCKET) {
+    console.error('contact: PRIVATE_BUCKET binding is missing; refusing submissions.');
+    return jsonResponse({ error: 'STORAGE_UNAVAILABLE' }, 500);
+  }
   const ts = now();
   const messaggio = buildMessage(data, ts);
-  await env.BUCKET.put(messageKey(ts, rand()), JSON.stringify(messaggio), {
-    httpMetadata: { contentType: 'application/json' },
-  });
+  try {
+    await env.PRIVATE_BUCKET.put(messageKey(ts, rand()), JSON.stringify(messaggio), {
+      httpMetadata: { contentType: 'application/json' },
+    });
+  } catch {
+    return jsonResponse({ error: 'STORAGE_ERROR' }, 500);
+  }
 
   // Message is already safely stored. If notification fails, the visitor
   // must not know or suffer any consequences.

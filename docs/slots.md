@@ -54,9 +54,10 @@ The page lifecycle owns each returned handle and calls `destroy()` once on a non
 ### `landing`
 
 - `container` — the `#landing` element of `index.html`. It has `display: contents`, so it adds no box of its own.
-- `ctx.texts` — the UI texts from `config/texts.config.js`.
-- `ctx.data` — a **promise** of `{ site, albums, albumsError, r2PublicUrl }`. It never rejects: a failed load arrives as `albums === null` with `albumsError` set.
-  - `site` — `{ name, bio, heroUrl, social }`, read from R2 with the build values as fallback. `heroUrl` is a full URL or `null`; `social` maps network names to URLs.
+- `ctx.texts` — the UI texts from `config/texts.config.js`, for the skeleton drawn before the data arrives.
+- `ctx.data` — a **promise** of `{ site, albums, albumsError, r2PublicUrl, texts }`. It never rejects: a failed load arrives as `albums === null` with `albumsError` set.
+  - `site` — `{ name, bio, heroUrl, links, texts }`, read from R2 with the build values as fallback. `heroUrl` is a full URL or `null`. `links` is an ordered array of `{ url, label? }` (`https://` or `mailto:` addresses); `linkLabel(link, texts)` from the public API gives the text to show. `site.texts` holds the page texts edited from the dashboard, by dotted key.
+  - `texts` — the UI texts with the dashboard's edits applied: use these once the data has arrived.
   - `albums` — an array of `{ slug, title, description, coverName }`, or `null` when the albums could not be loaded. `coverName` is the cover's file name or `null`; it is not a URL.
   - `albumsError` — the error code when `albums` is `null` (for example `'NETWORK'`), otherwise `null`.
   - `r2PublicUrl` — the public URL of the photo bucket.
@@ -67,7 +68,7 @@ To show covers, turn `albums` into cards with `albumsToCards` from the public AP
 
 ### `nav` and `footer`
 
-Both receive `{ site, texts }`. `site` is the resolved site content above; `texts` is the UI copy from `config/texts.config.js`. Each returns an optional `{ destroy() }` handle.
+Both receive `{ site, texts }`. `site` is the resolved site content above; `texts` is the UI copy from `config/texts.config.js` with the dashboard's edits applied. Each returns an optional `{ destroy() }` handle.
 
 ### `photoGrid`
 
@@ -76,6 +77,35 @@ Receives `{ photos, texts, onPhotoClick }`. `photos` contains manifest entries e
 ### `lightbox`
 
 `create(photos, { onClose })` returns an instance with `open(index, triggerElement)`, `close()` and `destroy()`. Call `onClose(index)` once each time an open lightbox closes, including when `destroy()` closes it, and never for an instance that is already closed; the template emits `photo:close` from that callback.
+
+## Writing a slot in React
+
+React is part of the template build: a slot in `custom/` can be a `.jsx` file. Create a root in `mount` and unmount it in `destroy`:
+
+```jsx
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+
+function Landing({ site }) {
+  if (!site) return <main className="page-main" aria-busy="true" />;
+  return <main className="page-main"><h1>{site.name}</h1></main>;
+}
+
+export default {
+  async mount(container, ctx) {
+    const root = createRoot(container);
+    // Draw the skeleton at once, then the content when the data arrives.
+    flushSync(() => root.render(<Landing />));
+    const { site } = await ctx.data;
+    flushSync(() => root.render(<Landing site={site} />));
+    return { destroy() { root.unmount(); } };
+  },
+};
+```
+
+`flushSync` makes the markup land in the DOM before `mount` resolves, so `page:ready` means the landing is on screen. JSX escapes text by itself; keep `dangerouslySetInnerHTML` out of slots. React is optional: a slot in plain JavaScript keeps working exactly as before. `src/core/react-slot.test.jsx` is a working example of testing one.
+
+React adds about 70 KB (gzipped) to the page that loads it. Declare a React slot with a lazy loader, `landing: () => import('./landing/my-landing.jsx')`, so React is downloaded only on the pages that mount it, not with `custom/slots.js` on every page.
 
 ## The public API: `src/api/index.js`
 
@@ -92,8 +122,11 @@ import { albumsToCards } from '/src/api/index.js';
 | `fetchConfig` | `fetchConfig()` | response envelope for runtime config |
 | `fetchManifest` | `fetchManifest(slug)` | response envelope for an album photo manifest |
 | `fetchSite` | `fetchSite()` | response envelope for site content |
+| `linkKind` | `linkKind(url)` | the kind of a link, from its address: `'instagram'`, `'github'`, … `'email'` for `mailto:`, otherwise `'website'` |
+| `linkLabel` | `linkLabel(link, texts)` | the text to show for a link: its own `label`, else the name of its kind |
 | `on` | `on(type, listener)` | idempotent unsubscribe function |
 | `photosFromManifest` | `photosFromManifest(entries, slug, r2PublicUrl)` | photo objects with `gridUrl`, `fullUrl`, dimensions and name |
+| `PREVIEW_FIELDS` | — | the `data-field` values the dashboard's preview can update and focus (see below) |
 | `resolveAlbums` | `resolveAlbums(response, fallback)` | normalized album list or `null` |
 | `resolveSiteContent` | `resolveSiteContent(response, fallback)` | normalized site content |
 | `siteConfig` | — | build-time site fallback config |
@@ -117,6 +150,22 @@ if (albums === null) {
 This is the complete list today. It grows as later versions of the template need it; an export is never removed, renamed or changed in what it takes or returns without a note in `docs/upgrading.md`.
 
 Do not resolve a slot at module top level. Declare its loader in `custom/slots.js` and request it from the page mount path. This keeps API imports cycle-safe when a component also imports the public API.
+
+## The dashboard's preview
+
+The dashboard shows the real site in an iframe, at the same address with `?preview=1`. In that mode `fetchSite`, `fetchAlbums` and `fetchManifest` read the **draft** instead of the published site, and `fetchConfig` gives an `r2PublicUrl` that also serves photos not published yet. Your components get the preview for free as long as they read data through the public API and build photo URLs from `r2PublicUrl`.
+
+While the owner types, the dashboard updates the text of every element whose `data-field` names that field, and it scrolls to and outlines the element of the field being edited. The values are in `PREVIEW_FIELDS`: `site.name`, `site.bio`, `site.links`, and `texts.<key>` for each text the dashboard edits (for example `texts.about.heading`). Mark your own elements the same way:
+
+```js
+const title = document.createElement('h1');
+title.dataset.field = 'site.name';
+title.textContent = site.name;
+```
+
+Only elements with no child elements have their text replaced; a container marked with a field (a list of links, a form) is only scrolled to and outlined. An element without a mark simply shows the saved draft when the preview reloads.
+
+Links inside the site keep `?preview=1`, so the owner can browse the whole site as it will be; a link with `target="_blank"`, "open in new tab" from the context menu, or a navigation done in JavaScript leaves the preview. In the preview the contact form never sends a message. When a page is ready — `page:ready` on template pages, the page's `load` on pages of `custom/` — the preview tells the dashboard, which then sends the unsaved texts and the focus again; this may happen more than once. The preview works only after signing in to the dashboard: opened elsewhere, the page says the preview is unavailable.
 
 ## Page setup and events
 
@@ -148,7 +197,7 @@ The policy cannot be extended from `custom/` in this version.
 In a fork that has `custom/`, `npm test` loads every slot you declare and checks that it exposes its contract method. It runs in jsdom, not in a browser, and the deploy runs `npm test` before building, so:
 
 - Code at the top level of your modules must not need browser-only APIs that jsdom lacks (`matchMedia`, `IntersectionObserver`, `ResizeObserver`, canvas, …). Use them inside `mount`, or import the library that needs them dynamically from `mount`.
-- The check does not call `mount`. Test your own component in files under `custom/` named `*.test.js`: `npm test` runs them too.
+- The check does not call `mount`. Test your own component in files under `custom/` named `*.test.js` or `*.test.jsx`: `npm test` runs them too.
 
 ## Errors you can meet
 

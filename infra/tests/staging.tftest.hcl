@@ -53,6 +53,31 @@ run "staging_disabled_by_default" {
     )
     error_message = "All staging outputs must be empty when staging is disabled."
   }
+
+  assert {
+    condition     = output.private_bucket_prod == "test-portfolio-private" && output.private_bucket_staging == ""
+    error_message = "Production must have a private bucket; staging must have none by default."
+  }
+
+  assert {
+    condition     = length(cloudflare_r2_bucket.private_staging) == 0
+    error_message = "The staging private bucket must not exist by default."
+  }
+
+  assert {
+    condition     = cloudflare_r2_managed_domain.prod.bucket_name == "test-portfolio"
+    error_message = "Only the photo bucket may be public: the managed domain must stay on it."
+  }
+
+  assert {
+    condition     = output.prod_hostname == "portfolio.example.com"
+    error_message = "The production hostname must be an output, for the Worker route in wrangler.json."
+  }
+
+  assert {
+    condition     = output.turnstile_secret == ""
+    error_message = "With Turnstile disabled the secret output must be empty."
+  }
 }
 
 run "staging_enabled_explicitly" {
@@ -75,5 +100,10 @@ run "staging_enabled_explicitly" {
   assert {
     condition     = output.bucket_staging == "test-portfolio-staging"
     error_message = "The enabled staging bucket output must use the project suffix."
+  }
+
+  assert {
+    condition     = output.private_bucket_staging == "test-portfolio-private-staging"
+    error_message = "Enabled staging must have its own private bucket."
   }
 }

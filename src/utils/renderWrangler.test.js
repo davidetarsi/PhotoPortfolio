@@ -4,7 +4,10 @@ import { renderWrangler } from './renderWrangler.js';
 const EXAMPLE = {
   name: 'il-tuo-portfolio',
   main: 'src/worker.js',
-  r2_buckets: [{ binding: 'BUCKET', bucket_name: 'il-tuo-bucket' }],
+  r2_buckets: [
+    { binding: 'BUCKET', bucket_name: 'il-tuo-bucket' },
+    { binding: 'PRIVATE_BUCKET', bucket_name: 'il-tuo-bucket-private' },
+  ],
   vars: { ACCESS_TEAM_DOMAIN: 'x', ACCESS_AUD: 'y', R2_PUBLIC_URL: 'z' },
 };
 
@@ -12,6 +15,8 @@ const OUTPUTS_WITH_STAGING = {
   project_name: 'mario-portfolio',
   bucket_prod: 'mario-portfolio',
   bucket_staging: 'mario-portfolio-staging',
+  private_bucket_prod: 'mario-portfolio-private',
+  private_bucket_staging: 'mario-portfolio-private-staging',
   r2_public_url_prod: 'https://img.mario.com',
   r2_public_url_staging: 'https://pub-bbb.r2.dev',
   access_aud_prod: 'aud-prod',
@@ -22,6 +27,7 @@ const OUTPUTS_WITH_STAGING = {
 const OUTPUTS_PROD_ONLY = {
   project_name: 'mario-portfolio',
   bucket_prod: 'mario-portfolio',
+  private_bucket_prod: 'mario-portfolio-private',
   r2_public_url_prod: 'https://img.mario.com',
   access_aud_prod: 'aud-prod',
   access_team_domain: 'mario.cloudflareaccess.com',
@@ -70,7 +76,10 @@ describe('renderWrangler', () => {
     const r = renderWrangler(EXAMPLE, OUTPUTS_WITH_STAGING);
     expect(r.env.staging).toEqual({
       name: 'mario-portfolio-staging',
-      r2_buckets: [{ binding: 'BUCKET', bucket_name: 'mario-portfolio-staging' }],
+      r2_buckets: [
+        { binding: 'BUCKET', bucket_name: 'mario-portfolio-staging' },
+        { binding: 'PRIVATE_BUCKET', bucket_name: 'mario-portfolio-private-staging' },
+      ],
       vars: {
         ACCESS_TEAM_DOMAIN: 'mario.cloudflareaccess.com',
         ACCESS_AUD: 'aud-staging',
@@ -84,7 +93,7 @@ describe('renderWrangler', () => {
     expect(() => renderWrangler(EXAMPLE, {
       ...OUTPUTS_PROD_ONLY,
       bucket_staging: 'mario-portfolio-staging',
-    })).toThrow(/bucket_staging, r2_public_url_staging, access_aud_staging/);
+    })).toThrow(/bucket_staging, r2_public_url_staging, access_aud_staging, private_bucket_staging/);
   });
 
   it('turnstile spento: sitekey vuota, non un errore', () => {
@@ -96,5 +105,54 @@ describe('renderWrangler', () => {
     const rStaging = renderWrangler(EXAMPLE, senza);
     expect(rStaging.vars.TURNSTILE_SITEKEY).toBe('');
     expect(rStaging.env.staging.vars.TURNSTILE_SITEKEY).toBe('');
+  });
+
+  it('lega i messaggi al bucket privato, separato da quello delle foto', () => {
+    const r = renderWrangler(EXAMPLE, OUTPUTS_PROD_ONLY);
+    expect(r.r2_buckets).toEqual([
+      { binding: 'BUCKET', bucket_name: 'mario-portfolio' },
+      { binding: 'PRIVATE_BUCKET', bucket_name: 'mario-portfolio-private' },
+    ]);
+  });
+
+  it('fallisce se manca il bucket dei messaggi negli output', () => {
+    const { private_bucket_prod: _, ...senza } = OUTPUTS_PROD_ONLY;
+    expect(() => renderWrangler(EXAMPLE, senza)).toThrow(/private_bucket_prod/);
+  });
+
+  it('fallisce se wrangler.example.json non dichiara i due binding', () => {
+    const vecchio = { ...EXAMPLE, r2_buckets: [{ binding: 'BUCKET', bucket_name: 'x' }] };
+    expect(() => renderWrangler(vecchio, OUTPUTS_PROD_ONLY)).toThrow(/PRIVATE_BUCKET/);
+  });
+
+  it('collega il dominio proprio al Worker e spegne workers.dev, senza staging', () => {
+    const r = renderWrangler(EXAMPLE, { ...OUTPUTS_PROD_ONLY, prod_hostname: 'mario.com' });
+    expect(r.routes).toEqual([{ pattern: 'mario.com', custom_domain: true }]);
+    expect(r.workers_dev).toBe(false);
+    expect(r.preview_urls).toBe(false);
+  });
+
+  it('con lo staging collega il dominio ma lascia workers.dev, dove vive l anteprima', () => {
+    const r = renderWrangler(EXAMPLE, { ...OUTPUTS_WITH_STAGING, prod_hostname: 'mario.com' });
+    expect(r.routes).toEqual([{ pattern: 'mario.com', custom_domain: true }]);
+    expect(r).not.toHaveProperty('workers_dev');
+    expect(r).not.toHaveProperty('preview_urls');
+  });
+
+  it('su un indirizzo workers.dev, o senza prod_hostname, non tocca routes né workers.dev', () => {
+    for (const outputs of [{ ...OUTPUTS_PROD_ONLY, prod_hostname: 'mario.acct.workers.dev' }, OUTPUTS_PROD_ONLY]) {
+      const r = renderWrangler(EXAMPLE, outputs);
+      expect(r).not.toHaveProperty('routes');
+      expect(r).not.toHaveProperty('workers_dev');
+      expect(r).not.toHaveProperty('preview_urls');
+    }
+  });
+
+  it('ricalcola routes e workers_dev a ogni sync, senza tenere valori vecchi', () => {
+    const stale = { ...EXAMPLE, routes: [{ pattern: 'old.com', custom_domain: true }], workers_dev: false, preview_urls: false };
+    const r = renderWrangler(stale, OUTPUTS_PROD_ONLY);
+    expect(r).not.toHaveProperty('routes');
+    expect(r).not.toHaveProperty('workers_dev');
+    expect(r).not.toHaveProperty('preview_urls');
   });
 });

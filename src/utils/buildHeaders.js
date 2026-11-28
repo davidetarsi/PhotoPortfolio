@@ -36,16 +36,20 @@ export function buildHeaders(config, options = {}) {
   const turnstile = config?.vars?.TURNSTILE_SITEKEY ? 'https://challenges.cloudflare.com' : '';
   const conTurnstile = direttiva => (turnstile ? `${direttiva} ${turnstile}` : direttiva);
 
+  // 'wasm-unsafe-eval': Safari cannot encode WebP in a canvas, so the dashboard compresses
+  // photos with a WebAssembly encoder, which CSP blocks without it. It allows compiling
+  // WebAssembly only, not eval() of JavaScript.
   const csp = [
     "default-src 'self'",
-    conTurnstile("script-src 'self'"),
+    conTurnstile("script-src 'self' 'wasm-unsafe-eval'"),
     "style-src 'self' https://fonts.googleapis.com",
     'font-src https://fonts.gstatic.com',
     `img-src 'self' data: ${lista}`,
     conTurnstile(`connect-src 'self' ${lista}`),
     "form-action 'self'",
     ...(turnstile ? [`frame-src ${turnstile}`] : []),
-    "frame-ancestors 'none'",
+    // 'self': the dashboard shows the site in an iframe for its preview; no other site can.
+    "frame-ancestors 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     'upgrade-insecure-requests',
@@ -55,11 +59,20 @@ export function buildHeaders(config, options = {}) {
     '/*',
     `  Content-Security-Policy: ${csp}`,
     '  Strict-Transport-Security: max-age=31536000; includeSubDomains',
-    '  X-Frame-Options: DENY',
+    '  X-Frame-Options: SAMEORIGIN',
     '  X-XSS-Protection: 0',
     '  X-Content-Type-Options: nosniff',
     '  Referrer-Policy: strict-origin-when-cross-origin',
     '  Permissions-Policy: geolocation=(), microphone=(), camera=()',
+    '',
+    // `/admin` is mapped by the Worker to `/admin.html`; match both request paths,
+    // the slash variant, and any future dashboard subroutes.
+    ...['/admin', '/admin/', '/admin.html', '/admin/*'].flatMap(path => [
+      path,
+      "  Content-Security-Policy: frame-ancestors 'none'",
+      '  ! X-Frame-Options',
+      '  X-Frame-Options: DENY',
+    ]),
     '',
   ].join('\n');
 }
