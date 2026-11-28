@@ -1,7 +1,7 @@
 /* The real site in a frame: a slice of the page while a field is edited, or all of it. */
 .dash-preview {
   display: block; width: 100%; height: min(40vh, 22rem); border: 1px solid var(--admin-line);
-  border-radius: var(--admin-radius); background: #fff;
+  border-radius: var(--admin-radius); background: var(--admin-preview-paper);
 }
 .dash-preview--full { height: calc(100dvh - 12rem); }
 
@@ -28,7 +28,7 @@
 }
 /* On a computer the sheet opens over the fields: the preview beside it stays in view. */
 .dash-field-sheet--side { margin: 6rem auto auto 1.25rem; width: min(26rem, calc(100vw - 2rem)); }
-.dash-field-sheet--side::backdrop { background: rgb(0 0 0 / 0.25); }
+.dash-field-sheet--side::backdrop { background: var(--admin-scrim-light); }
 
 .dash-links { display: grid; gap: 0.5rem; justify-items: start; }
 .dash-links .dash-site-rows { width: 100%; }

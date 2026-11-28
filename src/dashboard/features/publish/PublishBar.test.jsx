@@ -1,12 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { vi } from 'vitest';
 import { texts } from '../../../../config/texts.config.js';
 import { formatText } from '../../../utils/formatText.js';
 import { MESSAGE_MS, PublishBar, describeChange, describeProblem } from './PublishBar.jsx';
 import { useSaveQueue } from '../../api/drafts.jsx';
 import { useIsPublishing } from '../../api/queries.js';
-import { fakeWorker, installDialogPolyfill, makeQueryClient, renderWithQuery } from '../../test-utils.jsx';
+import { fakeWorker, installDialogPolyfill, renderWithQuery } from '../../test-utils.jsx';
 
 const t = texts.admin.publish;
 beforeAll(installDialogPolyfill);

@@ -16,6 +16,14 @@
   --admin-font-body: 'Sora', system-ui, sans-serif;
   --admin-font-display: 'Sora', system-ui, sans-serif;
   --admin-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  /* Fixed colours, the same whatever the site theme: veils behind panels, and text
+     printed on top of a photo. */
+  --admin-scrim: rgb(0 0 0 / 0.55);
+  --admin-scrim-light: rgb(0 0 0 / 0.25);
+  --admin-on-photo: #fff;
+  --admin-on-photo-shadow: rgb(0 0 0 / 0.6);
+  /* Behind the site preview while it loads: a blank page, as a browser shows. */
+  --admin-preview-paper: #fff;
   --admin-radius: 8px;
   --admin-gap: 1rem;
   --admin-tabs-height: 64px;

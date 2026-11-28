@@ -220,7 +220,7 @@ describe('UploadPanel', () => {
     renderUpload(<Panel setManifest={vi.fn(() => true)} />);
     choose([file('bosco.jpg')]);
     expect(await findSummary(t.uploadSuccessOne)).toBeTruthy();
-    expect(fetchMock.mock.calls.filter(([path, init]) => init?.method === 'PUT').map(([path]) => path))
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT').map(([path]) => path))
       .toEqual(['/api/admin/staging/notte/bosco-2.webp']);
     expect(fetchMock.mock.calls.findIndex(([path]) => path === '/api/admin/draft/albums/notte/manifest'))
       .toBeLessThan(fetchMock.mock.calls.findIndex(([path]) => path === '/api/admin/staging/notte/bosco-2.webp'));
@@ -245,7 +245,7 @@ describe('UploadPanel', () => {
     act(() => { queue.pause(); setLatest([{ name: 'a.webp' }, { name: 'bosco.webp' }]); });
     choose([file('bosco.jpg')]);
     expect(await findSummary(t.uploadSuccessOne)).toBeTruthy();
-    expect(fetchMock.mock.calls.filter(([path, init]) => init?.method === 'PUT').map(([path]) => path))
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT').map(([path]) => path))
       .toContain('/api/admin/staging/notte/bosco-2.webp');
   });
 
@@ -267,7 +267,7 @@ describe('UploadPanel', () => {
     await waitFor(() => expect(document.querySelector('input[type=file]')).not.toBeNull());
     act(() => { queue.pause(); setLatest([{ name: 'a.webp' }, { name: 'stale-local.webp' }]); });
     choose([file('bosco.jpg')]);
-    await waitFor(() => expect(fetchMock.mock.calls.filter(([path, init]) => init?.method === 'PUT').map(([path]) => path))
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT').map(([path]) => path))
       .toEqual(['/api/admin/staging/notte/bosco-2.webp']));
     expect(await findSummary(t.uploadSuccessOne)).toBeTruthy();
     expect(fetchMock.mock.calls.some(([path, init]) => path === '/api/admin/draft/albums/notte/manifest' && init?.method === 'PUT')).toBe(false);

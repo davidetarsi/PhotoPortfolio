@@ -63,7 +63,7 @@ describe('renderWrangler', () => {
   });
 
   it('fallisce con messaggio parlante se manca una chiave', () => {
-    const { access_aud_prod, ...incompleti } = OUTPUTS_WITH_STAGING;
+    const { access_aud_prod: _omessa, ...incompleti } = OUTPUTS_WITH_STAGING;
     expect(() => renderWrangler(EXAMPLE, incompleti)).toThrow(/access_aud_prod/);
   });
 

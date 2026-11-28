@@ -35,6 +35,9 @@ export function Sheet({ open, onClose, title, children, className = '', role, de
   }, [open]);
 
   return (
+    // A modal <dialog> is interactive: Esc reaches it through the native "cancel" event,
+    // which is the keyboard equivalent of the backdrop click handled below.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <dialog
       ref={ref}
       className={`dash-sheet ${className}`.trim()}
