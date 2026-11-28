@@ -24,8 +24,8 @@ describe('devRouteFallback', () => {
     expect(next).not.toHaveBeenCalled();
   });
 
-  it.each(['/album-name?preview=1', '/album-name/?preview=1'])
-    ('rewrites a clean album slug with or without trailing slash and keeps the query string', url => {
+  it.each(['/album-name?preview=1', '/album-name/?preview=1'])(
+    'rewrites a clean album slug with or without trailing slash and keeps the query string', url => {
       const request = { url };
       const response = responseDouble();
       const next = vi.fn();

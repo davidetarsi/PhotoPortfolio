@@ -133,6 +133,12 @@ describe('contact form validation', () => {
 ## Code Quality
 
 - Make sure all tests pass: `npm test`
+- Lint passes with no errors: `npm run lint`. ESLint checks correctness, React hooks and
+  accessibility; Stylelint refuses colours outside the token files (`theme/tokens.css`,
+  `src/dashboard/styles/tokens.css`): a new colour is a new custom property there.
+- Formatting follows `.prettierrc.json` and `.editorconfig`. The existing code has not been
+  reformatted yet (that will be one isolated commit); format the files you touch with
+  `npx prettier --write <file>`.
 - Build verification: `ALLOW_PLACEHOLDER_CSP=1 npm run build`
 - No console logs in production code (they'll be minified away, but they're noise).
 - No `console.log` in tests — use assertions instead.

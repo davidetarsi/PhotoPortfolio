@@ -18,16 +18,27 @@
     "infra:sync": "node scripts/gen-wrangler.js",
     "setup": "node scripts/setup.js",
     "setup:secrets": "node scripts/setup-secrets.js",
-    "security:check": "node scripts/check-deploy-security.js"
+    "security:check": "node scripts/check-deploy-security.js",
+    "lint": "eslint . && stylelint \"**/*.css\"",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "^3.1083.0",
+    "@eslint/js": "9.39.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.7",
     "@vitejs/plugin-react": "^6.1.1",
+    "eslint": "9.39.5",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react": "7.37.5",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.14.0",
     "jsdom": "^29.1.1",
+    "prettier": "3.10.1",
     "sharp": "^0.35.3",
+    "stylelint": "18.1.0",
     "vite": "^8.1.1",
     "vitest": "^4.1.10",
     "wrangler": "^4.107.0"
