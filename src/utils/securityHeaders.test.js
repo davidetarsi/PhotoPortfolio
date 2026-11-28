@@ -10,7 +10,32 @@ describe('buildSecurityHeaders', () => {
     expect(headers['Content-Security-Policy']).toContain('https://challenges.cloudflare.com');
     expect(headers['Content-Security-Policy']).toContain("font-src 'self'");
     expect(headers['Content-Security-Policy']).not.toContain('unsafe-inline');
-    expect(headers['Content-Security-Policy']).not.toContain('unsafe-eval');
+    expect(headers['Content-Security-Policy']).not.toContain("'unsafe-eval'");
+    expect(headers['Content-Security-Policy']).toContain("'wasm-unsafe-eval'");
+  });
+
+  it('allows Google Fonts origins only when the fonts come from Google', () => {
+    const own = buildSecurityHeaders({ googleFonts: false })['Content-Security-Policy'];
+    expect(own).not.toContain('fonts.googleapis.com');
+    expect(own).not.toContain('fonts.gstatic.com');
+    const google = buildSecurityHeaders({ googleFonts: true })['Content-Security-Policy'];
+    expect(google).toContain("style-src 'self' https://fonts.googleapis.com");
+    expect(google).toContain("font-src 'self' https://fonts.gstatic.com");
+  });
+
+  it('lets the site frame its own pages for the dashboard preview, never the dashboard', () => {
+    const page = applySecurityHeaders(new Response('x'), {}, '/fotografia');
+    expect(page.headers.get('Content-Security-Policy')).toContain("frame-ancestors 'self'");
+    expect(page.headers.get('X-Frame-Options')).toBe('SAMEORIGIN');
+    expect(page.headers.get('X-Robots-Tag')).toBeNull();
+    for (const path of ['/admin', '/admin/', '/admin.html', '/admin/messages']) {
+      const admin = applySecurityHeaders(new Response('x'), {}, path);
+      expect(admin.headers.get('Content-Security-Policy')).toContain("frame-ancestors 'none'");
+      expect(admin.headers.get('Content-Security-Policy')).not.toContain("frame-ancestors 'self'");
+      expect(admin.headers.get('X-Frame-Options')).toBe('DENY');
+      expect(admin.headers.get('X-Robots-Tag')).toBe('noindex');
+    }
+    expect(applySecurityHeaders(new Response('x'), {}, '/administrator').headers.get('X-Frame-Options')).toBe('SAMEORIGIN');
   });
 
   it('preserves status, body, content type, cache policy and streams', async () => {

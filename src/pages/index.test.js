@@ -11,14 +11,6 @@ vi.mock('../utils/validateConfig.js', () => ({ validateSiteConfig: vi.fn() }));
 vi.mock('../components/Nav.js', () => ({ renderNav: vi.fn() }));
 vi.mock('../components/Footer.js', () => ({ renderFooter: vi.fn() }));
 vi.mock('../components/Hero.js', () => ({ renderHero: vi.fn() }));
-vi.mock('../../config/albums.config.js', () => ({
-  albums: [{
-    slug: 'album-name',
-    title: 'Titolo Album',
-    description: 'Descrizione breve dell\'album.',
-    coverName: '',
-  }],
-}));
 // This test covers the home page with the template's own parts. Pinning every slot to its
 // default keeps it true in a fork whose custom/ replaces them; custom-slots.test.js checks the fork's slots.
 vi.mock('../core/custom-slots.js', async () => {
@@ -63,7 +55,7 @@ describe('home album bootstrap', () => {
 
     const card = document.querySelector('a.album-card[href="/album-name"]');
     expect(card).not.toBeNull();
-    expect(card.querySelector('.album-card__title').textContent).toBe('Titolo Album');
+    expect(card.querySelector('.album-card__title').textContent).toBe('Album Title');
     expect(document.querySelector('.page-error')).toBeNull();
   });
 

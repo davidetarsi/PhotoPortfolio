@@ -111,10 +111,10 @@ test.afterAll(async () => {
   try {
     evidence.siteverifyMockHits = harness.siteverifyCalls.length;
     evidence.notificationMockHits = harness.notificationCalls.length;
-    const messages = (await harness.env.MESSAGES_BUCKET.list()).objects;
+    const messages = (await harness.env.PRIVATE_BUCKET.list()).objects;
     evidence.privateMessageStored = messages.length === 1;
     if (messages.length === 1) {
-      const stored = await harness.env.MESSAGES_BUCKET.get(messages[0].key);
+      const stored = await harness.env.PRIVATE_BUCKET.get(messages[0].key);
       const body = await stored.text();
       evidence.privateMessageStored &&= body.includes('Synthetic QA only');
     }
@@ -211,9 +211,9 @@ test('browser contact form posts to the Worker and stores the message privately'
   expect(evidence.turnstileScriptMocked).toBe(true);
   await expect(form.locator('.contact-form__feedback')).toContainText('Messaggio inviato');
 
-  const messages = (await harness.env.MESSAGES_BUCKET.list()).objects;
+  const messages = (await harness.env.PRIVATE_BUCKET.list()).objects;
   expect(messages).toHaveLength(1);
-  const saved = await harness.env.MESSAGES_BUCKET.get(messages[0].key);
+  const saved = await harness.env.PRIVATE_BUCKET.get(messages[0].key);
   expect(await saved.text()).toContain('Synthetic QA only');
   expect((await harness.env.BUCKET.list({ prefix: '_messages/' })).objects).toHaveLength(0);
   expect(harness.siteverifyCalls).toHaveLength(1);

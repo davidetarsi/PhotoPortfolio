@@ -1,7 +1,7 @@
 const REQUIRED_PRODUCTION_KEYS = [
   'project_name',
   'bucket_prod',
-  'bucket_messages_prod',
+  'private_bucket_prod',
   'r2_public_url_prod',
   'access_aud_prod',
   'access_team_domain',
@@ -9,16 +9,10 @@ const REQUIRED_PRODUCTION_KEYS = [
 
 const STAGING_KEYS = [
   'bucket_staging',
-  'bucket_messages_staging',
   'r2_public_url_staging',
   'access_aud_staging',
+  'private_bucket_staging',
 ];
-
-function setBucketName(bindings, name, bucketName) {
-  const binding = bindings?.find(item => item.binding === name);
-  if (!binding) throw new Error(`Example needs ${name} binding`);
-  binding.bucket_name = bucketName;
-}
 
 /**
  * Renders wrangler.json from Terraform outputs (or manual values following the runbook).
@@ -42,8 +36,13 @@ export function renderWrangler(example, outputs) {
   const out = structuredClone(example);
 
   out.name = outputs.project_name;
-  setBucketName(out.r2_buckets, 'BUCKET', outputs.bucket_prod);
-  setBucketName(out.r2_buckets, 'PRIVATE_BUCKET', outputs.bucket_messages_prod);
+  const photos = out.r2_buckets?.find(b => b.binding === 'BUCKET');
+  const messages = out.r2_buckets?.find(b => b.binding === 'PRIVATE_BUCKET');
+  if (!photos || !messages) {
+    throw new Error('wrangler.example.json: r2_buckets must declare both BUCKET and PRIVATE_BUCKET.');
+  }
+  photos.bucket_name = outputs.bucket_prod;
+  messages.bucket_name = outputs.private_bucket_prod;
   out.vars.R2_PUBLIC_URL = outputs.r2_public_url_prod;
   out.vars.ACCESS_AUD = outputs.access_aud_prod;
   out.vars.ACCESS_TEAM_DOMAIN = outputs.access_team_domain;
@@ -51,22 +50,44 @@ export function renderWrangler(example, outputs) {
 
   if (stagingValues.length === STAGING_KEYS.length) {
     out.env = out.env ?? {};
-    out.env.staging = out.env.staging ?? {};
-    const staging = out.env.staging;
-    staging.name = `${outputs.project_name}-staging`;
-    staging.r2_buckets = staging.r2_buckets ?? [];
-    setBucketName(staging.r2_buckets, 'BUCKET', outputs.bucket_staging);
-    setBucketName(staging.r2_buckets, 'PRIVATE_BUCKET', outputs.bucket_messages_staging);
-    staging.vars = {
-      ...staging.vars,
-      ACCESS_TEAM_DOMAIN: outputs.access_team_domain,
-      ACCESS_AUD: outputs.access_aud_staging,
-      R2_PUBLIC_URL: outputs.r2_public_url_staging,
-      TURNSTILE_SITEKEY: outputs.turnstile_sitekey ?? '',
+    out.env.staging = {
+      name: `${outputs.project_name}-staging`,
+      r2_buckets: [
+        { binding: 'BUCKET', bucket_name: outputs.bucket_staging },
+        { binding: 'PRIVATE_BUCKET', bucket_name: outputs.private_bucket_staging },
+      ],
+      vars: {
+        ACCESS_TEAM_DOMAIN: outputs.access_team_domain,
+        ACCESS_AUD: outputs.access_aud_staging,
+        R2_PUBLIC_URL: outputs.r2_public_url_staging,
+        TURNSTILE_SITEKEY: outputs.turnstile_sitekey ?? '',
+      },
+      // Bindings are not inherited by Wrangler environments, and staging must not share
+      // production's rate-limit counters: same rule, its own namespace.
+      ...(out.ratelimits?.length ? {
+        ratelimits: out.ratelimits.map(limit => ({
+          ...limit, namespace_id: String(Number(limit.namespace_id) + 1),
+        })),
+      } : {}),
     };
   } else if (out.env) {
     delete out.env.staging;
     if (Object.keys(out.env).length === 0) delete out.env;
+  }
+
+  // Your own domain: the deploy attaches it to the Worker (custom domain), and without
+  // staging the duplicate workers.dev address and preview URLs are turned off. With
+  // staging they stay: the staging version preview is served on a workers.dev preview URL.
+  delete out.routes;
+  delete out.workers_dev;
+  delete out.preview_urls;
+  const host = outputs.prod_hostname;
+  if (host && !host.endsWith('.workers.dev')) {
+    out.routes = [{ pattern: host, custom_domain: true }];
+    if (!out.env?.staging) {
+      out.workers_dev = false;
+      out.preview_urls = false;
+    }
   }
 
   return out;

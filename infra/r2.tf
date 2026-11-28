@@ -9,17 +9,6 @@ resource "cloudflare_r2_bucket" "staging" {
   name       = "${var.project_name}-staging"
 }
 
-resource "cloudflare_r2_bucket" "messages_prod" {
-  account_id = var.account_id
-  name       = "${var.project_name}-messages"
-}
-
-resource "cloudflare_r2_bucket" "messages_staging" {
-  count      = var.enable_staging ? 1 : 0
-  account_id = var.account_id
-  name       = "${var.project_name}-messages-staging"
-}
-
 # Espone i bucket sul dominio gestito r2.dev. Rate-limited e senza cache:
 # per la produzione vera si valorizza custom_photo_domain (vedi sotto).
 resource "cloudflare_r2_managed_domain" "prod" {
@@ -48,4 +37,18 @@ resource "cloudflare_r2_custom_domain" "prod" {
   domain      = var.custom_photo_domain
   zone_id     = var.photo_domain_zone_id
   enabled     = true
+}
+
+# Bucket privato: messaggi del form, bozza della dashboard e foto in attesa di
+# pubblicazione. Senza dominio r2.dev né custom.
+# Solo il Worker li legge, tramite il binding PRIVATE_BUCKET.
+resource "cloudflare_r2_bucket" "private_prod" {
+  account_id = var.account_id
+  name       = "${var.project_name}-private"
+}
+
+resource "cloudflare_r2_bucket" "private_staging" {
+  count      = var.enable_staging ? 1 : 0
+  account_id = var.account_id
+  name       = "${var.project_name}-private-staging"
 }

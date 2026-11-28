@@ -135,21 +135,21 @@ test('contact failures are rejected and successful contact stays in the private 
     expect((await contact(h, '192.0.2.13')).status).toBe(403);
     h.setVerificationResponse(null);
 
-    const beforeHoneypot = (await h.env.MESSAGES_BUCKET.list()).objects.length;
+    const beforeHoneypot = (await h.env.PRIVATE_BUCKET.list()).objects.length;
     expect((await contact(h, '192.0.2.14', { botcheck: 'synthetic' })).status).toBe(200);
-    expect((await h.env.MESSAGES_BUCKET.list()).objects).toHaveLength(beforeHoneypot);
+    expect((await h.env.PRIVATE_BUCKET.list()).objects).toHaveLength(beforeHoneypot);
 
     h.setNotificationStatus(503);
     expect((await contact(h, '192.0.2.15')).status).toBe(200);
     expect(h.siteverifyCalls).toHaveLength(4);
     expect(h.notificationCalls).toHaveLength(1);
-    expect((await h.env.MESSAGES_BUCKET.list()).objects).toHaveLength(1);
+    expect((await h.env.PRIVATE_BUCKET.list()).objects).toHaveLength(1);
     expect((await h.env.BUCKET.list({ prefix: '_messages/' })).objects).toHaveLength(0);
 
     expect((await contact(h, '192.0.2.15')).status).toBe(429);
-    expect((await h.env.MESSAGES_BUCKET.list()).objects).toHaveLength(1);
-    const [storedMessage] = (await h.env.MESSAGES_BUCKET.list()).objects;
-    const message = await h.env.MESSAGES_BUCKET.get(storedMessage.key);
+    expect((await h.env.PRIVATE_BUCKET.list()).objects).toHaveLength(1);
+    const [storedMessage] = (await h.env.PRIVATE_BUCKET.list()).objects;
+    const message = await h.env.PRIVATE_BUCKET.get(storedMessage.key);
     expect(await message.text()).toContain('Synthetic QA only');
 
     expect((await h.server.fetch('/api/data/site')).status).toBe(200);
@@ -163,7 +163,7 @@ test('contact failures are rejected and successful contact stays in the private 
     expect(h.notificationCalls).toHaveLength(0);
     expect(await getJsonOverVerifiedTls(`${h.origin}/api/data/config`, h.isolation.tlsCertificatePath))
       .toEqual({ status: 200, body: expectedConfig });
-    expect((await h.env.MESSAGES_BUCKET.list()).objects).toHaveLength(0);
+    expect((await h.env.PRIVATE_BUCKET.list()).objects).toHaveLength(0);
     const site = await h.env.BUCKET.get('_site/site.json');
     expect(await site.json()).toHaveProperty('name', 'Davide Tarsi');
   } finally {
@@ -222,7 +222,7 @@ test('contact returns 503 when anti-abuse protection is missing', async () => {
   try {
     expect((await contact(h, '192.0.2.20')).status).toBe(503);
     expect(h.siteverifyCalls).toHaveLength(0);
-    expect((await h.env.MESSAGES_BUCKET.list()).objects).toHaveLength(0);
+    expect((await h.env.PRIVATE_BUCKET.list()).objects).toHaveLength(0);
   } finally {
     await h.close();
   }

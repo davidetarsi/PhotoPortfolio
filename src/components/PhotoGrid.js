@@ -1,4 +1,6 @@
 import '../styles/photo-grid.css'
+import { texts } from '../../config/texts.config.js'
+import { formatText } from '../utils/formatText.js'
 
 const MAX_SKELETONS = 12
 
@@ -79,7 +81,7 @@ export function renderGrid(container, photos, onPhotoClick) {
     fig.tabIndex = 0
     fig.setAttribute('role', 'button')
     fig.setAttribute('aria-haspopup', 'dialog')
-    fig.setAttribute('aria-label', `Apri foto ${photo.name}`)
+    fig.setAttribute('aria-label', formatText(texts.lightbox.openPhoto, { nome: photo.name }))
     fig.append(img, cap)
     fig.addEventListener('click', () => onPhotoClick(i, fig))
     fig.addEventListener('keydown', e => {

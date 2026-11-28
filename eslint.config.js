@@ -1,6 +1,5 @@
-// Lint rules: correctness, React hooks and accessibility. Formatting is Prettier's job.
-// Until the dashboard merge, only custom/ (the site's own code) is linted: the template's
-// files are linted in the template, and reformatting them here would only add conflicts.
+// Lint rules for the whole repository: correctness, React hooks and accessibility.
+// Formatting is Prettier's job (.prettierrc.json), not ESLint's.
 import js from '@eslint/js';
 import globals from 'globals';
 import react from 'eslint-plugin-react';
@@ -8,7 +7,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
 
 export default [
-  { ignores: ['**/*', '!custom/', '!custom/**', 'custom/**/generated/**'] },
+  { ignores: ['dist/**', 'node_modules/**', 'coverage/**', 'mockups/**', 'docs/**', '.wrangler/**', '**/generated/**', '.worktrees/**'] },
   js.configs.recommended,
   {
     files: ['**/*.{js,jsx,mjs}'],

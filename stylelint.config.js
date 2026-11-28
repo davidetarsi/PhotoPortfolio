@@ -2,7 +2,6 @@
 // A component that needs a new colour adds a token instead of writing the value.
 // Formatting is Prettier's job.
 export default {
-  // Until the dashboard merge, only custom/ is checked (see eslint.config.js).
   ignoreFiles: ['dist/**', 'node_modules/**', 'mockups/**', 'docs/**', 'coverage/**'],
   rules: {
     'color-no-invalid-hex': true,

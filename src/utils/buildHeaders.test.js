@@ -27,25 +27,60 @@ describe('buildHeaders', () => {
 
   it('mantiene le direttive di irrigidimento', () => {
     const h = buildHeaders(CONFIG);
-    expect(h).toContain("frame-ancestors 'none'");
+    expect(h).toContain("frame-ancestors 'self'");
+    expect(h).toContain('X-Frame-Options: SAMEORIGIN');
+    for (const path of ['/admin', '/admin/', '/admin.html', '/admin/*']) {
+      expect(h).toContain(`${path}\n  Content-Security-Policy: frame-ancestors 'none'\n  ! X-Frame-Options\n  X-Frame-Options: DENY`);
+    }
     expect(h).toContain("object-src 'none'");
     expect(h).toContain('X-Content-Type-Options: nosniff');
     expect(h).toContain('Strict-Transport-Security');
   });
 
-  it('ammette font locali e abilita Turnstile se presente solo in staging', () => {
+  it('con i font del sito abilita Turnstile se presente solo in staging', () => {
     const h = buildHeaders({
       ...CONFIG,
       env: { staging: { vars: { ...CONFIG.env.staging.vars, TURNSTILE_SITEKEY: 'stage-key' } } },
     });
     const csp = h.split('\n').find(r => r.includes('Content-Security-Policy'));
-    expect(csp).toContain("font-src 'self' https://fonts.gstatic.com");
+    expect(csp).toContain("font-src 'self';");
     expect(csp).toMatch(/script-src[^;]*challenges\.cloudflare\.com/);
   });
 
   it('rifiuta origini che potrebbero iniettare direttive CSP', () => {
     expect(() => buildHeaders({ vars: { R2_PUBLIC_URL: 'https://photo.example; script-src *' } }))
       .toThrow(/origin/i);
+  });
+
+  it('isola il contesto di navigazione e tiene la dashboard fuori dai motori di ricerca', () => {
+    const h = buildHeaders(CONFIG);
+    const global = h.split('\n\n')[0];
+    expect(global).toContain('Cross-Origin-Opener-Policy: same-origin');
+    expect(global).toContain('Cross-Origin-Resource-Policy: same-site');
+    expect(global).not.toContain('X-Robots-Tag');
+    for (const path of ['/admin', '/admin/', '/admin.html', '/admin/*']) {
+      expect(h).toContain(`${path}\n  Content-Security-Policy: frame-ancestors 'none'\n  ! X-Frame-Options\n  X-Frame-Options: DENY\n  X-Robots-Tag: noindex`);
+    }
+  });
+
+  it('con i font serviti dal sito non autorizza nessuna origine Google', () => {
+    const csp = buildHeaders(CONFIG, { googleFonts: false }).split('\n').find(r => r.includes('Content-Security-Policy'));
+    expect(csp).toContain("style-src 'self';");
+    expect(csp).toContain("font-src 'self';");
+    expect(csp).not.toContain('fonts.googleapis.com');
+    expect(csp).not.toContain('fonts.gstatic.com');
+  });
+
+  it('con Google Fonts autorizza solo le due origini di Google', () => {
+    const csp = buildHeaders(CONFIG, { googleFonts: true }).split('\n').find(r => r.includes('Content-Security-Policy'));
+    expect(csp).toContain("style-src 'self' https://fonts.googleapis.com");
+    expect(csp).toContain("font-src 'self' https://fonts.gstatic.com");
+  });
+
+  it('permette WebAssembly (encoder WebP di Safari) ma non eval', () => {
+    const csp = buildHeaders(CONFIG).split('\n').find(r => r.includes('Content-Security-Policy'));
+    expect(csp).toMatch(/script-src[^;]*'wasm-unsafe-eval'/);
+    expect(csp).not.toContain("'unsafe-eval'");
   });
 
   it('con Turnstile configurato autorizza il suo script, la sua connessione e il suo iframe', () => {

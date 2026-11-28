@@ -1,5 +1,6 @@
 import '../styles/contact-form.css';
 import { contactFieldErrors } from '../shared/contact-rules.js';
+import { html } from '../shared/html.js';
 
 const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
@@ -28,6 +29,8 @@ async function loadTurnstile() {
  */
 export function createContactForm(siteConfig, texts) {
   const form = document.createElement('form');
+  // For the dashboard's preview: focusing the success message scrolls to the form.
+  form.setAttribute('data-field', 'texts.about.form.successMessage');
   form.className = 'contact-form';
 
   const hasTurnstile = siteConfig.turnstileSitekey?.trim();
@@ -35,7 +38,7 @@ export function createContactForm(siteConfig, texts) {
   // novalidate: the browser bubbles only know about "@", not the rules the Worker applies.
   // Errors are shown under each field instead, from the same rules (contact-rules.js).
   form.noValidate = true;
-  form.innerHTML = `
+  form.innerHTML = html`
     <div class="contact-form__fields">
       <div class="contact-form__field">
         <input class="contact-form__input" type="text" name="name" required>
@@ -54,7 +57,7 @@ export function createContactForm(siteConfig, texts) {
         <p class="contact-form__error" id="contact-error-message" hidden></p>
       </div>
       <input class="contact-form__honeypot" type="checkbox" name="botcheck">
-      ${hasTurnstile ? '<div class="contact-form__turnstile" data-sitekey="' + siteConfig.turnstileSitekey + '" data-theme="auto"></div>' : ''}
+      ${hasTurnstile ? html`<div class="contact-form__turnstile" data-sitekey="${siteConfig.turnstileSitekey}" data-theme="auto"></div>` : ''}
       <button class="contact-form__submit" type="submit"></button>
     </div>
     <p class="contact-form__feedback" aria-live="polite"></p>

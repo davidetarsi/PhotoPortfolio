@@ -129,7 +129,7 @@ async function makeHarnessConfig({ root, outDir, notifyUrl, protections }) {
     assets: { directory: assetsDirectory, binding: 'ASSETS' },
     r2_buckets: [
       { binding: 'BUCKET', bucket_name: 'qa-public-assets', remote: false },
-      { binding: 'MESSAGES_BUCKET', bucket_name: 'qa-private-messages', remote: false },
+      { binding: 'PRIVATE_BUCKET', bucket_name: 'qa-private-messages', remote: false },
     ],
     ratelimits: [{
       name: 'CONTACT_RATE_LIMITER',

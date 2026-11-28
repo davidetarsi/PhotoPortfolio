@@ -15,7 +15,7 @@ describe('personal site seed configuration', () => {
     expect(siteConfig.name).toBe('Davide Tarsi');
     expect(siteConfig.bio).toBe('Fotografo sportivo e di viaggio.');
     expect(siteConfig.language).toBe('it');
-    expect(siteConfig.social).toEqual(expect.any(Object));
+    expect(siteConfig.links).toEqual(expect.any(Array));
     expect(siteConfig).toHaveProperty('provider', 'r2');
     expect(siteConfig).toHaveProperty('r2PublicUrl');
     expect(siteConfig.heroImage).toEqual({ album: 'sport', name: '4x5-crop-7302.webp' });

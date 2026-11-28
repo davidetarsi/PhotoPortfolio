@@ -8,13 +8,29 @@ describe('public API for custom/', () => {
     // Pinned on purpose: removing or renaming an export breaks forks and must be a
     // deliberate change, announced in docs/upgrading.md. Adding one is safe.
     expect(Object.keys(api).sort()).toEqual([
-      'albumsToCards', 'fetchAlbums', 'fetchConfig', 'fetchManifest', 'fetchSite', 'mountAlbumGallery', 'on',
-      'photosFromManifest', 'resolveAlbumPage', 'resolveAlbums', 'resolveSiteContent', 'siteConfig', 'slot', 'slugFromPath', 'startPage', 'texts',
+      'PREVIEW_FIELDS', 'albumsToCards', 'fetchAlbums', 'fetchConfig', 'fetchManifest', 'fetchSite', 'linkKind', 'linkLabel',
+      'mergeTexts', 'mountAlbumGallery', 'on', 'photosFromManifest', 'resolveAlbumPage', 'resolveAlbums', 'resolveSiteContent',
+      'siteConfig', 'slot', 'slugFromPath', 'startPage', 'texts',
     ]);
   });
 
   // What docs/slots.md promises about each export. Forks rely on it: change these
   // tests only together with a note in docs/upgrading.md.
+  describe('startPage', () => {
+    it('returns one owner per page that destroys what it tracks on pagehide, not on a back/forward cache entry', async () => {
+      const { startPage } = await import('./index.js');
+      const owner = startPage('api-test-page');
+      expect(startPage('api-test-page')).toBe(owner);
+      const handle = { destroy: vi.fn() };
+      owner.track(handle);
+      window.dispatchEvent(Object.assign(new Event('pagehide'), { persisted: true }));
+      expect(handle.destroy).not.toHaveBeenCalled();
+      window.dispatchEvent(Object.assign(new Event('pagehide'), { persisted: false }));
+      expect(handle.destroy).toHaveBeenCalledOnce();
+      expect(owner.destroyed).toBe(true);
+    });
+  });
+
   describe('albumsToCards', () => {
     const r2PublicUrl = 'https://photos.example.com';
 
@@ -55,6 +71,11 @@ describe('public API for custom/', () => {
     expect(api.texts.about.heading).toBeTruthy();
     expect(api.siteConfig.name).toBeTruthy();
     expect(api.on('public-api-test', () => {})).toEqual(expect.any(Function));
+  });
+
+  it('merges editable site copy through the supported custom API', () => {
+    expect(api.mergeTexts(api.texts, { 'landing.albumsSectionHeading': 'Selected work' }).landing.albumsSectionHeading)
+      .toBe('Selected work');
   });
 
   describe('slugFromPath', () => {

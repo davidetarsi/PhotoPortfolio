@@ -14,6 +14,7 @@ You need:
 
 - **Active Cloudflare account** with dashboard access and permissions to create R2 buckets, public domains, and Access applications (Zero Trust).
 - **Production domain** (optional on first deploy, required before going live). In our example we use a custom domain like `portfolio.example`, already an active Cloudflare zone. If you don't have one, for initial testing you can use the `workers.dev` domain provided by Cloudflare (read-only, with rate limiting).
+- **HTTPS on every subdomain, if you use the bare domain.** The site sends `Strict-Transport-Security` with `includeSubDomains`: once a browser has visited `mario.com`, it refuses plain HTTP on every `*.mario.com` for a year. If some subdomain still serves HTTP, put the portfolio on a subdomain such as `portfolio.mario.com` instead.
 - **Zone ID** of the custom domain, if you use it for photos. Find it in Cloudflare dashboard → select the domain → copy Zone ID from the right sidebar.
 
 ## 2. Cloudflare API Token
@@ -104,7 +105,9 @@ npm run infra:sync
 ALLOW_PLACEHOLDER_CSP=1 npm run build
 ```
 
-`infra:sync` writes account-specific values into the repository's tracked `wrangler.json`. In a real fork, review and commit that file. In the public template's smoke test, never commit the generated values; restore the placeholder version after verification.
+`infra:sync` writes account-specific values into `wrangler.json`. In a real fork, review and commit that file. The public template does not track `wrangler.json`: in its smoke test, delete the generated file after verification.
+
+`npm run setup` runs the same steps in one go — `terraform init`, `terraform apply` (it shows the plan and asks for confirmation), and writing `wrangler.json` — after checking that Terraform, `CLOUDFLARE_API_TOKEN` and `infra/terraform.tfvars` are in place. After the first deploy, `npm run setup:secrets` passes the Turnstile secret key from Terraform to the Worker through a pipe, without writing it to a file. Both commands, and `infra:sync`, drop sensitive outputs before writing anything.
 
 ### 3.4 Existing infrastructure is an import, not a new apply
 
@@ -150,7 +153,7 @@ Provider v5 warns that `cloudflare_r2_managed_domain` cannot be destroyed throug
 
 3. Run `terraform destroy`; after removing the two wrappers from state, verify its plan contains only the eight directly removable resources whose names use the smoke prefix, including both empty private message buckets.
 4. Confirm in R2, Zero Trust → Access → Applications, Access policies, and Turnstile that no resource with the smoke prefix remains.
-5. Restore the public template's placeholder `wrangler.json`; never commit smoke account values.
+5. Delete the generated `wrangler.json`; the public template does not track it, so smoke account values can never be committed.
 6. Delete the generated `infra/outputs.json`. Remove or replace the smoke-test values in `infra/terraform.tfvars`; leaving them there makes the next `terraform plan` propose recreating the disposable infrastructure.
 7. Remove the API token from the current shell with `unset CLOUDFLARE_API_TOKEN` when the Terraform session is finished.
 
@@ -168,6 +171,7 @@ See [the staging guide](staging.md) for the optional environment and its two-ste
 2. Name: `{project_name}` (e.g. `mario-portfolio`)
 3. Replica region: no (optional, only for geographic redundancy)
 4. Create
+5. Create a second bucket named `{project_name}-private` (e.g. `mario-portfolio-private`) for contact messages, the dashboard draft and photos waiting to be published. **Do not enable public access on it**: only the Worker reads it, through the `PRIVATE_BUCKET` binding.
 
 ### R2 managed domains (r2.dev)
 
@@ -186,8 +190,8 @@ If using a real domain (not `workers.dev`), Cloudflare Access can scope to speci
 3. Name: e.g. `mario-portfolio admin (prod)`
 4. **Add public hostname:**
    - Domain: your domain (e.g. `mario.com`)
-   - Path: `admin`
-   - Repeat to add `/api/admin`
+   - Add paths `admin`, `admin/`, `admin.html`, and `admin/*` for the React dashboard.
+   - Add path `api/admin/*` for its authenticated API.
 5. Access policies → **Create new policy**:
    - Name: `Just me`
    - Decision: **Allow**
@@ -195,6 +199,8 @@ If using a real domain (not `workers.dev`), Cloudflare Access can scope to speci
 6. Identity providers: leave **One-time PIN** (default, needs no setup)
 7. Save and create application
 8. Copy the **Audience (AUD) Tag** value from the application page
+
+The Worker also validates Cloudflare Access JWTs on every `/api/admin/*` request. The dashboard's `/admin`, `/admin/`, `/admin.html` and `/admin/*` responses send `frame-ancestors 'none'` and `X-Frame-Options: DENY`; do not embed the admin UI in another page. Access path patterns are specific: add the dashboard and API entries above so child paths are covered ([Cloudflare path matching](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/app-paths/)). The previous direct-write dashboard routes have been removed. The React dashboard uses authenticated draft, staging, preview, publish, and Messages routes under `/api/admin/`.
 
 For the optional second environment on `workers.dev`, Access protects the entire subdomain; see the [staging guide](staging.md).
 
@@ -236,17 +242,18 @@ preparing Turnstile so the secret cannot become active before the public sitekey
 served. The ordinary `secret put` command deploys immediately and is only appropriate
 when an immediate production rollout is intentional.
 
-`versions secret put` attaches the value to a new Worker version without promoting it.
-Before serving traffic, verify that every version intended for staging or production
-contains the `TURNSTILE_SECRET` binding. The personal handler fails closed with
-`503 PROTECTION_UNAVAILABLE` when its Turnstile or limiter configuration is missing; it
-never treats an absent secret as disabled protection. The [staging guide](staging.md)
-explains the same Worker's version-preview secret model.
+`versions secret put` attaches the value to a new Worker version without promoting it, so
+it is not active in production until that version is promoted. Before serving traffic,
+verify that every version intended for staging or production contains the
+`TURNSTILE_SECRET` binding. With the sitekey present but no secret on the target
+version, the Worker refuses every contact submission with `503 PROTECTION_UNAVAILABLE`
+and logs why, so the form shows its error message until the secret is set. The
+[staging guide](staging.md) explains the same Worker's version-preview secret model.
 
 ## 6. Git integration — Connect repository
 
 Connect the repository to Cloudflare's Git integration and set `main` as the production
-branch. Use `npm test && npm run build` as the build command and `dist` as the output
+branch. Name the Worker exactly as the `name` in `wrangler.json` (Cloudflare suggests the repository name). Use `npm test && npm run build` as the build command and `dist` as the output
 directory. The production Worker deploys on pushes to `main`. For a second deployment,
 see the [staging guide](staging.md).
 
@@ -373,9 +380,9 @@ Once DNS propagates (a few minutes), follow these steps **in exact order**: the 
 
 ## 9. Contact form: notifications and spam protection
 
-The contact form writes through the Worker to the private `PRIVATE_BUCKET`; photos and
-site data remain in `BUCKET`. Messages are read in `/admin`. Missing private storage
-returns `503 STORAGE_ERROR` and never falls back to the photo bucket.
+The contact form sends messages to the Worker, which stores them only in the private R2 bucket — no third-party service, no extra account. Read, reply to, and delete them from the dashboard's **Messages** screen. Its authenticated Messages API reads only the private bucket, never the public photo bucket.
+
+Site, album, and photo edits in `/admin` are saved to a private draft and become public only when you choose **Publish**. Publication can be resumed after an interruption; it updates R2 data and does not deploy code. **Discard changes** removes the draft and staged photos, unless a publication has already started writing public data. Two windows can be used sequentially: each upload batch rereads saved photo names when it starts. Do not run batches or make edits in both windows simultaneously; concurrent changes are not coordinated.
 
 Notifications are optional. Turnstile Site Key + remote secret and a
 `CONTACT_RATE_LIMITER` binding are required for contact writes; a missing protection
@@ -388,7 +395,7 @@ rate-limit declarations are non-secret configuration.
 
 ### Notification when a message arrives
 
-Without this, messages still arrive and are still readable in the dashboard — you just have to go and look. With it, the Worker attempts a push. A successful form response confirms that R2 stored the message, **not** that the notification arrived.
+Without this, messages are still stored privately and readable in the dashboard — you just have to go and look. With it, the Worker attempts a push. A successful form response confirms that R2 stored the message, **not** that the notification arrived.
 
 ```bash
 npx wrangler versions secret put CONTACT_NOTIFY_URL
@@ -443,10 +450,13 @@ the reviewed version preview.
 A deliberately separate Wrangler Worker must manage its own secrets; that setup is
 outside the verified workflow.
 
-**Set both values and the limiter before deploying.** A half-configuration or a missing
-binding fails closed: requests receive a sanitized 503 and are neither stored nor notified.
-The local preflight command checks Wrangler declarations but cannot prove that the R2
-bucket is private or that a remote secret exists.
+> ⚠️ **Set both, or neither.** A half-configuration stops the form, in one of two ways.
+> With the sitekey but no secret, the Worker refuses every submission with
+> `PROTECTION_UNAVAILABLE`: otherwise it would draw the widget and verify nothing.
+> With the secret but no sitekey, the client never draws the widget, never sends a
+> token, and the Worker rejects every submission with `CHALLENGE_FAILED`. Either way the
+> form fails for everyone until both are set. Leaving out both is a legitimate
+> configuration; the form works and the honeypot still catches naive bots.
 
 Visitors see nothing: the widget is configured `interaction-only`, so it only appears when Cloudflare suspects something. There is no way to restyle it — it lives in an iframe — which is why it is configured to stay out of sight instead.
 
@@ -457,17 +467,21 @@ key when that header is absent. IPs are not written to R2 or logs. The example n
 IDs `1001` (production) and `1002` (staging) come from Cloudflare documentation examples;
 choose/verify actual IDs as a rollout decision.
 
+**Rate limiting, with or without Turnstile.** The free plan includes one rate limiting rule. Cloudflare dashboard → your domain → **Security → WAF → Rate limiting rules → Create rule**: match *URI Path* equals `/api/contact` and *Request Method* equals `POST`, count per IP, a low limit such as 3 requests per 10 seconds, action **Block**. It applies only on your own domain, not on the `workers.dev` address.
+
 ---
 
 ## Manual path flow summary
 
-1. Create the public photo bucket and its photo domain, plus a separate private messages bucket.
+1. Create the production R2 bucket and its r2.dev managed domain from the dashboard, plus the private `{project_name}-private` bucket without public access.
 2. Create the production Access application (`/admin` + `/api/admin/*`) with Allow policy for your email.
-3. Create/configure the Turnstile widget for the production hostname; set both Site Key and secret.
-4. Choose a rate-limit namespace and declare `CONTACT_RATE_LIMITER` as in `wrangler.example.json`.
-5. Populate `wrangler.json` manually with both bucket bindings, photo URL, Access values, Site Key and limiter.
-6. Run `npm run security:check -- wrangler.json production`; resolve every error and complete the migration/release gates in `docs/security/r0-baseline.md`.
-7. Connect the repository to Cloudflare and promote only after staging and production gates are approved.
+3. Copy team domain + AUD from the dashboard.
+4. (Optional) Create the Turnstile widget and set `TURNSTILE_SECRET` for production.
+5. Populate `wrangler.json` manually (copy `wrangler.example.json`, fill both bucket names (photos and messages), public R2 URL, team domain, AUD, Turnstile sitekey).
+6. Connect the repository to Cloudflare and set `main` as the production branch.
+7. Push to trigger the first production deploy.
+8. If using Terraform later, import existing production resources with `terraform import`.
+9. (Optional) Enable a custom domain for photos before going live.
 
 The optional second environment is documented in the [staging guide](staging.md).
 

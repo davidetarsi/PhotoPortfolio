@@ -34,7 +34,7 @@ export default {
       response = jsonResponse({ error: 'INTERNAL_ERROR' }, 500);
     }
     try {
-      return applySecurityHeaders(response, env);
+      return applySecurityHeaders(response, env, new URL(request.url).pathname);
     } catch {
       return applySecurityHeaders(jsonResponse({ error: 'INTERNAL_ERROR' }, 500));
     }

@@ -55,13 +55,28 @@ run "staging_disabled_by_default" {
   }
 
   assert {
-    condition = (
-      cloudflare_r2_bucket.messages_prod.name == "test-portfolio-messages" &&
-      length(cloudflare_r2_bucket.messages_staging) == 0 &&
-      output.bucket_messages_prod == "test-portfolio-messages" &&
-      output.bucket_messages_staging == ""
-    )
-    error_message = "Production needs one private message bucket; staging needs none."
+    condition     = output.private_bucket_prod == "test-portfolio-private" && output.private_bucket_staging == ""
+    error_message = "Production must have a private bucket; staging must have none by default."
+  }
+
+  assert {
+    condition     = length(cloudflare_r2_bucket.private_staging) == 0
+    error_message = "The staging private bucket must not exist by default."
+  }
+
+  assert {
+    condition     = cloudflare_r2_managed_domain.prod.bucket_name == "test-portfolio"
+    error_message = "Only the photo bucket may be public: the managed domain must stay on it."
+  }
+
+  assert {
+    condition     = output.prod_hostname == "portfolio.example.com"
+    error_message = "The production hostname must be an output, for the Worker route in wrangler.json."
+  }
+
+  assert {
+    condition     = output.turnstile_secret == ""
+    error_message = "With Turnstile disabled the secret output must be empty."
   }
 }
 
@@ -88,13 +103,8 @@ run "staging_enabled_explicitly" {
   }
 
   assert {
-    condition = (
-      length(cloudflare_r2_bucket.messages_staging) == 1 &&
-      output.bucket_messages_staging == "test-portfolio-messages-staging" &&
-      cloudflare_r2_managed_domain.prod.bucket_name == cloudflare_r2_bucket.prod.name &&
-      cloudflare_r2_managed_domain.staging[0].bucket_name == cloudflare_r2_bucket.staging[0].name
-    )
-    error_message = "Staging needs its private message bucket; public domains stay on photos."
+    condition     = output.private_bucket_staging == "test-portfolio-private-staging"
+    error_message = "Enabled staging must have its own private bucket."
   }
 }
 

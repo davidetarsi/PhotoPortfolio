@@ -8,7 +8,7 @@ const DNS_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
 export function validatePublicSiteOrigin(value) {
   if (value === undefined || value === null || (typeof value === 'string' && !value.trim())) return null;
   if (typeof value !== 'string') throw new TypeError('PUBLIC_SITE_ORIGIN must be a string');
-  if (/[\u0000-\u001f\u007f]/.test(value)) throw new TypeError('PUBLIC_SITE_ORIGIN cannot contain control characters');
+  if (/\p{Cc}/u.test(value)) throw new TypeError('PUBLIC_SITE_ORIGIN cannot contain control characters');
 
   const input = value.trim();
   let url;

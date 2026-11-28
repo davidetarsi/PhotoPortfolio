@@ -133,6 +133,12 @@ describe('contact form validation', () => {
 ## Code Quality
 
 - Make sure all tests pass: `npm test`
+- Lint passes with no errors: `npm run lint`. ESLint checks correctness, React hooks and
+  accessibility; Stylelint refuses colours outside the token files (`theme/tokens.css`,
+  `src/dashboard/styles/tokens.css`): a new colour is a new custom property there.
+- Formatting follows `.prettierrc.json` and `.editorconfig`. The existing code has not been
+  reformatted yet (that will be one isolated commit); format the files you touch with
+  `npx prettier --write <file>`.
 - Build verification: `ALLOW_PLACEHOLDER_CSP=1 npm run build`
 - No console logs in production code (they'll be minified away, but they're noise).
 - No `console.log` in tests — use assertions instead.
@@ -144,5 +150,9 @@ describe('contact form validation', () => {
 ## Questions?
 
 Open an issue. If something in this guide is unclear, the guide should be clearer — that's a valid contribution too.
+
+## HTML in the browser code
+
+Build HTML with the `html` tag from `src/shared/html.js`: ``el.innerHTML = html`<p>${text}</p>` ``. It escapes every interpolated value, except nested `html` templates. For single values, `textContent` and `setAttribute` are just as good. A test (`src/shared/html-guard.test.js`) fails if a raw template literal is assigned to `innerHTML`.
 
 Thank you for helping this template stay maintainable.
