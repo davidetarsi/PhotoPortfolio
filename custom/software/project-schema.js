@@ -1,13 +1,4 @@
-const REQUIRED_FIELDS = [
-  'title',
-  'slug',
-  'summary',
-  'status',
-  'featured',
-  'order',
-  'cover',
-  'technologies',
-];
+const REQUIRED_FIELDS = ['title', 'slug', 'summary', 'status', 'featured', 'order', 'cover', 'technologies'];
 
 const OPTIONAL_FIELDS = [
   'productUrl',
@@ -67,10 +58,10 @@ function validateRepositoryUrl(value, sourceFile) {
   const canonicalPath = value.match(/^https:\/\/github\.com\/([^/?#%]+)\/([^/?#%]+)$/i);
   const owner = canonicalPath?.[1];
   const repository = canonicalPath?.[2];
-  const validOwner = typeof owner === 'string' &&
-    owner.length <= 39 &&
-    /^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/.test(owner);
-  const validRepository = typeof repository === 'string' &&
+  const validOwner =
+    typeof owner === 'string' && owner.length <= 39 && /^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/.test(owner);
+  const validRepository =
+    typeof repository === 'string' &&
     repository.length <= 100 &&
     repository !== '.' &&
     repository !== '..' &&
@@ -83,7 +74,11 @@ function validateRepositoryUrl(value, sourceFile) {
     !validOwner ||
     !validRepository
   ) {
-    invalid(sourceFile, 'repositoryUrl', 'must be a canonical https://github.com/<owner>/<repo> URL with valid GitHub names');
+    invalid(
+      sourceFile,
+      'repositoryUrl',
+      'must be a canonical https://github.com/<owner>/<repo> URL with valid GitHub names',
+    );
   }
 }
 
@@ -98,7 +93,7 @@ function validateCover(value, slug, sourceFile) {
     filename.includes('/') ||
     filename.includes('\\') ||
     value.includes('..') ||
-    filename.split('/').some((part) => part === '.' || part === '..') ||
+    filename.split('/').some(part => part === '.' || part === '..') ||
     value.includes('?') ||
     value.includes('#') ||
     !COVER_EXTENSIONS.has(extension) ||
@@ -109,7 +104,8 @@ function validateCover(value, slug, sourceFile) {
 }
 
 export function validateProjectMeta(raw, sourceFile) {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) invalid(sourceFile, 'front matter', 'must be an object');
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw))
+    invalid(sourceFile, 'front matter', 'must be an object');
 
   const allowedFields = new Set([...REQUIRED_FIELDS, ...OPTIONAL_FIELDS]);
   for (const field of Object.keys(raw)) {
@@ -120,7 +116,8 @@ export function validateProjectMeta(raw, sourceFile) {
   }
 
   for (const field of ['title', 'summary']) {
-    if (typeof raw[field] !== 'string' || !raw[field].trim()) invalid(sourceFile, field, 'must be a non-empty string');
+    if (typeof raw[field] !== 'string' || !raw[field].trim())
+      invalid(sourceFile, field, 'must be a non-empty string');
   }
 
   if (typeof raw.slug !== 'string' || !SLUG_PATTERN.test(raw.slug)) {
@@ -132,13 +129,14 @@ export function validateProjectMeta(raw, sourceFile) {
 
   if (!STATUSES.has(raw.status)) invalid(sourceFile, 'status', 'must be active, completed, or archived');
   if (typeof raw.featured !== 'boolean') invalid(sourceFile, 'featured', 'must be a boolean');
-  if (!Number.isInteger(raw.order) || raw.order < 0) invalid(sourceFile, 'order', 'must be a nonnegative integer');
+  if (!Number.isInteger(raw.order) || raw.order < 0)
+    invalid(sourceFile, 'order', 'must be a nonnegative integer');
   validateCover(raw.cover, raw.slug, sourceFile);
 
   if (!Array.isArray(raw.technologies) || raw.technologies.length === 0) {
     invalid(sourceFile, 'technologies', 'must be a non-empty list of strings');
   }
-  if (raw.technologies.some((technology) => typeof technology !== 'string' || !technology.trim())) {
+  if (raw.technologies.some(technology => typeof technology !== 'string' || !technology.trim())) {
     invalid(sourceFile, 'technologies', 'must contain only non-empty strings');
   }
 
@@ -147,7 +145,8 @@ export function validateProjectMeta(raw, sourceFile) {
   }
   if (Object.hasOwn(raw, 'repositoryUrl')) validateRepositoryUrl(raw.repositoryUrl, sourceFile);
   for (const field of ['startedAt', 'completedAt']) {
-    if (Object.hasOwn(raw, field) && !isIsoDate(raw[field])) invalid(sourceFile, field, 'must be a valid ISO date (YYYY-MM-DD)');
+    if (Object.hasOwn(raw, field) && !isIsoDate(raw[field]))
+      invalid(sourceFile, field, 'must be a valid ISO date (YYYY-MM-DD)');
   }
   if (Object.hasOwn(raw, 'role') && (typeof raw.role !== 'string' || !raw.role.trim())) {
     invalid(sourceFile, 'role', 'must be a non-empty string');
@@ -157,6 +156,6 @@ export function validateProjectMeta(raw, sourceFile) {
     ...raw,
     title: raw.title.trim(),
     summary: raw.summary.trim(),
-    technologies: [...raw.technologies].map((technology) => technology.trim()),
+    technologies: [...raw.technologies].map(technology => technology.trim()),
   };
 }

@@ -43,15 +43,28 @@ export function FieldSheet({ field, site, onChange, onClose, preview, side = fal
 
   const Input = field?.multiline ? 'textarea' : 'input';
   return (
-    <Sheet open={field !== null} onClose={onClose} title={field ? t[field.label] : ''} className={`dash-field-sheet${side ? ' dash-field-sheet--side' : ''}`}>
+    <Sheet
+      open={field !== null}
+      onClose={onClose}
+      title={field ? t[field.label] : ''}
+      className={`dash-field-sheet${side ? ' dash-field-sheet--side' : ''}`}
+    >
       {children}
       {field && (
         <div className="dash-form">
           {/* The sheet's title already names the field: the label is for screen readers. */}
-          <label htmlFor={inputId} className="visually-hidden">{t[field.label]}</label>
-          <Input id={inputId} className="dash-input" value={value} rows={field.multiline ? 4 : undefined}
-            aria-invalid={problem ? 'true' : undefined} aria-describedby={problem ? errorId : undefined}
-            onChange={event => change(event.target.value)} />
+          <label htmlFor={inputId} className="visually-hidden">
+            {t[field.label]}
+          </label>
+          <Input
+            id={inputId}
+            className="dash-input"
+            value={value}
+            rows={field.multiline ? 4 : undefined}
+            aria-invalid={problem ? 'true' : undefined}
+            aria-describedby={problem ? errorId : undefined}
+            onChange={event => change(event.target.value)}
+          />
           {problem && (
             <p id={errorId} className="dash-form__error" role="alert">
               {problem === 'required' ? t.nameRequired : formatText(t.textTooLong, { n: MAX_TEXT_LENGTH })}
@@ -62,7 +75,9 @@ export function FieldSheet({ field, site, onChange, onClose, preview, side = fal
       )}
       <div className="dash-confirm__actions">
         {field?.reset && !field.isDefault(site) && <Button onClick={reset}>{t.restoreDefault}</Button>}
-        <Button variant="primary" onClick={onClose}>{t.done}</Button>
+        <Button variant="primary" onClick={onClose}>
+          {t.done}
+        </Button>
       </div>
     </Sheet>
   );

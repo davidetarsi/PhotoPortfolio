@@ -8,7 +8,9 @@ function Landing({ name, albums }) {
     <main className="page-main">
       <h1>{name}</h1>
       <ul>
-        {albums.map(album => <li key={album.slug}>{album.title}</li>)}
+        {albums.map(album => (
+          <li key={album.slug}>{album.title}</li>
+        ))}
       </ul>
     </main>
   );
@@ -20,6 +22,10 @@ export default {
     const root = createRoot(container);
     // flushSync: the page is "ready" only once the markup is in the DOM.
     flushSync(() => root.render(<Landing name={site.name} albums={albums ?? []} />));
-    return { destroy() { root.unmount(); } };
+    return {
+      destroy() {
+        root.unmount();
+      },
+    };
   },
 };

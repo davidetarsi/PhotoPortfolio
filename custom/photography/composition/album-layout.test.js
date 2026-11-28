@@ -8,7 +8,11 @@ const cards = Array.from({ length: 8 }, (_, index) => ({
 const sizes = cards.map(({ slug }) => ({ slug, width: 160, height: 180 }));
 const composition = {
   maxVisible: 3,
-  slots: [{ x: 0.2, y: 0.4 }, { x: 0.7, y: 0.3 }, { x: 0.6, y: 0.8 }],
+  slots: [
+    { x: 0.2, y: 0.4 },
+    { x: 0.7, y: 0.3 },
+    { x: 0.6, y: 0.8 },
+  ],
   gap: 8,
   focusMargin: 4,
 };
@@ -26,12 +30,16 @@ describe('layoutAlbumPrints', () => {
   });
 
   it('keeps all cards unplaced when configuration or stage is invalid', () => {
-    expect(layoutAlbumPrints(cards, { width: 0, height: 80 }, sizes, composition))
-      .toEqual({ placed: [], unplaced: cards.map(({ slug }) => slug) });
-    expect(layoutAlbumPrints(cards, { width: 1200, height: 900 }, sizes, {
-      ...composition,
-      maxVisible: 4,
-    })).toEqual({ placed: [], unplaced: cards.map(({ slug }) => slug) });
+    expect(layoutAlbumPrints(cards, { width: 0, height: 80 }, sizes, composition)).toEqual({
+      placed: [],
+      unplaced: cards.map(({ slug }) => slug),
+    });
+    expect(
+      layoutAlbumPrints(cards, { width: 1200, height: 900 }, sizes, {
+        ...composition,
+        maxVisible: 4,
+      }),
+    ).toEqual({ placed: [], unplaced: cards.map(({ slug }) => slug) });
   });
 
   it('rejects missing sizes and invalid slots without losing candidates', () => {
@@ -45,24 +53,38 @@ describe('layoutAlbumPrints', () => {
   });
 
   it('fails closed for null slot entries and treats null measurements as missing', () => {
-    expect(layoutAlbumPrints(cards.slice(0, 1), { width: 390, height: 844 }, sizes, {
-      maxVisible: 1,
-      slots: [null],
-      gap: 8,
-      focusMargin: 4,
-    })).toEqual({ placed: [], unplaced: ['qa-1'] });
+    expect(
+      layoutAlbumPrints(cards.slice(0, 1), { width: 390, height: 844 }, sizes, {
+        maxVisible: 1,
+        slots: [null],
+        gap: 8,
+        focusMargin: 4,
+      }),
+    ).toEqual({ placed: [], unplaced: ['qa-1'] });
 
-    expect(layoutAlbumPrints(cards.slice(0, 1), { width: 1200, height: 900 }, [null], composition))
-      .toEqual({ placed: [], unplaced: ['qa-1'] });
+    expect(layoutAlbumPrints(cards.slice(0, 1), { width: 1200, height: 900 }, [null], composition)).toEqual({
+      placed: [],
+      unplaced: ['qa-1'],
+    });
   });
 
   it('avoids reserved regions, adjacent placements, and focus-margin collisions', () => {
-    const out = layoutAlbumPrints(cards.slice(0, 3), { width: 800, height: 600 }, sizes, {
-      maxVisible: 3,
-      slots: [{ x: 0.7, y: 0.5 }, { x: 0.7, y: 0.5 }, { x: 0.7, y: 0.5 }],
-      gap: 8,
-      focusMargin: 4,
-    }, { reservedRects: [{ left: 0, top: 0, width: 400, height: 600 }] });
+    const out = layoutAlbumPrints(
+      cards.slice(0, 3),
+      { width: 800, height: 600 },
+      sizes,
+      {
+        maxVisible: 3,
+        slots: [
+          { x: 0.7, y: 0.5 },
+          { x: 0.7, y: 0.5 },
+          { x: 0.7, y: 0.5 },
+        ],
+        gap: 8,
+        focusMargin: 4,
+      },
+      { reservedRects: [{ left: 0, top: 0, width: 400, height: 600 }] },
+    );
 
     expect(out.placed).toHaveLength(1);
     expect(out.unplaced).toHaveLength(2);
@@ -81,11 +103,11 @@ describe('layoutAlbumPrints', () => {
   });
 
   it('is deterministic and does not mutate frozen inputs', () => {
-    const frozenCards = Object.freeze(cards.map((card) => Object.freeze({ ...card })));
-    const frozenSizes = Object.freeze(sizes.map((size) => Object.freeze({ ...size })));
+    const frozenCards = Object.freeze(cards.map(card => Object.freeze({ ...card })));
+    const frozenSizes = Object.freeze(sizes.map(size => Object.freeze({ ...size })));
     const frozenConfig = Object.freeze({
       ...composition,
-      slots: Object.freeze(composition.slots.map((slot) => Object.freeze({ ...slot }))),
+      slots: Object.freeze(composition.slots.map(slot => Object.freeze({ ...slot }))),
     });
     const first = layoutAlbumPrints(frozenCards, { width: 1200, height: 900 }, frozenSizes, frozenConfig);
     const second = layoutAlbumPrints(frozenCards, { width: 1200, height: 900 }, frozenSizes, frozenConfig);

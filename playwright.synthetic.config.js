@@ -2,7 +2,8 @@ import path from 'node:path';
 import { defineConfig } from '@playwright/test';
 
 const root = process.env.QA_VISUAL_SYNTHETIC_DIR;
-if (!root || !path.isAbsolute(root)) throw new Error('QA_VISUAL_SYNTHETIC_DIR must be an absolute temporary path');
+if (!root || !path.isAbsolute(root))
+  throw new Error('QA_VISUAL_SYNTHETIC_DIR must be an absolute temporary path');
 
 export default defineConfig({
   testDir: './tests/e2e',

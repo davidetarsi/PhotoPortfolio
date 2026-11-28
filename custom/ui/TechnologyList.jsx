@@ -8,7 +8,19 @@ export function TechnologyList({ technologies, variant = 'list', className, labe
   if (items.length === 0) return null;
   if (variant === 'inline') return <span className={className}>{items.join(' · ')}</span>;
   if (variant === 'tags') {
-    return <span className={className} aria-label={label}>{items.map(item => <span key={item}>{item}</span>)}</span>;
+    return (
+      <span className={className} aria-label={label}>
+        {items.map(item => (
+          <span key={item}>{item}</span>
+        ))}
+      </span>
+    );
   }
-  return <ul className={className} aria-label={label}>{items.map(item => <li key={item}>{item}</li>)}</ul>;
+  return (
+    <ul className={className} aria-label={label}>
+      {items.map(item => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
+  );
 }

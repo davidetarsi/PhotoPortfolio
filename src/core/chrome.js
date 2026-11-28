@@ -6,14 +6,8 @@ export async function mountChrome({ site, texts, owner }) {
     if (owner.destroyed) return;
     const implementation = await slot(name);
     if (owner.destroyed) return;
-    return implementation.mount(
-      document.getElementById(`site-${name}`),
-      { site, texts },
-    );
+    return implementation.mount(document.getElementById(`site-${name}`), { site, texts });
   };
 
-  await Promise.all([
-    owner.track(mountOne('nav')),
-    owner.track(mountOne('footer')),
-  ]);
+  await Promise.all([owner.track(mountOne('nav')), owner.track(mountOne('footer'))]);
 }

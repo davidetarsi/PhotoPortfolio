@@ -14,12 +14,17 @@ describe('wide browser QA cases', () => {
   it('keeps the visual responsive matrix exact for photography and ultrawide editorial routes', () => {
     const viewport = item => `${item.viewport.width}x${item.viewport.height}`;
     for (const state of ['map', 'album']) {
-      expect(VISUAL_CASES.filter(item => item.route === '/fotografia' && item.state === state).map(viewport))
-        .toEqual(['320x568', '390x844', '768x1024', '1440x900', '3440x1440']);
+      expect(
+        VISUAL_CASES.filter(item => item.route === '/fotografia' && item.state === state).map(viewport),
+      ).toEqual(['320x568', '390x844', '768x1024', '1440x900', '3440x1440']);
     }
     for (const route of ['/', '/software', '/about']) {
-      expect(VISUAL_CASES.filter(item => item.route === route).map(viewport))
-        .toEqual(['390x844', '768x1024', '1440x900', '3440x1440']);
+      expect(VISUAL_CASES.filter(item => item.route === route).map(viewport)).toEqual([
+        '390x844',
+        '768x1024',
+        '1440x900',
+        '3440x1440',
+      ]);
     }
   });
 
@@ -27,12 +32,15 @@ describe('wide browser QA cases', () => {
     const cases = createWideCases(routes);
 
     expect(cases).toHaveLength(15);
-    expect(new Set(cases.map(({ routeInfo }) => routeInfo.path))).toEqual(new Set(routes.map(({ path }) => path)));
+    expect(new Set(cases.map(({ routeInfo }) => routeInfo.path))).toEqual(
+      new Set(routes.map(({ path }) => path)),
+    );
     expect(new Set(cases.map(({ viewport }) => `${viewport.width}x${viewport.height}`))).toEqual(
       new Set(['1920x1080', '2560x1440', '3440x1440']),
     );
-    expect(cases.filter(({ routeInfo }) => routeInfo.path === '/fotografia').map(({ scenario }) => scenario))
-      .toEqual(Array.from({ length: 3 }, () => ({ albumCount: 8, longAlbumTitles: true })));
+    expect(
+      cases.filter(({ routeInfo }) => routeInfo.path === '/fotografia').map(({ scenario }) => scenario),
+    ).toEqual(Array.from({ length: 3 }, () => ({ albumCount: 8, longAlbumTitles: true })));
   });
 
   it('selects matching scenario names and rejects filters with no matches', () => {
@@ -46,8 +54,9 @@ describe('wide browser QA cases', () => {
   });
 
   it('stops --only values at the next option', () => {
-    expect(readOptionValues(['node', 'qa.js', '--only', 'wide-home-1920x1080', '--out', '/tmp/report'], '--only'))
-      .toEqual(['wide-home-1920x1080']);
+    expect(
+      readOptionValues(['node', 'qa.js', '--only', 'wide-home-1920x1080', '--out', '/tmp/report'], '--only'),
+    ).toEqual(['wide-home-1920x1080']);
     expect(readOptionValues(['node', 'qa.js', '--out', '/tmp/report'], '--only')).toBeNull();
   });
 });

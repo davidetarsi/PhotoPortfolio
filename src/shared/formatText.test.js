@@ -3,8 +3,7 @@ import { formatText } from './formatText.js';
 
 describe('formatText', () => {
   it('sostituisce un segnaposto', () => {
-    expect(formatText('Eliminare {nome}?', { nome: 'foto.webp' }))
-      .toBe('Eliminare foto.webp?');
+    expect(formatText('Eliminare {nome}?', { nome: 'foto.webp' })).toBe('Eliminare foto.webp?');
   });
 
   it('sostituisce lo stesso segnaposto piu volte', () => {

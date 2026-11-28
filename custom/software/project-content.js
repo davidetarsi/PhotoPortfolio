@@ -7,7 +7,20 @@ import sanitizeHtml from 'sanitize-html';
 import { validateProjectMeta } from './project-schema.js';
 
 const ALLOWED_TAGS = [
-  'h2', 'h3', 'h4', 'p', 'ul', 'ol', 'li', 'strong', 'em', 'blockquote', 'code', 'pre', 'a', 'img',
+  'h2',
+  'h3',
+  'h4',
+  'p',
+  'ul',
+  'ol',
+  'li',
+  'strong',
+  'em',
+  'blockquote',
+  'code',
+  'pre',
+  'a',
+  'img',
 ];
 
 const rejectExecutableFrontMatter = () => {
@@ -23,7 +36,9 @@ const frontMatterOptions = {
 };
 
 function isSiteRelativeUrl(value) {
-  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && !value.includes('\\');
+  return (
+    typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && !value.includes('\\')
+  );
 }
 
 function isHttpsUrl(value) {
@@ -66,11 +81,11 @@ export function compileMarkdown(markdown) {
         },
       }),
     },
-    exclusiveFilter: (frame) => frame.tag === 'img' && (
-      !isSiteRelativeUrl(frame.attribs.src) ||
-      typeof frame.attribs.alt !== 'string' ||
-      !frame.attribs.alt.trim()
-    ),
+    exclusiveFilter: frame =>
+      frame.tag === 'img' &&
+      (!isSiteRelativeUrl(frame.attribs.src) ||
+        typeof frame.attribs.alt !== 'string' ||
+        !frame.attribs.alt.trim()),
   });
 }
 
@@ -106,11 +121,15 @@ export async function writeProjectArtifacts(projects, outputDir) {
       `${JSON.stringify(toProjectIndex(projects), null, 2)}\n`,
       'utf8',
     );
-    await Promise.all(projects.map((project) => writeFile(
-      path.join(detailDir, `${project.slug}.json`),
-      `${JSON.stringify(project, null, 2)}\n`,
-      'utf8',
-    )));
+    await Promise.all(
+      projects.map(project =>
+        writeFile(
+          path.join(detailDir, `${project.slug}.json`),
+          `${JSON.stringify(project, null, 2)}\n`,
+          'utf8',
+        ),
+      ),
+    );
 
     try {
       await stat(targetDir);
@@ -142,23 +161,25 @@ export async function writeProjectArtifacts(projects, outputDir) {
 export async function loadProjects(contentDir) {
   const entries = await readdir(contentDir, { withFileTypes: true });
   const markdownFiles = entries
-    .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
-    .map((entry) => entry.name)
+    .filter(entry => entry.isFile() && entry.name.endsWith('.md'))
+    .map(entry => entry.name)
     .sort();
 
-  const parsedFiles = await Promise.all(markdownFiles.map(async (filename) => {
-    const sourceFile = path.join(contentDir, filename);
-    let parsed;
-    try {
-      parsed = matter(await readFile(sourceFile, 'utf8'), frontMatterOptions);
-    } catch (error) {
-      throw new Error(`${filename}: front matter could not be parsed: ${error.message}`, { cause: error });
-    }
-    if (typeof parsed.content !== 'string' || !parsed.content.trim()) {
-      throw new Error(`${filename}: body must contain non-empty Markdown`);
-    }
-    return { filename, rawMeta: parsed.data, markdown: parsed.content };
-  }));
+  const parsedFiles = await Promise.all(
+    markdownFiles.map(async filename => {
+      const sourceFile = path.join(contentDir, filename);
+      let parsed;
+      try {
+        parsed = matter(await readFile(sourceFile, 'utf8'), frontMatterOptions);
+      } catch (error) {
+        throw new Error(`${filename}: front matter could not be parsed: ${error.message}`, { cause: error });
+      }
+      if (typeof parsed.content !== 'string' || !parsed.content.trim()) {
+        throw new Error(`${filename}: body must contain non-empty Markdown`);
+      }
+      return { filename, rawMeta: parsed.data, markdown: parsed.content };
+    }),
+  );
 
   const firstFileForSlug = new Map();
   for (const { filename, rawMeta } of parsedFiles) {
@@ -175,5 +196,8 @@ export async function loadProjects(contentDir) {
     bodyHtml: compileMarkdown(markdown),
   }));
 
-  return projects.sort((left, right) => left.order - right.order || (left.slug < right.slug ? -1 : left.slug > right.slug ? 1 : 0));
+  return projects.sort(
+    (left, right) =>
+      left.order - right.order || (left.slug < right.slug ? -1 : left.slug > right.slug ? 1 : 0),
+  );
 }

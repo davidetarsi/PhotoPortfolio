@@ -39,8 +39,14 @@ describe('landing slot with the real React root', () => {
   it('commits the loading content before mount returns while data and project index are pending', async () => {
     let resolveData;
     let resolveProjects;
-    const data = new Promise(resolve => { resolveData = resolve; });
-    mocks.fetchProjectIndex.mockReturnValue(new Promise(resolve => { resolveProjects = resolve; }));
+    const data = new Promise(resolve => {
+      resolveData = resolve;
+    });
+    mocks.fetchProjectIndex.mockReturnValue(
+      new Promise(resolve => {
+        resolveProjects = resolve;
+      }),
+    );
     const container = document.createElement('div');
     document.body.append(container);
 

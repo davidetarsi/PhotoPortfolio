@@ -22,20 +22,44 @@ export function PhotoGrid({ slug, photos, coverName, reordering, disabled, onMov
         return (
           <li key={photo.name} className="dash-photo" draggable={reordering ? 'true' : undefined}>
             <figure className="dash-photo__figure">
-              <img src={photoSrc(slug, photo.name)} alt={formatText(t.photoLabel, { n })} loading="lazy" draggable="false" />
+              <img
+                src={photoSrc(slug, photo.name)}
+                alt={formatText(t.photoLabel, { n })}
+                loading="lazy"
+                draggable="false"
+              />
               <figcaption className="dash-photo__number">{String(n).padStart(2, '0')}</figcaption>
               {isCover && <span className="dash-photo__cover">{t.coverBadge}</span>}
             </figure>
             <div className="dash-photo__actions">
               {reordering ? (
-                <MoveButtons index={index} total={photos.length} onMove={onMove}
-                  earlierLabel={formatText(t.movePhotoEarlier, { n })} laterLabel={formatText(t.movePhotoLater, { n })} />
+                <MoveButtons
+                  index={index}
+                  total={photos.length}
+                  onMove={onMove}
+                  earlierLabel={formatText(t.movePhotoEarlier, { n })}
+                  laterLabel={formatText(t.movePhotoLater, { n })}
+                />
               ) : (
                 <>
-                  <button type="button" onClick={() => onCover(photo.name)} aria-pressed={isCover} disabled={disabled}
-                    aria-label={`${t.coverAsButton} · ${formatText(t.photoLabel, { n })}`}>★</button>
-                  <button type="button" className="dash-photo__delete" onClick={() => onDelete(photo.name)} disabled={disabled}
-                    aria-label={`${t.deletePhoto} · ${formatText(t.photoLabel, { n })}`}>✕</button>
+                  <button
+                    type="button"
+                    onClick={() => onCover(photo.name)}
+                    aria-pressed={isCover}
+                    disabled={disabled}
+                    aria-label={`${t.coverAsButton} · ${formatText(t.photoLabel, { n })}`}
+                  >
+                    ★
+                  </button>
+                  <button
+                    type="button"
+                    className="dash-photo__delete"
+                    onClick={() => onDelete(photo.name)}
+                    disabled={disabled}
+                    aria-label={`${t.deletePhoto} · ${formatText(t.photoLabel, { n })}`}
+                  >
+                    ✕
+                  </button>
                 </>
               )}
             </div>

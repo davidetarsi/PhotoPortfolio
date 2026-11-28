@@ -4,7 +4,8 @@ import { applySecurityHeaders, buildSecurityHeaders } from './securityHeaders.js
 describe('buildSecurityHeaders', () => {
   it('builds CSP from only the active runtime origins and site key', () => {
     const headers = buildSecurityHeaders({
-      photoOrigins: ['https://photos.example'], turnstileSiteKey: 'stage-key',
+      photoOrigins: ['https://photos.example'],
+      turnstileSiteKey: 'stage-key',
     });
     expect(headers['Content-Security-Policy']).toContain('https://photos.example');
     expect(headers['Content-Security-Policy']).toContain('https://challenges.cloudflare.com');
@@ -35,7 +36,9 @@ describe('buildSecurityHeaders', () => {
       expect(admin.headers.get('X-Frame-Options')).toBe('DENY');
       expect(admin.headers.get('X-Robots-Tag')).toBe('noindex');
     }
-    expect(applySecurityHeaders(new Response('x'), {}, '/administrator').headers.get('X-Frame-Options')).toBe('SAMEORIGIN');
+    expect(applySecurityHeaders(new Response('x'), {}, '/administrator').headers.get('X-Frame-Options')).toBe(
+      'SAMEORIGIN',
+    );
   });
 
   it('preserves status, body, content type, cache policy and streams', async () => {

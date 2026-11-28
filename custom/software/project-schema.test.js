@@ -19,17 +19,17 @@ describe('validateProjectMeta', () => {
 
   it.each(['title', 'slug', 'summary', 'status', 'featured', 'order', 'cover', 'technologies'])(
     'rejects missing required field %s with its source file',
-    (field) => {
+    field => {
       const project = { ...valid };
       delete project[field];
-      expect(() => validateProjectMeta(project, 'packlog.md')).toThrow(
-        new RegExp(`packlog\\.md.*${field}`),
-      );
+      expect(() => validateProjectMeta(project, 'packlog.md')).toThrow(new RegExp(`packlog\\.md.*${field}`));
     },
   );
 
   it('rejects unsupported status values', () => {
-    expect(() => validateProjectMeta({ ...valid, status: 'paused' }, 'packlog.md')).toThrow(/packlog\.md.*status/);
+    expect(() => validateProjectMeta({ ...valid, status: 'paused' }, 'packlog.md')).toThrow(
+      /packlog\.md.*status/,
+    );
   });
 
   it('requires featured to be boolean and order to be a nonnegative integer', () => {
@@ -45,7 +45,7 @@ describe('validateProjectMeta', () => {
 
   it.each(['software', 'about', 'fotografia', 'admin', 'album', 'api', 'assets', 'index'])(
     'rejects reserved slug %s',
-    (slug) => {
+    slug => {
       expect(() => validateProjectMeta({ ...valid, slug }, `${slug}.md`)).toThrow(/slug/);
     },
   );
@@ -57,14 +57,18 @@ describe('validateProjectMeta', () => {
     '/projects/packlog/cover..webp',
     '/projects/packlog/cover.webp?size=large',
     '/projects/packlog/cover.gif',
-  ])('rejects unsafe cover %s', (cover) => {
+  ])('rejects unsafe cover %s', cover => {
     expect(() => validateProjectMeta({ ...valid, cover }, 'packlog.md')).toThrow(/packlog\.md.*cover/);
   });
 
   it.each(['javascript:alert(1)', 'http://example.com/demo', 'https://user:pass@example.com/demo'])(
-    'rejects unsafe optional product URL %s', (productUrl) => {
-      expect(() => validateProjectMeta({ ...valid, productUrl }, 'packlog.md')).toThrow(/packlog\.md.*productUrl/);
-    });
+    'rejects unsafe optional product URL %s',
+    productUrl => {
+      expect(() => validateProjectMeta({ ...valid, productUrl }, 'packlog.md')).toThrow(
+        /packlog\.md.*productUrl/,
+      );
+    },
+  );
 
   it.each([
     'https://github.com/owner',
@@ -78,17 +82,25 @@ describe('validateProjectMeta', () => {
     'https://github.com/owner/repo#readme',
     'https://user:pass@github.com/owner/repo',
     'https://gitlab.com/owner/repo',
-  ])('rejects noncanonical repository URL %s', (repositoryUrl) => {
-    expect(() => validateProjectMeta({ ...valid, repositoryUrl }, 'packlog.md')).toThrow(/packlog\.md.*repositoryUrl/);
+  ])('rejects noncanonical repository URL %s', repositoryUrl => {
+    expect(() => validateProjectMeta({ ...valid, repositoryUrl }, 'packlog.md')).toThrow(
+      /packlog\.md.*repositoryUrl/,
+    );
   });
 
   it('accepts canonical GitHub owner and repository names with supported punctuation', () => {
-    expect(validateProjectMeta({ ...valid, repositoryUrl: 'https://github.com/octocat/Hello-World_2.0' }, 'packlog.md'))
-      .toHaveProperty('repositoryUrl', 'https://github.com/octocat/Hello-World_2.0');
+    expect(
+      validateProjectMeta(
+        { ...valid, repositoryUrl: 'https://github.com/octocat/Hello-World_2.0' },
+        'packlog.md',
+      ),
+    ).toHaveProperty('repositoryUrl', 'https://github.com/octocat/Hello-World_2.0');
   });
 
-  it.each(['2024-02-30', '2024-2-01', 'not-a-date'])('rejects invalid ISO date %s', (startedAt) => {
-    expect(() => validateProjectMeta({ ...valid, startedAt }, 'packlog.md')).toThrow(/packlog\.md.*startedAt/);
+  it.each(['2024-02-30', '2024-2-01', 'not-a-date'])('rejects invalid ISO date %s', startedAt => {
+    expect(() => validateProjectMeta({ ...valid, startedAt }, 'packlog.md')).toThrow(
+      /packlog\.md.*startedAt/,
+    );
   });
 
   it('rejects unknown fields and leaves the caller input unchanged', () => {

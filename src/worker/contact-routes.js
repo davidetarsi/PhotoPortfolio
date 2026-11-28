@@ -56,8 +56,11 @@ export async function handleContactRequest(request, env, deps = {}) {
   const hasSecret = isConfigured(env.TURNSTILE_SECRET);
   const hasSitekey = isConfigured(env.TURNSTILE_SITEKEY);
   const turnstileRequired = env.TURNSTILE_REQUIRED === 'true';
-  if ((hasSitekey && !hasSecret) || (turnstileRequired && !(hasSecret && hasSitekey)) ||
-      typeof limiter?.limit !== 'function') {
+  if (
+    (hasSitekey && !hasSecret) ||
+    (turnstileRequired && !(hasSecret && hasSitekey)) ||
+    typeof limiter?.limit !== 'function'
+  ) {
     console.error('contact: Turnstile or CONTACT_RATE_LIMITER is not configured; refusing submissions.');
     return jsonResponse({ error: 'PROTECTION_UNAVAILABLE' }, 503);
   }
@@ -81,9 +84,9 @@ export async function handleContactRequest(request, env, deps = {}) {
   const now = deps.now ?? Date.now;
   const rand = deps.rand ?? randSuffix;
   const notify = deps.notify ?? inviaNotifica;
-  const verify = deps.verify ?? ((token, options) => verifyTurnstile(
-    token, env.TURNSTILE_SECRET, deps.fetch ?? fetch, options,
-  ));
+  const verify =
+    deps.verify ??
+    ((token, options) => verifyTurnstile(token, env.TURNSTILE_SECRET, deps.fetch ?? fetch, options));
 
   if (!/^application\/json(?:\s*;|\s*$)/i.test(request.headers.get('Content-Type') ?? '')) {
     return jsonResponse({ error: 'UNSUPPORTED_MEDIA_TYPE' }, 415);
@@ -157,8 +160,10 @@ export async function handleContactRequest(request, env, deps = {}) {
     const adminUrl = new URL('/admin', request.url).href;
     await notify(env, messaggio, adminUrl);
   } catch (err) {
-    console.error('notification failed:',
-      err instanceof NotificationHttpError ? `HTTP ${err.status}` : 'request error');
+    console.error(
+      'notification failed:',
+      err instanceof NotificationHttpError ? `HTTP ${err.status}` : 'request error',
+    );
   }
 
   return jsonResponse({ ok: true });

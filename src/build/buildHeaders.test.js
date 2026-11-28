@@ -30,7 +30,9 @@ describe('buildHeaders', () => {
     expect(h).toContain("frame-ancestors 'self'");
     expect(h).toContain('X-Frame-Options: SAMEORIGIN');
     for (const path of ['/admin', '/admin/', '/admin.html', '/admin/*']) {
-      expect(h).toContain(`${path}\n  Content-Security-Policy: frame-ancestors 'none'\n  ! X-Frame-Options\n  X-Frame-Options: DENY`);
+      expect(h).toContain(
+        `${path}\n  Content-Security-Policy: frame-ancestors 'none'\n  ! X-Frame-Options\n  X-Frame-Options: DENY`,
+      );
     }
     expect(h).toContain("object-src 'none'");
     expect(h).toContain('X-Content-Type-Options: nosniff');
@@ -48,8 +50,9 @@ describe('buildHeaders', () => {
   });
 
   it('rifiuta origini che potrebbero iniettare direttive CSP', () => {
-    expect(() => buildHeaders({ vars: { R2_PUBLIC_URL: 'https://photo.example; script-src *' } }))
-      .toThrow(/origin/i);
+    expect(() => buildHeaders({ vars: { R2_PUBLIC_URL: 'https://photo.example; script-src *' } })).toThrow(
+      /origin/i,
+    );
   });
 
   it('isola il contesto di navigazione e tiene la dashboard fuori dai motori di ricerca', () => {
@@ -59,12 +62,16 @@ describe('buildHeaders', () => {
     expect(global).toContain('Cross-Origin-Resource-Policy: same-site');
     expect(global).not.toContain('X-Robots-Tag');
     for (const path of ['/admin', '/admin/', '/admin.html', '/admin/*']) {
-      expect(h).toContain(`${path}\n  Content-Security-Policy: frame-ancestors 'none'\n  ! X-Frame-Options\n  X-Frame-Options: DENY\n  X-Robots-Tag: noindex`);
+      expect(h).toContain(
+        `${path}\n  Content-Security-Policy: frame-ancestors 'none'\n  ! X-Frame-Options\n  X-Frame-Options: DENY\n  X-Robots-Tag: noindex`,
+      );
     }
   });
 
   it('con i font serviti dal sito non autorizza nessuna origine Google', () => {
-    const csp = buildHeaders(CONFIG, { googleFonts: false }).split('\n').find(r => r.includes('Content-Security-Policy'));
+    const csp = buildHeaders(CONFIG, { googleFonts: false })
+      .split('\n')
+      .find(r => r.includes('Content-Security-Policy'));
     expect(csp).toContain("style-src 'self';");
     expect(csp).toContain("font-src 'self';");
     expect(csp).not.toContain('fonts.googleapis.com');
@@ -72,13 +79,17 @@ describe('buildHeaders', () => {
   });
 
   it('con Google Fonts autorizza solo le due origini di Google', () => {
-    const csp = buildHeaders(CONFIG, { googleFonts: true }).split('\n').find(r => r.includes('Content-Security-Policy'));
+    const csp = buildHeaders(CONFIG, { googleFonts: true })
+      .split('\n')
+      .find(r => r.includes('Content-Security-Policy'));
     expect(csp).toContain("style-src 'self' https://fonts.googleapis.com");
     expect(csp).toContain("font-src 'self' https://fonts.gstatic.com");
   });
 
   it('permette WebAssembly (encoder WebP di Safari) ma non eval', () => {
-    const csp = buildHeaders(CONFIG).split('\n').find(r => r.includes('Content-Security-Policy'));
+    const csp = buildHeaders(CONFIG)
+      .split('\n')
+      .find(r => r.includes('Content-Security-Policy'));
     expect(csp).toMatch(/script-src[^;]*'wasm-unsafe-eval'/);
     expect(csp).not.toContain("'unsafe-eval'");
   });
@@ -109,8 +120,9 @@ describe('buildHeaders', () => {
   });
 
   it('rifiuta un segnaposto non sostituito', () => {
-    expect(() => buildHeaders({ vars: { R2_PUBLIC_URL: 'https://pub-xxxxxxxx.r2.dev' } }))
-      .toThrow(/placeholder/);
+    expect(() => buildHeaders({ vars: { R2_PUBLIC_URL: 'https://pub-xxxxxxxx.r2.dev' } })).toThrow(
+      /placeholder/,
+    );
   });
 
   it('con allowPlaceholders accetta il segnaposto, per verificare che il template compili', () => {

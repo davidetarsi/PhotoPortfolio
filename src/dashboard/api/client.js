@@ -31,7 +31,11 @@ export async function upload(path, blob, { fetchImpl = globalThis.fetch } = {}) 
   }
   if (res.ok) return;
   let body = {};
-  try { body = await res.json(); } catch { /* not JSON */ }
+  try {
+    body = await res.json();
+  } catch {
+    /* not JSON */
+  }
   throw new ApiError(res.status, body);
 }
 
@@ -52,7 +56,11 @@ export async function request(path, { method = 'GET', json, fetchImpl = globalTh
     throw new ApiError(0, { error: 'NETWORK' });
   }
   let body = {};
-  try { body = await res.json(); } catch { /* an empty or non-JSON answer */ }
+  try {
+    body = await res.json();
+  } catch {
+    /* an empty or non-JSON answer */
+  }
   if (!res.ok) throw new ApiError(res.status, body);
   return body;
 }

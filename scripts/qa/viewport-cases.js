@@ -10,12 +10,14 @@ export function createWideCases(routes) {
   const missingRoutes = requestedRoutes.filter(route => !routeByPath.has(route));
   if (missingRoutes.length) throw new Error(`Wide QA routes are unavailable: ${missingRoutes.join(', ')}`);
 
-  return wideViewports.flatMap(viewport => requestedRoutes.map(route => ({
-    viewport: { ...viewport },
-    routeInfo: routeByPath.get(route),
-    scenarioName: `wide-${route === '/' ? 'home' : route.slice(1).replaceAll('/', '-')}-${viewport.width}x${viewport.height}`,
-    scenario: route === '/fotografia' ? { albumCount: 8, longAlbumTitles: true } : {},
-  })));
+  return wideViewports.flatMap(viewport =>
+    requestedRoutes.map(route => ({
+      viewport: { ...viewport },
+      routeInfo: routeByPath.get(route),
+      scenarioName: `wide-${route === '/' ? 'home' : route.slice(1).replaceAll('/', '-')}-${viewport.width}x${viewport.height}`,
+      scenario: route === '/fotografia' ? { albumCount: 8, longAlbumTitles: true } : {},
+    })),
+  );
 }
 
 export function selectQaCases(cases, only) {

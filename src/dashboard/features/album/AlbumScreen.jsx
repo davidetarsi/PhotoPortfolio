@@ -39,14 +39,19 @@ export function AlbumScreen() {
   if (!album) {
     return (
       <section>
-        <Link to="/" className="dash-back">{texts.admin.common.allAlbums}</Link>
-        <p className="dash-empty" role="alert">{t.notFound}</p>
+        <Link to="/" className="dash-back">
+          {texts.admin.common.allAlbums}
+        </Link>
+        <p className="dash-empty" role="alert">
+          {t.notFound}
+        </p>
       </section>
     );
   }
 
   // Changes are functions of the latest list: quick successive changes never undo each other.
-  const updateAlbum = fields => setAlbums(prev => prev.map(item => (item.slug === slug ? { ...item, ...fields } : item)));
+  const updateAlbum = fields =>
+    setAlbums(prev => prev.map(item => (item.slug === slug ? { ...item, ...fields } : item)));
 
   const heroHere = site?.hero?.album === slug;
   const isHero = name => heroHere && site.hero.name === name;
@@ -73,15 +78,23 @@ export function AlbumScreen() {
 
   return (
     <section className="dash-album" aria-labelledby="dash-album-title">
-      <Link to="/" className="dash-back">{texts.admin.common.allAlbums}</Link>
-      <h1 id="dash-album-title" className="visually-hidden">{album.title}</h1>
+      <Link to="/" className="dash-back">
+        {texts.admin.common.allAlbums}
+      </Link>
+      <h1 id="dash-album-title" className="visually-hidden">
+        {album.title}
+      </h1>
       <AlbumDetails album={album} onChange={updateAlbum} />
 
       <div className="dash-screen-head">
         <p className="dash-label">{photos ? photoCount(photos.length) : ''}</p>
         <div className="dash-screen-head__actions">
           {photos?.length > 1 && (
-            <Button onClick={() => setReordering(value => !value)} aria-pressed={reordering} disabled={manifestError}>
+            <Button
+              onClick={() => setReordering(value => !value)}
+              aria-pressed={reordering}
+              disabled={manifestError}
+            >
               {reordering ? texts.admin.albums.reorderDone : texts.admin.albums.reorder}
             </Button>
           )}
@@ -89,29 +102,59 @@ export function AlbumScreen() {
       </div>
 
       {photos && <UploadPanel slug={slug} setManifest={setManifest} disabled={manifestError} />}
-      {manifestError && <p className="dash-form__error" role="alert">{t.manifestError}</p>}
+      {manifestError && (
+        <p className="dash-form__error" role="alert">
+          {t.manifestError}
+        </p>
+      )}
       {photos?.length === 0 && <p className="dash-empty">{t.empty}</p>}
       {photos?.length > 0 && (
-        <PhotoGrid slug={slug} photos={photos} coverName={album.coverName} reordering={reordering && !manifestError} disabled={manifestError || publishing}
-          onMove={(from, to) => { if (!manifestError) setManifest(prev => moveItem(prev, from, to)); }}
-          onCover={name => { if (!manifestError) updateAlbum({ coverName: name }); }}
-          onDelete={name => { if (!manifestError) setDeletingPhoto(name); }} />
+        <PhotoGrid
+          slug={slug}
+          photos={photos}
+          coverName={album.coverName}
+          reordering={reordering && !manifestError}
+          disabled={manifestError || publishing}
+          onMove={(from, to) => {
+            if (!manifestError) setManifest(prev => moveItem(prev, from, to));
+          }}
+          onCover={name => {
+            if (!manifestError) updateAlbum({ coverName: name });
+          }}
+          onDelete={name => {
+            if (!manifestError) setDeletingPhoto(name);
+          }}
+        />
       )}
 
       <div className="dash-album__danger">
-        <Button variant="danger" onClick={() => setDeletingAlbum(true)} disabled={!photos || manifestError || publishing || uploading}>{t.deleteAlbum}</Button>
+        <Button
+          variant="danger"
+          onClick={() => setDeletingAlbum(true)}
+          disabled={!photos || manifestError || publishing || uploading}
+        >
+          {t.deleteAlbum}
+        </Button>
       </div>
 
-      <ConfirmDialog open={deletingPhoto !== null}
+      <ConfirmDialog
+        open={deletingPhoto !== null}
         title={formatText(t.confirmDeletePhoto, { nome: deletingPhoto ?? '' })}
         body={`${t.deletePhotoBody} ${t.deletePhotoUnpublished}${isHero(deletingPhoto) ? ` ${t.heroGoes}` : ''}`}
-        confirmLabel={t.deletePhoto} cancelLabel={t.cancel}
-        onConfirm={() => deletePhoto(deletingPhoto)} onCancel={() => setDeletingPhoto(null)} />
-      <ConfirmDialog open={deletingAlbum}
+        confirmLabel={t.deletePhoto}
+        cancelLabel={t.cancel}
+        onConfirm={() => deletePhoto(deletingPhoto)}
+        onCancel={() => setDeletingPhoto(null)}
+      />
+      <ConfirmDialog
+        open={deletingAlbum}
         title={formatText(t.deleteAlbumTitle, { album: album.title })}
         body={heroHere ? `${t.deleteAlbumBody} ${t.heroGoes}` : t.deleteAlbumBody}
-        confirmLabel={t.deleteAlbum} cancelLabel={t.cancel}
-        onConfirm={deleteAlbum} onCancel={() => setDeletingAlbum(false)} />
+        confirmLabel={t.deleteAlbum}
+        cancelLabel={t.cancel}
+        onConfirm={deleteAlbum}
+        onCancel={() => setDeletingAlbum(false)}
+      />
     </section>
   );
 }

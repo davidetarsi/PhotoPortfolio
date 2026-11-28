@@ -1,4 +1,13 @@
-export function SelectionButton({ selected = false, controls, onSelect, onClick, disabled = false, className = '', children, ...buttonProps }) {
+export function SelectionButton({
+  selected = false,
+  controls,
+  onSelect,
+  onClick,
+  disabled = false,
+  className = '',
+  children,
+  ...buttonProps
+}) {
   return (
     <button
       {...buttonProps}

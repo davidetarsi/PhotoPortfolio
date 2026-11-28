@@ -6,8 +6,10 @@ import worker from './worker.js';
 import { makeFakeAssets, makeFakeBucket } from './worker/test-helpers.js';
 
 const env = () => ({
-  ASSETS: makeFakeAssets(), BUCKET: makeFakeBucket(),
-  R2_PUBLIC_URL: 'https://photos.example', TURNSTILE_SITEKEY: 'stage-sitekey',
+  ASSETS: makeFakeAssets(),
+  BUCKET: makeFakeBucket(),
+  R2_PUBLIC_URL: 'https://photos.example',
+  TURNSTILE_SITEKEY: 'stage-sitekey',
 });
 const get = path => worker.fetch(new Request(`https://x.dev${path}`), env());
 
@@ -42,7 +44,9 @@ describe('routing', () => {
 
   it('restituisce un errore Worker sanificato con header se Assets fallisce', async () => {
     const broken = env();
-    broken.ASSETS.fetch = async () => { throw new Error('secret response detail'); };
+    broken.ASSETS.fetch = async () => {
+      throw new Error('secret response detail');
+    };
     const response = await worker.fetch(new Request('https://x.dev/broken'), broken);
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({ error: 'INTERNAL_ERROR' });
@@ -52,9 +56,11 @@ describe('routing', () => {
 
   it('mantiene status e cache asset anche quando Assets non trova una pagina', async () => {
     const missing = env();
-    missing.ASSETS.fetch = async () => new Response('not found', {
-      status: 404, headers: { 'Content-Type': 'text/html', 'Cache-Control': 'public, max-age=45' },
-    });
+    missing.ASSETS.fetch = async () =>
+      new Response('not found', {
+        status: 404,
+        headers: { 'Content-Type': 'text/html', 'Cache-Control': 'public, max-age=45' },
+      });
     const response = await worker.fetch(new Request('https://x.dev/missing'), missing);
     expect(response.status).toBe(404);
     expect(await response.text()).toBe('not found');
@@ -69,8 +75,13 @@ describe('routing', () => {
     config.ASSETS = {
       async fetch(url) {
         expect(new URL(url).pathname).toBe('/sitemap-paths.json');
-        return new Response(JSON.stringify({ paths: ['/', '/about', '/fotografia', '/software'], reserved: ['fotografia', 'software'] }),
-          { headers: { 'Content-Type': 'application/json' } });
+        return new Response(
+          JSON.stringify({
+            paths: ['/', '/about', '/fotografia', '/software'],
+            reserved: ['fotografia', 'software'],
+          }),
+          { headers: { 'Content-Type': 'application/json' } },
+        );
       },
     };
     const response = await worker.fetch(new Request('https://preview.workers.dev/sitemap.xml'), config);

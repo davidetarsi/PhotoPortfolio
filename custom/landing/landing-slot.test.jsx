@@ -15,7 +15,13 @@ vi.mock('/src/api/index.js', () => ({
 import landingSlot from './landing-slot.jsx';
 
 const site = { name: 'Davide live', heroUrl: '/hero.webp' };
-const baseProject = { slug: 'packlog', title: 'PackLog', summary: 'Liste condivise.', featured: true, technologies: ['Flutter'] };
+const baseProject = {
+  slug: 'packlog',
+  title: 'PackLog',
+  summary: 'Liste condivise.',
+  featured: true,
+  technologies: ['Flutter'],
+};
 
 let roots;
 
@@ -42,14 +48,22 @@ beforeEach(() => {
 describe('landing slot', () => {
   it('renders loading immediately and independently applies resolved template data and featured projects', async () => {
     mocks.fetchProjectIndex.mockResolvedValue([baseProject, { ...baseProject, slug: 'second' }]);
-    const data = Promise.resolve({ site, albums: [], albumsError: null, r2PublicUrl: 'https://photos.example' });
+    const data = Promise.resolve({
+      site,
+      albums: [],
+      albumsError: null,
+      r2PublicUrl: 'https://photos.example',
+    });
     const container = document.createElement('div');
     const handle = landingSlot.mount(container, { data });
     const root = roots[0].root;
 
     expect(handle.destroy).toEqual(expect.any(Function));
     expect(root.render).toHaveBeenCalledTimes(1);
-    expect(elementFor(root)).toMatchObject({ type: SoftwareHome, props: { site: { name: 'Davide Tarsi' }, projects: [], status: 'loading' } });
+    expect(elementFor(root)).toMatchObject({
+      type: SoftwareHome,
+      props: { site: { name: 'Davide Tarsi' }, projects: [], status: 'loading' },
+    });
     expect(mocks.fetchProjectIndex).toHaveBeenCalledTimes(1);
 
     await flushPromises();
@@ -65,7 +79,9 @@ describe('landing slot', () => {
   it('renders ready Software as soon as its index resolves while template data is still pending', async () => {
     let resolveData;
     mocks.fetchProjectIndex.mockResolvedValue([baseProject]);
-    const data = new Promise(resolve => { resolveData = resolve; });
+    const data = new Promise(resolve => {
+      resolveData = resolve;
+    });
     const handle = landingSlot.mount(document.createElement('div'), { data });
     const root = roots[0].root;
 
@@ -86,7 +102,11 @@ describe('landing slot', () => {
 
   it('updates site identity while the Software index is pending, then renders its result', async () => {
     let resolveProjects;
-    mocks.fetchProjectIndex.mockReturnValue(new Promise(resolve => { resolveProjects = resolve; }));
+    mocks.fetchProjectIndex.mockReturnValue(
+      new Promise(resolve => {
+        resolveProjects = resolve;
+      }),
+    );
     const handle = landingSlot.mount(document.createElement('div'), { data: Promise.resolve({ site }) });
     const root = roots[0].root;
 
@@ -102,7 +122,9 @@ describe('landing slot', () => {
   it('does not render a late site update after destroy follows the first Software render', async () => {
     let resolveData;
     mocks.fetchProjectIndex.mockResolvedValue([baseProject]);
-    const data = new Promise(resolve => { resolveData = resolve; });
+    const data = new Promise(resolve => {
+      resolveData = resolve;
+    });
     const handle = landingSlot.mount(document.createElement('div'), { data });
     const root = roots[0].root;
 
@@ -135,7 +157,9 @@ describe('landing slot', () => {
 
   it('uses public site identity when template data rejects', async () => {
     mocks.fetchProjectIndex.mockResolvedValue([]);
-    const handle = landingSlot.mount(document.createElement('div'), { data: Promise.reject(new Error('site offline')) });
+    const handle = landingSlot.mount(document.createElement('div'), {
+      data: Promise.reject(new Error('site offline')),
+    });
     await flushPromises();
     const result = elementFor(roots[0].root);
     expect(result.type).toBe(SoftwareHome);
@@ -146,8 +170,14 @@ describe('landing slot', () => {
   it('unmounts once and ignores both late promise results after destroy', async () => {
     let resolveData;
     let resolveProjects;
-    const data = new Promise(resolve => { resolveData = resolve; });
-    mocks.fetchProjectIndex.mockReturnValue(new Promise(resolve => { resolveProjects = resolve; }));
+    const data = new Promise(resolve => {
+      resolveData = resolve;
+    });
+    mocks.fetchProjectIndex.mockReturnValue(
+      new Promise(resolve => {
+        resolveProjects = resolve;
+      }),
+    );
     const handle = landingSlot.mount(document.createElement('div'), { data });
     const root = roots[0].root;
     expect(root.render).toHaveBeenCalledTimes(1);

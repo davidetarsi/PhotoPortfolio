@@ -7,7 +7,11 @@ describe('fontLinkTags', () => {
   it('builds the two preconnects and the stylesheet for a Google Fonts URL', () => {
     expect(fontLinkTags(URL)).toEqual([
       { tag: 'link', attrs: { rel: 'preconnect', href: 'https://fonts.googleapis.com' }, injectTo: 'head' },
-      { tag: 'link', attrs: { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: true }, injectTo: 'head' },
+      {
+        tag: 'link',
+        attrs: { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: true },
+        injectTo: 'head',
+      },
       { tag: 'link', attrs: { rel: 'stylesheet', href: URL }, injectTo: 'head' },
     ]);
   });

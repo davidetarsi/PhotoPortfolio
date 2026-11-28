@@ -8,8 +8,8 @@ const GOOGLE_FONTS = 'https://fonts.googleapis.com/';
  * @returns {Array<object>} Vite HTML tag descriptors.
  */
 export function fontLinkTags(source) {
-  const { googleFontsUrl = '', stylesheet = '' } = typeof source === 'string' || source == null
-    ? { googleFontsUrl: source ?? '' } : source;
+  const { googleFontsUrl = '', stylesheet = '' } =
+    typeof source === 'string' || source == null ? { googleFontsUrl: source ?? '' } : source;
   if (googleFontsUrl && stylesheet) {
     throw new Error('theme/fonts.js: set one of stylesheet (self-hosted) or googleFontsUrl, not both.');
   }
@@ -21,11 +21,17 @@ export function fontLinkTags(source) {
   }
   if (!googleFontsUrl) return [];
   if (!googleFontsUrl.startsWith(GOOGLE_FONTS)) {
-    throw new Error(`theme/fonts.js: googleFontsUrl must start with ${GOOGLE_FONTS} (the CSP allows only Google Fonts).`);
+    throw new Error(
+      `theme/fonts.js: googleFontsUrl must start with ${GOOGLE_FONTS} (the CSP allows only Google Fonts).`,
+    );
   }
   return [
     { tag: 'link', attrs: { rel: 'preconnect', href: 'https://fonts.googleapis.com' }, injectTo: 'head' },
-    { tag: 'link', attrs: { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: true }, injectTo: 'head' },
+    {
+      tag: 'link',
+      attrs: { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: true },
+      injectTo: 'head',
+    },
     { tag: 'link', attrs: { rel: 'stylesheet', href: googleFontsUrl }, injectTo: 'head' },
   ];
 }

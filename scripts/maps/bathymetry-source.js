@@ -36,24 +36,35 @@ function assertRegular(values, name) {
   const step = values[1] - values[0];
   if (!Number.isFinite(step) || step <= 0) throw new Error(`${name} axis must be strictly increasing`);
   for (let index = 2; index < values.length; index += 1) {
-    if (Math.abs((values[index] - values[index - 1]) - step) > 1e-8) throw new Error(`${name} axis spacing must be regular`);
+    if (Math.abs(values[index] - values[index - 1] - step) > 1e-8)
+      throw new Error(`${name} axis spacing must be regular`);
   }
 }
 
 export function parseBathymetryCsv(csv, { datum, units, maxSamples = MAX_SAMPLES } = {}) {
   if (datum !== 'LAT') throw new Error('bathymetry datum must be LAT');
   if (units !== 'm') throw new Error('bathymetry units must be m');
-  if (!Number.isSafeInteger(maxSamples) || maxSamples <= 0 || maxSamples > MAX_SAMPLES) throw new Error('sample limit must be between 1 and 250000');
+  if (!Number.isSafeInteger(maxSamples) || maxSamples <= 0 || maxSamples > MAX_SAMPLES)
+    throw new Error('sample limit must be between 1 and 250000');
   if (typeof csv !== 'string') throw new TypeError('CSV input must be a string');
-  const lines = csv.replace(/^\uFEFF/, '').trim().split(/\r?\n/).filter((line) => line.length > 0);
+  const lines = csv
+    .replace(/^\uFEFF/, '')
+    .trim()
+    .split(/\r?\n/)
+    .filter(line => line.length > 0);
   if (lines.length < 5) throw new Error('CSV must contain headers and at least four samples');
-  const header = parseCsvLine(lines[0]).map((value) => value.trim().toLowerCase());
-  const unitsRow = parseCsvLine(lines[1]).map((value) => value.trim().toLowerCase());
+  const header = parseCsvLine(lines[0]).map(value => value.trim().toLowerCase());
+  const unitsRow = parseCsvLine(lines[1]).map(value => value.trim().toLowerCase());
   const latitudeIndex = header.indexOf('latitude');
   const longitudeIndex = header.indexOf('longitude');
   const elevationIndex = header.indexOf('elevation');
-  if ([latitudeIndex, longitudeIndex, elevationIndex].some((index) => index < 0)) throw new Error('CSV header must name latitude, longitude and elevation');
-  if (unitsRow[latitudeIndex] !== 'degrees_north' || unitsRow[longitudeIndex] !== 'degrees_east' || unitsRow[elevationIndex] !== 'm') {
+  if ([latitudeIndex, longitudeIndex, elevationIndex].some(index => index < 0))
+    throw new Error('CSV header must name latitude, longitude and elevation');
+  if (
+    unitsRow[latitudeIndex] !== 'degrees_north' ||
+    unitsRow[longitudeIndex] !== 'degrees_east' ||
+    unitsRow[elevationIndex] !== 'm'
+  ) {
     throw new Error('CSV axis/elevation units do not match degrees_north, degrees_east and m');
   }
 
@@ -74,8 +85,10 @@ export function parseBathymetryCsv(csv, { datum, units, maxSamples = MAX_SAMPLES
 
   const longitudeAxis = [...longitudes].sort((a, b) => a - b);
   const latitudeAxis = [...latitudes].sort((a, b) => b - a);
-  if (longitudeAxis.length * latitudeAxis.length > maxSamples) throw new Error(`sample limit exceeded (maximum ${maxSamples})`);
-  if (records.length !== longitudeAxis.length * latitudeAxis.length) throw new Error('grid is incomplete or contains duplicate cells');
+  if (longitudeAxis.length * latitudeAxis.length > maxSamples)
+    throw new Error(`sample limit exceeded (maximum ${maxSamples})`);
+  if (records.length !== longitudeAxis.length * latitudeAxis.length)
+    throw new Error('grid is incomplete or contains duplicate cells');
   assertRegular(longitudeAxis, 'longitude');
   assertRegular([...latitudeAxis].reverse(), 'latitude');
 
@@ -105,17 +118,33 @@ export function parseBathymetryCsv(csv, { datum, units, maxSamples = MAX_SAMPLES
 
 export function validateBathymetryGrid(grid) {
   if (!grid || grid.datum !== 'LAT' || grid.units !== 'm') throw new Error('grid datum or units are invalid');
-  if (!Number.isSafeInteger(grid.columns) || !Number.isSafeInteger(grid.rows)
-      || grid.columns < 2 || grid.rows < 2 || grid.columns * grid.rows > MAX_SAMPLES) throw new Error('grid dimensions are invalid or exceed the 250000 sample limit');
-  if (!Array.isArray(grid.longitudes) || grid.longitudes.length !== grid.columns
-      || !Array.isArray(grid.latitudes) || grid.latitudes.length !== grid.rows
-      || !Array.isArray(grid.elevation) || grid.elevation.length !== grid.columns * grid.rows) throw new Error('grid dimensions do not match axis/sample arrays');
-  if (![...grid.longitudes, ...grid.latitudes].every(Number.isFinite)) throw new Error('grid axes must contain finite coordinates');
-  if (!grid.longitudes.every((value, index, values) => index === 0 || value > values[index - 1])) throw new Error('longitude axis must be increasing');
-  if (!grid.latitudes.every((value, index, values) => index === 0 || value < values[index - 1])) throw new Error('latitude axis must be decreasing');
+  if (
+    !Number.isSafeInteger(grid.columns) ||
+    !Number.isSafeInteger(grid.rows) ||
+    grid.columns < 2 ||
+    grid.rows < 2 ||
+    grid.columns * grid.rows > MAX_SAMPLES
+  )
+    throw new Error('grid dimensions are invalid or exceed the 250000 sample limit');
+  if (
+    !Array.isArray(grid.longitudes) ||
+    grid.longitudes.length !== grid.columns ||
+    !Array.isArray(grid.latitudes) ||
+    grid.latitudes.length !== grid.rows ||
+    !Array.isArray(grid.elevation) ||
+    grid.elevation.length !== grid.columns * grid.rows
+  )
+    throw new Error('grid dimensions do not match axis/sample arrays');
+  if (![...grid.longitudes, ...grid.latitudes].every(Number.isFinite))
+    throw new Error('grid axes must contain finite coordinates');
+  if (!grid.longitudes.every((value, index, values) => index === 0 || value > values[index - 1]))
+    throw new Error('longitude axis must be increasing');
+  if (!grid.latitudes.every((value, index, values) => index === 0 || value < values[index - 1]))
+    throw new Error('latitude axis must be decreasing');
   assertRegular(grid.longitudes, 'longitude');
   assertRegular([...grid.latitudes].reverse(), 'latitude');
-  if (!grid.elevation.every((value) => value === null || (typeof value === 'number' && Number.isFinite(value)))) throw new Error('grid elevations must be finite numbers or null');
+  if (!grid.elevation.every(value => value === null || (typeof value === 'number' && Number.isFinite(value))))
+    throw new Error('grid elevations must be finite numbers or null');
   return grid;
 }
 

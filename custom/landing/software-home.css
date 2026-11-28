@@ -66,7 +66,7 @@
   color: var(--home-muted);
   font-family: var(--personal-font-mono);
   font-size: var(--personal-font-size-caption);
-  letter-spacing: .08em;
+  letter-spacing: 0.08em;
 }
 
 .software-home__terminal-state {
@@ -76,8 +76,8 @@
 }
 
 .software-home__terminal-state i {
-  width: .5rem;
-  height: .5rem;
+  width: 0.5rem;
+  height: 0.5rem;
   border-radius: 50%;
   background: var(--home-cyan);
 }
@@ -119,7 +119,7 @@
 .software-home__scene-label {
   color: var(--home-muted);
   font: var(--personal-font-size-caption)/1.4 var(--personal-font-mono);
-  letter-spacing: .1em;
+  letter-spacing: 0.1em;
 }
 
 .software-home__art-layer {
@@ -132,11 +132,11 @@
 }
 
 .software-home__eyebrow {
-  margin: 0 0 .7rem;
+  margin: 0 0 0.7rem;
   color: var(--home-cyan);
-  font-size: .78rem;
+  font-size: 0.78rem;
   font-weight: 750;
-  letter-spacing: .12em;
+  letter-spacing: 0.12em;
   line-height: 1.4;
   text-transform: uppercase;
 }
@@ -147,7 +147,7 @@
   color: var(--home-ink);
   font-size: clamp(2.25rem, 6vw, 5rem);
   font-family: var(--personal-font-mono);
-  letter-spacing: -.055em;
+  letter-spacing: -0.055em;
   line-height: 1.02;
   overflow-wrap: anywhere;
 }
@@ -166,11 +166,11 @@
 .software-home__text-link {
   display: inline-flex;
   align-items: center;
-  gap: .55rem;
+  gap: 0.55rem;
   font-weight: 700;
   line-height: 1.4;
-  text-decoration-thickness: .08em;
-  text-underline-offset: .2em;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.2em;
 }
 
 .software-home__all-projects {
@@ -189,7 +189,7 @@
   display: inline-flex;
   align-items: center;
   font-weight: 650;
-  text-underline-offset: .2em;
+  text-underline-offset: 0.2em;
 }
 
 .software-home__all-projects:hover,
@@ -204,7 +204,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  opacity: .55;
+  opacity: 0.55;
   pointer-events: none;
 }
 
@@ -257,7 +257,9 @@
   background: var(--home-night);
   color: var(--home-ink);
   text-align: left;
-  transition: transform var(--personal-motion) ease, border-color var(--personal-motion) ease;
+  transition:
+    transform var(--personal-motion) ease,
+    border-color var(--personal-motion) ease;
 }
 
 .software-home__project-chip::before {
@@ -265,7 +267,7 @@
   grid-row: 1 / span 2;
   width: 10px;
   height: 10px;
-  margin-top: .3rem;
+  margin-top: 0.3rem;
   border: 2px solid var(--home-cyan);
   border-radius: 50%;
   background: var(--home-night);
@@ -341,13 +343,13 @@
   margin: 0;
   color: var(--home-ink);
   font-size: clamp(1.45rem, 3vw, 2rem);
-  letter-spacing: -.025em;
+  letter-spacing: -0.025em;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
 .software-home__summary {
-  margin: .6rem 0 0;
+  margin: 0.6rem 0 0;
   color: var(--home-muted);
   line-height: 1.6;
 }
@@ -355,18 +357,18 @@
 .software-home__technologies {
   display: flex;
   flex-wrap: wrap;
-  gap: .4rem;
+  gap: 0.4rem;
   margin: 1rem 0 0;
   padding: 0;
   list-style: none;
 }
 
 .software-home__technologies li {
-  padding: .3rem .55rem;
+  padding: 0.3rem 0.55rem;
   border: 1px solid var(--personal-border);
   border-radius: 999px;
   color: var(--home-muted);
-  font-size: .8rem;
+  font-size: 0.8rem;
   line-height: 1.35;
 }
 
@@ -374,7 +376,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: .5rem 1.25rem;
+  gap: 0.5rem 1.25rem;
   margin-top: 1.1rem;
 }
 
@@ -431,7 +433,7 @@
 }
 
 .software-home__photo-copy strong {
-  margin-bottom: .3rem;
+  margin-bottom: 0.3rem;
   font-size: clamp(1.35rem, 3vw, 1.8rem);
   line-height: 1.2;
 }
@@ -442,7 +444,7 @@
 }
 
 .software-home__text-link {
-  margin-top: .55rem;
+  margin-top: 0.55rem;
   color: var(--home-cyan);
 }
 
@@ -456,7 +458,7 @@
 }
 
 .software-home__photography img {
-  filter: saturate(.8);
+  filter: saturate(0.8);
 }
 
 .software-home__photo-placeholder {
@@ -512,8 +514,8 @@
 
 @media (max-width: 30rem) {
   .software-home {
-    padding: .75rem;
-    padding-top: calc(var(--nav-height, 6.25rem) + .75rem);
+    padding: 0.75rem;
+    padding-top: calc(var(--nav-height, 6.25rem) + 0.75rem);
   }
 
   .software-home__terminal,
@@ -531,7 +533,7 @@
 
   .software-home__photography {
     grid-template-columns: minmax(0, 1fr) 6rem;
-    gap: .25rem;
+    gap: 0.25rem;
   }
 
   .software-home__photography img,
@@ -545,8 +547,8 @@
   .software-home *::before,
   .software-home *::after {
     scroll-behavior: auto !important;
-    transition-duration: .01ms !important;
-    animation-duration: .01ms !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
   .software-home__project-chip:hover {

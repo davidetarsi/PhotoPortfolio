@@ -9,7 +9,11 @@ describe('independent photography geography oracle', () => {
       { x: 1192.9282666667, y: 557.3232920611 },
       { x: 1191.0184, y: 554.4955522938 },
     ];
-    [[15.995779, 43.503363], [15.973481, 43.503119], [15.966319, 43.51081]].forEach((point, index) => {
+    [
+      [15.995779, 43.503363],
+      [15.973481, 43.503119],
+      [15.966319, 43.51081],
+    ].forEach((point, index) => {
       const actual = oracleMercator(point, bounds);
       expect(actual.x).toBeCloseTo(expected[index].x, 6);
       expect(actual.y).toBeCloseTo(expected[index].y, 6);

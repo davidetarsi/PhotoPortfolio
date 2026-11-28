@@ -9,10 +9,19 @@ test('accepts a loopback alias only for the registered protocol and port', () =>
 });
 
 test('allows only the registered protocol and port without rewriting CSP-upgraded requests', () => {
-  expect(resolveRegisteredWorkerUrl('https://127.0.0.1:4321/assets/app.js', 'https://localhost:4321'))
-    .toBe('https://127.0.0.1:4321/assets/app.js');
-  expect(resolveRegisteredWorkerUrl('https://127.0.0.1:4321/assets/app.js', 'http://localhost:4321')).toBeNull();
-  expect(resolveRegisteredWorkerUrl('https://127.0.0.1:4322/assets/app.js', 'http://localhost:4321')).toBeNull();
-  expect(resolveRegisteredWorkerUrl('https://example.invalid:4321/assets/app.js', 'http://localhost:4321')).toBeNull();
-  expect(resolveRegisteredWorkerUrl('http://example.invalid:4321/assets/app.js', 'http://localhost:4321')).toBeNull();
+  expect(resolveRegisteredWorkerUrl('https://127.0.0.1:4321/assets/app.js', 'https://localhost:4321')).toBe(
+    'https://127.0.0.1:4321/assets/app.js',
+  );
+  expect(
+    resolveRegisteredWorkerUrl('https://127.0.0.1:4321/assets/app.js', 'http://localhost:4321'),
+  ).toBeNull();
+  expect(
+    resolveRegisteredWorkerUrl('https://127.0.0.1:4322/assets/app.js', 'http://localhost:4321'),
+  ).toBeNull();
+  expect(
+    resolveRegisteredWorkerUrl('https://example.invalid:4321/assets/app.js', 'http://localhost:4321'),
+  ).toBeNull();
+  expect(
+    resolveRegisteredWorkerUrl('http://example.invalid:4321/assets/app.js', 'http://localhost:4321'),
+  ).toBeNull();
 });

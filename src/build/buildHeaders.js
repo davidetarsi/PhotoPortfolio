@@ -27,7 +27,7 @@ export function buildHeaders(config, options = {}) {
   if (segnaposto.length > 0 && !options.allowPlaceholders) {
     throw new Error(
       `wrangler.json still contains a placeholder (${segnaposto.join(', ')}). ` +
-      'Fill in the actual values, or generate it with `npm run infra:sync`.',
+        'Fill in the actual values, or generate it with `npm run infra:sync`.',
     );
   }
 

@@ -110,15 +110,17 @@ export async function loadStates(env) {
   const published = { site: pubSite, albums: publishedAlbums, manifests: new Map() };
   const effective = { site: draftSite ?? pubSite, albums: effectiveAlbums, manifests: new Map() };
   const draftManifests = new Set();
-  await Promise.all(slugs.map(async slug => {
-    const [pub, drf] = await Promise.all([
-      readJson(env.BUCKET, PUBLISHED.manifest(slug)),
-      readJson(env.PRIVATE_BUCKET, DRAFT.manifest(slug)),
-    ]);
-    published.manifests.set(slug, pub ?? []);
-    effective.manifests.set(slug, drf ?? pub ?? []);
-    if (drf) draftManifests.add(slug);
-  }));
+  await Promise.all(
+    slugs.map(async slug => {
+      const [pub, drf] = await Promise.all([
+        readJson(env.BUCKET, PUBLISHED.manifest(slug)),
+        readJson(env.PRIVATE_BUCKET, DRAFT.manifest(slug)),
+      ]);
+      published.manifests.set(slug, pub ?? []);
+      effective.manifests.set(slug, drf ?? pub ?? []);
+      if (drf) draftManifests.add(slug);
+    }),
+  );
   return {
     published,
     effective,

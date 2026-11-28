@@ -13,7 +13,9 @@ export function createSlotResolver(defaults, overrides, contracts) {
 
   for (const name of known) {
     if (typeof defaults[name]?.[contracts[name]] !== 'function') {
-      throw new Error(`Template bug: the default implementation of slot "${name}" must have ${contracts[name]}(…).`);
+      throw new Error(
+        `Template bug: the default implementation of slot "${name}" must have ${contracts[name]}(…).`,
+      );
     }
   }
   for (const [name, loader] of Object.entries(overrides ?? {})) {
@@ -21,7 +23,9 @@ export function createSlotResolver(defaults, overrides, contracts) {
       throw new Error(`custom/slots.js: unknown slot "${name}". Known slots: ${known.join(', ')}.`);
     }
     if (typeof loader !== 'function') {
-      throw new Error(`custom/slots.js: slot "${name}" must be a loader, e.g. () => import('./my-component.js').`);
+      throw new Error(
+        `custom/slots.js: slot "${name}" must be a loader, e.g. () => import('./my-component.js').`,
+      );
     }
   }
 
@@ -33,7 +37,9 @@ export function createSlotResolver(defaults, overrides, contracts) {
     try {
       loaded = await loader();
     } catch (error) {
-      throw new Error(`custom/slots.js: slot "${name}" failed to load: ${error?.message ?? error}`, { cause: error });
+      throw new Error(`custom/slots.js: slot "${name}" failed to load: ${error?.message ?? error}`, {
+        cause: error,
+      });
     }
     const impl = loaded?.default ?? loaded;
     const method = contracts[name];

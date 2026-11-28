@@ -5,15 +5,35 @@ import { AtlasArtwork } from './AtlasArtwork.jsx';
 import { createAtlasFrame, fitAtlasViewport } from './geo/projection.js';
 
 const roots = [];
-beforeEach(() => { globalThis.IS_REACT_ACT_ENVIRONMENT = true; });
-afterEach(async () => { for (const [root, host] of roots.splice(0)) { await act(async () => root.unmount()); host.remove(); } delete globalThis.IS_REACT_ACT_ENVIRONMENT; });
+beforeEach(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+});
+afterEach(async () => {
+  for (const [root, host] of roots.splice(0)) {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+  delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+});
 
 it('preserves one geographical scale when the content box differs from the full chart viewport', async () => {
   const frame = createAtlasFrame([11.5, 42, 16, 45]);
-  const geometry = { frame, landPaths: [], coastPaths: [], gridPaths: [], gridLabels: [], isobates: [], depthBands: [], validWaterPaths: [], depthLabels: [] };
+  const geometry = {
+    frame,
+    landPaths: [],
+    coastPaths: [],
+    gridPaths: [],
+    gridLabels: [],
+    isobates: [],
+    depthBands: [],
+    validWaterPaths: [],
+    depthLabels: [],
+  };
   const viewport = fitAtlasViewport({ width: 1376, height: 836 }, frame);
-  const host = document.createElement('div'); document.body.append(host);
-  const root = createRoot(host); roots.push([root, host]);
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  roots.push([root, host]);
   await act(async () => root.render(<AtlasArtwork geometry={geometry} viewport={viewport} />));
   const svg = host.querySelector('svg.photo-atlas__cartography');
   expect(svg.getAttribute('preserveAspectRatio')).toBe('xMidYMid meet');

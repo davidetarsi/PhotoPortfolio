@@ -23,7 +23,9 @@ function markdown(bodyImage = '/projects/alpha/screen.webp') {
 }
 
 afterEach(async () => {
-  await Promise.all(temporaryDirectories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })));
+  await Promise.all(
+    temporaryDirectories.splice(0).map(directory => rm(directory, { recursive: true, force: true })),
+  );
 });
 
 describe('build-projects CLI asset guard', () => {

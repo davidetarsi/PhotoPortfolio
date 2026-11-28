@@ -37,6 +37,8 @@ function render(value) {
  */
 export function html(strings, ...values) {
   let out = strings[0];
-  values.forEach((value, i) => { out += render(value) + strings[i + 1]; });
+  values.forEach((value, i) => {
+    out += render(value) + strings[i + 1];
+  });
   return new SafeHtml(out);
 }

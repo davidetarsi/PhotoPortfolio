@@ -9,34 +9,45 @@ import { parseArgs, isSupportedFile, processImage, processDir, buildManifest } f
 
 describe('parseArgs', () => {
   it('estrae --input', () => {
-    expect(parseArgs(['--input', '/path/to/folder']))
-      .toEqual({ input: '/path/to/folder', help: false, manifestOnly: false });
+    expect(parseArgs(['--input', '/path/to/folder'])).toEqual({
+      input: '/path/to/folder',
+      help: false,
+      manifestOnly: false,
+    });
   });
 
   it('estrae --help', () => {
-    expect(parseArgs(['--help']))
-      .toEqual({ input: null, help: true, manifestOnly: false });
+    expect(parseArgs(['--help'])).toEqual({ input: null, help: true, manifestOnly: false });
   });
 
   it('estrae --manifest-only', () => {
-    expect(parseArgs(['--input', '/path', '--manifest-only']))
-      .toEqual({ input: '/path', help: false, manifestOnly: true });
+    expect(parseArgs(['--input', '/path', '--manifest-only'])).toEqual({
+      input: '/path',
+      help: false,
+      manifestOnly: true,
+    });
   });
 
   it('restituisce input null se --input è assente', () => {
-    expect(parseArgs([]))
-      .toEqual({ input: null, help: false, manifestOnly: false });
+    expect(parseArgs([])).toEqual({ input: null, help: false, manifestOnly: false });
   });
 
   it('ignora --input senza valore successivo', () => {
-    expect(parseArgs(['--input']))
-      .toEqual({ input: null, help: false, manifestOnly: false });
+    expect(parseArgs(['--input'])).toEqual({ input: null, help: false, manifestOnly: false });
   });
 });
 
 describe('isSupportedFile', () => {
   it('accetta le estensioni supportate (case-insensitive)', () => {
-    for (const name of ['foto.jpg', 'foto.JPEG', 'foto.png', 'foto.heic', 'foto.tif', 'foto.tiff', 'foto.webp']) {
+    for (const name of [
+      'foto.jpg',
+      'foto.JPEG',
+      'foto.png',
+      'foto.heic',
+      'foto.tif',
+      'foto.tiff',
+      'foto.webp',
+    ]) {
       expect(isSupportedFile(name), name).toBe(true);
     }
   });
@@ -157,12 +168,15 @@ describe('buildManifest', () => {
 
     // Due webp già pronti (simulano foto già ottimizzate)
     await sharp({ create: { width: 400, height: 600, channels: 3, background: { r: 100, g: 150, b: 200 } } })
-      .webp().toFile(join(optimizedDir, 'beta.webp'));
+      .webp()
+      .toFile(join(optimizedDir, 'beta.webp'));
     await sharp({ create: { width: 800, height: 300, channels: 3, background: { r: 200, g: 100, b: 50 } } })
-      .webp().toFile(join(optimizedDir, 'alpha.webp'));
+      .webp()
+      .toFile(join(optimizedDir, 'alpha.webp'));
     // File non-webp — deve essere ignorato
     await sharp({ create: { width: 10, height: 10, channels: 3, background: { r: 0, g: 0, b: 0 } } })
-      .jpeg().toFile(join(optimizedDir, 'ignore.jpg'));
+      .jpeg()
+      .toFile(join(optimizedDir, 'ignore.jpg'));
   });
 
   afterAll(async () => {

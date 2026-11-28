@@ -39,7 +39,8 @@ export const personalTexts = {
     },
     print: {
       openLabel: title => `Apri album ${title}`,
-      coverAlt: (title, description) => `Copertina della serie ${title}${description ? `: ${description}` : ''}`,
+      coverAlt: (title, description) =>
+        `Copertina della serie ${title}${description ? `: ${description}` : ''}`,
       coverMissing: 'Copertina non disponibile',
       cta: 'Apri album →',
     },
@@ -106,13 +107,17 @@ export const personalTexts = {
         body: 'Sport, viaggi e luoghi da ricordare.',
         link: 'Esplora le fotografie',
         unavailable: 'Fotografia non disponibile',
-        alt: name => (name ? `Fotografia di ${name}: una selezione dal portfolio` : 'Una selezione dal portfolio fotografico'),
+        alt: name =>
+          name
+            ? `Fotografia di ${name}: una selezione dal portfolio`
+            : 'Una selezione dal portfolio fotografico',
       },
     },
     index: {
       eyebrow: 'Lavori e prodotti',
       title: 'Progetti software',
-      intro: 'Prodotti e strumenti che ho progettato e sviluppato. Ogni scheda racconta il progetto e come provarlo.',
+      intro:
+        'Prodotti e strumenti che ho progettato e sviluppato. Ogni scheda racconta il progetto e come provarlo.',
       loadingTitle: 'Caricamento dei progetti',
       loadingBody: 'Sto caricando i progetti software.',
       errorTitle: 'Progetti temporaneamente non disponibili',

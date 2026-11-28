@@ -22,7 +22,9 @@ export function customPagesPlugin(pages, options = {}) {
       return id === VIRTUAL_ID ? RESOLVED_ID : null;
     },
     load(id) {
-      return id === RESOLVED_ID ? `export const CUSTOM_PAGE_SLUGS = ${JSON.stringify(reservedSlugsOf(pages))};` : null;
+      return id === RESOLVED_ID
+        ? `export const CUSTOM_PAGE_SLUGS = ${JSON.stringify(reservedSlugsOf(pages))};`
+        : null;
     },
     generateBundle: {
       // After Vite's HTML generation: the built page assets exist only from that point.
@@ -30,7 +32,8 @@ export function customPagesPlugin(pages, options = {}) {
       async handler(_options, bundle) {
         for (const page of pages) {
           const built = bundle[page.html];
-          if (!built || built.type !== 'asset') this.error(`custom/pages.config.js: ${page.html} was not built.`);
+          if (!built || built.type !== 'asset')
+            this.error(`custom/pages.config.js: ${page.html} was not built.`);
           const source = String(built.source);
           delete bundle[page.html];
           if (page.kind === 'single') {

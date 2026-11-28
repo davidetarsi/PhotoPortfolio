@@ -17,7 +17,8 @@ describe('injectSiteMeta', () => {
   });
 
   it('sostituisce {{SITE_BIO}}, {{SITE_LANG}} e {{SITE_IMAGE}}', () => {
-    const html = '<html lang="{{SITE_LANG}}"><meta name="description" content="{{SITE_BIO}}" /><meta property="og:image" content="{{SITE_IMAGE}}" />';
+    const html =
+      '<html lang="{{SITE_LANG}}"><meta name="description" content="{{SITE_BIO}}" /><meta property="og:image" content="{{SITE_IMAGE}}" />';
     const result = injectSiteMeta(html, config, r2PublicUrl);
     expect(result).toContain('lang="it"');
     expect(result).toContain('content="Una breve descrizione."');

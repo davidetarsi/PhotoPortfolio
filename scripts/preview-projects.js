@@ -12,17 +12,20 @@ if (process.argv.slice(2).length > 0) {
   await runProjectsPreview({
     createServer: () => createProjectsPreviewServer({ root }),
     log: console.log,
-    registerSignal: (signal, handler) => process.once(signal, () => {
-      void handler().catch((error) => {
-        console.error(error.message);
-        process.exitCode = 1;
-      });
-    }),
-  }).catch((error) => {
+    registerSignal: (signal, handler) =>
+      process.once(signal, () => {
+        void handler().catch(error => {
+          console.error(error.message);
+          process.exitCode = 1;
+        });
+      }),
+  }).catch(error => {
     if (error.code === 'EADDRINUSE') {
       console.error('La porta 4175 è già occupata. Chiudi il processo locale che la usa e riprova.');
     } else if (error.code === 'EPERM' || error.code === 'EACCES') {
-      console.error('Il sandbox o il sistema ha negato il bind locale su 127.0.0.1:4175. Non esporre il server su un altro host.');
+      console.error(
+        'Il sandbox o il sistema ha negato il bind locale su 127.0.0.1:4175. Non esporre il server su un altro host.',
+      );
     } else {
       console.error(error.message);
     }

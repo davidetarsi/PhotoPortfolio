@@ -18,7 +18,10 @@ function entry(slug, overrides = {}) {
   };
 }
 
-async function makeDraftDirectory(entries = [entry('alpha')], { markdown = '## Risultato\n\nDa scrivere.' } = {}) {
+async function makeDraftDirectory(
+  entries = [entry('alpha')],
+  { markdown = '## Risultato\n\nDa scrivere.' } = {},
+) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'projects-draft-preview-'));
   temporaryDirectories.push(root);
   await writeFile(path.join(root, 'preview.json'), JSON.stringify(entries), 'utf8');
@@ -45,25 +48,33 @@ async function snapshot(directory) {
 }
 
 afterEach(async () => {
-  await Promise.all(temporaryDirectories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })));
+  await Promise.all(
+    temporaryDirectories.splice(0).map(directory => rm(directory, { recursive: true, force: true })),
+  );
 });
 
 describe('loadDraftPreview', () => {
   it('builds safe Software-compatible records and allowlisted memory resources without changing draft files', async () => {
     const entries = [
-      entry('packlog', { title: 'PackLog', technologies: ['Flutter', 'Dart'], repositoryUrl: 'https://github.com/davidetarsi/PackLog' }),
+      entry('packlog', {
+        title: 'PackLog',
+        technologies: ['Flutter', 'Dart'],
+        repositoryUrl: 'https://github.com/davidetarsi/PackLog',
+      }),
       entry('photo-portfolio-template', {
         title: 'Photo Portfolio Template',
         technologies: ['JavaScript', 'Vite'],
         repositoryUrl: 'https://github.com/davidetarsi/PhotoPortfolioTemplate',
       }),
     ];
-    const draftDir = await makeDraftDirectory(entries, { markdown: '## Risultato\n\nDa scrivere.\n\n<script>alert(1)</script>' });
+    const draftDir = await makeDraftDirectory(entries, {
+      markdown: '## Risultato\n\nDa scrivere.\n\n<script>alert(1)</script>',
+    });
     const before = await snapshot(draftDir);
 
     const catalog = await loadDraftPreview({ draftDir });
 
-    expect(catalog.projects.map((project) => project.slug)).toEqual(['packlog', 'photo-portfolio-template']);
+    expect(catalog.projects.map(project => project.slug)).toEqual(['packlog', 'photo-portfolio-template']);
     expect(catalog.projects[0].bodyHtml).toContain('Da scrivere.');
     expect(catalog.projects[0].bodyHtml).not.toMatch(/<script|onerror=|javascript:/i);
     expect(catalog.projects[0]).not.toHaveProperty('productUrl');
@@ -74,7 +85,9 @@ describe('loadDraftPreview', () => {
     expect(cover.contentType).toBe('image/svg+xml');
     expect(String(cover.body)).toContain('<svg>');
     expect(JSON.parse(catalog.resources.get('/generated/software/projects-index.json').body)).toHaveLength(2);
-    expect(JSON.parse(catalog.resources.get('/generated/software/projects/packlog.json').body).slug).toBe('packlog');
+    expect(JSON.parse(catalog.resources.get('/generated/software/projects/packlog.json').body).slug).toBe(
+      'packlog',
+    );
     expect([...catalog.resources.keys()].sort()).toEqual([
       '/generated/software/projects-index.json',
       '/generated/software/projects/packlog.json',
@@ -96,7 +109,9 @@ describe('loadDraftPreview', () => {
     const draftDir = await makeDraftDirectory();
     await rm(path.join(draftDir, 'preview.json'));
 
-    await expect(loadDraftPreview({ draftDir })).rejects.toThrow(/preview: manifest preview\.json could not be resolved/i);
+    await expect(loadDraftPreview({ draftDir })).rejects.toThrow(
+      /preview: manifest preview\.json could not be resolved/i,
+    );
   });
 
   it('rejects malformed JSON in the manifest', async () => {
@@ -115,7 +130,9 @@ describe('loadDraftPreview', () => {
     await rm(path.join(draftDir, 'preview.json'));
     await symlink(externalManifest, path.join(draftDir, 'preview.json'));
 
-    await expect(loadDraftPreview({ draftDir })).rejects.toThrow(/preview: manifest preview\.json must resolve inside/i);
+    await expect(loadDraftPreview({ draftDir })).rejects.toThrow(
+      /preview: manifest preview\.json must resolve inside/i,
+    );
   });
 
   it('rejects duplicate slugs before loading either project', async () => {
@@ -124,11 +141,16 @@ describe('loadDraftPreview', () => {
     await expect(loadDraftPreview({ draftDir })).rejects.toThrow(/alpha.*preview\.json.*duplicate/i);
   });
 
-  it.each(['software', '../outside'])('rejects reserved or unsafe slug %s before reading files', async (slug) => {
-    const draftDir = await makeDraftDirectory([entry(slug)]);
+  it.each(['software', '../outside'])(
+    'rejects reserved or unsafe slug %s before reading files',
+    async slug => {
+      const draftDir = await makeDraftDirectory([entry(slug)]);
 
-    await expect(loadDraftPreview({ draftDir })).rejects.toThrow(/(?:preview\.json.*slug|software\.md.*slug)/i);
-  });
+      await expect(loadDraftPreview({ draftDir })).rejects.toThrow(
+        /(?:preview\.json.*slug|software\.md.*slug)/i,
+      );
+    },
+  );
 
   it('rejects unexpected manifest fields', async () => {
     const draftDir = await makeDraftDirectory([entry('alpha', { status: 'active' })]);
@@ -164,11 +186,13 @@ describe('loadDraftPreview', () => {
   });
 
   it.each(['../outside.svg', '%2e%2e.svg', 'nested/cover.svg', 'nested\\cover.svg', 'cover.svg?x=1'])(
-    'rejects unsafe cover filename %s', async (coverFile) => {
+    'rejects unsafe cover filename %s',
+    async coverFile => {
       const draftDir = await makeDraftDirectory([entry('alpha', { coverFile })]);
 
       await expect(loadDraftPreview({ draftDir })).rejects.toThrow(/alpha.*coverFile/i);
-    });
+    },
+  );
 
   it('rejects a Markdown symlink whose target escapes the draft directory', async () => {
     const draftDir = await makeDraftDirectory([entry('alpha')]);

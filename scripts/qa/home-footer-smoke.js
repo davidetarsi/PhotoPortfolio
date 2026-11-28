@@ -7,11 +7,20 @@ import { makeProjectFixtures, browserFixtures } from './browser-fixtures.js';
 import { launchOptions } from './browser-launch.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const viewports = [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
+const viewports = [
+  { width: 390, height: 844 },
+  { width: 1440, height: 900 },
+];
 const errors = [];
 const report = {
-  browser: 'Chromium headless', fixtureOnly: true, viewports,
-  coldRuns: {}, scenarios: {}, screenshots: [], externalOriginsBlocked: [], errors,
+  browser: 'Chromium headless',
+  fixtureOnly: true,
+  viewports,
+  coldRuns: {},
+  scenarios: {},
+  screenshots: [],
+  externalOriginsBlocked: [],
+  errors,
 };
 let server;
 let browser;
@@ -32,12 +41,18 @@ function outputDirectory(args) {
 const artifactDir = outputDirectory(process.argv.slice(2));
 report.artifactsDir = artifactDir;
 
-function projectIndex(count) { return makeProjectFixtures(count); }
+function projectIndex(count) {
+  return makeProjectFixtures(count);
+}
 
 async function setupPage(context, origin, scenario = {}) {
   const { projects = 0, indexError = false, indexGate = false } = scenario;
   let releaseIndex;
-  const indexGatePromise = indexGate ? new Promise(resolve => { releaseIndex = resolve; }) : null;
+  const indexGatePromise = indexGate
+    ? new Promise(resolve => {
+        releaseIndex = resolve;
+      })
+    : null;
   await context.addInitScript(() => {
     window.__homeFooterShifts = [];
     window.__homeFooterProbe = { renderedBeforeLanding: false, footerRendered: false };
@@ -45,23 +60,43 @@ async function setupPage(context, origin, scenario = {}) {
       const footer = document.querySelector('#site-footer');
       if (!footer?.children.length) return;
       window.__homeFooterProbe.footerRendered = true;
-      if (!document.querySelector('#landing #software-home-title')) window.__homeFooterProbe.renderedBeforeLanding = true;
+      if (!document.querySelector('#landing #software-home-title'))
+        window.__homeFooterProbe.renderedBeforeLanding = true;
     };
     new MutationObserver(records => {
-      if (records.some(record => record.target.id === 'site-footer' || record.target.closest?.('#site-footer'))) footerRendered();
+      if (
+        records.some(record => record.target.id === 'site-footer' || record.target.closest?.('#site-footer'))
+      )
+        footerRendered();
     }).observe(document, { childList: true, subtree: true });
 
-    window.__homeFooterObserverSupported = PerformanceObserver.supportedEntryTypes?.includes('layout-shift') ?? false;
+    window.__homeFooterObserverSupported =
+      PerformanceObserver.supportedEntryTypes?.includes('layout-shift') ?? false;
     if (window.__homeFooterObserverSupported) {
       new PerformanceObserver(list => {
         for (const entry of list.getEntries()) {
           if (entry.hadRecentInput) continue;
           const sources = (entry.sources ?? []).map(source => ({
-            id: source.node?.id ?? '', tag: source.node?.tagName?.toLowerCase() ?? '',
+            id: source.node?.id ?? '',
+            tag: source.node?.tagName?.toLowerCase() ?? '',
             className: typeof source.node?.className === 'string' ? source.node.className : '',
             inFooter: Boolean(source.node?.id === 'site-footer' || source.node?.closest?.('#site-footer')),
-            previousRect: source.previousRect ? { x: source.previousRect.x, y: source.previousRect.y, width: source.previousRect.width, height: source.previousRect.height } : null,
-            currentRect: source.currentRect ? { x: source.currentRect.x, y: source.currentRect.y, width: source.currentRect.width, height: source.currentRect.height } : null,
+            previousRect: source.previousRect
+              ? {
+                  x: source.previousRect.x,
+                  y: source.previousRect.y,
+                  width: source.previousRect.width,
+                  height: source.previousRect.height,
+                }
+              : null,
+            currentRect: source.currentRect
+              ? {
+                  x: source.currentRect.x,
+                  y: source.currentRect.y,
+                  width: source.currentRect.width,
+                  height: source.currentRect.height,
+                }
+              : null,
           }));
           window.__homeFooterShifts.push({ value: entry.value, sources });
         }
@@ -73,12 +108,14 @@ async function setupPage(context, origin, scenario = {}) {
     const url = new URL(route.request().url());
     if (url.origin !== origin) {
       report.externalOriginsBlocked.push(url.origin);
-      if (url.hostname === 'fonts.googleapis.com') return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
+      if (url.hostname === 'fonts.googleapis.com')
+        return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
       return route.abort();
     }
     if (url.pathname === '/api/data/site') return route.fulfill({ json: browserFixtures.site });
     if (url.pathname === '/api/data/albums') return route.fulfill({ json: { albums: [] } });
-    if (url.pathname === '/api/data/config') return route.fulfill({ json: { r2PublicUrl: origin + '/__fixture-images' } });
+    if (url.pathname === '/api/data/config')
+      return route.fulfill({ json: { r2PublicUrl: origin + '/__fixture-images' } });
     if (url.pathname === '/generated/software/projects-index.json') {
       if (indexGatePromise) await indexGatePromise;
       if (indexError) return route.fulfill({ status: 503, json: { error: 'fixture unavailable' } });
@@ -115,10 +152,14 @@ async function measure(page) {
       observerSupported: window.__homeFooterObserverSupported,
       footerRenderedBeforeLanding: window.__homeFooterProbe.renderedBeforeLanding,
       footerRendered: window.__homeFooterProbe.footerRendered,
-      footerSourceShift: sum(footerEvents), footerSourceEvents: footerEvents,
-      allLayoutShiftEvents: shifts, landingBottom: landingRect?.bottom ?? null, footerTop: footerRect?.top ?? null,
+      footerSourceShift: sum(footerEvents),
+      footerSourceEvents: footerEvents,
+      allLayoutShiftEvents: shifts,
+      landingBottom: landingRect?.bottom ?? null,
+      footerTop: footerRect?.top ?? null,
       footerBelowLanding: Boolean(landingRect && footerRect && footerRect.top >= landingRect.bottom - 1),
-      documentHeight: document.documentElement.scrollHeight, footerHeight: footerRect?.height ?? null,
+      documentHeight: document.documentElement.scrollHeight,
+      footerHeight: footerRect?.height ?? null,
       footerReachable: Boolean(footerRect && document.documentElement.scrollHeight >= footerRect.bottom),
       projectCards: document.querySelectorAll('[data-project-select]').length,
       statusText: document.querySelector('.software-home__state')?.textContent?.trim() ?? null,
@@ -129,7 +170,8 @@ async function measure(page) {
 try {
   await mkdir(artifactDir, { recursive: true });
   server = await preview({
-    root, configFile: path.join(root, 'vite.config.js'),
+    root,
+    configFile: path.join(root, 'vite.config.js'),
     preview: { host: '127.0.0.1', port: 0, strictPort: false },
   });
   const address = server.httpServer.address();
@@ -151,13 +193,27 @@ try {
         await settle(page);
         const metrics = await measure(page);
         coldRuns.push({ run: run + 1, httpStatus: response?.status() ?? null, ...metrics });
-        if (response?.status() !== 200) errors.push(key + ' cold ' + (run + 1) + ': HTTP ' + response?.status());
-        if (!metrics.observerSupported) errors.push(key + ' cold ' + (run + 1) + ': PerformanceObserver layout-shift non supportato');
-        if (metrics.footerRenderedBeforeLanding) errors.push(key + ' cold ' + (run + 1) + ': footer renderizzato prima del contenuto landing');
-        if (!metrics.footerBelowLanding) errors.push(key + ' cold ' + (run + 1) + ': footer sopra o sovrapposto alla landing');
-        if (!metrics.footerReachable || metrics.footerHeight <= 0) errors.push(key + ' cold ' + (run + 1) + ': footer assente o non raggiungibile');
-        if (!/Nessun progetto in evidenza/.test(metrics.statusText ?? '')) errors.push(key + ' cold ' + (run + 1) + ': stato empty per zero progetti non visibile');
-        if (metrics.footerSourceShift >= 0.001) errors.push(key + ' cold ' + (run + 1) + ': contributo layout-shift attribuito al footer ' + metrics.footerSourceShift + ' (soglia < 0.001)');
+        if (response?.status() !== 200)
+          errors.push(key + ' cold ' + (run + 1) + ': HTTP ' + response?.status());
+        if (!metrics.observerSupported)
+          errors.push(key + ' cold ' + (run + 1) + ': PerformanceObserver layout-shift non supportato');
+        if (metrics.footerRenderedBeforeLanding)
+          errors.push(key + ' cold ' + (run + 1) + ': footer renderizzato prima del contenuto landing');
+        if (!metrics.footerBelowLanding)
+          errors.push(key + ' cold ' + (run + 1) + ': footer sopra o sovrapposto alla landing');
+        if (!metrics.footerReachable || metrics.footerHeight <= 0)
+          errors.push(key + ' cold ' + (run + 1) + ': footer assente o non raggiungibile');
+        if (!/Nessun progetto in evidenza/.test(metrics.statusText ?? ''))
+          errors.push(key + ' cold ' + (run + 1) + ': stato empty per zero progetti non visibile');
+        if (metrics.footerSourceShift >= 0.001)
+          errors.push(
+            key +
+              ' cold ' +
+              (run + 1) +
+              ': contributo layout-shift attribuito al footer ' +
+              metrics.footerSourceShift +
+              ' (soglia < 0.001)',
+          );
       } catch (error) {
         errors.push(key + ' cold ' + (run + 1) + ': ' + (error.stack ?? error.message));
       } finally {
@@ -169,7 +225,13 @@ try {
     const scenarios = [
       { name: 'projects-2', projects: 2, expectedCards: 2 },
       { name: 'projects-4', projects: 4, expectedCards: 4, screenshot: true },
-      { name: 'loading', projects: 2, indexGate: true, expectedCards: 2, expectedStatus: /Caricamento dei progetti/ },
+      {
+        name: 'loading',
+        projects: 2,
+        indexGate: true,
+        expectedCards: 2,
+        expectedStatus: /Caricamento dei progetti/,
+      },
       { name: 'error', indexError: true, expectedStatus: /Progetti software non disponibili/ },
     ];
     for (const scenario of scenarios) {
@@ -184,23 +246,45 @@ try {
         if (scenario.expectedStatus) {
           await page.locator('.software-home__state').waitFor({ state: 'visible', timeout: 10000 });
           const state = await page.locator('.software-home__state').innerText();
-          if (!scenario.expectedStatus.test(state)) errors.push(key + ' ' + scenario.name + ': stato inatteso "' + state + '"');
+          if (!scenario.expectedStatus.test(state))
+            errors.push(key + ' ' + scenario.name + ': stato inatteso "' + state + '"');
           if (scenario.name === 'loading') {
             await page.locator('#site-footer > *').waitFor({ state: 'visible', timeout: 10000 });
             const immediate = await measure(page);
-            if (!/Caricamento dei progetti/.test(immediate.statusText ?? '')) errors.push(key + ' loading: non è stato osservato lo stato loading prima di rilasciare l’indice');
-            if (immediate.footerRenderedBeforeLanding || !immediate.footerRendered) errors.push(key + ' loading: footer non renderizzato sotto la landing durante il loading');
+            if (!/Caricamento dei progetti/.test(immediate.statusText ?? ''))
+              errors.push(
+                key + ' loading: non è stato osservato lo stato loading prima di rilasciare l’indice',
+              );
+            if (immediate.footerRenderedBeforeLanding || !immediate.footerRendered)
+              errors.push(key + ' loading: footer non renderizzato sotto la landing durante il loading');
             releaseIndex();
-            await page.waitForFunction(() => document.querySelectorAll('[data-project-select]').length === 2
-              && !document.querySelector('.software-home__state'), null, { timeout: 10000 });
+            await page.waitForFunction(
+              () =>
+                document.querySelectorAll('[data-project-select]').length === 2 &&
+                !document.querySelector('.software-home__state'),
+              null,
+              { timeout: 10000 },
+            );
           }
         }
         if (scenario.name !== 'loading') await settle(page);
         const metrics = await measure(page);
         if (scenario.expectedCards !== undefined && metrics.projectCards !== scenario.expectedCards) {
-          errors.push(key + ' ' + scenario.name + ': attese ' + scenario.expectedCards + ' schede, trovate ' + metrics.projectCards);
+          errors.push(
+            key +
+              ' ' +
+              scenario.name +
+              ': attese ' +
+              scenario.expectedCards +
+              ' schede, trovate ' +
+              metrics.projectCards,
+          );
         }
-        if (scenario.expectedStatus && scenario.name !== 'loading' && !scenario.expectedStatus.test(metrics.statusText ?? '')) {
+        if (
+          scenario.expectedStatus &&
+          scenario.name !== 'loading' &&
+          !scenario.expectedStatus.test(metrics.statusText ?? '')
+        ) {
           errors.push(key + ' ' + scenario.name + ': stato finale inatteso "' + metrics.statusText + '"');
         }
         if (metrics.footerRenderedBeforeLanding || !metrics.footerBelowLanding || !metrics.footerReachable) {

@@ -93,8 +93,11 @@ function attribute(tag, name) {
 }
 
 function isMetadataTag(tag, type) {
-  if (type === 'canonical') return !tag.closing && tag.name === 'link' && attribute(tag.source, 'rel')?.toLowerCase() === 'canonical';
-  return !tag.closing && tag.name === 'meta' && attribute(tag.source, 'property')?.toLowerCase() === `og:${type}`;
+  if (type === 'canonical')
+    return !tag.closing && tag.name === 'link' && attribute(tag.source, 'rel')?.toLowerCase() === 'canonical';
+  return (
+    !tag.closing && tag.name === 'meta' && attribute(tag.source, 'property')?.toLowerCase() === `og:${type}`
+  );
 }
 
 function removeRanges(html, ranges) {
@@ -125,11 +128,12 @@ export function injectPublicPageSeo(html, { origin: rawOrigin, path, image } = {
   const bounds = scanTags(html, 0, true);
   if (bounds.headStart < 0 || bounds.headEnd < 0) return html;
 
-  const tags = scanTags(html.slice(bounds.headStart, bounds.headEnd)).tags
-    .map(tag => ({ ...tag, start: tag.start + bounds.headStart, end: tag.end + bounds.headStart }));
-  const remove = [
-    ...tags.filter(tag => isMetadataTag(tag, 'canonical') || isMetadataTag(tag, 'url')),
-  ];
+  const tags = scanTags(html.slice(bounds.headStart, bounds.headEnd)).tags.map(tag => ({
+    ...tag,
+    start: tag.start + bounds.headStart,
+    end: tag.end + bounds.headStart,
+  }));
+  const remove = [...tags.filter(tag => isMetadataTag(tag, 'canonical') || isMetadataTag(tag, 'url'))];
   const images = tags.filter(tag => isMetadataTag(tag, 'image'));
   if (image !== undefined) remove.push(...images);
   else remove.push(...images.slice(1));
@@ -149,6 +153,7 @@ export function injectPublicPageSeo(html, { origin: rawOrigin, path, image } = {
 
   const afterRemoval = scanTags(output, 0, true);
   if (afterRemoval.headEnd < 0) return html;
-  if (insertions.length) output = `${output.slice(0, afterRemoval.headEnd)}\n${insertions.join('\n')}\n${output.slice(afterRemoval.headEnd)}`;
+  if (insertions.length)
+    output = `${output.slice(0, afterRemoval.headEnd)}\n${insertions.join('\n')}\n${output.slice(afterRemoval.headEnd)}`;
   return output;
 }

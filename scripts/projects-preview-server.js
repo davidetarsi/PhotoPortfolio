@@ -11,7 +11,8 @@ const PREVIEW_NAMESPACES = [
   '/projects/photo-portfolio-template/',
 ];
 
-const PREVIEW_BANNER = '<div role="status" aria-label="Stato della preview" style="position:relative;z-index:0;margin-top:var(--nav-height,4rem);padding:12px 20px;background:#f6e7b5;color:#182f3f;text-align:center;font:600 14px/1.4 sans-serif">Bozza locale — contenuti e cover da approvare. Questa preview non pubblica i progetti.</div>';
+const PREVIEW_BANNER =
+  '<div role="status" aria-label="Stato della preview" style="position:relative;z-index:0;margin-top:var(--nav-height,4rem);padding:12px 20px;background:#f6e7b5;color:#182f3f;text-align:center;font:600 14px/1.4 sans-serif">Bozza locale — contenuti e cover da approvare. Questa preview non pubblica i progetti.</div>';
 
 function setHeader(response, name, value) {
   response.setHeader(name, value);
@@ -33,7 +34,7 @@ function rawPathFromUrl(requestUrl) {
 }
 
 function isPreviewNamespace(urlPath) {
-  return PREVIEW_NAMESPACES.some((prefix) => urlPath.startsWith(prefix));
+  return PREVIEW_NAMESPACES.some(prefix => urlPath.startsWith(prefix));
 }
 
 function htmlPath(originalUrl, fallbackPath) {
@@ -53,9 +54,10 @@ function availableLoopbackPort() {
     reservation.listen(0, '127.0.0.1', () => {
       const address = reservation.address();
       const port = typeof address === 'object' && address ? address.port : null;
-      reservation.close((error) => {
+      reservation.close(error => {
         if (error) reject(error);
-        else if (!Number.isInteger(port) || port < 1) reject(new Error('Could not reserve an ephemeral loopback port'));
+        else if (!Number.isInteger(port) || port < 1)
+          reject(new Error('Could not reserve an ephemeral loopback port'));
         else resolve(port);
       });
     });
@@ -70,19 +72,24 @@ function transformSoftwareShell(html, context, projectsBySlug) {
   let output = html;
   if (match[1]) {
     const project = projectsBySlug.get(match[1]);
-    output = injectPageMeta(html, project ? {
-      PAGE_TITLE: project.title,
-      PAGE_DESCRIPTION: project.summary,
-      PAGE_IMAGE: project.cover,
-      PAGE_URL: '',
-      PAGE_SLUG: project.slug,
-    } : {
-      PAGE_TITLE: 'Preview progetto',
-      PAGE_DESCRIPTION: '',
-      PAGE_IMAGE: '',
-      PAGE_URL: '',
-      PAGE_SLUG: '',
-    });
+    output = injectPageMeta(
+      html,
+      project
+        ? {
+            PAGE_TITLE: project.title,
+            PAGE_DESCRIPTION: project.summary,
+            PAGE_IMAGE: project.cover,
+            PAGE_URL: '',
+            PAGE_SLUG: project.slug,
+          }
+        : {
+            PAGE_TITLE: 'Preview progetto',
+            PAGE_DESCRIPTION: '',
+            PAGE_IMAGE: '',
+            PAGE_URL: '',
+            PAGE_SLUG: '',
+          },
+    );
     output = output.replace(/\s*<link\b(?=[^>]*\brel=["']canonical["'])[^>]*\/?\s*>/i, '');
   }
 
@@ -98,7 +105,7 @@ function transformSoftwareShell(html, context, projectsBySlug) {
 /** A Vite plugin that serves only the in-memory draft catalog in this process. */
 export function createDraftPreviewPlugin(catalog) {
   const resources = catalog?.resources;
-  const projectsBySlug = new Map((catalog?.projects ?? []).map((project) => [project.slug, project]));
+  const projectsBySlug = new Map((catalog?.projects ?? []).map(project => [project.slug, project]));
   if (!(resources instanceof Map)) throw new TypeError('draft preview catalog must contain a resources Map');
 
   return {
@@ -149,12 +156,20 @@ export function createDraftPreviewPlugin(catalog) {
 }
 
 /** Construct a Vite dev server with the isolated draft overlay; does not listen. */
-export async function createProjectsPreviewServer({ root, port = 4175, createServerImpl = createServer, extraPlugins = [] } = {}) {
+export async function createProjectsPreviewServer({
+  root,
+  port = 4175,
+  createServerImpl = createServer,
+  extraPlugins = [],
+} = {}) {
   if (typeof root !== 'string' || !root.trim()) throw new TypeError('root must be a non-empty path');
-  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new TypeError('port must be an integer from 0 to 65535');
+  if (!Number.isInteger(port) || port < 0 || port > 65535)
+    throw new TypeError('port must be an integer from 0 to 65535');
   const serverPort = port === 0 ? await availableLoopbackPort() : port;
   const projectRoot = path.resolve(root);
-  const catalog = await loadDraftPreview({ draftDir: path.join(projectRoot, 'docs/drafts/software-projects') });
+  const catalog = await loadDraftPreview({
+    draftDir: path.join(projectRoot, 'docs/drafts/software-projects'),
+  });
   return createServerImpl({
     root: projectRoot,
     configFile: path.join(projectRoot, 'vite.config.js'),

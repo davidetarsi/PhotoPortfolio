@@ -22,7 +22,9 @@ async function render(props = {}) {
   document.body.append(container);
   const root = createRoot(container);
   roots.push([root, container]);
-  await act(async () => root.render(<AlbumComposition cards={cards} stageSize={stageSize} reservedRects={[]} {...props} />));
+  await act(async () =>
+    root.render(<AlbumComposition cards={cards} stageSize={stageSize} reservedRects={[]} {...props} />),
+  );
   return { root, container };
 }
 
@@ -50,7 +52,16 @@ describe('AlbumComposition', () => {
     expect(container.querySelector('[data-layout-probes] [id]')).toBeNull();
     expect(onPlacementChange).toHaveBeenCalledTimes(1);
 
-    await act(async () => root.render(<AlbumComposition cards={cards} stageSize={stageSize} reservedRects={[]} onPlacementChange={onPlacementChange} />));
+    await act(async () =>
+      root.render(
+        <AlbumComposition
+          cards={cards}
+          stageSize={stageSize}
+          reservedRects={[]}
+          onPlacementChange={onPlacementChange}
+        />,
+      ),
+    );
     expect(onPlacementChange).toHaveBeenCalledTimes(1);
   });
 

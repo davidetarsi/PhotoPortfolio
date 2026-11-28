@@ -28,9 +28,11 @@ export async function verifyTurnstile(token, secret, fetchImpl = fetch, options 
     });
     if (!res.ok) return false;
     const data = await res.json();
-    return data?.success === true &&
+    return (
+      data?.success === true &&
       (expectedHostname === undefined || data.hostname === expectedHostname) &&
-      (expectedAction === undefined || data.action === expectedAction);
+      (expectedAction === undefined || data.action === expectedAction)
+    );
   } catch {
     return false;
   }

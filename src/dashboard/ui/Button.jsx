@@ -6,5 +6,7 @@ import './ui.css';
  * @param {{variant?: 'primary'|'secondary'|'danger', type?: string}} props
  */
 export function Button({ variant = 'secondary', type = 'button', className = '', ...props }) {
-  return <button type={type} className={`dash-button dash-button--${variant} ${className}`.trim()} {...props} />;
+  return (
+    <button type={type} className={`dash-button dash-button--${variant} ${className}`.trim()} {...props} />
+  );
 }

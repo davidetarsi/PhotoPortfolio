@@ -9,7 +9,8 @@ import { installOutboundMocks } from './network.js';
 import { seedPublicData } from './seed.js';
 import { createLocalTlsCertificate } from './tls.js';
 
-const credentialKey = /^(?:CLOUDFLARE_(?:API_TOKEN|API_KEY|ACCOUNT_ID)|CF_API_(?:TOKEN|KEY)|GITHUB_TOKEN|GH_TOKEN|ANTHROPIC_API_KEY|OPENAI_API_KEY|NTFY_.*)$/i;
+const credentialKey =
+  /^(?:CLOUDFLARE_(?:API_TOKEN|API_KEY|ACCOUNT_ID)|CF_API_(?:TOKEN|KEY)|GITHUB_TOKEN|GH_TOKEN|ANTHROPIC_API_KEY|OPENAI_API_KEY|NTFY_.*)$/i;
 
 export async function withIsolatedWranglerEnvironment(callback, isolatedHome, tlsCertificate) {
   const removed = new Map();
@@ -71,20 +72,27 @@ async function createNotifySink() {
   const { port } = server.address();
   return {
     url: `http://127.0.0.1:${port}/notify`,
-    close: () => new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve())),
+    close: () => new Promise((resolve, reject) => server.close(error => (error ? reject(error) : resolve()))),
   };
 }
 
 function isWithin(parent, child) {
   const relative = path.relative(parent, child);
-  return relative !== '' && relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+  return (
+    relative !== '' &&
+    relative !== '..' &&
+    !relative.startsWith(`..${path.sep}`) &&
+    !path.isAbsolute(relative)
+  );
 }
 
 function normalizeSystemPath(value) {
   const absolute = path.resolve(value);
   if (process.platform !== 'darwin') return absolute;
-  if (absolute === '/var' || absolute.startsWith('/var/')) return absolute.replace(/^\/var(?=\/|$)/, '/private/var');
-  if (absolute === '/tmp' || absolute.startsWith('/tmp/')) return absolute.replace(/^\/tmp(?=\/|$)/, '/private/tmp');
+  if (absolute === '/var' || absolute.startsWith('/var/'))
+    return absolute.replace(/^\/var(?=\/|$)/, '/private/var');
+  if (absolute === '/tmp' || absolute.startsWith('/tmp/'))
+    return absolute.replace(/^\/tmp(?=\/|$)/, '/private/tmp');
   return absolute;
 }
 
@@ -94,7 +102,8 @@ async function resolveWithoutSymlinkAncestors(value) {
   if (absolute !== original) {
     const alias = original.startsWith('/var') ? '/var' : '/tmp';
     const expected = alias === '/var' ? '/private/var' : '/private/tmp';
-    if (await realpath(alias) !== expected) throw new Error('Harness output path has an unexpected system alias');
+    if ((await realpath(alias)) !== expected)
+      throw new Error('Harness output path has an unexpected system alias');
   }
   let cursor = path.parse(absolute).root;
   for (const part of absolute.slice(cursor.length).split(path.sep).filter(Boolean)) {
@@ -131,11 +140,13 @@ async function makeHarnessConfig({ root, outDir, notifyUrl, protections }) {
       { binding: 'BUCKET', bucket_name: 'qa-public-assets', remote: false },
       { binding: 'PRIVATE_BUCKET', bucket_name: 'qa-private-messages', remote: false },
     ],
-    ratelimits: [{
-      name: 'CONTACT_RATE_LIMITER',
-      namespace_id: '1001001',
-      simple: { limit: 1, period: 60 },
-    }],
+    ratelimits: [
+      {
+        name: 'CONTACT_RATE_LIMITER',
+        namespace_id: '1001001',
+        simple: { limit: 1, period: 60 },
+      },
+    ],
     vars: {
       ...qaConfigVars({ protections }),
       CONTACT_NOTIFY_URL: notifyUrl,
@@ -153,32 +164,57 @@ async function buildLocalAssets(root, outDir, { protections }) {
   const projects = await loadProjects(path.join(root, 'content/projects'));
   await assertProjectAssets(projects, path.join(root, 'public'));
   await writeProjectArtifacts(projects, path.join(buildRoot, 'public/generated/software'));
-  await writeFile(path.join(buildRoot, 'wrangler.json'), `${JSON.stringify({
-    vars: qaConfigVars({ protections }),
-  }, null, 2)}\n`, { mode: 0o600 });
-  return buildViteAssetsIsolated({ sourceRoot: root, outDir: buildRoot, assetsOutDir: path.join(outDir, 'dist'), ownerRoot: outDir });
+  await writeFile(
+    path.join(buildRoot, 'wrangler.json'),
+    `${JSON.stringify(
+      {
+        vars: qaConfigVars({ protections }),
+      },
+      null,
+      2,
+    )}\n`,
+    { mode: 0o600 },
+  );
+  return buildViteAssetsIsolated({
+    sourceRoot: root,
+    outDir: buildRoot,
+    assetsOutDir: path.join(outDir, 'dist'),
+    ownerRoot: outDir,
+  });
 }
 
-export async function startWorkerHarness({ root, outDir, protections = true, seedPublicDataImpl = seedPublicData }) {
+export async function startWorkerHarness({
+  root,
+  outDir,
+  protections = true,
+  seedPublicDataImpl = seedPublicData,
+}) {
   const sourceRoot = await realpath(root);
   const requestedOutDir = await resolveWithoutSymlinkAncestors(path.resolve(sourceRoot, outDir));
   if (!isWithin(sourceRoot, requestedOutDir)) {
     const ownerValue = process.env.QA_WORKER_OUT_DIR;
-    if (!ownerValue || !path.isAbsolute(ownerValue)) throw new Error('External harness output requires a runner-owned artifact root');
+    if (!ownerValue || !path.isAbsolute(ownerValue))
+      throw new Error('External harness output requires a runner-owned artifact root');
     const ownerRoot = await resolveWithoutSymlinkAncestors(ownerValue);
-    if (await realpath(ownerRoot) !== ownerRoot || !isWithin(ownerRoot, requestedOutDir)) {
+    if ((await realpath(ownerRoot)) !== ownerRoot || !isWithin(ownerRoot, requestedOutDir)) {
       throw new Error('Harness output must be beneath the runner-owned artifact root');
     }
   }
   await mkdir(requestedOutDir, { recursive: true, mode: 0o700 });
   const isolatedRoot = await resolveWithoutSymlinkAncestors(requestedOutDir);
-  if (await realpath(isolatedRoot) !== isolatedRoot) throw new Error('Harness output directory resolves through a symlink');
+  if ((await realpath(isolatedRoot)) !== isolatedRoot)
+    throw new Error('Harness output directory resolves through a symlink');
 
   const notifySink = await createNotifySink();
   let configPath;
   let buildIsolation;
   try {
-    ({ configPath } = await makeHarnessConfig({ root: sourceRoot, outDir: isolatedRoot, notifyUrl: notifySink.url, protections }));
+    ({ configPath } = await makeHarnessConfig({
+      root: sourceRoot,
+      outDir: isolatedRoot,
+      notifyUrl: notifySink.url,
+      protections,
+    }));
     buildIsolation = await buildLocalAssets(sourceRoot, isolatedRoot, { protections });
   } catch (error) {
     await notifySink.close();
@@ -192,18 +228,24 @@ export async function startWorkerHarness({ root, outDir, protections = true, see
       () => createLocalTlsCertificate({ artifactRoot: isolatedRoot }),
       isolatedRoot,
     );
-    server = await withIsolatedWranglerEnvironment(async () => {
-      candidateServer = createTestHarness({
-        root: isolatedRoot,
-        workers: [{
-          configPath,
-          vars: qaConfigVars({ protections }),
-          ...(protections ? { secrets: { TURNSTILE_SECRET: 'qa-not-a-secret' } } : {}),
-        }],
-      });
-      await candidateServer.listen();
-      return candidateServer;
-    }, isolatedRoot, tlsCertificate);
+    server = await withIsolatedWranglerEnvironment(
+      async () => {
+        candidateServer = createTestHarness({
+          root: isolatedRoot,
+          workers: [
+            {
+              configPath,
+              vars: qaConfigVars({ protections }),
+              ...(protections ? { secrets: { TURNSTILE_SECRET: 'qa-not-a-secret' } } : {}),
+            },
+          ],
+        });
+        await candidateServer.listen();
+        return candidateServer;
+      },
+      isolatedRoot,
+      tlsCertificate,
+    );
   } catch (error) {
     try {
       await (server ?? candidateServer)?.close();
@@ -226,7 +268,11 @@ export async function startWorkerHarness({ root, outDir, protections = true, see
     const { url } = await server.listen();
     origin = url.origin;
     env = await server.getWorker().getEnv();
-    outbound = installOutboundMocks({ expectedHostname: url.hostname, expectedOrigin: url.origin, notifyUrl: notifySink.url });
+    outbound = installOutboundMocks({
+      expectedHostname: url.hostname,
+      expectedOrigin: url.origin,
+      notifyUrl: notifySink.url,
+    });
   };
 
   try {
@@ -260,21 +306,39 @@ export async function startWorkerHarness({ root, outDir, protections = true, see
       tlsDirectory: tlsCertificate.directory,
       tlsCertificatePath: tlsCertificate.certPath,
     },
-    get origin() { return origin; },
-    get env() { return env; },
-    get network() { return outbound.network; },
-    get siteverifyCalls() { return outbound.siteverifyCalls; },
-    get notificationCalls() { return outbound.notificationCalls; },
-    setVerificationResponse(value) { outbound.setVerificationResponse(value); },
-    setNotificationStatus(value) { outbound.setNotificationStatus(value); },
+    get origin() {
+      return origin;
+    },
+    get env() {
+      return env;
+    },
+    get network() {
+      return outbound.network;
+    },
+    get siteverifyCalls() {
+      return outbound.siteverifyCalls;
+    },
+    get notificationCalls() {
+      return outbound.notificationCalls;
+    },
+    setVerificationResponse(value) {
+      outbound.setVerificationResponse(value);
+    },
+    setNotificationStatus(value) {
+      outbound.setNotificationStatus(value);
+    },
     async reset() {
       try {
         await outbound?.close();
-        await withIsolatedWranglerEnvironment(async () => {
-          await server.reset();
-          await attachSession();
-          await seedPublicDataImpl(env, { origin });
-        }, isolatedRoot, tlsCertificate);
+        await withIsolatedWranglerEnvironment(
+          async () => {
+            await server.reset();
+            await attachSession();
+            await seedPublicDataImpl(env, { origin });
+          },
+          isolatedRoot,
+          tlsCertificate,
+        );
       } catch (error) {
         await this.close();
         throw error;

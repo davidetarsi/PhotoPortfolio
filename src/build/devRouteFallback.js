@@ -24,9 +24,11 @@ export function createDevRouteFallback({ customPages = [] } = {}) {
     if (url.pathname.startsWith('/api/data/')) {
       response.statusCode = 404;
       response.setHeader('Content-Type', 'application/json');
-      response.end(JSON.stringify({
-        error: 'Runtime data API is unavailable in the Vite development server',
-      }));
+      response.end(
+        JSON.stringify({
+          error: 'Runtime data API is unavailable in the Vite development server',
+        }),
+      );
       return;
     }
 

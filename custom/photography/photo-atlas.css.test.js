@@ -8,30 +8,44 @@ const dialogCss = readFileSync(resolve(process.cwd(), 'custom/ui/personal-dialog
 
 describe('PhotoAtlas responsive CSS guards', () => {
   it('keeps the chart at least one dynamic viewport high without sizing it from album prints', () => {
-    expect(css).toMatch(/\.photo-atlas__chart\s*\{[^}]*display:\s*grid;[^}]*min-block-size:\s*100vh;[^}]*min-block-size:\s*100svh;[^}]*min-block-size:\s*100dvh/s);
-    expect(css).toMatch(/\.photo-atlas__chart-stage\s*\{[^}]*grid-template-rows:\s*auto minmax\(0,\s*1fr\) auto auto;[^}]*min-block-size:\s*100dvh/s);
+    expect(css).toMatch(
+      /\.photo-atlas__chart\s*\{[^}]*display:\s*grid;[^}]*min-block-size:\s*100vh;[^}]*min-block-size:\s*100svh;[^}]*min-block-size:\s*100dvh/s,
+    );
+    expect(css).toMatch(
+      /\.photo-atlas__chart-stage\s*\{[^}]*grid-template-rows:\s*auto minmax\(0,\s*1fr\) auto auto;[^}]*min-block-size:\s*100dvh/s,
+    );
     expect(css).toMatch(/\.photo-atlas__routes\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0/s);
     expect(css).toMatch(/\.photo-atlas__routes \.photo-atlas__marker\s*\{[^}]*position:\s*absolute/s);
   });
 
   it('keeps the complete catalogue in normal page flow with one uncapped list', () => {
     expect(css).toMatch(/\.photo-atlas__catalog\s*\{[^}]*min-width:\s*0/s);
-    expect(css).toMatch(/\.photo-atlas__catalog-list\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*repeat\(auto-fit/s);
+    expect(css).toMatch(
+      /\.photo-atlas__catalog-list\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*repeat\(auto-fit/s,
+    );
     expect(css).not.toMatch(/\.photo-atlas__catalog\s*\{[^}]*(?:max-height|overflow-y:\s*auto)/s);
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
   });
 
   it('keeps the chart footer and menu dialog controls usable at short heights', () => {
     expect(css).toMatch(/\.photo-atlas__chart-footer\s*\{[^}]*grid-row:\s*4/s);
-    expect(css).toMatch(/\.photo-atlas__chart-decoration-space\s*\{[^}]*grid-row:\s*3;[^}]*min-height:\s*4\.5rem/s);
-    expect(css).toMatch(/\.personal-dialog#photo-atlas-menu\s*\{[^}]*max-height:\s*min\(85vh,\s*48rem\);[^}]*max-height:\s*min\(85dvh,\s*48rem\);[^}]*overflow-y:\s*auto/s);
+    expect(css).toMatch(
+      /\.photo-atlas__chart-decoration-space\s*\{[^}]*grid-row:\s*3;[^}]*min-height:\s*4\.5rem/s,
+    );
+    expect(css).toMatch(
+      /\.personal-dialog#photo-atlas-menu\s*\{[^}]*max-height:\s*min\(85vh,\s*48rem\);[^}]*max-height:\s*min\(85dvh,\s*48rem\);[^}]*overflow-y:\s*auto/s,
+    );
     expect(css).toMatch(/\.photo-atlas__print-link:focus-visible\s*\{[^}]*outline:\s*3px/s);
   });
 
   it('keeps the album X icon-only, unboxed, at least 44px, and visibly focused', () => {
     // The size is the touch-target token, which the design-system test pins at 44px.
-    expect(dialogCss).toMatch(/\.personal-dialog__close\s*\{[^}]*min-width:\s*var\(--personal-target\);[^}]*min-height:\s*var\(--personal-target\)/s);
+    expect(dialogCss).toMatch(
+      /\.personal-dialog__close\s*\{[^}]*min-width:\s*var\(--personal-target\);[^}]*min-height:\s*var\(--personal-target\)/s,
+    );
     expect(dialogCss).toMatch(/\.personal-dialog__close:focus-visible\s*\{[^}]*outline:\s*2px/s);
-    expect(albumCss).toMatch(/\.personal-dialog#photo-atlas-album \.personal-dialog__close\s*\{[^}]*border:\s*0;[^}]*background:\s*transparent/s);
+    expect(albumCss).toMatch(
+      /\.personal-dialog#photo-atlas-album \.personal-dialog__close\s*\{[^}]*border:\s*0;[^}]*background:\s*transparent/s,
+    );
   });
 });

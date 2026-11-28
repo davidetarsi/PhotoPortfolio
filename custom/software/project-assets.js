@@ -4,7 +4,10 @@ import { JSDOM } from 'jsdom';
 
 function isWithinDirectory(directory, candidate) {
   const relative = path.relative(directory, candidate);
-  return relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative));
+  return (
+    relative === '' ||
+    (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative))
+  );
 }
 
 function resolveSiteAssetPath(slug, assetPath) {
@@ -27,7 +30,7 @@ function resolveSiteAssetPath(slug, assetPath) {
     decodedPath.includes('\0') ||
     decodedPath.includes('?') ||
     decodedPath.includes('#') ||
-    segments.some((segment) => !segment || segment === '.' || segment === '..')
+    segments.some(segment => !segment || segment === '.' || segment === '..')
   ) {
     throw new Error(`${slug}: unsafe asset path ${JSON.stringify(assetPath)}`);
   }
@@ -80,7 +83,7 @@ export async function assertProjectAssets(projects, publicDir = 'public') {
 
     await assertAsset(project, project.cover, publicRoot);
     const document = new JSDOM(project.bodyHtml).window.document;
-    const imagePaths = [...document.querySelectorAll('img[src]')].map((image) => image.getAttribute('src'));
+    const imagePaths = [...document.querySelectorAll('img[src]')].map(image => image.getAttribute('src'));
     for (const imagePath of imagePaths) await assertAsset(project, imagePath, publicRoot);
   }
 }

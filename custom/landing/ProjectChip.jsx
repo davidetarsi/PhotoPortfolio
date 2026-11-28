@@ -11,7 +11,11 @@ export function ProjectChip({ project, selected, onSelect }) {
       onSelect={onSelect}
     >
       <span className="software-home__chip-title">{project.title}</span>
-      <TechnologyList technologies={project.technologies} variant="inline" className="software-home__chip-tech" />
+      <TechnologyList
+        technologies={project.technologies}
+        variant="inline"
+        className="software-home__chip-tech"
+      />
     </SelectionButton>
   );
 }

@@ -7,17 +7,26 @@ const roots = [];
 const site = { name: 'Davide Tarsi', heroUrl: '/images/real-hero.webp' };
 const projects = [
   {
-    slug: 'packlog', title: 'PackLog', summary: 'Organizza liste bagagli condivise.',
-    technologies: ['Flutter', 'Supabase'], productUrl: 'https://packlog.example',
+    slug: 'packlog',
+    title: 'PackLog',
+    summary: 'Organizza liste bagagli condivise.',
+    technologies: ['Flutter', 'Supabase'],
+    productUrl: 'https://packlog.example',
     repositoryUrl: 'https://github.com/davide/packlog',
   },
   {
-    slug: 'playgirone', title: 'PlayGirone', summary: 'Gestisce tornei tra amici.',
-    technologies: ['Next.js'], storeUrl: 'https://store.example/playgirone',
+    slug: 'playgirone',
+    title: 'PlayGirone',
+    summary: 'Gestisce tornei tra amici.',
+    technologies: ['Next.js'],
+    storeUrl: 'https://store.example/playgirone',
   },
   {
-    slug: 'tgram', title: 'Tgram', summary: 'Un progetto senza azione esterna.',
-    technologies: ['TypeScript'], caseStudyUrl: 'https://davide.example/tgram',
+    slug: 'tgram',
+    title: 'Tgram',
+    summary: 'Un progetto senza azione esterna.',
+    technologies: ['TypeScript'],
+    caseStudyUrl: 'https://davide.example/tgram',
   },
   { slug: 'private-tool', title: 'Private tool', summary: 'Strumento privato.', technologies: ['Python'] },
 ];
@@ -33,16 +42,22 @@ async function render(props = {}) {
   document.body.append(container);
   const root = createRoot(container);
   roots.push([root, container]);
-  await act(async () => root.render(<SoftwareHome site={site} projects={projects} status="ready" {...props} />));
+  await act(async () =>
+    root.render(<SoftwareHome site={site} projects={projects} status="ready" {...props} />),
+  );
   return container;
 }
 
 async function rerender(container, props = {}) {
   const root = roots.find(([, current]) => current === container)?.[0];
-  await act(async () => root.render(<SoftwareHome site={site} projects={projects} status="ready" {...props} />));
+  await act(async () =>
+    root.render(<SoftwareHome site={site} projects={projects} status="ready" {...props} />),
+  );
 }
 
-beforeEach(() => { globalThis.IS_REACT_ACT_ENVIRONMENT = true; });
+beforeEach(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+});
 afterEach(async () => {
   for (const [root, container] of roots.splice(0)) {
     await act(async () => root.unmount());
@@ -57,16 +72,17 @@ describe('SoftwareHome', () => {
     expect(el.querySelector('main.software-home.personal-theme')?.dataset.personalTheme).toBe('software');
     expect(el.querySelector('main h1')?.textContent).toContain('Davide Tarsi');
     expect(el.querySelector('main')?.textContent).toMatch(/sviluppatore software e fotografo/i);
-    expect([...el.querySelectorAll('[data-project-select]')].map(button => [
-      button.querySelector('.software-home__chip-title')?.textContent,
-      button.querySelector('.software-home__chip-tech')?.textContent,
-    ]))
-      .toEqual([
-        ['PackLog', 'Flutter · Supabase'],
-        ['PlayGirone', 'Next.js'],
-        ['Tgram', 'TypeScript'],
-        ['Private tool', 'Python'],
-      ]);
+    expect(
+      [...el.querySelectorAll('[data-project-select]')].map(button => [
+        button.querySelector('.software-home__chip-title')?.textContent,
+        button.querySelector('.software-home__chip-tech')?.textContent,
+      ]),
+    ).toEqual([
+      ['PackLog', 'Flutter · Supabase'],
+      ['PlayGirone', 'Next.js'],
+      ['Tgram', 'TypeScript'],
+      ['Private tool', 'Python'],
+    ]);
     expect(el.querySelectorAll('[data-project-select]')[0].getAttribute('aria-pressed')).toBe('true');
     expect(el.querySelectorAll('.personal-selection')).toHaveLength(4);
     expect(el.querySelector('#home-project-panel h2')?.textContent).toBe('PackLog');
@@ -80,14 +96,21 @@ describe('SoftwareHome', () => {
     await act(async () => buttons[1].click());
     expect(el.querySelector('#home-project-panel h2')?.textContent).toBe('PlayGirone');
     expect(el.querySelector('#home-project-panel')?.textContent).toContain('Gestisce tornei tra amici.');
-    expect(buttons.map(button => button.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false', 'false']);
+    expect(buttons.map(button => button.getAttribute('aria-pressed'))).toEqual([
+      'false',
+      'true',
+      'false',
+      'false',
+    ]);
     await act(async () => buttons[0].click());
     expect(el.querySelector('#home-project-panel h2')?.textContent).toBe('PackLog');
   });
 
   it('shows the primary product action, distinct detail link, and never promotes GitHub', async () => {
     const el = await render();
-    expect(el.querySelector('#home-project-panel a[href="https://packlog.example"]')?.textContent).toMatch(/progetto/i);
+    expect(el.querySelector('#home-project-panel a[href="https://packlog.example"]')?.textContent).toMatch(
+      /progetto/i,
+    );
     expect(el.querySelector('#home-project-panel a[href="/software/packlog"]')).not.toBeNull();
     expect(el.querySelector('#home-project-panel a[href="https://github.com/davide/packlog"]')).toBeNull();
     expect(el.querySelector('a[href="/software"]')?.textContent).toMatch(/tutti i progetti/i);
@@ -113,15 +136,18 @@ describe('SoftwareHome', () => {
     ['loading', /caricamento/i, '[role="status"]'],
     ['empty', /nessun progetto/i, '[role="status"]'],
     ['error', /non è stato possibile caricare/i, '[role="alert"]'],
-  ])('keeps Fotografia reachable in %s state without fictional projects', async (status, message, stateSelector) => {
-    const el = await render({ status, projects: [] });
-    expect(el.querySelector(stateSelector)?.textContent).toMatch(message);
-    expect(el.querySelector(`${stateSelector}.personal-status`)).not.toBeNull();
-    expect(el.querySelectorAll('[data-project-select]')).toHaveLength(0);
-    expect(el.querySelector('#home-project-panel')).toBeNull();
-    expect(el.querySelector('a[href="/fotografia"]')).not.toBeNull();
-    expect(el.querySelector('a[href="/about"]')).not.toBeNull();
-  });
+  ])(
+    'keeps Fotografia reachable in %s state without fictional projects',
+    async (status, message, stateSelector) => {
+      const el = await render({ status, projects: [] });
+      expect(el.querySelector(stateSelector)?.textContent).toMatch(message);
+      expect(el.querySelector(`${stateSelector}.personal-status`)).not.toBeNull();
+      expect(el.querySelectorAll('[data-project-select]')).toHaveLength(0);
+      expect(el.querySelector('#home-project-panel')).toBeNull();
+      expect(el.querySelector('a[href="/fotografia"]')).not.toBeNull();
+      expect(el.querySelector('a[href="/about"]')).not.toBeNull();
+    },
+  );
 
   it.each([
     ['loading', 'Caricamento dei progetti'],
@@ -181,7 +207,9 @@ describe('SoftwareHome', () => {
     const chip = el.querySelector('[data-project-select]');
     expect(chip.getAttribute('aria-controls')).toBe('home-project-panel');
     expect(el.querySelector('#home-project-panel').hasAttribute('aria-live')).toBe(false);
-    expect(el.querySelector('.software-home__selection-announcement')?.getAttribute('aria-live')).toBe('polite');
+    expect(el.querySelector('.software-home__selection-announcement')?.getAttribute('aria-live')).toBe(
+      'polite',
+    );
     expect(el.querySelector('svg[aria-hidden="true"][focusable="false"]')).not.toBeNull();
   });
 
@@ -189,12 +217,20 @@ describe('SoftwareHome', () => {
     const el = await render();
     const firstImage = el.querySelector('.software-home__photography img');
     await act(async () => firstImage.dispatchEvent(new Event('error')));
-    expect(el.querySelector('.software-home__photo-placeholder')?.textContent).toBe('Fotografia non disponibile');
+    expect(el.querySelector('.software-home__photo-placeholder')?.textContent).toBe(
+      'Fotografia non disponibile',
+    );
     await rerender(el, { site: { ...site, heroUrl: '/images/alternate.webp' } });
-    expect(el.querySelector('.software-home__photography img')?.getAttribute('src')).toBe('/images/alternate.webp');
-    await act(async () => el.querySelector('.software-home__photography img').dispatchEvent(new Event('error')));
+    expect(el.querySelector('.software-home__photography img')?.getAttribute('src')).toBe(
+      '/images/alternate.webp',
+    );
+    await act(async () =>
+      el.querySelector('.software-home__photography img').dispatchEvent(new Event('error')),
+    );
     await rerender(el, { site });
-    expect(el.querySelector('.software-home__photography img')?.getAttribute('src')).toBe('/images/real-hero.webp');
+    expect(el.querySelector('.software-home__photography img')?.getAttribute('src')).toBe(
+      '/images/real-hero.webp',
+    );
   });
 
   it('shows the supplied real photograph with meaningful alternative text', async () => {

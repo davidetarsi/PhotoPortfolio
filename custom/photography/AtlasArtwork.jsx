@@ -18,12 +18,21 @@ export function AtlasArtwork({ geometry, viewport, labelExclusions = EMPTY_EXCLU
       const stageRect = stage?.getBoundingClientRect();
       if (!stageRect) return;
       const labels = [...stage.querySelectorAll('[data-depth-label]')];
-      const next = labels.map((label) => {
+      const next = labels.map(label => {
         const rect = label.getBoundingClientRect();
-        const local = { left: rect.left - stageRect.left, top: rect.top - stageRect.top, right: rect.right - stageRect.left, bottom: rect.bottom - stageRect.top };
-        return labelExclusions.some((excluded) => overlaps(local, excluded));
+        const local = {
+          left: rect.left - stageRect.left,
+          top: rect.top - stageRect.top,
+          right: rect.right - stageRect.left,
+          bottom: rect.bottom - stageRect.top,
+        };
+        return labelExclusions.some(excluded => overlaps(local, excluded));
       });
-      setHiddenLabels((previous) => previous.length === next.length && previous.every((value, index) => value === next[index]) ? previous : next);
+      setHiddenLabels(previous =>
+        previous.length === next.length && previous.every((value, index) => value === next[index])
+          ? previous
+          : next,
+      );
     };
     updateLabels();
     const fonts = typeof document !== 'undefined' ? document.fonts : null;
@@ -33,38 +42,84 @@ export function AtlasArtwork({ geometry, viewport, labelExclusions = EMPTY_EXCLU
       active = false;
       fonts?.removeEventListener?.('loadingdone', updateLabels);
     };
-  }, [geometry, labelExclusions, viewport?.width, viewport?.height, viewport?.scale, viewport?.offsetX, viewport?.offsetY]);
+  }, [
+    geometry,
+    labelExclusions,
+    viewport?.width,
+    viewport?.height,
+    viewport?.scale,
+    viewport?.offsetX,
+    viewport?.offsetY,
+  ]);
 
   if (!geometry || !viewport) return null;
   const { width, height, scale, offsetX, offsetY } = viewport;
   const transform = `translate(${offsetX} ${offsetY}) scale(${scale})`;
 
   return (
-    <svg ref={svgRef} className="photo-atlas__cartography" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+    <svg
+      ref={svgRef}
+      className="photo-atlas__cartography"
+      viewBox={`0 0 ${width} ${height}`}
+      preserveAspectRatio="xMidYMid meet"
+      aria-hidden="true"
+      focusable="false"
+    >
       <defs>
         <clipPath id={clipId} clipPathUnits="userSpaceOnUse">
           <path d={geometry.validWaterPaths.join('')} clipRule="evenodd" />
         </clipPath>
-        <mask id={oceanMaskId} maskUnits="userSpaceOnUse" x="0" y="0" width={geometry.frame.width} height={geometry.frame.height}>
+        <mask
+          id={oceanMaskId}
+          maskUnits="userSpaceOnUse"
+          x="0"
+          y="0"
+          width={geometry.frame.width}
+          height={geometry.frame.height}
+        >
           <rect x="0" y="0" width={geometry.frame.width} height={geometry.frame.height} fill="white" />
           <path d={geometry.landPaths.join('')} fill="black" fillRule="evenodd" />
         </mask>
       </defs>
       <g data-geographic-layer transform={transform}>
         <g clipPath={`url(#${clipId})`} mask={`url(#${oceanMaskId})`}>
-          {geometry.depthBands.map((band) => <path className={`photo-atlas__depth-band photo-atlas__depth-band--${band.minDepth}`} key={`band-${band.minDepth}`} d={band.paths.join('')} />)}
-          {geometry.isobates.map((line) => <path className="photo-atlas__contour" key={`depth-${line.depth}`} d={line.paths.join('')} />)}
+          {geometry.depthBands.map(band => (
+            <path
+              className={`photo-atlas__depth-band photo-atlas__depth-band--${band.minDepth}`}
+              key={`band-${band.minDepth}`}
+              d={band.paths.join('')}
+            />
+          ))}
+          {geometry.isobates.map(line => (
+            <path className="photo-atlas__contour" key={`depth-${line.depth}`} d={line.paths.join('')} />
+          ))}
         </g>
         <path className="photo-atlas__grid" d={geometry.gridPaths.join('')} />
         <g className="photo-atlas__land" fillRule="evenodd">
-          {geometry.landPaths.map((path, index) => <path key={`land-${index}`} d={path} />)}
+          {geometry.landPaths.map((path, index) => (
+            <path key={`land-${index}`} d={path} />
+          ))}
         </g>
         <path className="photo-atlas__coast" d={geometry.coastPaths.join('')} />
         <g className="photo-atlas__grid-labels">
-          {geometry.gridLabels.map((label, index) => <text key={`grid-label-${index}`} x={label.x} y={label.y}>{label.text}</text>)}
+          {geometry.gridLabels.map((label, index) => (
+            <text key={`grid-label-${index}`} x={label.x} y={label.y}>
+              {label.text}
+            </text>
+          ))}
         </g>
         <g className="photo-atlas__depth-labels">
-          {geometry.depthLabels.map((label, index) => <text data-depth-label x={label.x} y={label.y} visibility={hiddenLabels[index] ? 'hidden' : undefined} key={`depth-label-${label.depth}-${index}`}>{label.text}</text>)}
+          {geometry.depthLabels.map((label, index) => (
+            <text
+              data-depth-label
+              x={label.x}
+              y={label.y}
+              visibility={hiddenLabels[index] ? 'hidden' : undefined}
+              key={`depth-label-${label.depth}-${index}`}
+            >
+              {label.text}
+            </text>
+          ))}
         </g>
       </g>
     </svg>

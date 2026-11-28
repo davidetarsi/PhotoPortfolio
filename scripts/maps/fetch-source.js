@@ -7,7 +7,8 @@ import { MAX_DECOMPRESSED_BYTES } from './source-provenance.js';
 
 const NATURAL_EARTH_REVISION = '9380cca83db5f9aef52d5e762765100745f84b27';
 const NATURAL_EARTH_LICENSE = 'https://www.naturalearthdata.com/about/terms-of-use/';
-const EMODNET_TERMS = 'https://emodnet.ec.europa.eu/en/terms-use-emodnet-online-services-data-and-data-products';
+const EMODNET_TERMS =
+  'https://emodnet.ec.europa.eu/en/terms-use-emodnet-online-services-data-and-data-products';
 const EMODNET_DATASET = 'https://erddap.emodnet.eu/erddap/griddap/bathymetry_dtm_2024';
 const MAX_COMPRESSED_BYTES = 50 * 1024 * 1024;
 
@@ -28,12 +29,14 @@ async function readResponseBounded(response) {
     for await (const chunk of response.body) {
       const bytes = Buffer.from(chunk);
       total += bytes.length;
-      if (total > MAX_COMPRESSED_BYTES) throw new Error(`download exceeds ${MAX_COMPRESSED_BYTES} byte transfer limit`);
+      if (total > MAX_COMPRESSED_BYTES)
+        throw new Error(`download exceeds ${MAX_COMPRESSED_BYTES} byte transfer limit`);
       chunks.push(bytes);
     }
   } else {
     const bytes = Buffer.from(await response.arrayBuffer());
-    if (bytes.length > MAX_COMPRESSED_BYTES) throw new Error(`download exceeds ${MAX_COMPRESSED_BYTES} byte transfer limit`);
+    if (bytes.length > MAX_COMPRESSED_BYTES)
+      throw new Error(`download exceeds ${MAX_COMPRESSED_BYTES} byte transfer limit`);
     chunks.push(bytes);
     total = bytes.length;
   }
@@ -57,8 +60,9 @@ function validateGeoJsonBytes(bytes) {
   } catch (error) {
     throw new Error('Natural Earth response is not valid JSON', { cause: error });
   }
-  if (document?.type !== 'FeatureCollection' || !Array.isArray(document.features)) throw new Error('Natural Earth response is not a FeatureCollection');
-  const visitCoordinates = (value) => {
+  if (document?.type !== 'FeatureCollection' || !Array.isArray(document.features))
+    throw new Error('Natural Earth response is not a FeatureCollection');
+  const visitCoordinates = value => {
     if (Array.isArray(value) && value.length >= 2 && typeof value[0] === 'number') {
       if (!value.every(Number.isFinite)) throw new Error('Natural Earth contains non-finite coordinates');
       return;
@@ -67,19 +71,22 @@ function validateGeoJsonBytes(bytes) {
     value.forEach(visitCoordinates);
   };
   for (const feature of document.features) {
-    if (!feature || feature.type !== 'Feature' || !feature.geometry || !('coordinates' in feature.geometry)) throw new Error('Natural Earth contains an invalid feature');
+    if (!feature || feature.type !== 'Feature' || !feature.geometry || !('coordinates' in feature.geometry))
+      throw new Error('Natural Earth contains an invalid feature');
     visitCoordinates(feature.geometry.coordinates);
   }
   return document;
 }
 
 function attributeValue(rows, variable, name) {
-  const row = rows.find((entry) => entry[0] === 'attribute' && entry[1] === variable && entry[2] === name);
+  const row = rows.find(entry => entry[0] === 'attribute' && entry[1] === variable && entry[2] === name);
   return row?.[4];
 }
 
 function parseRange(value, axisName) {
-  const range = String(value ?? '').split(',').map((part) => Number(part.trim()));
+  const range = String(value ?? '')
+    .split(',')
+    .map(part => Number(part.trim()));
   if (range.length !== 2 || !range.every(Number.isFinite) || range[0] >= range[1]) {
     throw new Error(`EMODnet ${axisName} actual_range is invalid`);
   }
@@ -89,8 +96,14 @@ function parseRange(value, axisName) {
 export function inspectEmodnetMetadata(metadata) {
   const rows = metadata?.table?.rows;
   if (!Array.isArray(rows)) throw new Error('EMODnet metadata has no attribute table');
-  const variables = rows.filter((row) => row[0] === 'variable' && row[1] === 'elevation');
-  if (variables.length !== 1 || String(variables[0][4]).split(',').map((axis) => axis.trim()).join(',') !== 'latitude,longitude') {
+  const variables = rows.filter(row => row[0] === 'variable' && row[1] === 'elevation');
+  if (
+    variables.length !== 1 ||
+    String(variables[0][4])
+      .split(',')
+      .map(axis => axis.trim())
+      .join(',') !== 'latitude,longitude'
+  ) {
     throw new Error('EMODnet elevation dimensions must be latitude, longitude in this order');
   }
 
@@ -104,17 +117,28 @@ export function inspectEmodnetMetadata(metadata) {
       axis: attributeValue(rows, name, 'axis'),
       longName: attributeValue(rows, name, 'long_name'),
       actualRange: parseRange(attributeValue(rows, name, 'actual_range'), name),
-      resolution: Number(attributeValue(rows, 'NC_GLOBAL', `geospatial_${name === 'latitude' ? 'lat' : 'lon'}_resolution`)),
+      resolution: Number(
+        attributeValue(rows, 'NC_GLOBAL', `geospatial_${name === 'latitude' ? 'lat' : 'lon'}_resolution`),
+      ),
     };
-    const dimension = rows.find((row) => row[0] === 'dimension' && row[1] === name);
+    const dimension = rows.find(row => row[0] === 'dimension' && row[1] === name);
     const dimensionSpacing = dimension?.[4]?.match(/averageSpacing=([\d.eE+-]+)/)?.[1];
-    if (attrs.units !== expectedUnits || attrs.axis !== expectedAxis
-        || String(attrs.longName).toLowerCase() !== expectedLongName
-        || !Number.isFinite(attrs.resolution) || attrs.resolution <= 0
-        || !dimension || !String(dimension[4]).includes('evenlySpaced=true')
-        || !dimensionSpacing || Math.abs(Number(dimensionSpacing) - attrs.resolution) > 1e-10
-        || attrs.actualRange[0] > coverage[0] || attrs.actualRange[1] < coverage[1]) {
-      throw new Error(`EMODnet ${name} axis metadata does not match expected units, extent and regular resolution`);
+    if (
+      attrs.units !== expectedUnits ||
+      attrs.axis !== expectedAxis ||
+      String(attrs.longName).toLowerCase() !== expectedLongName ||
+      !Number.isFinite(attrs.resolution) ||
+      attrs.resolution <= 0 ||
+      !dimension ||
+      !String(dimension[4]).includes('evenlySpaced=true') ||
+      !dimensionSpacing ||
+      Math.abs(Number(dimensionSpacing) - attrs.resolution) > 1e-10 ||
+      attrs.actualRange[0] > coverage[0] ||
+      attrs.actualRange[1] < coverage[1]
+    ) {
+      throw new Error(
+        `EMODnet ${name} axis metadata does not match expected units, extent and regular resolution`,
+      );
     }
     axes[name] = attrs;
   }
@@ -122,23 +146,40 @@ export function inspectEmodnetMetadata(metadata) {
   const elevationUnits = attributeValue(rows, 'elevation', 'units');
   const elevationName = attributeValue(rows, 'elevation', 'long_name');
   const elevationComment = attributeValue(rows, 'elevation', 'comment');
-  if (elevationUnits !== 'm' || !/lowest astronomical tide/i.test(String(elevationName))
-      || !/negative values/i.test(String(elevationComment))) {
+  if (
+    elevationUnits !== 'm' ||
+    !/lowest astronomical tide/i.test(String(elevationName)) ||
+    !/negative values/i.test(String(elevationComment))
+  ) {
     throw new Error('EMODnet elevation metadata does not confirm metres, negative depth sign and LAT datum');
   }
   return { dimensionOrder: ['latitude', 'longitude'], axes, elevationUnits, datum: 'LAT' };
 }
 
-export async function downloadFilesAtomically({ targetDirectory, files, fetchImpl = fetch, replace = false, prepare }) {
-  if (!Array.isArray(files) || files.length === 0) throw new TypeError('files must contain at least one source');
+export async function downloadFilesAtomically({
+  targetDirectory,
+  files,
+  fetchImpl = fetch,
+  replace = false,
+  prepare,
+}) {
+  if (!Array.isArray(files) || files.length === 0)
+    throw new TypeError('files must contain at least one source');
   for (const file of files) {
-    if (!file || typeof file.url !== 'string' || typeof file.fileName !== 'string'
-        || basename(file.fileName) !== file.fileName || file.fileName === '.' || file.fileName === '..') {
+    if (
+      !file ||
+      typeof file.url !== 'string' ||
+      typeof file.fileName !== 'string' ||
+      basename(file.fileName) !== file.fileName ||
+      file.fileName === '.' ||
+      file.fileName === '..'
+    ) {
       throw new TypeError('each source requires a URL and a safe fileName');
     }
   }
   const targetExists = await exists(targetDirectory);
-  if (targetExists && !replace) throw new Error(`source directory already exists: ${targetDirectory} (use --replace to replace it)`);
+  if (targetExists && !replace)
+    throw new Error(`source directory already exists: ${targetDirectory} (use --replace to replace it)`);
 
   const parent = dirname(targetDirectory);
   await mkdir(parent, { recursive: true });
@@ -155,7 +196,8 @@ export async function downloadFilesAtomically({ targetDirectory, files, fetchImp
       if (!response.ok) throw new Error(`download failed with HTTP ${response.status}: ${source.url}`);
       const transferBytes = await readResponseBounded(response);
       const bytes = source.downloadIsGzip ? boundedGunzip(transferBytes) : transferBytes;
-      if (bytes.length > MAX_DECOMPRESSED_BYTES) throw new Error(`decompressed input exceeds ${MAX_DECOMPRESSED_BYTES} byte limit: ${source.url}`);
+      if (bytes.length > MAX_DECOMPRESSED_BYTES)
+        throw new Error(`decompressed input exceeds ${MAX_DECOMPRESSED_BYTES} byte limit: ${source.url}`);
       await source.validate?.(bytes);
       const output = source.gzip ? gzipSync(bytes, { level: 9 }) : bytes;
       await writeFile(join(stageDirectory, source.fileName), output, { flag: 'wx' });
@@ -202,11 +244,12 @@ export async function downloadFilesAtomically({ targetDirectory, files, fetchImp
 function makeBathymetryQuery(stride, sourceMetadata) {
   const bounds = { latitude: [42, 45], longitude: [11.5, 16] };
   const steps = {};
-  const constraints = sourceMetadata.dimensionOrder.map((axisName) => {
+  const constraints = sourceMetadata.dimensionOrder.map(axisName => {
     const axis = sourceMetadata.axes[axisName];
     const [low, high] = bounds[axisName];
     const step = axis.resolution * stride;
-    if (low - step < axis.actualRange[0] || high + step > axis.actualRange[1]) throw new Error(`EMODnet ${axisName} range does not provide the required one-step halo`);
+    if (low - step < axis.actualRange[0] || high + step > axis.actualRange[1])
+      throw new Error(`EMODnet ${axisName} range does not provide the required one-step halo`);
     steps[axisName] = step;
     return `[(${(low - step).toFixed(10)}):${stride}:(${(high + step).toFixed(10)})]`;
   });
@@ -218,7 +261,7 @@ function makeBathymetryQuery(stride, sourceMetadata) {
 function chooseStride(sourceMetadata) {
   let stride = 8;
   while (true) {
-    const counts = sourceMetadata.dimensionOrder.map((axisName) => {
+    const counts = sourceMetadata.dimensionOrder.map(axisName => {
       const [low, high] = axisName === 'latitude' ? [42, 45] : [11.5, 16];
       const step = sourceMetadata.axes[axisName].resolution * stride;
       return Math.ceil((high - low + 2 * step) / step) + 1;
@@ -228,7 +271,12 @@ function chooseStride(sourceMetadata) {
   }
 }
 
-export async function acquireAtlasSources({ directory = new URL('./data/', import.meta.url).pathname, fetchImpl = fetch, replace = false, now = () => new Date() } = {}) {
+export async function acquireAtlasSources({
+  directory = new URL('./data/', import.meta.url).pathname,
+  fetchImpl = fetch,
+  replace = false,
+  now = () => new Date(),
+} = {}) {
   const revision = NATURAL_EARTH_REVISION;
   const naturalEarthBase = `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/${revision}/geojson`;
   let stride;
@@ -270,7 +318,8 @@ export async function acquireAtlasSources({ directory = new URL('./data/', impor
         dataset: 'EMODnet Digital Bathymetry DTM 2024 metadata',
         version: 'DTM 2024',
         licenseUrl: EMODNET_TERMS,
-        attribution: 'This data product was created by EMODnet and is owned by the EU and licensed under CC BY 4.0.',
+        attribution:
+          'This data product was created by EMODnet and is owned by the EU and licensed under CC BY 4.0.',
         validate(bytes) {
           try {
             metadata = JSON.parse(bytes.toString('utf8'));
@@ -282,38 +331,54 @@ export async function acquireAtlasSources({ directory = new URL('./data/', impor
         after() {
           stride = chooseStride(sourceMetadata);
           bathymetry = makeBathymetryQuery(stride, sourceMetadata);
-          return [{
-            fileName: 'emodnet-dtm-2024.csv.gz',
-            url: bathymetry.url,
-            gzip: true,
-            dataset: 'EMODnet Digital Bathymetry DTM 2024, elevation',
-            version: 'DTM 2024',
-            licenseUrl: EMODNET_TERMS,
-            attribution: 'This data product was created by EMODnet and is owned by the EU and licensed under CC BY 4.0.',
-            validate(bytes) {
-              const csv = bytes.toString('utf8');
-              csvGrid = parseBathymetryCsv(csv, { datum: sourceMetadata.datum, units: sourceMetadata.elevationUnits });
-              const latitudeStep = Math.abs(csvGrid.latitudes[0] - csvGrid.latitudes[1]);
-              const longitudeStep = csvGrid.longitudes[1] - csvGrid.longitudes[0];
-              if (Math.abs(latitudeStep - bathymetry.steps.latitude) > 1e-7
-                  || Math.abs(longitudeStep - bathymetry.steps.longitude) > 1e-7) {
-                throw new Error('ERDDAP CSV axis spacing does not match metadata resolution and requested stride');
-              }
-              queryRecord = { url: bathymetry.url, stride, resolutionDegrees: { latitude: latitudeStep, longitude: longitudeStep } };
+          return [
+            {
+              fileName: 'emodnet-dtm-2024.csv.gz',
+              url: bathymetry.url,
+              gzip: true,
+              dataset: 'EMODnet Digital Bathymetry DTM 2024, elevation',
+              version: 'DTM 2024',
+              licenseUrl: EMODNET_TERMS,
+              attribution:
+                'This data product was created by EMODnet and is owned by the EU and licensed under CC BY 4.0.',
+              validate(bytes) {
+                const csv = bytes.toString('utf8');
+                csvGrid = parseBathymetryCsv(csv, {
+                  datum: sourceMetadata.datum,
+                  units: sourceMetadata.elevationUnits,
+                });
+                const latitudeStep = Math.abs(csvGrid.latitudes[0] - csvGrid.latitudes[1]);
+                const longitudeStep = csvGrid.longitudes[1] - csvGrid.longitudes[0];
+                if (
+                  Math.abs(latitudeStep - bathymetry.steps.latitude) > 1e-7 ||
+                  Math.abs(longitudeStep - bathymetry.steps.longitude) > 1e-7
+                ) {
+                  throw new Error(
+                    'ERDDAP CSV axis spacing does not match metadata resolution and requested stride',
+                  );
+                }
+                queryRecord = {
+                  url: bathymetry.url,
+                  stride,
+                  resolutionDegrees: { latitude: latitudeStep, longitude: longitudeStep },
+                };
+              },
             },
-          }];
+          ];
         },
       },
     ],
     async prepare({ stageDirectory, records: downloadedRecords, rawByName }) {
       const metadataBytes = rawByName.get('emodnet-metadata.json');
       const metadataHash = sha256(metadataBytes);
-      const csvRecord = downloadedRecords.find((record) => record.fileName === 'emodnet-dtm-2024.csv.gz');
+      const csvRecord = downloadedRecords.find(record => record.fileName === 'emodnet-dtm-2024.csv.gz');
       const normalizedBytes = Buffer.from(`${JSON.stringify(csvGrid)}\n`);
       const normalizedName = 'bathymetry-grid.json.gz';
-      await writeFile(join(stageDirectory, normalizedName), gzipSync(normalizedBytes, { level: 9 }), { flag: 'wx' });
+      await writeFile(join(stageDirectory, normalizedName), gzipSync(normalizedBytes, { level: 9 }), {
+        flag: 'wx',
+      });
       const meanLatitude = (csvGrid.latitudes[0] + csvGrid.latitudes.at(-1)) / 2;
-      const degreeMeters = Math.PI * 6371008.8 / 180;
+      const degreeMeters = (Math.PI * 6371008.8) / 180;
       const normalizedRecord = {
         fileName: normalizedName,
         dataset: 'EMODnet Digital Bathymetry DTM 2024, normalized grid',
@@ -324,7 +389,8 @@ export async function acquireAtlasSources({ directory = new URL('./data/', impor
         csvSha256: csvRecord.sha256,
         metadataSha256: metadataHash,
         licenseUrl: EMODNET_TERMS,
-        attribution: 'This data product was created by EMODnet and is owned by the EU and licensed under CC BY 4.0.',
+        attribution:
+          'This data product was created by EMODnet and is owned by the EU and licensed under CC BY 4.0.',
         stride,
         sourceResolutionDegrees: {
           latitude: sourceMetadata.axes.latitude.resolution,
@@ -335,7 +401,11 @@ export async function acquireAtlasSources({ directory = new URL('./data/', impor
           longitudeDegrees: queryRecord.resolutionDegrees.longitude,
           approximateMetersAtMeanLatitude: {
             northSouth: Math.round(degreeMeters * queryRecord.resolutionDegrees.latitude),
-            eastWest: Math.round(degreeMeters * Math.cos(meanLatitude * Math.PI / 180) * queryRecord.resolutionDegrees.longitude),
+            eastWest: Math.round(
+              degreeMeters *
+                Math.cos((meanLatitude * Math.PI) / 180) *
+                queryRecord.resolutionDegrees.longitude,
+            ),
             meanLatitudeDegrees: Number(meanLatitude.toFixed(8)),
           },
         },
@@ -358,7 +428,9 @@ export async function acquireAtlasSources({ directory = new URL('./data/', impor
           'Stride sampling is a declared decimation; effective spacing is not the native 1/16 arc-minute resolution.',
         ],
       };
-      await writeFile(join(stageDirectory, 'source.json'), `${JSON.stringify(provenance, null, 2)}\n`, { flag: 'wx' });
+      await writeFile(join(stageDirectory, 'source.json'), `${JSON.stringify(provenance, null, 2)}\n`, {
+        flag: 'wx',
+      });
     },
   });
   return records;
@@ -366,10 +438,12 @@ export async function acquireAtlasSources({ directory = new URL('./data/', impor
 
 if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
   const replace = process.argv.includes('--replace');
-  const unknownFlags = process.argv.slice(2).filter((arg) => arg !== '--replace');
+  const unknownFlags = process.argv.slice(2).filter(arg => arg !== '--replace');
   if (unknownFlags.length) throw new Error(`unknown arguments: ${unknownFlags.join(', ')}`);
   const outputDirectory = new URL('./data/', import.meta.url).pathname;
   const result = await acquireAtlasSources({ directory: outputDirectory, replace });
-  const stats = await Promise.all(result.map(async (record) => ({ file: record.fileName, bytes: record.bytes, sha256: record.sha256 })));
+  const stats = await Promise.all(
+    result.map(async record => ({ file: record.fileName, bytes: record.bytes, sha256: record.sha256 })),
+  );
   process.stdout.write(`${JSON.stringify({ outputDirectory, files: stats }, null, 2)}\n`);
 }

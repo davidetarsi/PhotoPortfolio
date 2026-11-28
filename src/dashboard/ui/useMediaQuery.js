@@ -12,5 +12,9 @@ export function useMediaQuery(query) {
     list?.addEventListener?.('change', onChange);
     return () => list?.removeEventListener?.('change', onChange);
   };
-  return useSyncExternalStore(subscribe, () => window.matchMedia?.(query).matches ?? false, () => false);
+  return useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia?.(query).matches ?? false,
+    () => false,
+  );
 }

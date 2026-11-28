@@ -33,16 +33,18 @@ export function AlbumGalleryBridge({ photos, onViewerChange, viewerRef, viewerAc
       lightboxContainer: viewerContainerRef.current,
       onViewerChange: updateViewer,
     });
-    Promise.resolve(mounting).then(mounted => {
-      handle = mounted;
-      if (!active) {
-        mounted?.destroy?.();
-        return;
-      }
-      currentViewer.closeViewer = () => mounted?.closeViewer?.();
-    }).catch(error => {
-      if (active && error?.name !== 'AbortError') setFailed(true);
-    });
+    Promise.resolve(mounting)
+      .then(mounted => {
+        handle = mounted;
+        if (!active) {
+          mounted?.destroy?.();
+          return;
+        }
+        currentViewer.closeViewer = () => mounted?.closeViewer?.();
+      })
+      .catch(error => {
+        if (active && error?.name !== 'AbortError') setFailed(true);
+      });
 
     return () => {
       active = false;
@@ -54,15 +56,21 @@ export function AlbumGalleryBridge({ photos, onViewerChange, viewerRef, viewerAc
 
   return (
     <div className="album-gallery-bridge">
-      <div className="album-gallery-bridge__grid-shell" ref={gridShellRef}
-        inert={viewerActive} aria-hidden={viewerActive || undefined}>
+      <div
+        className="album-gallery-bridge__grid-shell"
+        ref={gridShellRef}
+        inert={viewerActive}
+        aria-hidden={viewerActive || undefined}
+      >
         <div className="photo-grid album-gallery-bridge__grid" ref={gridRef} />
       </div>
       <div className="album-gallery-bridge__viewer" ref={viewerContainerRef} />
       {failed && (
         <p className="album-gallery-bridge__error" role="alert">
           <span>{personalTexts.photography.album.galleryError}</span>
-          <button type="button" data-retry onClick={() => setAttempt(value => value + 1)}>{personalTexts.common.retry}</button>
+          <button type="button" data-retry onClick={() => setAttempt(value => value + 1)}>
+            {personalTexts.common.retry}
+          </button>
         </p>
       )}
     </div>

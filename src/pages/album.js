@@ -32,10 +32,12 @@ const sitePromise = Promise.all([fetchSite(), fetchConfig()]).then(([siteRes, co
 });
 const albumsPromise = fetchAlbums();
 const manifestPromise = fetchManifest(slug);
-const chromeMount = owner.track(sitePromise.then(({ site }) => {
-  if (owner.destroyed) return;
-  return mountChrome({ site, texts: mergeTexts(texts, site.texts), owner });
-}));
+const chromeMount = owner.track(
+  sitePromise.then(({ site }) => {
+    if (owner.destroyed) return;
+    return mountChrome({ site, texts: mergeTexts(texts, site.texts), owner });
+  }),
+);
 
 function showMessage(text, withHomeLink = false) {
   const p = document.createElement('p');
@@ -73,7 +75,11 @@ if (albumPage.kind === 'not_found') {
   } else {
     const photos = photosFromManifest(albumPage.entries, slug, r2PublicUrl);
     const controller = new AbortController();
-    owner.track({ destroy() { controller.abort(); } });
+    owner.track({
+      destroy() {
+        controller.abort();
+      },
+    });
     contentMount = mountAlbumGallery(gridEl, { photos, texts, signal: controller.signal }).catch(error => {
       if (error?.name !== 'AbortError' && !owner.destroyed) showMessage(texts.album.error.unknown);
       throw error;

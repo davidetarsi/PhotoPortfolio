@@ -13,7 +13,11 @@ function appendThemeLink(html, href) {
 }
 
 /** Vite theme entry plus public HTML linking, tied to the `theme` CSS input. publicPages: extra repo-relative HTML files (custom pages) that get the theme. */
-export function createCustomThemePlugins({ root = process.cwd(), themeFile = resolve(root, 'custom/theme.css'), publicPages = [] } = {}) {
+export function createCustomThemePlugins({
+  root = process.cwd(),
+  themeFile = resolve(root, 'custom/theme.css'),
+  publicPages = [],
+} = {}) {
   // Public pages get the theme; /admin never does. Paths are compared absolute.
   const publicHtml = new Set([...TEMPLATE_PUBLIC_PAGES, ...publicPages].map(page => resolve(root, page)));
   const isPublic = filename => publicHtml.has(resolve(filename));

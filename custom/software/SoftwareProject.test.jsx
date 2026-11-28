@@ -29,7 +29,9 @@ async function render(props = {}) {
   return container;
 }
 
-beforeEach(() => { globalThis.IS_REACT_ACT_ENVIRONMENT = true; });
+beforeEach(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+});
 afterEach(async () => {
   for (const [root, container] of roots.splice(0)) {
     await act(async () => root.unmount());
@@ -48,7 +50,9 @@ describe('SoftwareProject', () => {
 
   it('renders project facts, sanitized case study HTML and primary and secondary actions', async () => {
     const el = await render();
-    expect(el.querySelector('article.software-project.personal-theme')?.dataset.personalTheme).toBe('software');
+    expect(el.querySelector('article.software-project.personal-theme')?.dataset.personalTheme).toBe(
+      'software',
+    );
     expect(el.querySelector('h1')?.textContent).toBe('PackLog');
     expect(el.textContent).toContain('Liste bagagli condivise, sempre a portata di mano.');
     expect(el.textContent).toContain('Ideazione e sviluppo mobile');
@@ -59,8 +63,12 @@ describe('SoftwareProject', () => {
     expect(el.querySelector('a[href="https://packlog.example"]')?.textContent).toContain('Apri il progetto');
     expect(el.querySelector('a[href="https://packlog.example"]')?.getAttribute('rel')).toBe('noreferrer');
     expect(el.querySelector('a[href="https://packlog.example"].personal-action--primary')).not.toBeNull();
-    expect(el.querySelector('a[href="https://github.com/davide/packlog"]')?.textContent).toBe('Vedi il repository pubblico');
-    expect(el.querySelector('a[href="https://github.com/davide/packlog"]')?.getAttribute('rel')).toBe('noreferrer');
+    expect(el.querySelector('a[href="https://github.com/davide/packlog"]')?.textContent).toBe(
+      'Vedi il repository pubblico',
+    );
+    expect(el.querySelector('a[href="https://github.com/davide/packlog"]')?.getAttribute('rel')).toBe(
+      'noreferrer',
+    );
     expect(el.querySelector('a[href="/software"]')?.textContent).toContain('Tutti i progetti');
   });
 
@@ -83,7 +91,9 @@ describe('SoftwareProject', () => {
   it('shows a not-found state without rendering a missing body', async () => {
     const el = await render({ project: null, status: 'not-found' });
     expect(el.querySelector('[role="status"]')?.textContent).toMatch(/progetto.*trovato/i);
-    expect(el.querySelector('[data-personal-theme="software"].personal-theme.personal-status')).not.toBeNull();
+    expect(
+      el.querySelector('[data-personal-theme="software"].personal-theme.personal-status'),
+    ).not.toBeNull();
     expect(el.textContent).not.toContain('undefined');
     expect(el.querySelector('.software-project__case-study')).toBeNull();
   });
@@ -99,7 +109,9 @@ describe('SoftwareProject', () => {
   it('shows the unavailable error when the project is null', async () => {
     const el = await render({ project: null, status: 'error' });
     expect(el.querySelector('[role="alert"]')?.textContent).toMatch(/temporaneamente non disponibile/i);
-    expect(el.querySelector('[data-personal-theme="software"].personal-theme.personal-status')).not.toBeNull();
+    expect(
+      el.querySelector('[data-personal-theme="software"].personal-theme.personal-status'),
+    ).not.toBeNull();
     expect(el.querySelector('[role="status"]')).toBeNull();
     expect(el.querySelector('.software-project__case-study')).toBeNull();
   });

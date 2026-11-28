@@ -47,14 +47,16 @@ describe('observationsFromHumanReceipt', () => {
   it('keeps approved tasks without receipts as NOT_RUN', () => {
     const observations = observationsFromHumanReceipt({ receipt: null, expectedSha: sha, approvedTaskIds });
 
-    expect(observations).toEqual(approvedTaskIds.map(taskId => ({
-      checkId: `human.${taskId}`,
-      engine: 'human',
-      status: 'NOT_RUN',
-      reason: 'No receipt was supplied for this approved task',
-      evidencePaths: [],
-      metrics: null,
-    })));
+    expect(observations).toEqual(
+      approvedTaskIds.map(taskId => ({
+        checkId: `human.${taskId}`,
+        engine: 'human',
+        status: 'NOT_RUN',
+        reason: 'No receipt was supplied for this approved task',
+        evidencePaths: [],
+        metrics: null,
+      })),
+    );
   });
 
   it('uses a synthetic blocked example that validates against the documented schema', () => {
@@ -67,29 +69,64 @@ describe('observationsFromHumanReceipt', () => {
     expect(observation).toMatchObject({
       checkId: 'human.software-project-value',
       status: 'BLOCKED',
-      metrics: { outcome: 'blocked', notes: 'Esempio, non prova eseguita', device: { type: 'desktop' }, browser: { name: 'Chrome' }, assistiveTool: null, zoom: 100 },
+      metrics: {
+        outcome: 'blocked',
+        notes: 'Esempio, non prova eseguita',
+        device: { type: 'desktop' },
+        browser: { name: 'Chrome' },
+        assistiveTool: null,
+        zoom: 100,
+      },
     });
   });
 
   it('maps blocked and abandoned outcomes while retaining minimized task provenance', () => {
-    const blocked = observationsFromHumanReceipt({ receipt: { ...receipt, outcome: 'blocked' }, expectedSha: sha, approvedTaskIds });
-    const abandoned = observationsFromHumanReceipt({ receipt: { ...receipt, outcome: 'abandoned' }, expectedSha: sha, approvedTaskIds });
+    const blocked = observationsFromHumanReceipt({
+      receipt: { ...receipt, outcome: 'blocked' },
+      expectedSha: sha,
+      approvedTaskIds,
+    });
+    const abandoned = observationsFromHumanReceipt({
+      receipt: { ...receipt, outcome: 'abandoned' },
+      expectedSha: sha,
+      approvedTaskIds,
+    });
 
-    expect(blocked[0]).toMatchObject({ status: 'BLOCKED', reason: 'The participant could not complete this task', metrics: expectedMetadata('blocked') });
-    expect(abandoned[0]).toMatchObject({ status: 'CANCELLED', reason: 'The participant abandoned this task', metrics: expectedMetadata('abandoned') });
+    expect(blocked[0]).toMatchObject({
+      status: 'BLOCKED',
+      reason: 'The participant could not complete this task',
+      metrics: expectedMetadata('blocked'),
+    });
+    expect(abandoned[0]).toMatchObject({
+      status: 'CANCELLED',
+      reason: 'The participant abandoned this task',
+      metrics: expectedMetadata('abandoned'),
+    });
     expect(blocked[0].checkId).toBe('human.software-project-value');
   });
 
   it('keeps human outcomes as human findings in the QX1 report without closing global gates', () => {
-    const observations = observationsFromHumanReceipt({ receipt: { ...receipt, outcome: 'blocked' }, expectedSha: sha, approvedTaskIds });
+    const observations = observationsFromHumanReceipt({
+      receipt: { ...receipt, outcome: 'blocked' },
+      expectedSha: sha,
+      approvedTaskIds,
+    });
     const report = buildQualityReport({
       manifest: { runId: 'human-run', sha, status: 'PASS' },
       catalog: qualityCatalog,
       observations,
       environment: {
-        os: 'macOS', arch: 'arm64', node: 'v22', engineVersions: {}, viewportPolicy: 'manual',
-        fontPolicy: 'not-applicable', fixtureDigest: 'none', buildMode: 'preview', cachePolicy: 'not-applicable',
-        toolVersions: { vitest: '4' }, catalogDigest: 'catalog-a',
+        os: 'macOS',
+        arch: 'arm64',
+        node: 'v22',
+        engineVersions: {},
+        viewportPolicy: 'manual',
+        fontPolicy: 'not-applicable',
+        fixtureDigest: 'none',
+        buildMode: 'preview',
+        cachePolicy: 'not-applicable',
+        toolVersions: { vitest: '4' },
+        catalogDigest: 'catalog-a',
       },
     });
     const finding = report.findings.find(item => item.checkId === 'human.software-project-value');
@@ -132,25 +169,39 @@ describe('observationsFromHumanReceipt', () => {
   });
 
   it('requires the requested approved tasks to map to unique manual human catalog checks', () => {
-    expect(() => observationsFromHumanReceipt({ receipt: null, expectedSha: sha, approvedTaskIds: ['unknown'] })).toThrow('Invalid human receipt');
-    expect(() => observationsFromHumanReceipt({ receipt: null, expectedSha: sha, approvedTaskIds: ['software-project-value', 'software-project-value'] })).toThrow('Invalid human receipt');
-    expect(() => observationsFromHumanReceipt({ receipt: null, expectedSha: sha, approvedTaskIds: ['gap'] })).toThrow('Invalid human receipt');
+    expect(() =>
+      observationsFromHumanReceipt({ receipt: null, expectedSha: sha, approvedTaskIds: ['unknown'] }),
+    ).toThrow('Invalid human receipt');
+    expect(() =>
+      observationsFromHumanReceipt({
+        receipt: null,
+        expectedSha: sha,
+        approvedTaskIds: ['software-project-value', 'software-project-value'],
+      }),
+    ).toThrow('Invalid human receipt');
+    expect(() =>
+      observationsFromHumanReceipt({ receipt: null, expectedSha: sha, approvedTaskIds: ['gap'] }),
+    ).toThrow('Invalid human receipt');
   });
 
   it('rejects dates whose day does not exist in the stated month', () => {
-    expect(() => observationsFromHumanReceipt({
-      receipt: { ...receipt, checkedAt: '2026-02-31T09:30:00Z' },
-      expectedSha: sha,
-      approvedTaskIds,
-    })).toThrow('Invalid human receipt');
+    expect(() =>
+      observationsFromHumanReceipt({
+        receipt: { ...receipt, checkedAt: '2026-02-31T09:30:00Z' },
+        expectedSha: sha,
+        approvedTaskIds,
+      }),
+    ).toThrow('Invalid human receipt');
   });
 
   it('rejects bare domains and paths in notes', () => {
-    expect(() => observationsFromHumanReceipt({
-      receipt: { ...receipt, notes: 'Pagina example.test/profilo' },
-      expectedSha: sha,
-      approvedTaskIds,
-    })).toThrow('Invalid human receipt');
+    expect(() =>
+      observationsFromHumanReceipt({
+        receipt: { ...receipt, notes: 'Pagina example.test/profilo' },
+        expectedSha: sha,
+        approvedTaskIds,
+      }),
+    ).toThrow('Invalid human receipt');
   });
 
   it('does not infer real device authenticity from self-reported fields', () => {
@@ -177,7 +228,15 @@ describe('observationsFromHumanReceipt', () => {
       approvedTaskIds,
     });
 
-    expect(observation).toMatchObject({ status: 'PASS', metrics: { device: { type: 'phone' }, browser: { name: 'Safari' }, assistiveTool: { name: 'VoiceOver' }, zoom: 200 } });
+    expect(observation).toMatchObject({
+      status: 'PASS',
+      metrics: {
+        device: { type: 'phone' },
+        browser: { name: 'Safari' },
+        assistiveTool: { name: 'VoiceOver' },
+        zoom: 200,
+      },
+    });
     expect(observation.metrics.h4Accepted).toBeUndefined();
   });
 
@@ -192,6 +251,9 @@ describe('observationsFromHumanReceipt', () => {
       approvedTaskIds,
     });
 
-    expect(observation).toMatchObject({ status: 'PASS', metrics: { device: { type: 'phone' }, browser: { version: '155.0.8059.84' }, zoom: 100 } });
+    expect(observation).toMatchObject({
+      status: 'PASS',
+      metrics: { device: { type: 'phone' }, browser: { version: '155.0.8059.84' }, zoom: 100 },
+    });
   });
 });

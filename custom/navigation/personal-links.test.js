@@ -3,7 +3,10 @@ import { navigationItems } from './personal-links.js';
 
 describe('navigationItems', () => {
   it('marks the current section, ignoring a trailing slash, and software project pages as Software', () => {
-    const current = pathname => navigationItems(pathname).filter(item => item.current).map(item => item.href);
+    const current = pathname =>
+      navigationItems(pathname)
+        .filter(item => item.current)
+        .map(item => item.href);
     expect(current('/fotografia/')).toEqual(['/fotografia']);
     expect(current('/software/packlog')).toEqual(['/software']);
     expect(current('/')).toEqual([]);

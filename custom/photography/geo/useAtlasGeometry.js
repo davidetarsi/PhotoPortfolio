@@ -24,19 +24,25 @@ export function useAtlasGeometry(suppliedGeometry = null) {
     if (typeof fetch !== 'function') return undefined;
     let active = true;
     const controller = new AbortController();
-    fetch(atlasGeometryUrl, { signal: controller.signal }).then(response => {
-      if (!response.ok) throw new Error(`atlas geometry request failed (${response.status})`);
-      return response.json();
-    }).then(value => {
-      if (!isAtlasGeometry(value)) throw new TypeError('atlas geometry has an invalid schema');
-      if (active) {
-        setGeometry(value);
-        setGeometryError(false);
-      }
-    }).catch(error => {
-      if (active && error?.name !== 'AbortError') setGeometryError(true);
-    });
-    return () => { active = false; controller.abort(); };
+    fetch(atlasGeometryUrl, { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error(`atlas geometry request failed (${response.status})`);
+        return response.json();
+      })
+      .then(value => {
+        if (!isAtlasGeometry(value)) throw new TypeError('atlas geometry has an invalid schema');
+        if (active) {
+          setGeometry(value);
+          setGeometryError(false);
+        }
+      })
+      .catch(error => {
+        if (active && error?.name !== 'AbortError') setGeometryError(true);
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
   }, [suppliedGeometry]);
   return { geometry, geometryError };
 }

@@ -9,7 +9,12 @@ const SAFE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function insideDirectory(root, candidate) {
   const relative = path.relative(root, candidate);
-  return relative !== '' && relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+  return (
+    relative !== '' &&
+    relative !== '..' &&
+    !relative.startsWith(`..${path.sep}`) &&
+    !path.isAbsolute(relative)
+  );
 }
 
 async function resolveDraftFile(root, relativePath, slug, label) {
@@ -18,7 +23,9 @@ async function resolveDraftFile(root, relativePath, slug, label) {
   try {
     resolved = await realpath(candidate);
   } catch (error) {
-    throw new Error(`${slug}: ${label} ${relativePath} could not be resolved: ${error.message}`, { cause: error });
+    throw new Error(`${slug}: ${label} ${relativePath} could not be resolved: ${error.message}`, {
+      cause: error,
+    });
   }
   if (!insideDirectory(root, resolved)) {
     throw new Error(`${slug}: ${label} ${relativePath} must resolve inside the draft directory`);
@@ -28,7 +35,9 @@ async function resolveDraftFile(root, relativePath, slug, label) {
   try {
     info = await stat(resolved);
   } catch (error) {
-    throw new Error(`${slug}: ${label} ${relativePath} could not be inspected: ${error.message}`, { cause: error });
+    throw new Error(`${slug}: ${label} ${relativePath} could not be inspected: ${error.message}`, {
+      cause: error,
+    });
   }
   if (!info.isFile()) throw new Error(`${slug}: ${label} ${relativePath} must be a regular file`);
   return resolved;
@@ -70,13 +79,16 @@ function validateManifestEntry(entry, index, seenSlugs) {
 
   // Validate the complete metadata contract before reading any project files.
   const { coverFile, ...metadata } = entry;
-  const project = validateProjectMeta({
-    ...metadata,
-    status: 'active',
-    featured: false,
-    order: index,
-    cover: `/projects/${entry.slug}/${coverFile}`,
-  }, `${entry.slug}.md`);
+  const project = validateProjectMeta(
+    {
+      ...metadata,
+      status: 'active',
+      featured: false,
+      order: index,
+      cover: `/projects/${entry.slug}/${coverFile}`,
+    },
+    `${entry.slug}.md`,
+  );
   return { ...project, sourceFile: `${entry.slug}.md`, coverFile };
 }
 
@@ -123,9 +135,13 @@ export async function loadDraftPreview({ draftDir }) {
     try {
       [markdown, cover] = await Promise.all([readFile(markdownPath, 'utf8'), readFile(coverPath)]);
     } catch (error) {
-      throw new Error(`${draft.slug}: could not read ${draft.sourceFile} or ${draft.coverFile}: ${error.message}`, { cause: error });
+      throw new Error(
+        `${draft.slug}: could not read ${draft.sourceFile} or ${draft.coverFile}: ${error.message}`,
+        { cause: error },
+      );
     }
-    if (!markdown.trim()) throw new Error(`${draft.slug}: ${draft.sourceFile} must contain non-empty Markdown`);
+    if (!markdown.trim())
+      throw new Error(`${draft.slug}: ${draft.sourceFile} must contain non-empty Markdown`);
 
     const { sourceFile, coverFile, ...metadata } = draft;
     const project = { ...metadata, bodyHtml: compileMarkdown(markdown) };

@@ -7,7 +7,10 @@
   font: inherit;
   line-height: var(--personal-line-height-body);
   overflow-wrap: anywhere;
-  transition: background-color var(--personal-motion) ease, border-color var(--personal-motion) ease, color var(--personal-motion) ease;
+  transition:
+    background-color var(--personal-motion) ease,
+    border-color var(--personal-motion) ease,
+    color var(--personal-motion) ease;
 }
 
 :where(.personal-theme, .personal-nav) .personal-action {
@@ -18,8 +21,8 @@
   padding: var(--personal-space-2) var(--personal-space-4);
   border: 1px solid transparent;
   border-radius: var(--personal-radius-2);
-  text-decoration-thickness: .08em;
-  text-underline-offset: .2em;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.2em;
 }
 
 :where(.personal-theme, .personal-nav) .personal-action--primary {
@@ -62,7 +65,7 @@
   text-align: left;
 }
 
-:where(.personal-theme, .personal-nav) .personal-selection[aria-pressed="true"] {
+:where(.personal-theme, .personal-nav) .personal-selection[aria-pressed='true'] {
   border-color: var(--personal-accent);
   box-shadow: inset 0 -3px 0 var(--personal-accent);
 }
@@ -73,7 +76,7 @@
 
 :where(.personal-theme, .personal-nav) .personal-selection:disabled {
   cursor: not-allowed;
-  opacity: .65;
+  opacity: 0.65;
 }
 
 :where(.personal-theme, .personal-nav) :is(.personal-action, .personal-selection):focus-visible {
@@ -95,20 +98,28 @@
 }
 
 :where(.personal-theme, .personal-nav) .personal-status > :first-child,
-:where(.personal-theme, .personal-nav) .personal-editorial > :first-child { margin-top: 0; }
+:where(.personal-theme, .personal-nav) .personal-editorial > :first-child {
+  margin-top: 0;
+}
 :where(.personal-theme, .personal-nav) .personal-status > :last-child,
-:where(.personal-theme, .personal-nav) .personal-editorial > :last-child { margin-bottom: 0; }
+:where(.personal-theme, .personal-nav) .personal-editorial > :last-child {
+  margin-bottom: 0;
+}
 
-:where(.personal-theme, .personal-nav) :is(h1, h2, h3) { color: var(--personal-text); }
+:where(.personal-theme, .personal-nav) :is(h1, h2, h3) {
+  color: var(--personal-text);
+}
 
-:where([data-personal-theme="software"]) :is(h1, h2, h3) {
+:where([data-personal-theme='software']) :is(h1, h2, h3) {
   font-family: var(--personal-font-mono);
 }
 
-:where([data-personal-theme="photography"]) :is(h1, h2, h3) {
+:where([data-personal-theme='photography']) :is(h1, h2, h3) {
   font-family: var(--personal-font-editorial);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :where(.personal-theme, .personal-nav) :is(.personal-action, .personal-selection) { transition: none; }
+  :where(.personal-theme, .personal-nav) :is(.personal-action, .personal-selection) {
+    transition: none;
+  }
 }

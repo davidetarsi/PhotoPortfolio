@@ -12,7 +12,9 @@ const projectEntry = readFileSync('custom/software/project-entry.jsx', 'utf8');
 describe('Software static page shells', () => {
   it('provides the index with site metadata, viewport, social card and a React root', () => {
     expect(indexShell).toMatch(/<html lang="{{SITE_LANG}}">/);
-    expect(indexShell).toMatch(/<meta name="viewport" content="width=device-width, initial-scale=1\.0"\s*\/>/);
+    expect(indexShell).toMatch(
+      /<meta name="viewport" content="width=device-width, initial-scale=1\.0"\s*\/>/,
+    );
     expect(indexShell).toContain('<title>Software — {{SITE_NAME}}</title>');
     expect(indexShell).toContain('<meta name="description" content="{{SITE_BIO}}" />');
     expect(indexShell).toContain('<meta property="og:type" content="website" />');
@@ -41,7 +43,9 @@ describe('Software static page shells', () => {
 
   it('uses external module scripts, imports CSS in the entrypoints and contains no inline script or style', () => {
     expect(indexShell).toContain('<script type="module" src="/custom/software/index-entry.jsx"></script>');
-    expect(projectShell).toContain('<script type="module" src="/custom/software/project-entry.jsx"></script>');
+    expect(projectShell).toContain(
+      '<script type="module" src="/custom/software/project-entry.jsx"></script>',
+    );
     for (const shell of [indexShell, projectShell]) {
       expect(shell).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/i);
       expect(shell).not.toMatch(/<style\b/i);
@@ -59,7 +63,10 @@ describe('Software static page shells', () => {
   });
 
   it('copies the photography page font links exactly', () => {
-    const fontLinks = html => html.match(/<link rel="preconnect" href="https:\/\/fonts\.[^>]+>|<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^"]+">/g);
+    const fontLinks = html =>
+      html.match(
+        /<link rel="preconnect" href="https:\/\/fonts\.[^>]+>|<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^"]+">/g,
+      );
     expect(fontLinks(indexShell)).toEqual(fontLinks(photoShell));
     expect(fontLinks(projectShell)).toEqual(fontLinks(photoShell));
   });

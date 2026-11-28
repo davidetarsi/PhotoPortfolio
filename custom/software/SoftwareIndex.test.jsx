@@ -31,7 +31,9 @@ async function render(props = {}) {
   return container;
 }
 
-beforeEach(() => { globalThis.IS_REACT_ACT_ENVIRONMENT = true; });
+beforeEach(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+});
 afterEach(async () => {
   for (const [root, container] of roots.splice(0)) {
     await act(async () => root.unmount());
@@ -43,12 +45,16 @@ afterEach(async () => {
 describe('SoftwareIndex', () => {
   it('introduces the section and renders project cards in input order with internal detail links', async () => {
     const el = await render();
-    expect(el.querySelector('.software-page.software-index.personal-theme')?.dataset.personalTheme).toBe('software');
+    expect(el.querySelector('.software-page.software-index.personal-theme')?.dataset.personalTheme).toBe(
+      'software',
+    );
     expect(el.querySelector('h1')?.textContent).toMatch(/progetti software/i);
     expect(el.querySelector('h1')?.nextElementSibling?.textContent.trim()).not.toBe('');
     expect(el.querySelectorAll('[data-project-card]')).toHaveLength(2);
-    expect([...el.querySelectorAll('[data-project-card] h2')].map((heading) => heading.textContent))
-      .toEqual(['PackLog', 'PlayGirone']);
+    expect([...el.querySelectorAll('[data-project-card] h2')].map(heading => heading.textContent)).toEqual([
+      'PackLog',
+      'PlayGirone',
+    ]);
     expect(el.querySelector('a[href="/software/packlog"]')).not.toBeNull();
     expect(el.querySelector('a[href="/software/playgirone"]')).not.toBeNull();
     expect(el.querySelectorAll('[data-project-card]')[0].textContent).toContain('Flutter');

@@ -20,10 +20,12 @@ const sitePromise = Promise.all([fetchSite(), fetchConfig()]).then(([siteRes, co
   const site = resolveSiteContent(siteRes, { ...siteConfig, r2PublicUrl });
   return { site, configRes, pageTexts: mergeTexts(texts, site.texts) };
 });
-const chromeMount = owner.track(sitePromise.then(({ site, pageTexts }) => {
-  if (owner.destroyed) return;
-  return mountChrome({ site, texts: pageTexts, owner });
-}));
+const chromeMount = owner.track(
+  sitePromise.then(({ site, pageTexts }) => {
+    if (owner.destroyed) return;
+    return mountChrome({ site, texts: pageTexts, owner });
+  }),
+);
 
 // The sitekey arrives at runtime, just like r2PublicUrl: this is how values
 // produced by Terraform and written to wrangler.json reach the browser.
@@ -37,7 +39,8 @@ if (!owner.destroyed) {
   document.getElementById('about-heading').textContent = pageTexts.about.heading;
   document.getElementById('about-body').textContent = pageTexts.about.body;
   const turnstileSitekey = configRes.ok ? configRes.data.turnstileSitekey : siteConfig.turnstileSitekey;
-  document.getElementById('about-form')
+  document
+    .getElementById('about-form')
     .appendChild(createContactForm({ ...siteConfig, turnstileSitekey }, pageTexts));
   await chromeMount;
   if (!owner.destroyed) owner.ready({ site });

@@ -42,7 +42,9 @@ async function preparePage(page) {
       if (url.pathname.startsWith('/api/data/')) evidence.publicApi = true;
       if (url.pathname === '/api/contact' && request.method() === 'POST') {
         evidence.contactPost = true;
-        try { evidence.contactPostHasQaToken = request.postDataJSON()?.['cf-turnstile-response'] === 'qa-token'; } catch {}
+        try {
+          evidence.contactPostHasQaToken = request.postDataJSON()?.['cf-turnstile-response'] === 'qa-token';
+        } catch {}
       }
     }
   });
@@ -50,10 +52,21 @@ async function preparePage(page) {
     const url = new URL(route.request().url());
     const workerUrl = resolveRegisteredWorkerUrl(url.href, localOrigin);
     if (workerUrl) return route.continue();
-    if (url.port === new URL(localOrigin).port && ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) {
+    if (
+      url.port === new URL(localOrigin).port &&
+      ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)
+    ) {
       evidence.browserWorkerOriginMatches = false;
-      evidence.cspUpgradedWorkerRequests.push({ source: url.origin, registered: localOrigin, path: url.pathname });
-      evidence.blockedExternalRequests.push({ origin: url.origin, path: url.pathname, reason: 'Unregistered loopback origin rejected by egress guard' });
+      evidence.cspUpgradedWorkerRequests.push({
+        source: url.origin,
+        registered: localOrigin,
+        path: url.pathname,
+      });
+      evidence.blockedExternalRequests.push({
+        origin: url.origin,
+        path: url.pathname,
+        reason: 'Unregistered loopback origin rejected by egress guard',
+      });
       return route.abort('blockedbyclient');
     }
     if (url.hostname === 'challenges.cloudflare.com' && url.pathname === '/turnstile/v0/api.js') {
@@ -69,8 +82,10 @@ async function preparePage(page) {
         };`,
       });
     }
-    if (url.origin === 'https://qa-images.invalid'
-      && ['/qa-gallery/cover.webp', '/qa-gallery/street.webp'].includes(url.pathname)) {
+    if (
+      url.origin === 'https://qa-images.invalid' &&
+      ['/qa-gallery/cover.webp', '/qa-gallery/street.webp'].includes(url.pathname)
+    ) {
       evidence.syntheticImageMocks += 1;
       return route.fulfill({
         status: 200,
@@ -87,7 +102,10 @@ async function preparePage(page) {
 function portReachable(port) {
   return new Promise(resolve => {
     const socket = connect({ host: '127.0.0.1', port });
-    const finish = reachable => { socket.destroy(); resolve(reachable); };
+    const finish = reachable => {
+      socket.destroy();
+      resolve(reachable);
+    };
     socket.setTimeout(500, () => finish(true));
     socket.once('connect', () => finish(true));
     socket.once('error', () => finish(false));
@@ -118,14 +136,19 @@ test.afterAll(async () => {
       const body = await stored.text();
       evidence.privateMessageStored &&= body.includes('Synthetic QA only');
     }
-    evidence.publicBucketClean = (await harness.env.BUCKET.list({ prefix: '_messages/' })).objects.length === 0;
+    evidence.publicBucketClean =
+      (await harness.env.BUCKET.list({ prefix: '_messages/' })).objects.length === 0;
   } catch (error) {
     testErrors.push(`Evidence collection failed: ${error.message}`);
   } finally {
-    if (new URL(harness.origin).protocol !== 'https:') testErrors.push('Worker browser harness did not use native HTTPS');
-    if (!evidence.browserWorkerRequestsHttps) testErrors.push('Browser made no request to the Worker over HTTPS');
-    if (!evidence.browserWorkerOriginMatches) testErrors.push('Browser Worker request did not match the registered origin');
-    if (evidence.cspUpgradedWorkerRequests.length) testErrors.push('CSP-upgraded Worker request bypassed the registered HTTPS origin');
+    if (new URL(harness.origin).protocol !== 'https:')
+      testErrors.push('Worker browser harness did not use native HTTPS');
+    if (!evidence.browserWorkerRequestsHttps)
+      testErrors.push('Browser made no request to the Worker over HTTPS');
+    if (!evidence.browserWorkerOriginMatches)
+      testErrors.push('Browser Worker request did not match the registered origin');
+    if (evidence.cspUpgradedWorkerRequests.length)
+      testErrors.push('CSP-upgraded Worker request bypassed the registered HTTPS origin');
     try {
       await harness.close();
       evidence.harnessClosed = true;
@@ -133,9 +156,11 @@ test.afterAll(async () => {
       testErrors.push(`Harness cleanup failed: ${error.message}`);
     }
     const port = Number(new URL(activeOrigin).port);
-    evidence.portClosed = !await portReachable(port);
+    evidence.portClosed = !(await portReachable(port));
     if (!evidence.portClosed) testErrors.push('Worker listener remained reachable after cleanup');
-    await writeFile(process.env.QA_WORKER_EVIDENCE_PATH, `${JSON.stringify(evidence, null, 2)}\n`, { mode: 0o600 });
+    await writeFile(process.env.QA_WORKER_EVIDENCE_PATH, `${JSON.stringify(evidence, null, 2)}\n`, {
+      mode: 0o600,
+    });
   }
   if (testErrors.length) throw new Error(testErrors.join('\n'));
 });
@@ -160,10 +185,12 @@ test('Worker serves public data and its custom About and album asset routes', as
       '/api/data/albums/qa-gallery/manifest',
       '/api/data/albums/missing/manifest',
     ];
-    const responses = await Promise.all(paths.map(async url => {
-      const response = await fetch(url);
-      return { url, status: response.status, body: await response.json() };
-    }));
+    const responses = await Promise.all(
+      paths.map(async url => {
+        const response = await fetch(url);
+        return { url, status: response.status, body: await response.json() };
+      }),
+    );
     return responses;
   });
   expect(api.map(item => item.status)).toEqual([200, 200, 200, 200, 404]);
@@ -200,9 +227,11 @@ test('browser contact form posts to the Worker and stores the message privately'
   await form.locator('[name="email"]').fill('browser@example.invalid');
   await form.locator('[name="message"]').fill('Synthetic QA only');
 
-  const responsePromise = page.waitForResponse(response =>
-    resolveRegisteredWorkerUrl(response.url(), harness.origin) === `${harness.origin}/api/contact`
-      && response.request().method() === 'POST');
+  const responsePromise = page.waitForResponse(
+    response =>
+      resolveRegisteredWorkerUrl(response.url(), harness.origin) === `${harness.origin}/api/contact` &&
+      response.request().method() === 'POST',
+  );
   await form.getByRole('button', { name: 'Invia' }).click();
   const response = await responsePromise;
   expect(response.status()).toBe(200);

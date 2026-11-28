@@ -38,7 +38,11 @@ async function readJson(fetchImpl, url, message, { htmlFallbackAsNotFound = fals
 }
 
 export async function fetchProjectIndex(fetchImpl = globalThis.fetch) {
-  const projects = await readJson(fetchImpl, '/generated/software/projects-index.json', 'Software index unavailable');
+  const projects = await readJson(
+    fetchImpl,
+    '/generated/software/projects-index.json',
+    'Software index unavailable',
+  );
   if (!Array.isArray(projects)) throw unavailableError('Software index unavailable');
 
   try {

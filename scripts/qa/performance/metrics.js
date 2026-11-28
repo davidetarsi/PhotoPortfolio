@@ -15,11 +15,11 @@ export function summarizeSamples(samples) {
 
 export function calculateCls(entries) {
   if (!Array.isArray(entries)) return null;
-  const wellFormed = entries.filter(entry => entry && Number.isFinite(entry.startTime)
-    && Number.isFinite(entry.value) && entry.value >= 0);
+  const wellFormed = entries.filter(
+    entry => entry && Number.isFinite(entry.startTime) && Number.isFinite(entry.value) && entry.value >= 0,
+  );
   if (entries.length && !wellFormed.length) return null;
-  const valid = wellFormed.filter(entry => !entry.hadRecentInput)
-    .sort((a, b) => a.startTime - b.startTime);
+  const valid = wellFormed.filter(entry => !entry.hadRecentInput).sort((a, b) => a.startTime - b.startTime);
   if (!valid.length) return 0;
 
   let windowStart = valid[0].startTime;

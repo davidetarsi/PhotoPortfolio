@@ -35,8 +35,16 @@ describe('useAlbumNavigation', () => {
     const push = vi.spyOn(window.history, 'pushState');
     await act(async () => root.render(<Probe onCloseMenu={onCloseMenu} />));
     const trigger = document.createElement('a');
-    const event = { button: 0, defaultPrevented: false, metaKey: false, ctrlKey: false, shiftKey: false,
-      altKey: false, currentTarget: trigger, preventDefault: vi.fn() };
+    const event = {
+      button: 0,
+      defaultPrevented: false,
+      metaKey: false,
+      ctrlKey: false,
+      shiftKey: false,
+      altKey: false,
+      currentTarget: trigger,
+      preventDefault: vi.fn(),
+    };
     await act(async () => result.openFromEvent('qa-a', event));
     expect(event.preventDefault).toHaveBeenCalledOnce();
     expect(onCloseMenu).toHaveBeenCalledOnce();
@@ -52,8 +60,16 @@ describe('useAlbumNavigation', () => {
   it('lascia nativi click modificati e slug sconosciuti', async () => {
     await act(async () => root.render(<Probe />));
     const trigger = document.createElement('a');
-    const event = { button: 0, defaultPrevented: false, metaKey: true, ctrlKey: false, shiftKey: false,
-      altKey: false, currentTarget: trigger, preventDefault: vi.fn() };
+    const event = {
+      button: 0,
+      defaultPrevented: false,
+      metaKey: true,
+      ctrlKey: false,
+      shiftKey: false,
+      altKey: false,
+      currentTarget: trigger,
+      preventDefault: vi.fn(),
+    };
     await act(async () => result.openFromEvent('qa-a', event));
     expect(event.preventDefault).not.toHaveBeenCalled();
     expect(window.location.pathname).toBe('/fotografia');
@@ -77,10 +93,19 @@ describe('useAlbumNavigation', () => {
   it('ripristina scroll e focus del catalogo dopo X da reload anche se il dialogo ha già focalizzato il fallback', async () => {
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     const focusFallback = vi.fn();
-    window.history.replaceState({ photographyAlbum: {
-      sessionId: 'previous-document', slug: 'qa-a', originUrl: `${location.origin}/fotografia#photo-albums`,
-      originScroll: { x: 0, y: 321 }, hadPreviousNamespace: false,
-    } }, '', '/qa-a');
+    window.history.replaceState(
+      {
+        photographyAlbum: {
+          sessionId: 'previous-document',
+          slug: 'qa-a',
+          originUrl: `${location.origin}/fotografia#photo-albums`,
+          originScroll: { x: 0, y: 321 },
+          hadPreviousNamespace: false,
+        },
+      },
+      '',
+      '/qa-a',
+    );
     await act(async () => root.render(<Probe initialAlbumSlug="qa-a" focusFallback={focusFallback} />));
     const alreadyFocusedFallback = document.createElement('button');
     document.body.append(alreadyFocusedFallback);
@@ -95,10 +120,19 @@ describe('useAlbumNavigation', () => {
 
   it('ripristina lo scroll sotto l’overlay solo quando il catalogo cold ha terminato il caricamento', async () => {
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
-    window.history.replaceState({ photographyAlbum: {
-      sessionId: 'previous-document', slug: 'qa-a', originUrl: `${location.origin}/fotografia#photo-albums`,
-      originScroll: { x: 0, y: 321 }, hadPreviousNamespace: false,
-    } }, '', '/qa-a');
+    window.history.replaceState(
+      {
+        photographyAlbum: {
+          sessionId: 'previous-document',
+          slug: 'qa-a',
+          originUrl: `${location.origin}/fotografia#photo-albums`,
+          originScroll: { x: 0, y: 321 },
+          hadPreviousNamespace: false,
+        },
+      },
+      '',
+      '/qa-a',
+    );
     await act(async () => root.render(<Probe initialAlbumSlug="qa-a" loading />));
     await vi.waitFor(() => expect(host.textContent).toBe('qa-a'));
     expect(scrollTo).not.toHaveBeenCalled();

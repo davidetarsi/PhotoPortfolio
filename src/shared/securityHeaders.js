@@ -12,9 +12,20 @@ export const usesGoogleFonts = Boolean(fonts.googleFontsUrl);
 
 function validatePhotoOrigin(value) {
   let parsed;
-  try { parsed = new URL(value); } catch { throw new Error('Invalid photo origin'); }
-  if (parsed.protocol !== 'https:' || parsed.origin !== value || parsed.username || parsed.password ||
-      parsed.pathname !== '/' || parsed.search || parsed.hash) {
+  try {
+    parsed = new URL(value);
+  } catch {
+    throw new Error('Invalid photo origin');
+  }
+  if (
+    parsed.protocol !== 'https:' ||
+    parsed.origin !== value ||
+    parsed.username ||
+    parsed.password ||
+    parsed.pathname !== '/' ||
+    parsed.search ||
+    parsed.hash
+  ) {
     throw new Error('Invalid photo origin');
   }
   return parsed.origin;
@@ -25,11 +36,15 @@ function validatePhotoOrigin(value) {
  * @param {{photoOrigins?: string[], turnstileSiteKey?: string, googleFonts?: boolean}} [options]
  * @returns {Record<string, string>}
  */
-export function buildSecurityHeaders({ photoOrigins = [], turnstileSiteKey = '', googleFonts = usesGoogleFonts } = {}) {
+export function buildSecurityHeaders({
+  photoOrigins = [],
+  turnstileSiteKey = '',
+  googleFonts = usesGoogleFonts,
+} = {}) {
   const origins = [...new Set(photoOrigins.filter(Boolean).map(validatePhotoOrigin))];
   const turnstile = Boolean(turnstileSiteKey?.trim());
   const photos = origins.join(' ');
-  const withTurnstile = directive => turnstile ? `${directive} ${TURNSTILE_ORIGIN}` : directive;
+  const withTurnstile = directive => (turnstile ? `${directive} ${TURNSTILE_ORIGIN}` : directive);
   // 'wasm-unsafe-eval': Safari cannot encode WebP in a canvas, so the dashboard compresses
   // photos with a WebAssembly encoder, which CSP blocks without it. It allows compiling
   // WebAssembly only, not eval() of JavaScript.
@@ -73,14 +88,19 @@ export function buildSecurityHeaders({ photoOrigins = [], turnstileSiteKey = '',
 export function adminSecurityHeaders(headers) {
   return {
     ...headers,
-    'Content-Security-Policy': headers['Content-Security-Policy'].replace("frame-ancestors 'self'", "frame-ancestors 'none'"),
+    'Content-Security-Policy': headers['Content-Security-Policy'].replace(
+      "frame-ancestors 'self'",
+      "frame-ancestors 'none'",
+    ),
     'X-Frame-Options': 'DENY',
     'X-Robots-Tag': 'noindex',
   };
 }
 
 function isAdminPath(pathname) {
-  return ADMIN_PATHS.some(path => path.endsWith('/*') ? pathname.startsWith(path.slice(0, -1)) : pathname === path);
+  return ADMIN_PATHS.some(path =>
+    path.endsWith('/*') ? pathname.startsWith(path.slice(0, -1)) : pathname === path,
+  );
 }
 
 export function applySecurityHeaders(response, env = {}, pathname = '') {

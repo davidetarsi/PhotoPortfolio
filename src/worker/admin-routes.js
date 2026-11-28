@@ -61,7 +61,8 @@ export async function handleAdminRequest(request, env, deps = {}) {
         const page = await env.PRIVATE_BUCKET.list({ prefix: MESSAGES_PREFIX, cursor, limit: 1000 });
         for (const { key } of page.objects) {
           const obj = await env.PRIVATE_BUCKET.get(key);
-          if (obj) messages.push({ id: key.slice(MESSAGES_PREFIX.length, -'.json'.length), ...(await obj.json()) });
+          if (obj)
+            messages.push({ id: key.slice(MESSAGES_PREFIX.length, -'.json'.length), ...(await obj.json()) });
         }
         if (page.truncated && !page.cursor) throw new Error('R2 truncated page without cursor');
         cursor = page.truncated ? page.cursor : undefined;

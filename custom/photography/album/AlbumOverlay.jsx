@@ -30,27 +30,54 @@ export function AlbumOverlay({
   useEffect(() => {
     const previousTitle = document.title;
     document.title = siteName ? `${title} — ${siteName}` : title;
-    return () => { document.title = siteName || previousTitle; };
+    return () => {
+      document.title = siteName || previousTitle;
+    };
   }, [siteName, title]);
 
   return (
-    <PersonalDialog id="photo-atlas-album" title={title} onClose={onClose} onEscape={onEscape}
-      viewerActive={viewerActive} returnFocusTo={returnFocusTo} fallbackFocusRef={fallbackFocusRef}
-      closeLabel={t.close} closeIcon="×">
+    <PersonalDialog
+      id="photo-atlas-album"
+      title={title}
+      onClose={onClose}
+      onEscape={onEscape}
+      viewerActive={viewerActive}
+      returnFocusTo={returnFocusTo}
+      fallbackFocusRef={fallbackFocusRef}
+      closeLabel={t.close}
+      closeIcon="×"
+    >
       <main className="album-overlay__content" data-dialog-initial-focus tabIndex={-1}>
-        <div className="album-overlay__page-content" inert={viewerActive} aria-hidden={viewerActive || undefined}>
-          {content.album?.description && <p className="album-overlay__description">{content.album.description}</p>}
+        <div
+          className="album-overlay__page-content"
+          inert={viewerActive}
+          aria-hidden={viewerActive || undefined}
+        >
+          {content.album?.description && (
+            <p className="album-overlay__description">{content.album.description}</p>
+          )}
           {content.status !== 'ready' && (
-          <section className="album-overlay__status" role={content.status === 'loading' ? 'status' : 'group'}
-            aria-label={t.status[content.status]}>
-            <p>{t.status[content.status]}</p>
-            {content.status === 'error' && <button type="button" data-retry onClick={content.retry}>{personalTexts.common.retry}</button>}
-          </section>
+            <section
+              className="album-overlay__status"
+              role={content.status === 'loading' ? 'status' : 'group'}
+              aria-label={t.status[content.status]}
+            >
+              <p>{t.status[content.status]}</p>
+              {content.status === 'error' && (
+                <button type="button" data-retry onClick={content.retry}>
+                  {personalTexts.common.retry}
+                </button>
+              )}
+            </section>
           )}
         </div>
         {content.status === 'ready' && (
-          <AlbumGalleryBridge photos={content.photos} onViewerChange={onViewerChange} viewerRef={viewerRef}
-            viewerActive={viewerActive} />
+          <AlbumGalleryBridge
+            photos={content.photos}
+            onViewerChange={onViewerChange}
+            viewerRef={viewerRef}
+            viewerActive={viewerActive}
+          />
         )}
       </main>
     </PersonalDialog>

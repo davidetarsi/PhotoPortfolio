@@ -19,23 +19,37 @@ afterEach(() => {
 describe('personal navigation slot', () => {
   it('shares the established destinations and path matching semantics', () => {
     expect(personalLinks.map(({ label, href }) => [label, href])).toEqual([
-      ['Software', '/software'], ['Fotografia', '/fotografia'], ['About', '/about'],
+      ['Software', '/software'],
+      ['Fotografia', '/fotografia'],
+      ['About', '/about'],
     ]);
-    expect(personalLinks.map(({ matches }) => ['/software/progetto', '/fotografia', '/about', '/album'].map(matches)))
-      .toEqual([[true, false, false, false], [false, true, false, false], [false, false, true, false]]);
-    expect(['/','/software/','/fotografia///'].map(normalizedPath)).toEqual(['/','/software','/fotografia']);
+    expect(
+      personalLinks.map(({ matches }) =>
+        ['/software/progetto', '/fotografia', '/about', '/album'].map(matches),
+      ),
+    ).toEqual([
+      [true, false, false, false],
+      [false, true, false, false],
+      [false, false, true, false],
+    ]);
+    expect(['/', '/software/', '/fotografia///'].map(normalizedPath)).toEqual([
+      '/',
+      '/software',
+      '/fotografia',
+    ]);
   });
 
   it('mounts semantic navigation in order with the site name as an escaped text node', () => {
     const { nav } = mountAt('/', '<img src=x onerror=alert(1)>');
     expect(nav?.getAttribute('aria-label')).toBe('Navigazione principale');
-    expect([...nav.querySelectorAll('a')].map(link => [link.textContent, link.getAttribute('href')]))
-      .toEqual([
+    expect([...nav.querySelectorAll('a')].map(link => [link.textContent, link.getAttribute('href')])).toEqual(
+      [
         ['<img src=x onerror=alert(1)>', '/'],
         ['Software', '/software'],
         ['Fotografia', '/fotografia'],
         ['About', '/about'],
-      ]);
+      ],
+    );
     expect(nav.querySelector('img')).toBeNull();
     expect(container.innerHTML).not.toMatch(/\/contatti|\/contacts/);
   });

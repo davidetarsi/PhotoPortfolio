@@ -60,7 +60,11 @@ export function startPreviewBridge({ win = window, doc = document, draft, on = o
     // itself as parent: nothing to listen to then.
     if (win.parent === win || event.origin !== win.location.origin || event.source !== win.parent) return;
     const message = event.data ?? {};
-    if (message.type === 'preview:field' && typeof message.field === 'string' && typeof message.value === 'string') {
+    if (
+      message.type === 'preview:field' &&
+      typeof message.field === 'string' &&
+      typeof message.value === 'string'
+    ) {
       // Only elements that hold plain text: a form or a list marked for focus is left alone.
       // An element with a fallback (the hero shows a default line when the bio is empty)
       // shows it for an empty value, as the page itself does.
@@ -68,13 +72,16 @@ export function startPreviewBridge({ win = window, doc = document, draft, on = o
         if (el.childElementCount > 0) continue;
         el.textContent = !message.value.trim() && el.dataset.fallback ? el.dataset.fallback : message.value;
       }
-    } else if (message.type === 'preview:focus' && (typeof message.field === 'string' || message.field === null)) {
+    } else if (
+      message.type === 'preview:focus' &&
+      (typeof message.field === 'string' || message.field === null)
+    ) {
       // field: null removes the outline (the owner left the field).
       if (focused) {
         focused.style.outline = '';
         focused.style.outlineOffset = '';
       }
-      focused = message.field === null ? null : fieldsNamed(doc, message.field)[0] ?? null;
+      focused = message.field === null ? null : (fieldsNamed(doc, message.field)[0] ?? null);
       if (focused) {
         focused.style.outline = '2px solid var(--color-accent, currentColor)';
         focused.style.outlineOffset = '4px';
@@ -113,12 +120,17 @@ export function startPreviewBridge({ win = window, doc = document, draft, on = o
   const announce = ({ page = null, restored = false } = {}) => {
     announced = true;
     if (inFrame) {
-      win.parent.postMessage({ type: 'preview:ready', page, restored, path: win.location.pathname }, win.location.origin);
+      win.parent.postMessage(
+        { type: 'preview:ready', page, restored, path: win.location.pathname },
+        win.location.origin,
+      );
     }
   };
   const onLoad = () => {
     if (lifecycleStarted || announced) return;
-    Promise.resolve(draft()).then(() => { if (!announced && !lifecycleStarted) announce(); });
+    Promise.resolve(draft()).then(() => {
+      if (!announced && !lifecycleStarted) announce();
+    });
   };
   // Back from the back/forward cache the page would show an old draft: read it again.
   const onPageShow = event => {
@@ -131,7 +143,9 @@ export function startPreviewBridge({ win = window, doc = document, draft, on = o
   doc.addEventListener('click', onClick, true);
   doc.addEventListener('auxclick', onClick, true); // middle click: a new tab, still in preview
   doc.addEventListener('submit', onSubmit, true);
-  const stopStart = on('page:start', () => { lifecycleStarted = true; });
+  const stopStart = on('page:start', () => {
+    lifecycleStarted = true;
+  });
   const stopReady = on('page:ready', detail => {
     if (detail?.restored || !announced) announce(detail ?? {});
   });
@@ -144,7 +158,13 @@ export function startPreviewBridge({ win = window, doc = document, draft, on = o
     notice.className = 'preview-notice';
     notice.setAttribute('role', 'status');
     notice.textContent = texts.preview.unavailable;
-    Object.assign(notice.style, { margin: '0', padding: '0.75rem 1rem', textAlign: 'center', background: '#b3261e', color: '#fff' });
+    Object.assign(notice.style, {
+      margin: '0',
+      padding: '0.75rem 1rem',
+      textAlign: 'center',
+      background: '#b3261e',
+      color: '#fff',
+    });
     doc.body.prepend(notice);
   });
 

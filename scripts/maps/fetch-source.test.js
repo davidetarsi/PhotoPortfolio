@@ -4,25 +4,48 @@ import { join } from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { acquireAtlasSources, downloadFilesAtomically, inspectEmodnetMetadata } from './fetch-source.js';
 
-function emodnetMetadata({ latitudeUnits = 'degrees_north', elevationUnits = 'm', elevationName = 'Elevation relative to Lowest Astronomical Tide datum', dimensions = 'latitude, longitude', latitudeRange = '15,89.99', spacing = '0.0010416666667' } = {}) {
-  return { table: { rows: [
-    ['attribute', 'NC_GLOBAL', 'geospatial_lat_resolution', 'double', spacing],
-    ['attribute', 'NC_GLOBAL', 'geospatial_lon_resolution', 'double', spacing],
-    ['dimension', 'latitude', '', 'double', `nValues=72000, evenlySpaced=true, averageSpacing=${spacing}`],
-    ['dimension', 'longitude', '', 'double', `nValues=75840, evenlySpaced=true, averageSpacing=${spacing}`],
-    ['attribute', 'latitude', 'long_name', 'String', 'Latitude'],
-    ['attribute', 'latitude', 'units', 'String', latitudeUnits],
-    ['attribute', 'latitude', 'axis', 'String', 'Y'],
-    ['attribute', 'latitude', 'actual_range', 'double', latitudeRange],
-    ['attribute', 'longitude', 'long_name', 'String', 'Longitude'],
-    ['attribute', 'longitude', 'units', 'String', 'degrees_east'],
-    ['attribute', 'longitude', 'axis', 'String', 'X'],
-    ['attribute', 'longitude', 'actual_range', 'double', '-35,43'],
-    ['variable', 'elevation', '', 'float', dimensions],
-    ['attribute', 'elevation', 'long_name', 'String', elevationName],
-    ['attribute', 'elevation', 'units', 'String', elevationUnits],
-    ['attribute', 'elevation', 'comment', 'String', 'Negative values below reference level'],
-  ] } };
+function emodnetMetadata({
+  latitudeUnits = 'degrees_north',
+  elevationUnits = 'm',
+  elevationName = 'Elevation relative to Lowest Astronomical Tide datum',
+  dimensions = 'latitude, longitude',
+  latitudeRange = '15,89.99',
+  spacing = '0.0010416666667',
+} = {}) {
+  return {
+    table: {
+      rows: [
+        ['attribute', 'NC_GLOBAL', 'geospatial_lat_resolution', 'double', spacing],
+        ['attribute', 'NC_GLOBAL', 'geospatial_lon_resolution', 'double', spacing],
+        [
+          'dimension',
+          'latitude',
+          '',
+          'double',
+          `nValues=72000, evenlySpaced=true, averageSpacing=${spacing}`,
+        ],
+        [
+          'dimension',
+          'longitude',
+          '',
+          'double',
+          `nValues=75840, evenlySpaced=true, averageSpacing=${spacing}`,
+        ],
+        ['attribute', 'latitude', 'long_name', 'String', 'Latitude'],
+        ['attribute', 'latitude', 'units', 'String', latitudeUnits],
+        ['attribute', 'latitude', 'axis', 'String', 'Y'],
+        ['attribute', 'latitude', 'actual_range', 'double', latitudeRange],
+        ['attribute', 'longitude', 'long_name', 'String', 'Longitude'],
+        ['attribute', 'longitude', 'units', 'String', 'degrees_east'],
+        ['attribute', 'longitude', 'axis', 'String', 'X'],
+        ['attribute', 'longitude', 'actual_range', 'double', '-35,43'],
+        ['variable', 'elevation', '', 'float', dimensions],
+        ['attribute', 'elevation', 'long_name', 'String', elevationName],
+        ['attribute', 'elevation', 'units', 'String', elevationUnits],
+        ['attribute', 'elevation', 'comment', 'String', 'Negative values below reference level'],
+      ],
+    },
+  };
 }
 
 it('conserva tutti gli input precedenti se un download del batch fallisce', async () => {
@@ -30,20 +53,23 @@ it('conserva tutti gli input precedenti se un download del batch fallisce', asyn
   const destination = join(root, 'data');
   await import('node:fs/promises').then(({ mkdir }) => mkdir(destination));
   await writeFile(join(destination, 'previous.json'), 'previous data');
-  const fetchImpl = vi.fn()
+  const fetchImpl = vi
+    .fn()
     .mockResolvedValueOnce(new Response('new source'))
     .mockResolvedValueOnce(new Response('unavailable', { status: 503 }));
 
   try {
-    await expect(downloadFilesAtomically({
-      targetDirectory: destination,
-      replace: true,
-      fetchImpl,
-      files: [
-        { url: 'https://example.invalid/a', fileName: 'a.txt' },
-        { url: 'https://example.invalid/b', fileName: 'b.txt' },
-      ],
-    })).rejects.toThrow(/HTTP 503/);
+    await expect(
+      downloadFilesAtomically({
+        targetDirectory: destination,
+        replace: true,
+        fetchImpl,
+        files: [
+          { url: 'https://example.invalid/a', fileName: 'a.txt' },
+          { url: 'https://example.invalid/b', fileName: 'b.txt' },
+        ],
+      }),
+    ).rejects.toThrow(/HTTP 503/);
     await expect(readFile(join(destination, 'previous.json'), 'utf8')).resolves.toBe('previous data');
     await expect(readdir(destination)).resolves.toEqual(['previous.json']);
   } finally {
@@ -57,11 +83,13 @@ it('rifiuta input esistenti senza replace prima di fare richieste', async () => 
   await import('node:fs/promises').then(({ mkdir }) => mkdir(destination));
   const fetchImpl = vi.fn();
   try {
-    await expect(downloadFilesAtomically({
-      targetDirectory: destination,
-      fetchImpl,
-      files: [{ url: 'https://example.invalid/a', fileName: 'a.txt' }],
-    })).rejects.toThrow(/already exists/);
+    await expect(
+      downloadFilesAtomically({
+        targetDirectory: destination,
+        fetchImpl,
+        files: [{ url: 'https://example.invalid/a', fileName: 'a.txt' }],
+      }),
+    ).rejects.toThrow(/already exists/);
     expect(fetchImpl).not.toHaveBeenCalled();
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -103,19 +131,23 @@ it('deriva e valida assi, dimension order, risoluzione, unità e datum dai metad
     emodnetMetadata({ dimensions: 'longitude, latitude' }),
     emodnetMetadata({ latitudeRange: '45,89' }),
     emodnetMetadata({ spacing: '0' }),
-  ]) expect(() => inspectEmodnetMetadata(invalid)).toThrow();
+  ])
+    expect(() => inspectEmodnetMetadata(invalid)).toThrow();
 });
 
 it('non interroga la griglia se i metadati non confermano LAT', async () => {
   const root = await mkdtemp(join(tmpdir(), 'atlas-metadata-gate-'));
   const featureCollection = JSON.stringify({ type: 'FeatureCollection', features: [] });
   const metadata = emodnetMetadata({ elevationName: 'Elevation relative to MSL datum' });
-  const fetchImpl = vi.fn()
+  const fetchImpl = vi
+    .fn()
     .mockResolvedValueOnce(new Response(featureCollection))
     .mockResolvedValueOnce(new Response(featureCollection))
     .mockResolvedValueOnce(new Response(JSON.stringify(metadata)));
   try {
-    await expect(acquireAtlasSources({ directory: join(root, 'data'), fetchImpl })).rejects.toThrow(/LAT|Astronomical/);
+    await expect(acquireAtlasSources({ directory: join(root, 'data'), fetchImpl })).rejects.toThrow(
+      /LAT|Astronomical/,
+    );
     expect(fetchImpl).toHaveBeenCalledTimes(3);
     expect(fetchImpl.mock.calls.some(([url]) => String(url).includes('.csv?'))).toBe(false);
   } finally {
@@ -127,15 +159,23 @@ it('deriva query e risoluzione effettiva dai metadati e dalle coordinate CSV', a
   const root = await mkdtemp(join(tmpdir(), 'atlas-metadata-query-'));
   const featureCollection = JSON.stringify({ type: 'FeatureCollection', features: [] });
   const metadata = emodnetMetadata();
-  const csv = 'latitude,longitude,elevation\ndegrees_north,degrees_east,m\n41.992187499977156,11.492187499990207,-10\n41.992187499977156,11.500520833323547,-20\n42.00052083331049,11.492187499990207,-30\n42.00052083331049,11.500520833323547,NaN\n';
-  const fetchImpl = vi.fn()
+  const csv =
+    'latitude,longitude,elevation\ndegrees_north,degrees_east,m\n41.992187499977156,11.492187499990207,-10\n41.992187499977156,11.500520833323547,-20\n42.00052083331049,11.492187499990207,-30\n42.00052083331049,11.500520833323547,NaN\n';
+  const fetchImpl = vi
+    .fn()
     .mockResolvedValueOnce(new Response(featureCollection))
     .mockResolvedValueOnce(new Response(featureCollection))
     .mockResolvedValueOnce(new Response(JSON.stringify(metadata)))
     .mockResolvedValueOnce(new Response(csv));
   try {
-    await acquireAtlasSources({ directory: join(root, 'data'), fetchImpl, now: () => new Date('2026-10-07T00:00:00Z') });
-    expect(String(fetchImpl.mock.calls[3][0])).toContain('elevation[(41.9916666667):8:(45.0083333333)][(11.4916666667):8:(16.0083333333)]');
+    await acquireAtlasSources({
+      directory: join(root, 'data'),
+      fetchImpl,
+      now: () => new Date('2026-10-07T00:00:00Z'),
+    });
+    expect(String(fetchImpl.mock.calls[3][0])).toContain(
+      'elevation[(41.9916666667):8:(45.0083333333)][(11.4916666667):8:(16.0083333333)]',
+    );
     const manifest = JSON.parse(await readFile(join(root, 'data', 'source.json'), 'utf8'));
     expect(manifest.bathymetry.effectiveResolution.latitudeDegrees).toBeCloseTo(1 / 120, 8);
     expect(manifest.bathymetry.effectiveResolution.longitudeDegrees).toBeCloseTo(1 / 120, 8);

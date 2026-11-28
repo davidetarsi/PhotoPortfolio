@@ -10,7 +10,9 @@ test('creates private loopback TLS files outside artifacts and removes only its 
   try {
     certificate = await createLocalTlsCertificate({ artifactRoot });
     expect(certificate.directory.startsWith(`${artifactRoot}${path.sep}`)).toBe(false);
-    expect((await realpath(certificate.directory)).startsWith(`${await realpath(os.tmpdir())}${path.sep}`)).toBe(true);
+    expect(
+      (await realpath(certificate.directory)).startsWith(`${await realpath(os.tmpdir())}${path.sep}`),
+    ).toBe(true);
     expect(path.basename(certificate.keyPath)).toBe('key.pem');
     expect(path.basename(certificate.certPath)).toBe('cert.pem');
     expect((await stat(certificate.directory)).mode & 0o777).toBe(0o700);

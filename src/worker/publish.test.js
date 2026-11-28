@@ -12,7 +12,8 @@ const publishedFiles = () => ({
   '_site/site.json': site,
   '_data/albums.json': { albums: [album('notte'), album('sport')] },
   'notte/manifest.json': [photo('a.webp'), photo('b.webp')],
-  'notte/a.webp': 'A', 'notte/b.webp': 'B',
+  'notte/a.webp': 'A',
+  'notte/b.webp': 'B',
   'sport/manifest.json': [photo('s.webp')],
   'sport/s.webp': 'S',
 });
@@ -43,7 +44,9 @@ describe('publishStep', () => {
     expect(text(env.BUCKET, 'notte/c.webp')).toBe('C');
     expect(env.BUCKET.store.get('notte/c.webp').contentType).toBe('image/webp');
     expect(json(env.BUCKET, 'notte/manifest.json').map(p => p.name)).toEqual(['c.webp', 'a.webp']);
-    expect(json(env.BUCKET, '_data/albums.json')).toEqual({ albums: [album('notte', { coverName: 'c.webp' })] });
+    expect(json(env.BUCKET, '_data/albums.json')).toEqual({
+      albums: [album('notte', { coverName: 'c.webp' })],
+    });
     expect(json(env.BUCKET, '_site/site.json').bio).toBe('Nuova bio');
     // Cleanup: b.webp taken out, the whole "sport" album removed; a.webp stays.
     expect(env.BUCKET.store.has('notte/b.webp')).toBe(false);
@@ -83,22 +86,30 @@ describe('publishStep', () => {
     });
     const before = JSON.stringify([...env.BUCKET.store]);
 
-    expect(await publishStep(env)).toEqual({ problems: [
-      { slug: 'notte', name: 'ghost.webp', reason: 'PHOTO_MISSING' },
-      { slug: 'notte', name: 'zzz.webp', reason: 'HERO_NOT_IN_ALBUM' },
-    ] });
+    expect(await publishStep(env)).toEqual({
+      problems: [
+        { slug: 'notte', name: 'ghost.webp', reason: 'PHOTO_MISSING' },
+        { slug: 'notte', name: 'zzz.webp', reason: 'HERO_NOT_IN_ALBUM' },
+      ],
+    });
     expect(JSON.stringify([...env.BUCKET.store])).toBe(before);
   });
 
   it('refuses a cover that is not in its album', async () => {
-    const env = makeEnv({ 'draft/albums.json': { albums: [album('notte', { coverName: 's.webp' }), album('sport')] } });
-    expect(await publishStep(env)).toEqual({ problems: [{ slug: 'notte', name: 's.webp', reason: 'COVER_NOT_IN_ALBUM' }] });
+    const env = makeEnv({
+      'draft/albums.json': { albums: [album('notte', { coverName: 's.webp' }), album('sport')] },
+    });
+    expect(await publishStep(env)).toEqual({
+      problems: [{ slug: 'notte', name: 's.webp', reason: 'COVER_NOT_IN_ALBUM' }],
+    });
   });
 
   it('resumes after stopping between the writes and the deletions', async () => {
     const env = makeEnv({ 'draft/albums/notte/manifest.json': [photo('a.webp')] });
     const realDelete = env.BUCKET.delete;
-    env.BUCKET.delete = async () => { throw new Error('interrupted'); };
+    env.BUCKET.delete = async () => {
+      throw new Error('interrupted');
+    };
     await expect(publishStep(env)).rejects.toThrow('interrupted');
     // The manifest is already published, but the note of what to delete survived.
     expect(json(env.BUCKET, 'notte/manifest.json').map(p => p.name)).toEqual(['a.webp']);
@@ -134,7 +145,8 @@ describe('publishStep', () => {
   it('removes each waiting photo once copied, so a repeated step does not copy it again', async () => {
     const env = makeEnv({
       'draft/albums/notte/manifest.json': [photo('a.webp'), photo('c.webp'), photo('d.webp')],
-      'staging/notte/c.webp': 'C', 'staging/notte/d.webp': 'D',
+      'staging/notte/c.webp': 'C',
+      'staging/notte/d.webp': 'D',
     });
     expect(await publishStep(env, { photosPerStep: 1 })).toEqual({ done: false, copied: 1, remaining: 1 });
     expect(env.PRIVATE_BUCKET.store.has('staging/notte/c.webp')).toBe(false);
@@ -151,7 +163,9 @@ describe('publishStep', () => {
     env.BUCKET.store.set('notte/c.webp', { text: 'C', contentType: 'image/webp' });
     env.PRIVATE_BUCKET.store.delete('staging/notte/c.webp');
     env.PRIVATE_BUCKET.store.set('draft/copied.json', { text: JSON.stringify(['notte/c.webp']) });
-    env.PRIVATE_BUCKET.store.set('draft/albums/notte/manifest.json', { text: JSON.stringify([photo('a.webp'), photo('b.webp')]) });
+    env.PRIVATE_BUCKET.store.set('draft/albums/notte/manifest.json', {
+      text: JSON.stringify([photo('a.webp'), photo('b.webp')]),
+    });
 
     expect(await publishStep(env)).toEqual({ done: true, copied: 0, remaining: 0 });
     expect(env.BUCKET.store.has('notte/c.webp')).toBe(false);
@@ -183,12 +197,16 @@ describe('publishStep', () => {
     });
     const realGet = env.PRIVATE_BUCKET.get.bind(env.PRIVATE_BUCKET);
     env.PRIVATE_BUCKET.get = async key => (key === 'staging/notte/c.webp' ? null : realGet(key));
-    expect(await publishStep(env)).toEqual({ problems: [{ slug: 'notte', name: 'c.webp', reason: 'PHOTO_MISSING' }] });
+    expect(await publishStep(env)).toEqual({
+      problems: [{ slug: 'notte', name: 'c.webp', reason: 'PHOTO_MISSING' }],
+    });
     expect(env.BUCKET.store.has('notte/c.webp')).toBe(false);
   });
 
   it('a new album without photos gets an empty manifest', async () => {
-    const env = makeEnv({ 'draft/albums.json': { albums: [album('notte'), album('sport'), album('vuoto')] } });
+    const env = makeEnv({
+      'draft/albums.json': { albums: [album('notte'), album('sport'), album('vuoto')] },
+    });
     await publishStep(env);
     expect(json(env.BUCKET, 'vuoto/manifest.json')).toEqual([]);
     expect(json(env.BUCKET, 'notte/manifest.json').map(p => p.name)).toEqual(['a.webp', 'b.webp']);
@@ -197,7 +215,8 @@ describe('publishStep', () => {
   it('resumes after stopping in the middle of a batch of copies', async () => {
     const env = makeEnv({
       'draft/albums/notte/manifest.json': [photo('a.webp'), photo('c.webp'), photo('d.webp')],
-      'staging/notte/c.webp': 'C', 'staging/notte/d.webp': 'D',
+      'staging/notte/c.webp': 'C',
+      'staging/notte/d.webp': 'D',
     });
     const realPut = env.BUCKET.put.bind(env.BUCKET);
     let puts = 0;
@@ -234,12 +253,15 @@ describe('publishStep', () => {
   });
 
   it('a first installation: publishes an album and a site that did not exist', async () => {
-    const env = { BUCKET: makeFakeBucket(), PRIVATE_BUCKET: makeFakeBucket({
-      'draft/site.json': site,
-      'draft/albums.json': { albums: [album('notte')] },
-      'draft/albums/notte/manifest.json': [photo('a.webp')],
-      'staging/notte/a.webp': 'A',
-    }) };
+    const env = {
+      BUCKET: makeFakeBucket(),
+      PRIVATE_BUCKET: makeFakeBucket({
+        'draft/site.json': site,
+        'draft/albums.json': { albums: [album('notte')] },
+        'draft/albums/notte/manifest.json': [photo('a.webp')],
+        'staging/notte/a.webp': 'A',
+      }),
+    };
     expect(await publishStep(env)).toEqual({ done: true, copied: 1, remaining: 0 });
     expect(json(env.BUCKET, '_site/site.json')).toEqual(site);
     expect(json(env.BUCKET, '_data/albums.json').albums).toHaveLength(1);

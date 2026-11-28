@@ -18,7 +18,9 @@ export function installOutboundMocks({ expectedHostname, expectedOrigin, notifyU
         secretIsQa: body.secret === 'qa-not-a-secret',
       });
       return HttpResponse.json({
-        success: verificationResponse?.success ?? (body.secret === 'qa-not-a-secret' && body.response === 'qa-token'),
+        success:
+          verificationResponse?.success ??
+          (body.secret === 'qa-not-a-secret' && body.response === 'qa-token'),
         hostname: verificationResponse?.hostname ?? expectedHostname,
         action: verificationResponse?.action ?? 'contact',
       });
@@ -39,8 +41,12 @@ export function installOutboundMocks({ expectedHostname, expectedOrigin, notifyU
     network,
     siteverifyCalls,
     notificationCalls,
-    setVerificationResponse(value) { verificationResponse = value; },
-    setNotificationStatus(value) { notificationStatus = value; },
+    setVerificationResponse(value) {
+      verificationResponse = value;
+    },
+    setNotificationStatus(value) {
+      notificationStatus = value;
+    },
     close: async () => network.close(),
   };
 }

@@ -25,11 +25,11 @@ export const TEMPLATE_ROUTES = Object.freeze({
  * saving albums.json: an existing album with one of these slugs keeps working in the
  * dashboard, and on the public site the template route wins.
  */
-export const RESERVED_SLUGS = Object.freeze([
-  ...Object.keys(TEMPLATE_ROUTES.pages),
-  ...TEMPLATE_ROUTES.builtFiles,
-  ...TEMPLATE_ROUTES.prefixes,
-].map(path => path.split('/')[1]).sort());
+export const RESERVED_SLUGS = Object.freeze(
+  [...Object.keys(TEMPLATE_ROUTES.pages), ...TEMPLATE_ROUTES.builtFiles, ...TEMPLATE_ROUTES.prefixes]
+    .map(path => path.split('/')[1])
+    .sort(),
+);
 
 // Legacy photo names uploaded by upload.js contain uppercase letters; the server accepts them.
 export const PHOTO_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*\.webp$/;
@@ -95,7 +95,8 @@ export function validateSiteShape(data) {
   if (typeof data.bio !== 'string') return fail('site.bio must be a string');
   if (data.hero !== null) {
     if (!isObj(data.hero)) return fail('site.hero must be null or an object');
-    if (typeof data.hero.album !== 'string' || !SLUG_RE.test(data.hero.album)) return fail('site.hero.album is invalid');
+    if (typeof data.hero.album !== 'string' || !SLUG_RE.test(data.hero.album))
+      return fail('site.hero.album is invalid');
     if (!isPhotoName(data.hero.name)) return fail('site.hero.name is invalid');
   }
   // Legacy shape, still written by the current dashboard until plan 4 replaces it.
@@ -113,7 +114,10 @@ export function validateSiteShape(data) {
       if (!isLinkUrl(link.url)) {
         return fail(`site.links: "${link.url}" must start with https:// or mailto:`);
       }
-      if (link.label !== undefined && (typeof link.label !== 'string' || link.label.length > MAX_LINK_LABEL)) {
+      if (
+        link.label !== undefined &&
+        (typeof link.label !== 'string' || link.label.length > MAX_LINK_LABEL)
+      ) {
         return fail(`site.links: label must be a string of at most ${MAX_LINK_LABEL} characters`);
       }
     }
@@ -121,7 +125,8 @@ export function validateSiteShape(data) {
   if (data.texts !== undefined) {
     if (!isObj(data.texts)) return fail('site.texts must be an object');
     for (const [key, value] of Object.entries(data.texts)) {
-      if (!EDITABLE_TEXT_KEYS.includes(key)) return fail(`site.texts: "${key}" cannot be edited from the dashboard`);
+      if (!EDITABLE_TEXT_KEYS.includes(key))
+        return fail(`site.texts: "${key}" cannot be edited from the dashboard`);
       if (typeof value !== 'string' || value.length > MAX_TEXT_LENGTH) {
         return fail(`site.texts: "${key}" must be a string of at most ${MAX_TEXT_LENGTH} characters`);
       }
@@ -146,7 +151,8 @@ export function validateAlbumsShape(data) {
     seen.add(a.slug);
     if (typeof a.title !== 'string' || !a.title.trim()) return fail(`title is required for "${a.slug}"`);
     if (typeof a.description !== 'string') return fail(`description must be a string for "${a.slug}"`);
-    if (a.coverName !== null && !isPhotoName(a.coverName)) return fail(`coverName is invalid for "${a.slug}"`);
+    if (a.coverName !== null && !isPhotoName(a.coverName))
+      return fail(`coverName is invalid for "${a.slug}"`);
   }
   return OK;
 }
@@ -167,8 +173,10 @@ export function validateManifestShape(data) {
     seen.add(e.name);
     if (!Number.isFinite(e.width) || e.width <= 0) return fail(`manifest: invalid width for "${e.name}"`);
     if (!Number.isFinite(e.height) || e.height <= 0) return fail(`manifest: invalid height for "${e.name}"`);
-    if (e.capturedAt !== undefined && !Number.isFinite(e.capturedAt)) return fail(`manifest: invalid capturedAt for "${e.name}"`);
-    if (e.uploadedAt !== undefined && !Number.isFinite(e.uploadedAt)) return fail(`manifest: invalid uploadedAt for "${e.name}"`);
+    if (e.capturedAt !== undefined && !Number.isFinite(e.capturedAt))
+      return fail(`manifest: invalid capturedAt for "${e.name}"`);
+    if (e.uploadedAt !== undefined && !Number.isFinite(e.uploadedAt))
+      return fail(`manifest: invalid uploadedAt for "${e.name}"`);
   }
   return OK;
 }
@@ -184,7 +192,8 @@ export function validateConfigShape(data) {
     return fail('config.r2PublicUrl must be a non-empty string');
   }
   if (data.turnstileSitekey !== null && data.turnstileSitekey !== undefined) {
-    if (typeof data.turnstileSitekey !== 'string') return fail('config.turnstileSitekey must be a string or null');
+    if (typeof data.turnstileSitekey !== 'string')
+      return fail('config.turnstileSitekey must be a string or null');
   }
   return OK;
 }

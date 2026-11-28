@@ -19,10 +19,12 @@ describe('setupProblems', () => {
 
 describe('publicOutputs', () => {
   it('unwraps terraform output -json and drops sensitive values', () => {
-    expect(publicOutputs({
-      project_name: { value: 'mario', type: 'string', sensitive: false },
-      turnstile_secret: { value: 'shh', type: 'string', sensitive: true },
-    })).toEqual({ project_name: 'mario' });
+    expect(
+      publicOutputs({
+        project_name: { value: 'mario', type: 'string', sensitive: false },
+        turnstile_secret: { value: 'shh', type: 'string', sensitive: true },
+      }),
+    ).toEqual({ project_name: 'mario' });
   });
 
   it('accepts plain values too', () => {

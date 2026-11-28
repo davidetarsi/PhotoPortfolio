@@ -8,30 +8,56 @@ import { checkAtlasBudget } from './check-atlas-budget.js';
 import { GEOMETRY_GZIP_LIMIT, JS_DELTA_GZIP_LIMIT } from './check-atlas-budget.js';
 
 let roots = [];
-afterEach(async () => { await Promise.all(roots.map((root) => rm(root, { recursive: true, force: true }))); roots = []; });
+afterEach(async () => {
+  await Promise.all(roots.map(root => rm(root, { recursive: true, force: true })));
+  roots = [];
+});
 
-async function build({ baseBytes = 100, candidateBytes = 100, geometryBytes = 20_000, dynamic = true, shared = false, missingManifest = null, d3 = false } = {}) {
+async function build({
+  baseBytes = 100,
+  candidateBytes = 100,
+  geometryBytes = 20_000,
+  dynamic = true,
+  shared = false,
+  missingManifest = null,
+  d3 = false,
+} = {}) {
   const root = await mkdtemp(join(tmpdir(), 'atlas-budget-'));
   roots.push(root);
-  const baseline = join(root, 'baseline'); const candidate = join(root, 'candidate');
+  const baseline = join(root, 'baseline');
+  const candidate = join(root, 'candidate');
   for (const dist of [baseline, candidate]) await mkdir(join(dist, '.vite'), { recursive: true });
   const writeManifest = async (dist, isCandidate, jsBytes) => {
     const files = {};
     const entryKey = 'custom/pages/fotografia.html';
     const entryName = 'assets/photo.js';
-    files[entryKey] = { file: entryName, isEntry: true, imports: ['shared.js', ...(d3 && isCandidate ? ['node_modules/d3-contour/src/index.js'] : [])], dynamicImports: isCandidate && dynamic ? ['lazy-gallery.js'] : [] };
+    files[entryKey] = {
+      file: entryName,
+      isEntry: true,
+      imports: ['shared.js', ...(d3 && isCandidate ? ['node_modules/d3-contour/src/index.js'] : [])],
+      dynamicImports: isCandidate && dynamic ? ['lazy-gallery.js'] : [],
+    };
     files['shared.js'] = { file: 'assets/shared.js' };
     if (isCandidate && dynamic) files['lazy-gallery.js'] = { file: 'assets/lazy.js' };
-    if (isCandidate) files['custom/photography/geo/generated/atlas-geometry.json'] = { file: 'assets/atlas-geometry.json', src: 'custom/photography/geo/generated/atlas-geometry.json' };
+    if (isCandidate)
+      files['custom/photography/geo/generated/atlas-geometry.json'] = {
+        file: 'assets/atlas-geometry.json',
+        src: 'custom/photography/geo/generated/atlas-geometry.json',
+      };
     if (d3 && isCandidate) files['node_modules/d3-contour/src/index.js'] = { file: 'assets/d3-contour.js' };
     await writeFile(join(dist, '.vite/manifest.json'), JSON.stringify(files));
     await mkdir(join(dist, 'assets'), { recursive: true });
     await writeFile(join(dist, entryName), randomBytes(jsBytes));
     await writeFile(join(dist, 'assets/shared.js'), Buffer.from('export const shared = true;'));
-    if (isCandidate && dynamic) await writeFile(join(dist, 'assets/lazy.js'), Buffer.from('export const gallery = true;'));
+    if (isCandidate && dynamic)
+      await writeFile(join(dist, 'assets/lazy.js'), Buffer.from('export const gallery = true;'));
     if (isCandidate) await writeFile(join(dist, 'assets/atlas-geometry.json'), randomBytes(geometryBytes));
     if (d3 && isCandidate) await writeFile(join(dist, 'assets/d3-contour.js'), Buffer.from('export {};'));
-    if (d3 && isCandidate) await writeFile(join(dist, entryName), Buffer.from('const g=geoMercator(),s=geoStream; const c=contours,d=contourDensity;'));
+    if (d3 && isCandidate)
+      await writeFile(
+        join(dist, entryName),
+        Buffer.from('const g=geoMercator(),s=geoStream; const c=contours,d=contourDensity;'),
+      );
   };
   await writeManifest(baseline, false, baseBytes);
   await writeManifest(candidate, true, candidateBytes);
@@ -49,7 +75,7 @@ it('richiede baseline e grafo manifest: output incompleti non diventano PASS', a
 });
 
 it('fallisce oltre 150 KiB gzip geometry e delta JS 15 KiB gzip', async () => {
-  const noise = (size) => {
+  const noise = size => {
     const buffer = Buffer.alloc(size);
     for (let offset = 0; offset < size; offset += 32) {
       const block = createHash('sha256').update(String(offset)).digest();
@@ -83,14 +109,21 @@ it('fallisce oltre 150 KiB gzip geometry e delta JS 15 KiB gzip', async () => {
 });
 
 it('conta shared chunk una volta, include chunk dinamico e segnala runtime d3', async () => {
-  const { baseline, candidate } = await build({ baseBytes: 20_000, candidateBytes: 20_100, geometryBytes: 10_000 });
+  const { baseline, candidate } = await build({
+    baseBytes: 20_000,
+    candidateBytes: 20_100,
+    geometryBytes: 10_000,
+  });
   const result = await checkAtlasBudget({ baseline, candidate });
   expect(result.status).toBe('PASS');
   expect(result.candidate.javascript.files).toHaveLength(3);
-  expect(result.candidate.javascript.files.filter((file) => file === 'assets/shared.js')).toHaveLength(1);
+  expect(result.candidate.javascript.files.filter(file => file === 'assets/shared.js')).toHaveLength(1);
   expect((await checkAtlasBudget(await build({ d3: true }))).status).toBe('FAIL');
   const minifiedD3 = await build({});
-  await writeFile(join(minifiedD3.candidate, 'assets/photo.js'), 'const a=geoMercator,b=geoStream,c=contours,d=contourDensity;');
+  await writeFile(
+    join(minifiedD3.candidate, 'assets/photo.js'),
+    'const a=geoMercator,b=geoStream,c=contours,d=contourDensity;',
+  );
   expect((await checkAtlasBudget(minifiedD3)).status).toBe('FAIL');
 });
 
@@ -102,5 +135,7 @@ it('rifiuta artifact del manifest mancanti invece di ignorarli', async () => {
 
 it('fallisce se il checksum atteso del manifest non coincide', async () => {
   const input = await build();
-  expect((await checkAtlasBudget({ ...input, candidateManifestSha256: 'not-the-manifest-hash' })).status).toBe('FAIL');
+  expect(
+    (await checkAtlasBudget({ ...input, candidateManifestSha256: 'not-the-manifest-hash' })).status,
+  ).toBe('FAIL');
 });

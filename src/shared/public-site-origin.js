@@ -23,10 +23,16 @@ export function validatePublicSiteOrigin(value) {
   const isIpv4 = /^\d+(?:\.\d+){3}$/.test(hostname);
   const isIpLiteral = hostname.includes(':') || hostname.startsWith('[') || isIpv4;
   const isPublicDnsName = labels.length >= 2 && labels.every(label => DNS_LABEL.test(label));
-  const isPrivateHostname = hostname === 'localhost' ||
-    hostname.endsWith('.localhost') || hostname.endsWith('.local') || hostname.endsWith('.internal');
-  const isPreviewHostname = hostname === 'workers.dev' || hostname.endsWith('.workers.dev') ||
-    hostname === 'pages.dev' || hostname.endsWith('.pages.dev');
+  const isPrivateHostname =
+    hostname === 'localhost' ||
+    hostname.endsWith('.localhost') ||
+    hostname.endsWith('.local') ||
+    hostname.endsWith('.internal');
+  const isPreviewHostname =
+    hostname === 'workers.dev' ||
+    hostname.endsWith('.workers.dev') ||
+    hostname === 'pages.dev' ||
+    hostname.endsWith('.pages.dev');
 
   if (
     url.protocol !== 'https:' ||
@@ -43,7 +49,9 @@ export function validatePublicSiteOrigin(value) {
     input.includes('?') ||
     input.includes('#')
   ) {
-    throw new TypeError('PUBLIC_SITE_ORIGIN must be a public HTTPS origin without credentials, path, query, or fragment');
+    throw new TypeError(
+      'PUBLIC_SITE_ORIGIN must be a public HTTPS origin without credentials, path, query, or fragment',
+    );
   }
 
   return url.origin;
@@ -53,7 +61,13 @@ export function validatePublicSiteOrigin(value) {
 export function absolutePublicUrl(path, origin) {
   const validatedOrigin = validatePublicSiteOrigin(origin);
   if (!validatedOrigin) throw new TypeError('A public site origin is required');
-  if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//') || path.includes('\\') || /[?#]/.test(path)) {
+  if (
+    typeof path !== 'string' ||
+    !path.startsWith('/') ||
+    path.startsWith('//') ||
+    path.includes('\\') ||
+    /[?#]/.test(path)
+  ) {
     throw new TypeError('Public URL path must be an absolute site-relative path without query or fragment');
   }
 

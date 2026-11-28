@@ -15,7 +15,9 @@ function setup(props = {}) {
   const frame = document.querySelector('iframe');
   const posted = vi.spyOn(frame.contentWindow, 'postMessage').mockImplementation(() => {});
   const ready = (source = frame.contentWindow, origin = window.location.origin) =>
-    act(() => { window.dispatchEvent(new MessageEvent('message', { data: { type: 'preview:ready' }, origin, source })); });
+    act(() => {
+      window.dispatchEvent(new MessageEvent('message', { data: { type: 'preview:ready' }, origin, source }));
+    });
   return { frame, posted, ready, rerender: next => view.rerender(<Frame {...next} />) };
 }
 
@@ -61,9 +63,7 @@ describe('usePreview', () => {
     preview.field('site.name', '');
     posted.mockClear();
     preview.reset('site.name');
-    expect(posted.mock.calls).toEqual([
-      [{ type: 'preview:reload' }, window.location.origin],
-    ]);
+    expect(posted.mock.calls).toEqual([[{ type: 'preview:reload' }, window.location.origin]]);
     posted.mockClear();
     ready();
     expect(posted).not.toHaveBeenCalled();

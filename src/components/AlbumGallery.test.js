@@ -24,9 +24,21 @@ describe('mountAlbumGallery', () => {
     viewerOptions = null;
     grid = { destroy: vi.fn() };
     gridContext = null;
-    mocks.slot.mockImplementation(async name => name === 'lightbox'
-      ? { create: vi.fn((_, options) => { viewerOptions = options; return viewer; }) }
-      : { mount: vi.fn((_, context) => { gridContext = context; return grid; }) });
+    mocks.slot.mockImplementation(async name =>
+      name === 'lightbox'
+        ? {
+            create: vi.fn((_, options) => {
+              viewerOptions = options;
+              return viewer;
+            }),
+          }
+        : {
+            mount: vi.fn((_, context) => {
+              gridContext = context;
+              return grid;
+            }),
+          },
+    );
   });
 
   afterEach(() => {
@@ -37,7 +49,10 @@ describe('mountAlbumGallery', () => {
   it('monta e smonta griglia e visualizzatore condividendo eventi foto una volta', async () => {
     const onViewerChange = vi.fn();
     const handle = await mountAlbumGallery(container, {
-      photos, texts: {}, lightboxContainer: viewerContainer, onViewerChange,
+      photos,
+      texts: {},
+      lightboxContainer: viewerContainer,
+      onViewerChange,
     });
 
     gridContext.onPhotoClick(0, document.createElement('figure'));
@@ -57,7 +72,11 @@ describe('mountAlbumGallery', () => {
 
   it('rifiuta un mount abortito mentre attende il registro senza montare slot', async () => {
     let resolveLightbox;
-    mocks.slot.mockReturnValueOnce(new Promise(resolve => { resolveLightbox = resolve; }));
+    mocks.slot.mockReturnValueOnce(
+      new Promise(resolve => {
+        resolveLightbox = resolve;
+      }),
+    );
     const controller = new AbortController();
     const mounting = mountAlbumGallery(container, { photos, signal: controller.signal });
     controller.abort();
@@ -70,9 +89,18 @@ describe('mountAlbumGallery', () => {
 
   it('distrugge viewer parziale quando abort avviene durante la risoluzione della griglia', async () => {
     let resolveGrid;
-    mocks.slot.mockImplementation(name => name === 'lightbox'
-      ? Promise.resolve({ create: vi.fn((_, options) => { viewerOptions = options; return viewer; }) })
-      : new Promise(resolve => { resolveGrid = resolve; }));
+    mocks.slot.mockImplementation(name =>
+      name === 'lightbox'
+        ? Promise.resolve({
+            create: vi.fn((_, options) => {
+              viewerOptions = options;
+              return viewer;
+            }),
+          })
+        : new Promise(resolve => {
+            resolveGrid = resolve;
+          }),
+    );
     const controller = new AbortController();
     const mounting = mountAlbumGallery(container, { photos, signal: controller.signal });
     await vi.waitFor(() => expect(resolveGrid).toBeTypeOf('function'));

@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { readVerifiedGeoJson, verifySource } from './source-provenance.js';
 
-const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
+const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 
 it('verifies SHA-256 over exact uncompressed bytes', () => {
   const bytes = Buffer.from('{"type":"FeatureCollection","features":[]}');
@@ -20,7 +20,10 @@ it('reads a verified gzipped FeatureCollection and rejects truncated or invalid 
     const bytes = Buffer.from('{"type":"FeatureCollection","features":[]}');
     const file = join(directory, 'valid.geojson.gz');
     await writeFile(file, gzipSync(bytes));
-    await expect(readVerifiedGeoJson(file, hash(bytes))).resolves.toEqual({ type: 'FeatureCollection', features: [] });
+    await expect(readVerifiedGeoJson(file, hash(bytes))).resolves.toEqual({
+      type: 'FeatureCollection',
+      features: [],
+    });
 
     const truncated = join(directory, 'truncated.geojson.gz');
     await writeFile(truncated, gzipSync(bytes).subarray(0, 8));
@@ -31,7 +34,9 @@ it('reads a verified gzipped FeatureCollection and rejects truncated or invalid 
     await writeFile(invalidFile, gzipSync(invalid));
     await expect(readVerifiedGeoJson(invalidFile, hash(invalid))).rejects.toThrow(/FeatureCollection/);
 
-    const badCoordinates = Buffer.from('{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[12,42,null]},"properties":{}}]}');
+    const badCoordinates = Buffer.from(
+      '{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[12,42,null]},"properties":{}}]}',
+    );
     const badFile = join(directory, 'bad-coordinate.geojson.gz');
     await writeFile(badFile, gzipSync(badCoordinates));
     await expect(readVerifiedGeoJson(badFile, hash(badCoordinates))).rejects.toThrow(/coordinate/);
@@ -41,5 +46,7 @@ it('reads a verified gzipped FeatureCollection and rejects truncated or invalid 
 });
 
 it('propaga gli errori di apertura del file gzip mancante', async () => {
-  await expect(readVerifiedGeoJson('/definitely-missing-atlas-input.geojson.gz', '0'.repeat(64))).rejects.toThrow(/ENOENT/);
+  await expect(
+    readVerifiedGeoJson('/definitely-missing-atlas-input.geojson.gz', '0'.repeat(64)),
+  ).rejects.toThrow(/ENOENT/);
 });

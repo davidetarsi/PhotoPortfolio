@@ -27,7 +27,9 @@ function project(overrides = {}) {
 }
 
 afterEach(async () => {
-  await Promise.all(temporaryDirectories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })));
+  await Promise.all(
+    temporaryDirectories.splice(0).map(directory => rm(directory, { recursive: true, force: true })),
+  );
 });
 
 describe('assertProjectAssets', () => {
@@ -40,16 +42,20 @@ describe('assertProjectAssets', () => {
   it('reports a missing cover with the project slug and path', async () => {
     const { publicDir } = await makePublicDirectory();
 
-    await expect(assertProjectAssets([project({ cover: '/projects/alpha/missing.webp' })], publicDir))
-      .rejects.toThrow(/alpha.*\/projects\/alpha\/missing\.webp/i);
+    await expect(
+      assertProjectAssets([project({ cover: '/projects/alpha/missing.webp' })], publicDir),
+    ).rejects.toThrow(/alpha.*\/projects\/alpha\/missing\.webp/i);
   });
 
   it('reports a missing body image with the project slug and path', async () => {
     const { publicDir } = await makePublicDirectory();
 
-    await expect(assertProjectAssets([
-      project({ bodyHtml: '<img src="/projects/alpha/missing.webp" alt="Schermata">' }),
-    ], publicDir)).rejects.toThrow(/alpha.*\/projects\/alpha\/missing\.webp/i);
+    await expect(
+      assertProjectAssets(
+        [project({ bodyHtml: '<img src="/projects/alpha/missing.webp" alt="Schermata">' })],
+        publicDir,
+      ),
+    ).rejects.toThrow(/alpha.*\/projects\/alpha\/missing\.webp/i);
   });
 
   it.each([
@@ -57,11 +63,12 @@ describe('assertProjectAssets', () => {
     '/projects/alpha/%2e%2e/outside.webp',
     '/projects/alpha%5c..%5coutside.webp',
     '/projects/alpha/cover.webp?download=1',
-  ])('rejects an unsafe local path: %s', async (assetPath) => {
+  ])('rejects an unsafe local path: %s', async assetPath => {
     const { publicDir } = await makePublicDirectory();
 
-    await expect(assertProjectAssets([project({ cover: assetPath })], publicDir))
-      .rejects.toThrow(/alpha.*unsafe.*path/i);
+    await expect(assertProjectAssets([project({ cover: assetPath })], publicDir)).rejects.toThrow(
+      /alpha.*unsafe.*path/i,
+    );
   });
 
   it('rejects symlinks whose real target escapes public', async () => {
@@ -70,8 +77,8 @@ describe('assertProjectAssets', () => {
     await writeFile(externalFile, 'outside');
     await symlink(externalFile, path.join(projectDir, 'external.webp'));
 
-    await expect(assertProjectAssets([
-      project({ cover: '/projects/alpha/external.webp' }),
-    ], publicDir)).rejects.toThrow(/alpha.*outside public/i);
+    await expect(
+      assertProjectAssets([project({ cover: '/projects/alpha/external.webp' })], publicDir),
+    ).rejects.toThrow(/alpha.*outside public/i);
   });
 });

@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createPhotographyPreviewServer } from './photography-preview-server.js';
 
 const servers = [];
-afterEach(async () => { await Promise.all(servers.splice(0).map((server) => server.close())); });
+afterEach(async () => {
+  await Promise.all(servers.splice(0).map(server => server.close()));
+});
 
 describe('photography preview server', () => {
   it('binds loopback only and serves isolated no-store/noindex demo APIs and images', async () => {
@@ -13,8 +15,8 @@ describe('photography preview server', () => {
     expect(address.address).toBe('127.0.0.1');
     const base = `http://127.0.0.1:${address.port}`;
     const [albums, config] = await Promise.all([
-      fetch(`${base}/api/data/albums`).then((response) => response.json()),
-      fetch(`${base}/api/data/config`).then((response) => response.json()),
+      fetch(`${base}/api/data/albums`).then(response => response.json()),
+      fetch(`${base}/api/data/config`).then(response => response.json()),
     ]);
     expect(albums.albums).toHaveLength(3);
     expect(config.r2PublicUrl).toBe(`${base}/__demo-images`);

@@ -1,10 +1,13 @@
 const MAX_MERCATOR_LATITUDE = 85;
 const FRAME_ROUNDING_FACTOR = 16;
-const rad = (degrees) => degrees * Math.PI / 180;
-const mercator = (latitude) => Math.log(Math.tan(Math.PI / 4 + rad(latitude) / 2));
+const rad = degrees => (degrees * Math.PI) / 180;
+const mercator = latitude => Math.log(Math.tan(Math.PI / 4 + rad(latitude) / 2));
 // Serialized frame values can differ slightly when recomputed by another engine.
-const sameDerivedNumber = (actual, expected) => Number.isFinite(actual) && Number.isFinite(expected)
-  && Math.abs(actual - expected) <= Number.EPSILON * Math.max(1, Math.abs(actual), Math.abs(expected)) * FRAME_ROUNDING_FACTOR;
+const sameDerivedNumber = (actual, expected) =>
+  Number.isFinite(actual) &&
+  Number.isFinite(expected) &&
+  Math.abs(actual - expected) <=
+    Number.EPSILON * Math.max(1, Math.abs(actual), Math.abs(expected)) * FRAME_ROUNDING_FACTOR;
 
 function isFiniteNumber(value) {
   return typeof value === 'number' && Number.isFinite(value);
@@ -33,9 +36,13 @@ function validateFrame(frame) {
   validateBounds(frame.bounds, frame.width);
   const [west, south, east, north] = frame.bounds;
   const expectedScale = frame.width / rad(east - west);
-  if (!sameDerivedNumber(frame.height, (mercator(north) - mercator(south)) * expectedScale)
-      || !sameDerivedNumber(frame.westRad, rad(west)) || !sameDerivedNumber(frame.northMercator, mercator(north))
-      || !sameDerivedNumber(frame.scale, expectedScale)) throw new TypeError('frame is invalid');
+  if (
+    !sameDerivedNumber(frame.height, (mercator(north) - mercator(south)) * expectedScale) ||
+    !sameDerivedNumber(frame.westRad, rad(west)) ||
+    !sameDerivedNumber(frame.northMercator, mercator(north)) ||
+    !sameDerivedNumber(frame.scale, expectedScale)
+  )
+    throw new TypeError('frame is invalid');
 }
 
 export function isValidAtlasFrame(frame) {
@@ -86,14 +93,24 @@ export function fitAtlasViewport(viewport, frame, options = {}) {
     focusPoint = projectPosition(focus, frame);
     if (!focusPoint) throw new TypeError('focus must be a valid position inside the frame');
   }
-  if (!viewport || !isFiniteNumber(viewport.width) || !isFiniteNumber(viewport.height)
-      || viewport.width <= 0 || viewport.height <= 0) return null;
+  if (
+    !viewport ||
+    !isFiniteNumber(viewport.width) ||
+    !isFiniteNumber(viewport.height) ||
+    viewport.width <= 0 ||
+    viewport.height <= 0
+  )
+    return null;
   const scale = Math.min(viewport.width / frame.width, viewport.height / frame.height) * zoom;
   return {
     width: viewport.width,
     height: viewport.height,
     scale,
-    offsetX: focusPoint ? viewport.width / 2 - focusPoint.x * scale : (viewport.width - frame.width * scale) / 2,
-    offsetY: focusPoint ? viewport.height / 2 - focusPoint.y * scale : (viewport.height - frame.height * scale) / 2,
+    offsetX: focusPoint
+      ? viewport.width / 2 - focusPoint.x * scale
+      : (viewport.width - frame.width * scale) / 2,
+    offsetY: focusPoint
+      ? viewport.height / 2 - focusPoint.y * scale
+      : (viewport.height - frame.height * scale) / 2,
   };
 }

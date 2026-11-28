@@ -1,4 +1,4 @@
-:where([data-personal-theme="software"], .personal-nav) {
+:where([data-personal-theme='software'], .personal-nav) {
   --personal-bg: #111c24;
   --personal-surface: #1a2b35;
   --personal-text: #f3f6f4;
@@ -11,7 +11,7 @@
   --personal-shadow-card-hover: 7px 9px 0 rgb(24 46 59 / 11%);
 }
 
-:where([data-personal-theme="photography"]) {
+:where([data-personal-theme='photography']) {
   --personal-bg: #f4f0e5;
   --personal-surface: #fffdf6;
   --personal-text: #253238;

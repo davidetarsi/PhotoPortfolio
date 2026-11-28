@@ -17,7 +17,9 @@ async function render(node) {
   return container;
 }
 
-beforeEach(() => { globalThis.IS_REACT_ACT_ENVIRONMENT = true; });
+beforeEach(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+});
 afterEach(async () => {
   for (const [root, container] of roots.splice(0)) {
     await act(async () => root.unmount());
@@ -28,7 +30,17 @@ afterEach(async () => {
 
 describe('personal UI primitives', () => {
   it('renders an anchor with forwarded navigation attributes and primary variant', async () => {
-    const el = await render(<ActionLink href="https://example.test" target="_blank" rel="noreferrer" className="page-action" variant="primary">Apri &lt;album&gt;</ActionLink>);
+    const el = await render(
+      <ActionLink
+        href="https://example.test"
+        target="_blank"
+        rel="noreferrer"
+        className="page-action"
+        variant="primary"
+      >
+        Apri &lt;album&gt;
+      </ActionLink>,
+    );
     const link = el.querySelector('a');
     expect(link.getAttribute('href')).toBe('https://example.test');
     expect(link.getAttribute('target')).toBe('_blank');
@@ -41,14 +53,32 @@ describe('personal UI primitives', () => {
   });
 
   it('supports the secondary and text action variants', async () => {
-    const el = await render(<><ActionLink href="/one">Uno</ActionLink><ActionLink href="/two" variant="text">Due</ActionLink></>);
+    const el = await render(
+      <>
+        <ActionLink href="/one">Uno</ActionLink>
+        <ActionLink href="/two" variant="text">
+          Due
+        </ActionLink>
+      </>,
+    );
     expect(el.querySelectorAll('.personal-action--secondary')).toHaveLength(1);
     expect(el.querySelectorAll('.personal-action--text')).toHaveLength(1);
   });
 
   it('renders a native selection button with controlled pressed state and click callback', async () => {
     const onSelect = vi.fn();
-    const el = await render(<SelectionButton selected controls="panel" onSelect={onSelect} type="submit" aria-pressed="false" aria-label="Seleziona un progetto">Titolo lungo</SelectionButton>);
+    const el = await render(
+      <SelectionButton
+        selected
+        controls="panel"
+        onSelect={onSelect}
+        type="submit"
+        aria-pressed="false"
+        aria-label="Seleziona un progetto"
+      >
+        Titolo lungo
+      </SelectionButton>,
+    );
     const button = el.querySelector('button');
     expect(button.type).toBe('button');
     expect(button.getAttribute('aria-pressed')).toBe('true');
@@ -61,7 +91,11 @@ describe('personal UI primitives', () => {
 
   it('does not select when disabled', async () => {
     const onSelect = vi.fn();
-    const el = await render(<SelectionButton disabled onSelect={onSelect}>Non disponibile</SelectionButton>);
+    const el = await render(
+      <SelectionButton disabled onSelect={onSelect}>
+        Non disponibile
+      </SelectionButton>,
+    );
     const button = el.querySelector('button');
     expect(button.disabled).toBe(true);
     await act(async () => button.click());
@@ -71,7 +105,11 @@ describe('personal UI primitives', () => {
   it('forwards a native onClick alongside the selection callback', async () => {
     const onSelect = vi.fn();
     const onClick = vi.fn();
-    const el = await render(<SelectionButton onSelect={onSelect} onClick={onClick}>Entrambe le callback</SelectionButton>);
+    const el = await render(
+      <SelectionButton onSelect={onSelect} onClick={onClick}>
+        Entrambe le callback
+      </SelectionButton>,
+    );
     await act(async () => el.querySelector('button').click());
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(onClick).toHaveBeenCalledTimes(1);
@@ -79,7 +117,11 @@ describe('personal UI primitives', () => {
 
   it.each(['status', 'alert'])('renders a titled %s message without injecting markup', async role => {
     const unsafeText = '<img src=x onerror=run()>';
-    const el = await render(<StatusMessage role={role} title="Avviso">{unsafeText} Testo sicuro</StatusMessage>);
+    const el = await render(
+      <StatusMessage role={role} title="Avviso">
+        {unsafeText} Testo sicuro
+      </StatusMessage>,
+    );
     const message = el.querySelector('[role]');
     expect(message.getAttribute('role')).toBe(role);
     expect(message.classList.contains('personal-status')).toBe(true);
@@ -90,7 +132,12 @@ describe('personal UI primitives', () => {
   });
 
   it('renders an editorial section with optional heading association but no live region', async () => {
-    const el = await render(<EditorialPanel id="details" labelledBy="details-title" className="page-panel"><h2 id="details-title">Dettagli</h2><p>Corpo esteso</p></EditorialPanel>);
+    const el = await render(
+      <EditorialPanel id="details" labelledBy="details-title" className="page-panel">
+        <h2 id="details-title">Dettagli</h2>
+        <p>Corpo esteso</p>
+      </EditorialPanel>,
+    );
     const panel = el.querySelector('section');
     expect(panel.id).toBe('details');
     expect(panel.getAttribute('aria-labelledby')).toBe('details-title');

@@ -14,8 +14,12 @@ function pathnameFor(slug) {
 export function parseAlbumSlug(pathname) {
   const match = typeof pathname === 'string' ? /^\/([a-z0-9][a-z0-9-]*)\/?$/.exec(pathname) : null;
   const slug = match?.[1] ?? null;
-  return slug && SLUG_RE.test(slug) && !RESERVED_SLUGS.includes(slug) && !['software', 'fotografia'].includes(slug)
-    ? slug : null;
+  return slug &&
+    SLUG_RE.test(slug) &&
+    !RESERVED_SLUGS.includes(slug) &&
+    !['software', 'fotografia'].includes(slug)
+    ? slug
+    : null;
 }
 
 export function createAlbumHistory({ window: targetWindow = window, allowedSlugs, onChange }) {
@@ -29,20 +33,22 @@ export function createAlbumHistory({ window: targetWindow = window, allowedSlugs
 
   const known = slug => typeof slug === 'string' && allowedSlugs().includes(slug);
   const currentState = () => targetWindow.history.state;
-  const markerFrom = state => state && typeof state === 'object' ? state[STATE_KEY] : null;
+  const markerFrom = state => (state && typeof state === 'object' ? state[STATE_KEY] : null);
   const safeOriginUrl = value => {
     try {
       const url = new URL(value, targetWindow.location.href);
-      return url.origin === origin && url.pathname === '/fotografia'
-        ? url.href : `${origin}/fotografia`;
+      return url.origin === origin && url.pathname === '/fotografia' ? url.href : `${origin}/fotografia`;
     } catch {
       return `${origin}/fotografia`;
     }
   };
   const ownsCurrentEntry = () => {
     const marker = markerFrom(currentState());
-    return marker?.sessionId === sessionId && typeof marker.slug === 'string'
-      && parseAlbumSlug(targetWindow.location.pathname) === marker.slug ? marker : null;
+    return marker?.sessionId === sessionId &&
+      typeof marker.slug === 'string' &&
+      parseAlbumSlug(targetWindow.location.pathname) === marker.slug
+      ? marker
+      : null;
   };
 
   function restoreOwnEntry(marker) {
@@ -87,9 +93,13 @@ export function createAlbumHistory({ window: targetWindow = window, allowedSlugs
     const previousState = currentState();
     const state = objectState(previousState);
     const hadPreviousNamespace = Object.hasOwn(state, STATE_KEY);
-    const originScroll = Number.isFinite(targetWindow.scrollX) && targetWindow.scrollX >= 0
-      && Number.isFinite(targetWindow.scrollY) && targetWindow.scrollY >= 0
-      ? { x: targetWindow.scrollX, y: targetWindow.scrollY } : null;
+    const originScroll =
+      Number.isFinite(targetWindow.scrollX) &&
+      targetWindow.scrollX >= 0 &&
+      Number.isFinite(targetWindow.scrollY) &&
+      targetWindow.scrollY >= 0
+        ? { x: targetWindow.scrollX, y: targetWindow.scrollY }
+        : null;
     const marker = {
       sessionId,
       slug,
@@ -98,7 +108,8 @@ export function createAlbumHistory({ window: targetWindow = window, allowedSlugs
       hadPreviousNamespace,
       ...(hadPreviousNamespace ? { previousNamespace: state[STATE_KEY] } : {}),
       ...(!previousState || typeof previousState !== 'object' || Array.isArray(previousState)
-        ? { previousPrimitiveState: previousState } : {}),
+        ? { previousPrimitiveState: previousState }
+        : {}),
     };
     sessionOriginUrl = targetWindow.location.href;
     coldEntry = false;
@@ -113,30 +124,42 @@ export function createAlbumHistory({ window: targetWindow = window, allowedSlugs
     if (destroyed || parseAlbumSlug(targetWindow.location.pathname) !== slug) return false;
     const previousState = currentState();
     const previousMarker = markerFrom(previousState);
-    const reusableMarker = previousMarker && previousMarker.slug === slug
-      && typeof previousMarker.sessionId === 'string'
-      && typeof previousMarker.hadPreviousNamespace === 'boolean';
+    const reusableMarker =
+      previousMarker &&
+      previousMarker.slug === slug &&
+      typeof previousMarker.sessionId === 'string' &&
+      typeof previousMarker.hadPreviousNamespace === 'boolean';
     const state = objectState(previousState);
-    const hadPreviousNamespace = reusableMarker ? previousMarker.hadPreviousNamespace : Object.hasOwn(state, STATE_KEY);
-    const originScroll = reusableMarker && Number.isFinite(previousMarker.originScroll?.x)
-      && previousMarker.originScroll.x >= 0 && Number.isFinite(previousMarker.originScroll?.y)
-      && previousMarker.originScroll.y >= 0 ? previousMarker.originScroll : null;
+    const hadPreviousNamespace = reusableMarker
+      ? previousMarker.hadPreviousNamespace
+      : Object.hasOwn(state, STATE_KEY);
+    const originScroll =
+      reusableMarker &&
+      Number.isFinite(previousMarker.originScroll?.x) &&
+      previousMarker.originScroll.x >= 0 &&
+      Number.isFinite(previousMarker.originScroll?.y) &&
+      previousMarker.originScroll.y >= 0
+        ? previousMarker.originScroll
+        : null;
     const previousMarkerWithoutScroll = { ...previousMarker };
     delete previousMarkerWithoutScroll.originScroll;
-    const marker = reusableMarker ? {
-      ...previousMarkerWithoutScroll,
-      sessionId,
-      originUrl: safeOriginUrl(previousMarker.originUrl),
-      ...(originScroll ? { originScroll } : {}),
-    } : {
-      sessionId,
-      slug,
-      originUrl: `${origin}/fotografia`,
-      hadPreviousNamespace,
-      ...(hadPreviousNamespace ? { previousNamespace: state[STATE_KEY] } : {}),
-      ...(!previousState || typeof previousState !== 'object' || Array.isArray(previousState)
-        ? { previousPrimitiveState: previousState } : {}),
-    };
+    const marker = reusableMarker
+      ? {
+          ...previousMarkerWithoutScroll,
+          sessionId,
+          originUrl: safeOriginUrl(previousMarker.originUrl),
+          ...(originScroll ? { originScroll } : {}),
+        }
+      : {
+          sessionId,
+          slug,
+          originUrl: `${origin}/fotografia`,
+          hadPreviousNamespace,
+          ...(hadPreviousNamespace ? { previousNamespace: state[STATE_KEY] } : {}),
+          ...(!previousState || typeof previousState !== 'object' || Array.isArray(previousState)
+            ? { previousPrimitiveState: previousState }
+            : {}),
+        };
     state[STATE_KEY] = marker;
     sessionOriginUrl = marker.originUrl;
     coldEntry = true;

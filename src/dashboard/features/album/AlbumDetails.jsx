@@ -40,16 +40,42 @@ export function AlbumDetails({ album, onChange }) {
 
   return (
     <div className="dash-album-details" ref={formRef}>
-      <label htmlFor={titleId} className="dash-label">{t.titleLabel}</label>
-      <input id={titleId} className="dash-input dash-album-details__title" value={title}
-        aria-invalid={titleMissing ? 'true' : undefined} aria-describedby={titleMissing ? errorId : undefined}
-        onBlur={() => { if (!title.trim()) setTitle(album.title); }}
-        onChange={event => { setTitle(event.target.value); change(event.target.value, description); }} />
-      {titleMissing && <p id={errorId} className="dash-form__error" role="alert">{t.titleRequired}</p>}
-      <label htmlFor={descriptionId} className="dash-label">{t.subtitleLabel}</label>
-      <textarea id={descriptionId} className="dash-input dash-album-details__subtitle" rows={2} value={description}
+      <label htmlFor={titleId} className="dash-label">
+        {t.titleLabel}
+      </label>
+      <input
+        id={titleId}
+        className="dash-input dash-album-details__title"
+        value={title}
+        aria-invalid={titleMissing ? 'true' : undefined}
+        aria-describedby={titleMissing ? errorId : undefined}
+        onBlur={() => {
+          if (!title.trim()) setTitle(album.title);
+        }}
+        onChange={event => {
+          setTitle(event.target.value);
+          change(event.target.value, description);
+        }}
+      />
+      {titleMissing && (
+        <p id={errorId} className="dash-form__error" role="alert">
+          {t.titleRequired}
+        </p>
+      )}
+      <label htmlFor={descriptionId} className="dash-label">
+        {t.subtitleLabel}
+      </label>
+      <textarea
+        id={descriptionId}
+        className="dash-input dash-album-details__subtitle"
+        rows={2}
+        value={description}
         placeholder={t.subtitlePlaceholder}
-        onChange={event => { setDescription(event.target.value); change(title, event.target.value); }} />
+        onChange={event => {
+          setDescription(event.target.value);
+          change(title, event.target.value);
+        }}
+      />
     </div>
   );
 }

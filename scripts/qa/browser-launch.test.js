@@ -2,9 +2,8 @@ import { expect, test } from 'vitest';
 import { keyboardTraversalKey, launchOptions } from './browser-launch.js';
 
 test('defaults to bundled Chromium without a channel', () => {
-  const expected = process.platform === 'linux'
-    ? { headless: true, chromiumSandbox: true }
-    : { headless: true };
+  const expected =
+    process.platform === 'linux' ? { headless: true, chromiumSandbox: true } : { headless: true };
   expect(launchOptions({})).toEqual(expected);
 });
 

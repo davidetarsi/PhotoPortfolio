@@ -6,13 +6,19 @@
 export function setupProblems({ env, exists, hasCommand }) {
   const problems = [];
   if (!hasCommand('terraform')) {
-    problems.push('Terraform is not installed: https://developer.hashicorp.com/terraform/install (1.9 or later).');
+    problems.push(
+      'Terraform is not installed: https://developer.hashicorp.com/terraform/install (1.9 or later).',
+    );
   }
   if (!env.CLOUDFLARE_API_TOKEN) {
-    problems.push('CLOUDFLARE_API_TOKEN is not set: export it in this shell, never in a file (docs/runbook-cloudflare.md, section 2).');
+    problems.push(
+      'CLOUDFLARE_API_TOKEN is not set: export it in this shell, never in a file (docs/runbook-cloudflare.md, section 2).',
+    );
   }
   if (!exists('infra/terraform.tfvars')) {
-    problems.push('infra/terraform.tfvars is missing: cp infra/terraform.tfvars.example infra/terraform.tfvars, then fill it in.');
+    problems.push(
+      'infra/terraform.tfvars is missing: cp infra/terraform.tfvars.example infra/terraform.tfvars, then fill it in.',
+    );
   }
   return problems;
 }

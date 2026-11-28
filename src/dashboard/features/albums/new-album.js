@@ -16,7 +16,8 @@ export function newAlbum(title, albums) {
   const trimmed = String(title).trim();
   const slug = slugifyTitle(trimmed);
   if (!trimmed || !SLUG_RE.test(slug)) return { ok: false, error: t.titleInvalid };
-  if (RESERVED_SLUGS.includes(slug) || CUSTOM_PAGE_SLUGS.includes(slug)) return { ok: false, error: formatText(t.titleReserved, { slug }) };
+  if (RESERVED_SLUGS.includes(slug) || CUSTOM_PAGE_SLUGS.includes(slug))
+    return { ok: false, error: formatText(t.titleReserved, { slug }) };
   if (albums.some(album => album.slug === slug)) return { ok: false, error: formatText(t.exists, { slug }) };
   return { ok: true, album: { slug, title: trimmed, description: '', coverName: null } };
 }

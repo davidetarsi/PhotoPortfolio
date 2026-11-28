@@ -31,7 +31,10 @@ export function SiteScreen() {
   const [full, setFull] = useState(false);
   const [linksSaving, setLinksSaving] = useState(false);
   const [heroSaving, setHeroSaving] = useState(false);
-  const preview = usePreview({ draftVersion: linksSaving || heroSaving ? undefined : dataUpdatedAt, fieldOpen: Boolean(editing) || linksSaving || heroSaving });
+  const preview = usePreview({
+    draftVersion: linksSaving || heroSaving ? undefined : dataUpdatedAt,
+    fieldOpen: Boolean(editing) || linksSaving || heroSaving,
+  });
 
   const open = field => {
     setEditing(field);
@@ -66,11 +69,16 @@ export function SiteScreen() {
       });
     } else setHeroSaving(false);
   };
-  const linksOpen = () => { setPage('/'); preview.focus('site.links'); };
+  const linksOpen = () => {
+    setPage('/');
+    preview.focus('site.links');
+  };
 
   const group = (name, title, first = null) => (
     <section className="dash-site-group" aria-labelledby={`dash-site-${name}`}>
-      <h2 id={`dash-site-${name}`} className="dash-label">{title}</h2>
+      <h2 id={`dash-site-${name}`} className="dash-label">
+        {title}
+      </h2>
       <ul className="dash-site-rows">
         {first && <li>{first}</li>}
         {FIELDS.filter(field => field.group === name).map(field => {
@@ -79,8 +87,12 @@ export function SiteScreen() {
             <li key={field.id}>
               <button type="button" className="dash-site-row" onClick={() => open(field)} disabled={!site}>
                 <span className="dash-site-row__label">{t[field.label]}</span>
-                <span className={`dash-site-row__value${value ? '' : ' dash-site-row__value--empty'}`}>{value || t.emptyValue}</span>
-                {site && field.isDefault?.(site) && <span className="dash-site-row__badge">{t.templateText}</span>}
+                <span className={`dash-site-row__value${value ? '' : ' dash-site-row__value--empty'}`}>
+                  {value || t.emptyValue}
+                </span>
+                {site && field.isDefault?.(site) && (
+                  <span className="dash-site-row__badge">{t.templateText}</span>
+                )}
               </button>
             </li>
           );
@@ -95,13 +107,31 @@ export function SiteScreen() {
         <h1 className="dash-screen-title">{t.sectionTitle}</h1>
         {group('who', t.groupWho)}
         <section className="dash-site-group" aria-labelledby="dash-site-links">
-          <h2 id="dash-site-links" className="dash-label">{t.groupLinks}</h2>
-          <LinksEditor links={site?.links} onChange={changeLinks} onOpen={linksOpen} onClose={() => preview.focus(null)} side={wide} />
+          <h2 id="dash-site-links" className="dash-label">
+            {t.groupLinks}
+          </h2>
+          <LinksEditor
+            links={site?.links}
+            onChange={changeLinks}
+            onOpen={linksOpen}
+            onClose={() => preview.focus(null)}
+            side={wide}
+          />
         </section>
-        {group('home', t.groupHome, (
-          <HeroField hero={site?.hero} onChange={changeHero} side={wide}
-            onOpen={() => { setPage('/'); preview.focus(null); }} onClose={() => {}} />
-        ))}
+        {group(
+          'home',
+          t.groupHome,
+          <HeroField
+            hero={site?.hero}
+            onChange={changeHero}
+            side={wide}
+            onOpen={() => {
+              setPage('/');
+              preview.focus(null);
+            }}
+            onClose={() => {}}
+          />,
+        )}
         {group('contact', t.groupContact)}
       </div>
       {wide && (
@@ -109,11 +139,20 @@ export function SiteScreen() {
           <PreviewFrame frameRef={preview.frameRef} page={page} full />
         </div>
       )}
-      <FieldSheet field={editing} site={site} onChange={setSite} onClose={close} preview={preview} side={wide}>
+      <FieldSheet
+        field={editing}
+        site={site}
+        onChange={setSite}
+        onClose={close}
+        preview={preview}
+        side={wide}
+      >
         {!wide && editing && (
           <div className="dash-site__slice">
             <PreviewFrame frameRef={preview.frameRef} page={page} full={full} />
-            <Button onClick={() => setFull(value => !value)} aria-pressed={full}>{full ? t.previewPart : t.previewFull}</Button>
+            <Button onClick={() => setFull(value => !value)} aria-pressed={full}>
+              {full ? t.previewPart : t.previewFull}
+            </Button>
           </div>
         )}
       </FieldSheet>

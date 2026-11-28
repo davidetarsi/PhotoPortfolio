@@ -4,7 +4,12 @@ import { createRoot } from 'react-dom/client';
 
 const mocks = vi.hoisted(() => ({ useAlbumContent: vi.fn(), bridgeProps: null }));
 vi.mock('./useAlbumContent.js', () => ({ useAlbumContent: mocks.useAlbumContent }));
-vi.mock('./AlbumGalleryBridge.jsx', () => ({ AlbumGalleryBridge: props => { mocks.bridgeProps = props; return <div data-gallery-bridge />; } }));
+vi.mock('./AlbumGalleryBridge.jsx', () => ({
+  AlbumGalleryBridge: props => {
+    mocks.bridgeProps = props;
+    return <div data-gallery-bridge />;
+  },
+}));
 
 import { AlbumOverlay } from './AlbumOverlay.jsx';
 
@@ -21,14 +26,23 @@ beforeEach(() => {
   closeDialog = HTMLDialogElement.prototype.close;
   originalScrollTo = window.scrollTo;
   window.scrollTo = vi.fn();
-  HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };
-  HTMLDialogElement.prototype.close = function close() { this.removeAttribute('open'); };
+  HTMLDialogElement.prototype.showModal = function showModal() {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function close() {
+    this.removeAttribute('open');
+  };
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
   close = vi.fn();
   mocks.bridgeProps = null;
-  mocks.useAlbumContent.mockReturnValue({ status: 'ready', album: { slug: 'qa-a', title: 'Album A', description: '<img>' }, photos: [{ name: 'one.webp' }], retry: vi.fn() });
+  mocks.useAlbumContent.mockReturnValue({
+    status: 'ready',
+    album: { slug: 'qa-a', title: 'Album A', description: '<img>' },
+    photos: [{ name: 'one.webp' }],
+    retry: vi.fn(),
+  });
 });
 
 afterEach(async () => {
@@ -41,7 +55,17 @@ afterEach(async () => {
 });
 
 function render() {
-  return act(async () => root.render(<AlbumOverlay slug="qa-a" albumSource={{ ok: true, data: [] }} r2PublicUrl="https://images.example.test" siteName="Davide Tarsi" onClose={close} />));
+  return act(async () =>
+    root.render(
+      <AlbumOverlay
+        slug="qa-a"
+        albumSource={{ ok: true, data: [] }}
+        r2PublicUrl="https://images.example.test"
+        siteName="Davide Tarsi"
+        onClose={close}
+      />,
+    ),
+  );
 }
 
 describe('AlbumOverlay', () => {
@@ -67,23 +91,32 @@ describe('AlbumOverlay', () => {
     expect(close).toHaveBeenCalledOnce();
   });
 
-  it.each(['loading', 'empty', 'not_found', 'error', 'no_image_url'])('mantiene chiusura e link canonico nello stato %s', async status => {
-    mocks.useAlbumContent.mockReturnValue({
-      status, album: { slug: 'qa-a', title: 'Album A', description: '' }, photos: [], error: 'network', retry: vi.fn(),
-    });
-    await render();
-    const dialog = document.querySelector('dialog#photo-atlas-album');
-    expect(dialog.querySelector('[data-dialog-close]')?.getAttribute('aria-label')).toBe('Chiudi album');
-    expect(dialog.querySelector('[data-dialog-close] [aria-hidden="true"]')?.textContent).toBe('×');
-    expect(dialog.querySelector('.album-overlay__actions')).toBeNull();
-    if (status === 'error') expect(dialog.querySelector('button[data-retry]')).not.toBeNull();
-  });
+  it.each(['loading', 'empty', 'not_found', 'error', 'no_image_url'])(
+    'mantiene chiusura e link canonico nello stato %s',
+    async status => {
+      mocks.useAlbumContent.mockReturnValue({
+        status,
+        album: { slug: 'qa-a', title: 'Album A', description: '' },
+        photos: [],
+        error: 'network',
+        retry: vi.fn(),
+      });
+      await render();
+      const dialog = document.querySelector('dialog#photo-atlas-album');
+      expect(dialog.querySelector('[data-dialog-close]')?.getAttribute('aria-label')).toBe('Chiudi album');
+      expect(dialog.querySelector('[data-dialog-close] [aria-hidden="true"]')?.textContent).toBe('×');
+      expect(dialog.querySelector('.album-overlay__actions')).toBeNull();
+      if (status === 'error') expect(dialog.querySelector('button[data-retry]')).not.toBeNull();
+    },
+  );
 
   it('mostra una sola azione di chiusura e preserva il titolo della pagina al teardown', async () => {
     document.title = 'Album — Davide Tarsi';
     await render();
     expect(document.querySelectorAll('#photo-atlas-album [data-dialog-close]')).toHaveLength(1);
-    expect(document.querySelector('#photo-atlas-album [data-dialog-close]').getAttribute('aria-label')).toBe('Chiudi album');
+    expect(document.querySelector('#photo-atlas-album [data-dialog-close]').getAttribute('aria-label')).toBe(
+      'Chiudi album',
+    );
     expect(document.querySelector('#photo-atlas-album a[href="/qa-a"]')).toBeNull();
     expect(document.querySelector('#photo-atlas-album button:not([data-dialog-close])')).toBeNull();
     await act(async () => root.unmount());

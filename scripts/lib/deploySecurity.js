@@ -5,8 +5,9 @@ function isRecord(value) {
 }
 
 function isConfiguredString(value) {
-  return typeof value === 'string' && value.trim() !== '' && value === value.trim() &&
-    !PLACEHOLDER_RE.test(value);
+  return (
+    typeof value === 'string' && value.trim() !== '' && value === value.trim() && !PLACEHOLDER_RE.test(value)
+  );
 }
 
 function add(errors, field, message) {
@@ -16,8 +17,13 @@ function add(errors, field, message) {
 function validOrigin(value) {
   try {
     const parsed = new URL(value);
-    return parsed.protocol === 'https:' && parsed.origin === value &&
-      parsed.pathname === '/' && !parsed.search && !parsed.hash;
+    return (
+      parsed.protocol === 'https:' &&
+      parsed.origin === value &&
+      parsed.pathname === '/' &&
+      !parsed.search &&
+      !parsed.hash
+    );
   } catch {
     return false;
   }
@@ -33,15 +39,20 @@ function validateEnvironment(config, environment, errors) {
   const buckets = current.r2_buckets;
   if (!Array.isArray(buckets)) add(errors, `${prefix}r2_buckets`, 'must be a list of bindings.');
   const photo = Array.isArray(buckets) ? buckets.find(binding => binding?.binding === 'BUCKET') : undefined;
-  const messages = Array.isArray(buckets) ? buckets.find(binding => binding?.binding === 'PRIVATE_BUCKET') : undefined;
+  const messages = Array.isArray(buckets)
+    ? buckets.find(binding => binding?.binding === 'PRIVATE_BUCKET')
+    : undefined;
   if (!isConfiguredString(photo?.bucket_name)) {
     add(errors, `${prefix}r2_buckets.BUCKET`, 'photo binding missing or a placeholder.');
   }
   if (!isConfiguredString(messages?.bucket_name)) {
     add(errors, `${prefix}r2_buckets.PRIVATE_BUCKET`, 'private binding missing or a placeholder.');
   }
-  if (isConfiguredString(photo?.bucket_name) && isConfiguredString(messages?.bucket_name) &&
-      photo.bucket_name === messages.bucket_name) {
+  if (
+    isConfiguredString(photo?.bucket_name) &&
+    isConfiguredString(messages?.bucket_name) &&
+    photo.bucket_name === messages.bucket_name
+  ) {
     add(errors, `${prefix}r2_buckets.PRIVATE_BUCKET`, 'must use a bucket other than BUCKET.');
   }
 
@@ -50,7 +61,10 @@ function validateEnvironment(config, environment, errors) {
   // The Turnstile sitekey is required only where the form is told to require Turnstile
   // (TURNSTILE_REQUIRED "true"); a value that is set must never be a placeholder.
   const required = ['ACCESS_TEAM_DOMAIN', 'ACCESS_AUD', 'R2_PUBLIC_URL'];
-  if (vars?.TURNSTILE_REQUIRED === 'true' || (typeof vars?.TURNSTILE_SITEKEY === 'string' && vars.TURNSTILE_SITEKEY !== '')) {
+  if (
+    vars?.TURNSTILE_REQUIRED === 'true' ||
+    (typeof vars?.TURNSTILE_SITEKEY === 'string' && vars.TURNSTILE_SITEKEY !== '')
+  ) {
     required.push('TURNSTILE_SITEKEY');
   }
   for (const name of required) {
@@ -59,8 +73,10 @@ function validateEnvironment(config, environment, errors) {
       add(errors, `${prefix}vars.${name}`, 'missing value or a placeholder.');
     }
   }
-  if (isConfiguredString(vars?.ACCESS_TEAM_DOMAIN) &&
-      !/^[a-z0-9-]+\.cloudflareaccess\.com$/i.test(vars.ACCESS_TEAM_DOMAIN)) {
+  if (
+    isConfiguredString(vars?.ACCESS_TEAM_DOMAIN) &&
+    !/^[a-z0-9-]+\.cloudflareaccess\.com$/i.test(vars.ACCESS_TEAM_DOMAIN)
+  ) {
     add(errors, `${prefix}vars.ACCESS_TEAM_DOMAIN`, 'invalid format.');
   }
   if (isConfiguredString(vars?.R2_PUBLIC_URL) && !validOrigin(vars.R2_PUBLIC_URL)) {
@@ -70,12 +86,21 @@ function validateEnvironment(config, environment, errors) {
   const limiters = current.ratelimits;
   if (!Array.isArray(limiters)) add(errors, `${prefix}ratelimits`, 'must be a list of bindings.');
   const rate = Array.isArray(limiters)
-    ? limiters.find(binding => binding?.name === 'CONTACT_RATE_LIMITER') : undefined;
-  if (!rate || typeof rate.namespace_id !== 'string' || !/^[1-9]\d*$/.test(rate.namespace_id) ||
-      !Number.isInteger(rate.simple?.limit) || rate.simple.limit < 1 ||
-      ![10, 60].includes(rate.simple?.period)) {
-    add(errors, `${prefix}ratelimits.CONTACT_RATE_LIMITER`,
-      'invalid declaration: positive numeric namespace, positive limit and period 10 or 60.');
+    ? limiters.find(binding => binding?.name === 'CONTACT_RATE_LIMITER')
+    : undefined;
+  if (
+    !rate ||
+    typeof rate.namespace_id !== 'string' ||
+    !/^[1-9]\d*$/.test(rate.namespace_id) ||
+    !Number.isInteger(rate.simple?.limit) ||
+    rate.simple.limit < 1 ||
+    ![10, 60].includes(rate.simple?.period)
+  ) {
+    add(
+      errors,
+      `${prefix}ratelimits.CONTACT_RATE_LIMITER`,
+      'invalid declaration: positive numeric namespace, positive limit and period 10 or 60.',
+    );
   }
   return {
     photoName: isConfiguredString(photo?.bucket_name) ? photo.bucket_name : undefined,
@@ -116,7 +141,11 @@ export function validateDeploySecurity(config, environment = 'production') {
       add(errors, 'env.staging.r2_buckets.PRIVATE_BUCKET', 'no isolation between staging and production.');
     }
     if (stage.namespace && prod.namespace && stage.namespace === prod.namespace) {
-      add(errors, 'env.staging.ratelimits.CONTACT_RATE_LIMITER', 'namespace shared with production: no staging isolation.');
+      add(
+        errors,
+        'env.staging.ratelimits.CONTACT_RATE_LIMITER',
+        'namespace shared with production: no staging isolation.',
+      );
     }
   }
   return errors;

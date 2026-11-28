@@ -39,7 +39,11 @@ describe('home album bootstrap', () => {
 
   it('shows the default landing skeleton before runtime data resolves', async () => {
     let resolveAlbums;
-    mocks.fetchAlbums.mockReturnValue(new Promise(resolve => { resolveAlbums = resolve; }));
+    mocks.fetchAlbums.mockReturnValue(
+      new Promise(resolve => {
+        resolveAlbums = resolve;
+      }),
+    );
     const loadingPage = import('./index.js');
 
     await vi.waitFor(() => expect(document.querySelector('.album-card__skeleton')).not.toBeNull());

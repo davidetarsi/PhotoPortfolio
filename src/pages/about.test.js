@@ -6,7 +6,9 @@ const mocks = vi.hoisted(() => {
     destroyed: false,
     track: vi.fn(value => Promise.resolve(value)),
     ready: vi.fn(),
-    destroy() { this.destroyed = true; },
+    destroy() {
+      this.destroyed = true;
+    },
   };
   return {
     fetchSite: vi.fn(),
@@ -29,8 +31,12 @@ describe('about page lifecycle', () => {
     vi.resetModules();
     vi.clearAllMocks();
     mocks.owner.destroyed = false;
-    document.body.innerHTML = '<nav id="site-nav"></nav><h1 id="about-heading"></h1><p id="about-body"></p><div id="about-form"></div><footer id="site-footer"></footer>';
-    mocks.fetchSite.mockResolvedValue({ ok: true, data: { name: 'Runtime', bio: '', hero: null, social: {} } });
+    document.body.innerHTML =
+      '<nav id="site-nav"></nav><h1 id="about-heading"></h1><p id="about-body"></p><div id="about-form"></div><footer id="site-footer"></footer>';
+    mocks.fetchSite.mockResolvedValue({
+      ok: true,
+      data: { name: 'Runtime', bio: '', hero: null, social: {} },
+    });
     mocks.fetchConfig.mockResolvedValue({ ok: true, data: { r2PublicUrl: 'https://pub-test.r2.dev' } });
   });
 
@@ -38,7 +44,9 @@ describe('about page lifecycle', () => {
     await import('./about.js');
 
     expect(mocks.startPage).toHaveBeenCalledWith('about');
-    expect(mocks.mountChrome).toHaveBeenCalledWith(expect.objectContaining({ site: expect.objectContaining({ name: 'Runtime' }) }));
+    expect(mocks.mountChrome).toHaveBeenCalledWith(
+      expect.objectContaining({ site: expect.objectContaining({ name: 'Runtime' }) }),
+    );
     expect(document.querySelector('#about-heading').textContent).toBe('About');
     expect(document.querySelector('#about-form form')).not.toBeNull();
     const shell = readFileSync('about.html', 'utf8');
@@ -48,21 +56,33 @@ describe('about page lifecycle', () => {
   });
 
   it('shows the heading and text edited from the dashboard', async () => {
-    mocks.fetchSite.mockResolvedValue({ ok: true, data: {
-      name: 'Runtime', bio: '', hero: null, texts: { 'about.heading': 'Scrivimi', 'about.body': 'Per lavori su commissione.' },
-    } });
+    mocks.fetchSite.mockResolvedValue({
+      ok: true,
+      data: {
+        name: 'Runtime',
+        bio: '',
+        hero: null,
+        texts: { 'about.heading': 'Scrivimi', 'about.body': 'Per lavori su commissione.' },
+      },
+    });
     await import('./about.js');
 
     expect(document.querySelector('#about-heading').textContent).toBe('Scrivimi');
     expect(document.querySelector('#about-body').textContent).toBe('Per lavori su commissione.');
-    expect(mocks.mountChrome).toHaveBeenCalledWith(expect.objectContaining({
-      texts: expect.objectContaining({ about: expect.objectContaining({ heading: 'Scrivimi' }) }),
-    }));
+    expect(mocks.mountChrome).toHaveBeenCalledWith(
+      expect.objectContaining({
+        texts: expect.objectContaining({ about: expect.objectContaining({ heading: 'Scrivimi' }) }),
+      }),
+    );
   });
 
   it('skips contact form setup when the page is disposed before site data resolves', async () => {
     let resolveSite;
-    mocks.fetchSite.mockReturnValue(new Promise(resolve => { resolveSite = resolve; }));
+    mocks.fetchSite.mockReturnValue(
+      new Promise(resolve => {
+        resolveSite = resolve;
+      }),
+    );
     const loadingPage = import('./about.js');
     await Promise.resolve();
     mocks.owner.destroy();

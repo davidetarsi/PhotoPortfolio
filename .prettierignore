@@ -4,3 +4,10 @@ coverage
 mockups
 docs
 package-lock.json
+infra/.terraform
+wrangler.json
+# This site: generated files, map source data and QA agent prompts stay as they are.
+**/generated/**
+scripts/maps/data
+ops
+.worktrees

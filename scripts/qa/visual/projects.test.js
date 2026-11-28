@@ -3,7 +3,11 @@ import { visualProjects } from './projects.js';
 
 test('Linux Chromium visual project enables its sandbox while WebKit stays channel-free', () => {
   const projects = visualProjects({ platform: 'linux', channel: 'chrome' });
-  expect(projects[0].use).toMatchObject({ browserName: 'chromium', channel: 'chrome', launchOptions: { chromiumSandbox: true } });
+  expect(projects[0].use).toMatchObject({
+    browserName: 'chromium',
+    channel: 'chrome',
+    launchOptions: { chromiumSandbox: true },
+  });
   expect(projects[1].use).toMatchObject({ browserName: 'webkit' });
   expect(projects[1].use).not.toHaveProperty('channel');
   expect(projects[1].use.launchOptions).not.toHaveProperty('chromiumSandbox');

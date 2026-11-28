@@ -25,9 +25,13 @@ export function AlbumCard({ album, summary, index, total, reordering, onMove }) 
       </Link>
       {reordering && (
         <span className="dash-album-card__move">
-          <MoveButtons index={index} total={total} onMove={onMove}
+          <MoveButtons
+            index={index}
+            total={total}
+            onMove={onMove}
             earlierLabel={formatText(t.moveEarlier, { album: album.title })}
-            laterLabel={formatText(t.moveLater, { album: album.title })} />
+            laterLabel={formatText(t.moveLater, { album: album.title })}
+          />
         </span>
       )}
     </li>

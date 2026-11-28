@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createAlbumHistory, parseAlbumSlug } from './album-history.js';
 
-function createFakeWindow(initialUrl = 'https://portfolio.test/fotografia#photo-albums', initialState = { hostState: 'keep' }) {
+function createFakeWindow(
+  initialUrl = 'https://portfolio.test/fotografia#photo-albums',
+  initialState = { hostState: 'keep' },
+) {
   const entries = [{ url: new URL(initialUrl), state: initialState }];
   let index = 0;
   const listeners = new Map();
@@ -18,7 +21,9 @@ function createFakeWindow(initialUrl = 'https://portfolio.test/fotografia#photo-
     removeEventListener: vi.fn((type, listener) => {
       if (listeners.get(type) === listener) listeners.delete(type);
     }),
-    dispatch(type) { listeners.get(type)?.({ type, state: entries[index].state }); },
+    dispatch(type) {
+      listeners.get(type)?.({ type, state: entries[index].state });
+    },
   };
   const history = {
     pushState: vi.fn((state, _title, url) => {
@@ -37,10 +42,18 @@ function createFakeWindow(initialUrl = 'https://portfolio.test/fotografia#photo-
       syncLocation();
       window.dispatch('popstate');
     },
-    get state() { return entries[index].state; },
-    get length() { return entries.length; },
-    get index() { return index; },
-    entryAt(position) { return entries[position]; },
+    get state() {
+      return entries[index].state;
+    },
+    get length() {
+      return entries.length;
+    },
+    get index() {
+      return index;
+    },
+    entryAt(position) {
+      return entries[position];
+    },
   };
   window.history = history;
   syncLocation();
@@ -66,7 +79,10 @@ describe('createAlbumHistory', () => {
     expect(window.location.pathname).toBe('/qa-a');
     expect(window.history.pushState).toHaveBeenCalledOnce();
     expect(window.history.state.hostState).toBe('keep');
-    expect(window.history.state.photographyAlbum).toMatchObject({ slug: 'qa-a', originUrl: 'https://portfolio.test/fotografia#photo-albums' });
+    expect(window.history.state.photographyAlbum).toMatchObject({
+      slug: 'qa-a',
+      originUrl: 'https://portfolio.test/fotografia#photo-albums',
+    });
     expect(onChange).toHaveBeenLastCalledWith('qa-a');
   });
 
@@ -108,7 +124,11 @@ describe('createAlbumHistory', () => {
 
   it('non chiama Back su stato estraneo e rimuove il proprio marker se lo slug sparisce', () => {
     const foreignWindow = createFakeWindow();
-    const foreignController = createAlbumHistory({ window: foreignWindow, allowedSlugs: () => ['qa-a'], onChange: vi.fn() });
+    const foreignController = createAlbumHistory({
+      window: foreignWindow,
+      allowedSlugs: () => ['qa-a'],
+      onChange: vi.fn(),
+    });
     foreignController.open('qa-a');
     foreignWindow.history.replaceState({ foreignState: 9 }, '', '/qa-a');
     foreignController.close();
@@ -117,7 +137,11 @@ describe('createAlbumHistory', () => {
     expect(foreignWindow.location.href).toBe('https://portfolio.test/fotografia#photo-albums');
 
     const externalWindow = createFakeWindow();
-    const externalController = createAlbumHistory({ window: externalWindow, allowedSlugs: () => ['qa-a'], onChange: vi.fn() });
+    const externalController = createAlbumHistory({
+      window: externalWindow,
+      allowedSlugs: () => ['qa-a'],
+      onChange: vi.fn(),
+    });
     externalController.open('qa-a');
     externalWindow.history.replaceState({ foreignState: 10 }, '', '/about');
     externalController.close();
@@ -139,7 +163,10 @@ describe('createAlbumHistory', () => {
 
   it('popstate non fa push e destroy rimuove listener', () => {
     const previousMarker = { owner: 'other' };
-    const window = createFakeWindow('https://portfolio.test/fotografia', { photographyAlbum: previousMarker, extra: true });
+    const window = createFakeWindow('https://portfolio.test/fotografia', {
+      photographyAlbum: previousMarker,
+      extra: true,
+    });
     const onChange = vi.fn();
     const controller = createAlbumHistory({ window, allowedSlugs: () => ['qa-a'], onChange });
     controller.open('qa-a');
@@ -160,7 +187,10 @@ describe('createAlbumHistory', () => {
 
   it('ripristina il valore precedente del namespace se corregge una entry propria', () => {
     const previousMarker = { owner: 'other' };
-    const window = createFakeWindow('https://portfolio.test/fotografia', { photographyAlbum: previousMarker, extra: true });
+    const window = createFakeWindow('https://portfolio.test/fotografia', {
+      photographyAlbum: previousMarker,
+      extra: true,
+    });
     const allowed = ['qa-a'];
     const controller = createAlbumHistory({ window, allowedSlugs: () => allowed, onChange: vi.fn() });
     controller.open('qa-a');
@@ -190,7 +220,10 @@ describe('createAlbumHistory', () => {
     expect(onChange).toHaveBeenLastCalledWith('qa-a');
     expect(window.history.pushState).not.toHaveBeenCalled();
     expect(window.history.length).toBe(1);
-    expect(window.history.state.photographyAlbum).toMatchObject({ slug: 'qa-a', originUrl: 'https://portfolio.test/fotografia' });
+    expect(window.history.state.photographyAlbum).toMatchObject({
+      slug: 'qa-a',
+      originUrl: 'https://portfolio.test/fotografia',
+    });
 
     expect(controller.close()).toBe(true);
     expect(window.location.href).toBe('https://portfolio.test/fotografia');
@@ -199,10 +232,15 @@ describe('createAlbumHistory', () => {
 
   it('adotta dopo reload riusando solo origine same-origin /fotografia e senza accumulare entry', () => {
     const priorMarker = {
-      sessionId: 'previous-document', slug: 'qa-a', originUrl: 'https://portfolio.test/fotografia#photo-albums',
+      sessionId: 'previous-document',
+      slug: 'qa-a',
+      originUrl: 'https://portfolio.test/fotografia#photo-albums',
       hadPreviousNamespace: false,
     };
-    const window = createFakeWindow('https://portfolio.test/qa-a', { hostState: 'keep', photographyAlbum: priorMarker });
+    const window = createFakeWindow('https://portfolio.test/qa-a', {
+      hostState: 'keep',
+      photographyAlbum: priorMarker,
+    });
     const controller = createAlbumHistory({ window, allowedSlugs: () => ['qa-a'], onChange: vi.fn() });
     const originalLength = window.history.length;
 
@@ -210,7 +248,10 @@ describe('createAlbumHistory', () => {
     expect(window.history.length).toBe(originalLength);
     expect(window.history.pushState).not.toHaveBeenCalled();
     expect(window.history.replaceState).toHaveBeenCalledOnce();
-    expect(window.history.state).toMatchObject({ hostState: 'keep', photographyAlbum: { slug: 'qa-a', originUrl: 'https://portfolio.test/fotografia#photo-albums' } });
+    expect(window.history.state).toMatchObject({
+      hostState: 'keep',
+      photographyAlbum: { slug: 'qa-a', originUrl: 'https://portfolio.test/fotografia#photo-albums' },
+    });
     expect(controller.close()).toBe(true);
     expect(window.location.href).toBe('https://portfolio.test/fotografia#photo-albums');
   });
@@ -235,9 +276,18 @@ describe('createAlbumHistory', () => {
     expect(unknownWindow.location.pathname).toBe('/fotografia');
 
     const externalWindow = createFakeWindow('https://portfolio.test/qa-a', {
-      photographyAlbum: { sessionId: 'old', slug: 'qa-a', originUrl: 'https://evil.test/fotografia', originScroll: { x: Infinity, y: -1 } },
+      photographyAlbum: {
+        sessionId: 'old',
+        slug: 'qa-a',
+        originUrl: 'https://evil.test/fotografia',
+        originScroll: { x: Infinity, y: -1 },
+      },
     });
-    const external = createAlbumHistory({ window: externalWindow, allowedSlugs: () => ['qa-a'], onChange: vi.fn() });
+    const external = createAlbumHistory({
+      window: externalWindow,
+      allowedSlugs: () => ['qa-a'],
+      onChange: vi.fn(),
+    });
     expect(external.resume('qa-a')).toBe(true);
     expect(externalWindow.history.state.photographyAlbum.originUrl).toBe('https://portfolio.test/fotografia');
     expect(externalWindow.history.state.photographyAlbum).not.toHaveProperty('originScroll');

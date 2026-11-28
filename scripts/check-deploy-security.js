@@ -30,4 +30,6 @@ if (errors.length) {
 }
 
 console.log(`Security preflight passed for ${environment}.`);
-console.log('Still check that PRIVATE_BUCKET is private and, with Turnstile, that the remote TURNSTILE_SECRET is set.');
+console.log(
+  'Still check that PRIVATE_BUCKET is private and, with Turnstile, that the remote TURNSTILE_SECRET is set.',
+);

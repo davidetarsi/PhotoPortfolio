@@ -18,7 +18,12 @@ export default {
     nav.className = 'personal-nav';
     nav.setAttribute('aria-label', personalTexts.common.mainNavigation);
 
-    const brand = createLink(site?.name || personalTexts.nav.brandFallback, '/', path === '/', 'personal-nav__brand');
+    const brand = createLink(
+      site?.name || personalTexts.nav.brandFallback,
+      '/',
+      path === '/',
+      'personal-nav__brand',
+    );
     nav.append(brand);
 
     const list = document.createElement('div');

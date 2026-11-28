@@ -3,7 +3,7 @@ const listeners = new Map();
 export function on(type, listener) {
   if (typeof listener !== 'function') throw new TypeError('Event listener must be a function.');
   let group = listeners.get(type);
-  if (!group) listeners.set(type, group = new Set());
+  if (!group) listeners.set(type, (group = new Set()));
   group.add(listener);
   let active = true;
   return () => {

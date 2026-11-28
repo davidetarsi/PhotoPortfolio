@@ -18,7 +18,7 @@ export function useReservedRects(stageRef, geometry, geometryError) {
     const measure = () => {
       if (!active) return;
       const stageBounds = stage.getBoundingClientRect();
-      const next = [...stage.querySelectorAll('[data-atlas-reserved]')].map((element) => {
+      const next = [...stage.querySelectorAll('[data-atlas-reserved]')].map(element => {
         const rect = element.getBoundingClientRect();
         return {
           left: rect.left - stageBounds.left,
@@ -27,11 +27,11 @@ export function useReservedRects(stageRef, geometry, geometryError) {
           height: rect.height,
         };
       });
-      setReservedRects((previous) => sameRects(previous, next) ? previous : next);
+      setReservedRects(previous => (sameRects(previous, next) ? previous : next));
     };
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
     observer?.observe(stage);
-    stage.querySelectorAll('[data-atlas-reserved]').forEach((element) => observer?.observe(element));
+    stage.querySelectorAll('[data-atlas-reserved]').forEach(element => observer?.observe(element));
     if (!observer) window.addEventListener('resize', measure);
     const fonts = document.fonts;
     fonts?.addEventListener?.('loadingdone', measure);

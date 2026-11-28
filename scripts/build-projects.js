@@ -6,7 +6,9 @@ async function main() {
     const projects = await loadProjects('content/projects');
     await assertProjectAssets(projects, 'public');
     await writeProjectArtifacts(projects, 'public/generated/software');
-    console.log(`Built ${projects.length} project${projects.length === 1 ? '' : 's'} in public/generated/software.`);
+    console.log(
+      `Built ${projects.length} project${projects.length === 1 ? '' : 's'} in public/generated/software.`,
+    );
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

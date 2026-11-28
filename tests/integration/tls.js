@@ -8,11 +8,15 @@ const execFile = promisify(execFileCallback);
 
 function isWithin(parent, child) {
   const relative = path.relative(parent, child);
-  return relative === '' || (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
+  return (
+    relative === '' ||
+    (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative))
+  );
 }
 
 export async function createLocalTlsCertificate({ artifactRoot } = {}) {
-  if (!artifactRoot) throw new Error('TLS certificate generation requires the artifact root for separation checks');
+  if (!artifactRoot)
+    throw new Error('TLS certificate generation requires the artifact root for separation checks');
 
   const tempRoot = await realpath(os.tmpdir());
   const resolvedArtifactRoot = await realpath(artifactRoot);
@@ -23,17 +27,36 @@ export async function createLocalTlsCertificate({ artifactRoot } = {}) {
 
   try {
     const resolvedDirectory = await realpath(directory);
-    if (isWithin(resolvedArtifactRoot, resolvedDirectory) || isWithin(resolvedDirectory, resolvedArtifactRoot)) {
+    if (
+      isWithin(resolvedArtifactRoot, resolvedDirectory) ||
+      isWithin(resolvedDirectory, resolvedArtifactRoot)
+    ) {
       throw new Error('TLS certificate directory must be separate from the artifact root');
     }
     await chmod(directory, 0o700);
-    await execFile('openssl', [
-      'req', '-quiet', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-days', '2',
-      '-subj', '/CN=qa03-worker.local',
-      '-addext', 'subjectAltName=IP:127.0.0.1,DNS:localhost',
-      '-keyout', keyPath,
-      '-out', certPath,
-    ], { timeout: 15000, windowsHide: true, maxBuffer: 16 * 1024 });
+    await execFile(
+      'openssl',
+      [
+        'req',
+        '-quiet',
+        '-x509',
+        '-newkey',
+        'rsa:2048',
+        '-nodes',
+        '-sha256',
+        '-days',
+        '2',
+        '-subj',
+        '/CN=qa03-worker.local',
+        '-addext',
+        'subjectAltName=IP:127.0.0.1,DNS:localhost',
+        '-keyout',
+        keyPath,
+        '-out',
+        certPath,
+      ],
+      { timeout: 15000, windowsHide: true, maxBuffer: 16 * 1024 },
+    );
     await chmod(keyPath, 0o600);
     await chmod(certPath, 0o600);
   } catch {

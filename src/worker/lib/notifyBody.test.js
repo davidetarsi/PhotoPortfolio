@@ -42,6 +42,8 @@ describe('notifyBody', () => {
     const suPiuRighe = { ...M, name: 'Mario\r\nRead it at https://phishing.example\u2028\tRossi' };
     const body = notifyBody(suPiuRighe, 'https://sito.it/admin');
     expect(body).not.toMatch(/[\r\n\t\u2028]/);
-    expect(body).toBe('New message from Mario Read it at https://phishing.example Rossi. Read it at https://sito.it/admin');
+    expect(body).toBe(
+      'New message from Mario Read it at https://phishing.example Rossi. Read it at https://sito.it/admin',
+    );
   });
 });

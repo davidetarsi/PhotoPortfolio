@@ -13,7 +13,9 @@ describe('createLightbox', () => {
     document.body.innerHTML = '';
     lb = createLightbox(photos);
   });
-  afterEach(() => { document.body.innerHTML = ''; });
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
 
   it('appends a .lightbox element to body', () => {
     expect(document.querySelector('.lightbox')).not.toBeNull();

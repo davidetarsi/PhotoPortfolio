@@ -4,8 +4,10 @@ import { photoCount, summarizeManifest } from './album-summary.js';
 describe('summarizeManifest', () => {
   it('summarizes an empty or populated manifest', () => {
     expect(summarizeManifest([])).toEqual({ photoCount: 0, firstPhoto: null });
-    expect(summarizeManifest([{ name: 'cover.webp' }, { name: 'second.webp' }]))
-      .toEqual({ photoCount: 2, firstPhoto: 'cover.webp' });
+    expect(summarizeManifest([{ name: 'cover.webp' }, { name: 'second.webp' }])).toEqual({
+      photoCount: 2,
+      firstPhoto: 'cover.webp',
+    });
   });
 });
 

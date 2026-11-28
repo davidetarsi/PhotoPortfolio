@@ -24,28 +24,28 @@ Buckets, domains, Access applications: this configuration lives in `infra/variab
 
 ## I want to change X, I touch Y
 
-| I want to change | Where | Notes |
-|---|---|---|
-| **Name, bio, social links** | Dashboard `/admin` "Site" section — or `config/site.config.js` before `npm run migrate` | Dashboard is the normal place after initial setup. `config/` is just the seed. |
-| **Home hero photo** | Dashboard "Site" section, hero selector | Always without rerunning migrate |
-| **Add an album** | Dashboard `/admin`, or `config/albums.config.js` + `npm run migrate` | Like name: dashboard after first setup, `config/` only for the seed. |
-| **Reorder albums** | Dashboard (drag and drop), or `config/albums.config.js` + `npm run migrate` | |
-| **Add/delete photos in an album** | Dashboard `/admin`, album view | Always via dashboard |
-| **Site colors** | `theme/tokens.css`, `--color-*` variables | Requires `npm test && npm run build` and deploy |
-| **Fonts** | `theme/tokens.css` (`--font-body`, `--font-heading`) + `theme/typography.css` + Google Fonts `<link>` in HTML | Three files, three steps — skipping one causes silent fallback. See Font section below. |
-| **Spacing, border radius** | `theme/tokens.css`, `--space-*` and `--radius-*` variables | Requires rebuild and deploy |
-| **UI text** (forms, error messages, nav) | `config/texts.config.js` | Requires rebuild and deploy. Text with variable values use placeholders `{name}`: translate without writing JavaScript |
-| **Admin dashboard text** | `config/texts.config.js`, `admin` section | Same mechanism: dashboard is translatable just like the site |
-| **Date language** | `config/site.config.js`, `language` field | Used to format dates in the dashboard |
-| **Album card appearance** | `theme/card.css`: activate one of three `@import` | `cinematic` (default), `editorial`, `minimal`. See section below |
-| **Home page landing** (hero and album cards) | `custom/`: copy `custom.example/` and replace the `landing` slot | Your own component, no template file edited. See [Replacing a whole part](#replacing-a-whole-part-custom) and `docs/slots.md` |
-| **Admin dashboard background** | `config/admin.config.js`, `backgroundImageUrl` field | URL of a photo already uploaded to R2 |
-| **Who can access `/admin`** | `infra/variables.tf`, `admin_emails` field (Terraform) or Cloudflare Access for `/admin` and `/api/admin` paths (manual) | Access protects the dashboard and API; the Worker also validates Access JWTs on every admin API request. See [runbook](docs/runbook-cloudflare.md). |
-| **Photo domain** | `infra/variables.tf`, `custom_photo_domain` (Terraform), or dashboard R2 (manual) | See [runbook section 8](docs/runbook-cloudflare.md#8-custom-domain-for-photos). Do once before production. |
-| **Where contact messages go** | Nothing to configure — the Worker stores them in the private R2 bucket; read them in the dashboard's **Messages** screen | The authenticated Worker API lists and deletes messages; they are never read from the public photo bucket |
-| **Notification when a message arrives** | `npx wrangler secret put CONTACT_NOTIFY_URL` | Any service that accepts a POST. Three recipes in [runbook section 9](docs/runbook-cloudflare.md#9-contact-form-notifications-and-spam-protection) |
-| **Spam protection** | `TURNSTILE_SITEKEY` in `wrangler.json` + `npx wrangler secret put TURNSTILE_SECRET` | An empty sitekey turns it off. See [runbook section 9](docs/runbook-cloudflare.md#9-contact-form-notifications-and-spam-protection) |
-| **Security headers / CSP** | — Do not touch — | Generated from `wrangler.json` during build. See CSP plugin in `vite.config.js`. |
+| I want to change                             | Where                                                                                                                    | Notes                                                                                                                                               |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Name, bio, social links**                  | Dashboard `/admin` "Site" section — or `config/site.config.js` before `npm run migrate`                                  | Dashboard is the normal place after initial setup. `config/` is just the seed.                                                                      |
+| **Home hero photo**                          | Dashboard "Site" section, hero selector                                                                                  | Always without rerunning migrate                                                                                                                    |
+| **Add an album**                             | Dashboard `/admin`, or `config/albums.config.js` + `npm run migrate`                                                     | Like name: dashboard after first setup, `config/` only for the seed.                                                                                |
+| **Reorder albums**                           | Dashboard (drag and drop), or `config/albums.config.js` + `npm run migrate`                                              |                                                                                                                                                     |
+| **Add/delete photos in an album**            | Dashboard `/admin`, album view                                                                                           | Always via dashboard                                                                                                                                |
+| **Site colors**                              | `theme/tokens.css`, `--color-*` variables                                                                                | Requires `npm test && npm run build` and deploy                                                                                                     |
+| **Fonts**                                    | `theme/tokens.css` (`--font-body`, `--font-heading`) + `theme/typography.css` + Google Fonts `<link>` in HTML            | Three files, three steps — skipping one causes silent fallback. See Font section below.                                                             |
+| **Spacing, border radius**                   | `theme/tokens.css`, `--space-*` and `--radius-*` variables                                                               | Requires rebuild and deploy                                                                                                                         |
+| **UI text** (forms, error messages, nav)     | `config/texts.config.js`                                                                                                 | Requires rebuild and deploy. Text with variable values use placeholders `{name}`: translate without writing JavaScript                              |
+| **Admin dashboard text**                     | `config/texts.config.js`, `admin` section                                                                                | Same mechanism: dashboard is translatable just like the site                                                                                        |
+| **Date language**                            | `config/site.config.js`, `language` field                                                                                | Used to format dates in the dashboard                                                                                                               |
+| **Album card appearance**                    | `theme/card.css`: activate one of three `@import`                                                                        | `cinematic` (default), `editorial`, `minimal`. See section below                                                                                    |
+| **Home page landing** (hero and album cards) | `custom/`: copy `custom.example/` and replace the `landing` slot                                                         | Your own component, no template file edited. See [Replacing a whole part](#replacing-a-whole-part-custom) and `docs/slots.md`                       |
+| **Admin dashboard background**               | `config/admin.config.js`, `backgroundImageUrl` field                                                                     | URL of a photo already uploaded to R2                                                                                                               |
+| **Who can access `/admin`**                  | `infra/variables.tf`, `admin_emails` field (Terraform) or Cloudflare Access for `/admin` and `/api/admin` paths (manual) | Access protects the dashboard and API; the Worker also validates Access JWTs on every admin API request. See [runbook](docs/runbook-cloudflare.md). |
+| **Photo domain**                             | `infra/variables.tf`, `custom_photo_domain` (Terraform), or dashboard R2 (manual)                                        | See [runbook section 8](docs/runbook-cloudflare.md#8-custom-domain-for-photos). Do once before production.                                          |
+| **Where contact messages go**                | Nothing to configure — the Worker stores them in the private R2 bucket; read them in the dashboard's **Messages** screen | The authenticated Worker API lists and deletes messages; they are never read from the public photo bucket                                           |
+| **Notification when a message arrives**      | `npx wrangler secret put CONTACT_NOTIFY_URL`                                                                             | Any service that accepts a POST. Three recipes in [runbook section 9](docs/runbook-cloudflare.md#9-contact-form-notifications-and-spam-protection)  |
+| **Spam protection**                          | `TURNSTILE_SITEKEY` in `wrangler.json` + `npx wrangler secret put TURNSTILE_SECRET`                                      | An empty sitekey turns it off. See [runbook section 9](docs/runbook-cloudflare.md#9-contact-form-notifications-and-spam-protection)                 |
+| **Security headers / CSP**                   | — Do not touch —                                                                                                         | Generated from `wrangler.json` during build. See CSP plugin in `vite.config.js`.                                                                    |
 
 ---
 
@@ -90,9 +90,9 @@ npm install --save-exact @fontsource/poppins @fontsource/playfair-display
 @import '@fontsource/ibm-plex-mono/400.css';
 ```
 
-   Variable fonts from `@fontsource-variable` register a family name ending in `Variable` (for example `'Fraunces Variable'`): use that name first in the `--font-*` stack.
+Variable fonts from `@fontsource-variable` register a family name ending in `Variable` (for example `'Fraunces Variable'`): use that name first in the `--font-*` stack.
 
-   To load fonts from Google Fonts instead, set `stylesheet: ''` and `googleFontsUrl` in `theme/fonts.js`; the build then allows Google's two origins in the CSP. Every visit sends the visitor's IP address to Google, which in the EU needs a legal basis. With both empty, no web fonts are loaded and the CSS falls back to the next font in each stack.
+To load fonts from Google Fonts instead, set `stylesheet: ''` and `googleFontsUrl` in `theme/fonts.js`; the build then allows Google's two origins in the CSP. Every visit sends the visitor's IP address to Google, which in the EU needs a legal basis. With both empty, no web fonts are loaded and the CSS falls back to the next font in each stack.
 
 3. **`theme/typography.css`:** if the new font has different weights, update the `font-weight` values in CSS rules
 
@@ -118,7 +118,6 @@ h1, h2, h3 {
 Files in `src/` are the application's behavior: modifying them creates conflicts on future template merges. The React dashboard lives in `src/dashboard/`. Keep customizations in `config/`, `theme/` and `custom/`, the designated extension points: to replace a whole part of the site, use `custom/` (see below) instead of editing `src/`.
 
 Exception: if you fix a bug or add a feature to the template itself, do it in `src/`, but contribute it back to the repository you forked from — so the next fork of your copy has it already.
-
 
 ### Contact messages contain other people's data
 
@@ -229,21 +228,21 @@ Limits to know:
 
 ### `site.config.js` (home seed)
 
-| Field | Description | Example |
-|---|---|---|
-| `name` | Photographer name | `'Mario Rossi Photography'` |
-| `bio` | Hero text and meta description | `'Wedding photographer in Milan.'` |
-| `heroImage` | Hero photo — referential (album + filename, not URL) | `{ album: 'weddings', name: 'hero.webp' }` |
-| `links` | Links shown in the footer: social profiles, website, email | `[{ url: 'https://instagram.com/...' }, { url: 'mailto:me@example.com', label: 'Write to me' }]` |
+| Field       | Description                                                | Example                                                                                          |
+| ----------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `name`      | Photographer name                                          | `'Mario Rossi Photography'`                                                                      |
+| `bio`       | Hero text and meta description                             | `'Wedding photographer in Milan.'`                                                               |
+| `heroImage` | Hero photo — referential (album + filename, not URL)       | `{ album: 'weddings', name: 'hero.webp' }`                                                       |
+| `links`     | Links shown in the footer: social profiles, website, email | `[{ url: 'https://instagram.com/...' }, { url: 'mailto:me@example.com', label: 'Write to me' }]` |
 
 ### `albums.config.js` (albums seed)
 
-| Field | Description | Example |
-|---|---|---|
-| `slug` | URL identifier | `'weddings-2024'` |
-| `title` | Card and page title | `'Weddings 2024'` |
-| `description` | Text below title | `'Emotional reportage.'` |
-| `coverName` | Cover filename — the file name inside the album, not a URL | `'cover.webp'` |
+| Field         | Description                                                | Example                  |
+| ------------- | ---------------------------------------------------------- | ------------------------ |
+| `slug`        | URL identifier                                             | `'weddings-2024'`        |
+| `title`       | Card and page title                                        | `'Weddings 2024'`        |
+| `description` | Text below title                                           | `'Emotional reportage.'` |
+| `coverName`   | Cover filename — the file name inside the album, not a URL | `'cover.webp'`           |
 
 ### `texts.config.js` (UI text)
 
@@ -251,8 +250,8 @@ Edit loading messages, errors, forms, nav, footer and the dashboard. Every visib
 
 ### `admin.config.js` (dashboard style)
 
-| Field | Description |
-|---|---|
+| Field                | Description                                                                       |
+| -------------------- | --------------------------------------------------------------------------------- |
 | `backgroundImageUrl` | URL of a photo already on R2, used as dashboard background. Empty = no background |
 
 ---

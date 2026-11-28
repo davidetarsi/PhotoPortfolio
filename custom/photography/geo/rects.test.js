@@ -14,7 +14,11 @@ describe('sameRects', () => {
 
 describe('overlaps', () => {
   it('accepts edges or sizes and treats touching rectangles as apart', () => {
-    expect(overlaps({ left: 0, top: 0, right: 10, bottom: 10 }, { left: 5, top: 5, width: 10, height: 10 })).toBe(true);
-    expect(overlaps({ left: 0, top: 0, right: 10, bottom: 10 }, { left: 10, top: 0, width: 5, height: 5 })).toBe(false);
+    expect(
+      overlaps({ left: 0, top: 0, right: 10, bottom: 10 }, { left: 5, top: 5, width: 10, height: 10 }),
+    ).toBe(true);
+    expect(
+      overlaps({ left: 0, top: 0, right: 10, bottom: 10 }, { left: 10, top: 0, width: 5, height: 5 }),
+    ).toBe(false);
   });
 });

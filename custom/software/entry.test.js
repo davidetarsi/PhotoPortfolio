@@ -13,9 +13,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('./project-pages.js', () => ({
   fetchProjectIndex: mocks.fetchProjectIndex,
   fetchProjectDetail: mocks.fetchProjectDetail,
-  primaryProjectAction: project => project?.productUrl
-    ? { href: project.productUrl, label: 'Apri il progetto' }
-    : null,
+  primaryProjectAction: project =>
+    project?.productUrl ? { href: project.productUrl, label: 'Apri il progetto' } : null,
 }));
 
 vi.mock('/src/api/index.js', () => ({
@@ -51,12 +50,16 @@ function pagehide(persisted = false) {
 }
 
 async function load(entry) {
-  await act(async () => { await import(entry); });
+  await act(async () => {
+    await import(entry);
+  });
 }
 
 function deferred() {
   let resolve;
-  const promise = new Promise((done) => { resolve = done; });
+  const promise = new Promise(done => {
+    resolve = done;
+  });
   return { promise, resolve };
 }
 
@@ -65,13 +68,16 @@ beforeEach(async () => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   vi.resetModules();
   vi.clearAllMocks();
-  document.body.innerHTML = '<header id="site-nav"></header><main id="software-root"></main><footer id="site-footer"></footer>';
+  document.body.innerHTML =
+    '<header id="site-nav"></header><main id="software-root"></main><footer id="site-footer"></footer>';
   mocks.fetchProjectIndex.mockResolvedValue([]);
   mocks.fetchProjectDetail.mockResolvedValue(project);
-  mocks.slot.mockResolvedValue({ mount: (_root, { site }) => {
-    _root.textContent = site.name;
-    return { destroy: mocks.destroy };
-  } });
+  mocks.slot.mockResolvedValue({
+    mount: (_root, { site }) => {
+      _root.textContent = site.name;
+      return { destroy: mocks.destroy };
+    },
+  });
   window.history.replaceState({}, '', '/software');
 });
 
@@ -109,12 +115,16 @@ describe('Software page entrypoints', () => {
       pendingImport = import('./index-entry.jsx');
       await Promise.resolve();
     });
-    expect(document.querySelector('#software-root [role="status"]')?.textContent).toMatch(/caricamento dei progetti/i);
+    expect(document.querySelector('#software-root [role="status"]')?.textContent).toMatch(
+      /caricamento dei progetti/i,
+    );
     expect(document.querySelector('#software-root [data-project-card]')).toBeNull();
 
     projectRequest.resolve([project]);
     chromeRequest.resolve({ mount: () => ({ destroy: mocks.destroy }) });
-    await act(async () => { await pendingImport; });
+    await act(async () => {
+      await pendingImport;
+    });
     expect(document.querySelector('#software-root [data-project-card] h2')?.textContent).toBe('PackLog');
   });
 
@@ -135,7 +145,9 @@ describe('Software page entrypoints', () => {
     expect(document.getElementById('software-root').childElementCount).toBe(0);
     projectRequest.resolve([project]);
     chromeRequest.resolve({ mount: () => ({ destroy: mocks.destroy }) });
-    await act(async () => { await pendingImport; });
+    await act(async () => {
+      await pendingImport;
+    });
 
     expect(document.getElementById('software-root').childElementCount).toBe(0);
     expect(mocks.destroy).toHaveBeenCalledTimes(2);
@@ -178,12 +190,16 @@ describe('Software page entrypoints', () => {
       pendingImport = import('./project-entry.jsx');
       await Promise.resolve();
     });
-    expect(document.querySelector('#software-root [role="status"] h1')?.textContent).toBe('Caricamento del progetto');
+    expect(document.querySelector('#software-root [role="status"] h1')?.textContent).toBe(
+      'Caricamento del progetto',
+    );
     expect(document.querySelector('#software-root a[href^="https://"]')).toBeNull();
 
     projectRequest.resolve(project);
     chromeRequest.resolve({ mount: () => ({ destroy: mocks.destroy }) });
-    await act(async () => { await pendingImport; });
+    await act(async () => {
+      await pendingImport;
+    });
     expect(document.querySelector('#software-root h1')?.textContent).toBe('PackLog');
   });
 
@@ -205,7 +221,9 @@ describe('Software page entrypoints', () => {
     expect(document.getElementById('software-root').childElementCount).toBe(0);
     projectRequest.resolve(project);
     chromeRequest.resolve({ mount: () => ({ destroy: mocks.destroy }) });
-    await act(async () => { await pendingImport; });
+    await act(async () => {
+      await pendingImport;
+    });
 
     expect(document.getElementById('software-root').childElementCount).toBe(0);
     expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
@@ -216,23 +234,33 @@ describe('Software page entrypoints', () => {
     window.history.replaceState({}, '', '/software/packlog/extra');
     await load('./project-entry.jsx');
     expect(mocks.fetchProjectDetail).not.toHaveBeenCalled();
-    expect(document.querySelector('#software-root [role="status"]')?.textContent).toMatch(/progetto non trovato/i);
+    expect(document.querySelector('#software-root [role="status"]')?.textContent).toMatch(
+      /progetto non trovato/i,
+    );
     expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex');
   });
 
   it('marks an HTTP 404 detail noindex', async () => {
     window.history.replaceState({}, '', '/software/packlog');
-    mocks.fetchProjectDetail.mockRejectedValue(Object.assign(new Error('Software project unavailable'), { status: 404 }));
+    mocks.fetchProjectDetail.mockRejectedValue(
+      Object.assign(new Error('Software project unavailable'), { status: 404 }),
+    );
     await load('./project-entry.jsx');
-    expect(document.querySelector('#software-root [role="status"]')?.textContent).toMatch(/progetto non trovato/i);
+    expect(document.querySelector('#software-root [role="status"]')?.textContent).toMatch(
+      /progetto non trovato/i,
+    );
     expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex');
   });
 
   it('shows an error for a server failure without marking the page noindex', async () => {
     window.history.replaceState({}, '', '/software/packlog');
-    mocks.fetchProjectDetail.mockRejectedValue(Object.assign(new Error('Software project unavailable'), { status: 503 }));
+    mocks.fetchProjectDetail.mockRejectedValue(
+      Object.assign(new Error('Software project unavailable'), { status: 503 }),
+    );
     await load('./project-entry.jsx');
-    expect(document.querySelector('#software-root [role="alert"]')?.textContent).toMatch(/temporaneamente non disponibile/i);
+    expect(document.querySelector('#software-root [role="alert"]')?.textContent).toMatch(
+      /temporaneamente non disponibile/i,
+    );
     expect(document.querySelector('#software-root [role="status"]')).toBeNull();
     expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
   });

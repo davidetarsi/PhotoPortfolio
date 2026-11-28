@@ -7,7 +7,11 @@ import { createLightbox } from '../components/Lightbox.js';
 
 function mountWithCleanup(container, render) {
   render();
-  return { destroy() { container.replaceChildren(); } };
+  return {
+    destroy() {
+      container.replaceChildren();
+    },
+  };
 }
 
 export const nav = {

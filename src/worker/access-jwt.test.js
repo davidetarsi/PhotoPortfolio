@@ -54,7 +54,10 @@ describe('verifyAccessJwt', () => {
 
   it('usa la cache JWKS (una sola fetch per due verifiche)', async () => {
     let calls = 0;
-    const counting = async () => { calls++; return kit.fetchJwks(); };
+    const counting = async () => {
+      calls++;
+      return kit.fetchJwks();
+    };
     const d = { fetchJwks: counting, now: () => NOW };
     await verifyAccessJwt(reqWith(await kit.signToken(basePayload())), ENV, d);
     await verifyAccessJwt(reqWith(await kit.signToken(basePayload())), ENV, d);
@@ -68,7 +71,10 @@ describe('verifyAccessJwt', () => {
     let now = NOW;
     const d = {
       now: () => now,
-      fetchJwks: async () => { calls++; return calls === 1 ? kit.fetchJwks() : rotating.fetchJwks(); },
+      fetchJwks: async () => {
+        calls++;
+        return calls === 1 ? kit.fetchJwks() : rotating.fetchJwks();
+      },
     };
     await verifyAccessJwt(reqWith(await kit.signToken(basePayload())), ENV, d); // popola cache (kit)
     now = LATER;
@@ -78,30 +84,57 @@ describe('verifyAccessJwt', () => {
 
     _resetJwksCache();
     let calls2 = 0;
-    const d2 = { fetchJwks: async () => { calls2++; return kit.fetchJwks(); }, now: () => NOW };
+    const d2 = {
+      fetchJwks: async () => {
+        calls2++;
+        return kit.fetchJwks();
+      },
+      now: () => NOW,
+    };
     await verifyAccessJwt(reqWith(await kit.signToken(basePayload())), ENV, d2);
     const d3 = { ...d2, now: () => NOW + 3_600_001 }; // oltre TTL 1h
-    const late = { ...basePayload(), exp: Math.floor((NOW + 3_600_001) / 1000) + 3600, iat: Math.floor((NOW + 3_600_001) / 1000) };
+    const late = {
+      ...basePayload(),
+      exp: Math.floor((NOW + 3_600_001) / 1000) + 3600,
+      iat: Math.floor((NOW + 3_600_001) / 1000),
+    };
     await verifyAccessJwt(reqWith(await kit.signToken(late)), ENV, d3);
     expect(calls2).toBe(2); // refresh su TTL
   });
 
   it('kid sconosciuti ripetuti: al massimo un download al minuto', async () => {
     let calls = 0;
-    const d = { fetchJwks: async () => { calls++; return kit.fetchJwks(); }, now: () => NOW };
+    const d = {
+      fetchJwks: async () => {
+        calls++;
+        return kit.fetchJwks();
+      },
+      now: () => NOW,
+    };
     await verifyAccessJwt(reqWith(await kit.signToken(basePayload())), ENV, d); // popola cache
     for (let i = 0; i < 5; i++) {
       const stranger = await makeJwtTestKit({ kid: `ignota-${i}` });
-      expect((await verifyAccessJwt(reqWith(await stranger.signToken(basePayload())), ENV, d)).ok).toBe(false);
+      expect((await verifyAccessJwt(reqWith(await stranger.signToken(basePayload())), ENV, d)).ok).toBe(
+        false,
+      );
     }
     expect(calls).toBe(1);
   });
 
   it('un token senza kid non scarica le chiavi', async () => {
     let calls = 0;
-    const d = { fetchJwks: async () => { calls++; return kit.fetchJwks(); }, now: () => NOW };
+    const d = {
+      fetchJwks: async () => {
+        calls++;
+        return kit.fetchJwks();
+      },
+      now: () => NOW,
+    };
     const [, payload, signature] = (await kit.signToken(basePayload())).split('.');
-    const header = btoa(JSON.stringify({ alg: 'RS256', typ: 'JWT' })).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+    const header = btoa(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))
+      .replace(/=+$/, '')
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_');
     expect((await verifyAccessJwt(reqWith(`${header}.${payload}.${signature}`), ENV, d)).ok).toBe(false);
     expect(calls).toBe(0);
   });

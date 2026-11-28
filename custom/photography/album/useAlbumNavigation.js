@@ -2,11 +2,24 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createAlbumHistory } from './album-history.js';
 
 function isPlainPrimary(event) {
-  return !!event && !event.defaultPrevented && event.button === 0
-    && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+  return (
+    !!event &&
+    !event.defaultPrevented &&
+    event.button === 0 &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey
+  );
 }
 
-export function useAlbumNavigation({ cards = [], onCloseMenu, focusFallback, initialAlbumSlug = null, loading = false } = {}) {
+export function useAlbumNavigation({
+  cards = [],
+  onCloseMenu,
+  focusFallback,
+  initialAlbumSlug = null,
+  loading = false,
+} = {}) {
   const [selectedSlug, setSelectedSlug] = useState(null);
   const controllerRef = useRef(null);
   const returnFocusTo = useRef(null);
@@ -34,10 +47,14 @@ export function useAlbumNavigation({ cards = [], onCloseMenu, focusFallback, ini
         if (origin.origin === window.location.origin && origin.pathname === '/fotografia') {
           returnFocusPath.current = origin.pathname;
           const scroll = marker.originScroll;
-          returnScrollPosition.current = Number.isFinite(scroll?.x) && scroll.x >= 0
-            && Number.isFinite(scroll?.y) && scroll.y >= 0 ? scroll : null;
+          returnScrollPosition.current =
+            Number.isFinite(scroll?.x) && scroll.x >= 0 && Number.isFinite(scroll?.y) && scroll.y >= 0
+              ? scroll
+              : null;
         }
-      } catch { /* Un marker non valido usa la carta come origine sicura. */ }
+      } catch {
+        /* Un marker non valido usa la carta come origine sicura. */
+      }
       if (controller.resume(initialAlbumSlug)) {
         returnFocusPath.current = '/fotografia';
         coldEntry.current = true;
@@ -50,7 +67,8 @@ export function useAlbumNavigation({ cards = [], onCloseMenu, focusFallback, ini
   }, []);
 
   useEffect(() => {
-    if (selectedSlug && !allowedSlugsRef.current.includes(selectedSlug) && !coldEntry.current) controllerRef.current?.close();
+    if (selectedSlug && !allowedSlugsRef.current.includes(selectedSlug) && !coldEntry.current)
+      controllerRef.current?.close();
   }, [slugKey, selectedSlug]);
 
   useEffect(() => {
@@ -89,8 +107,12 @@ export function useAlbumNavigation({ cards = [], onCloseMenu, focusFallback, ini
         if (attempts++ < 20) timer = window.setTimeout(restoreFocus, 16);
         return;
       }
-      if (document.activeElement !== document.body && document.activeElement !== document.documentElement
-        && !coldEntry.current) return;
+      if (
+        document.activeElement !== document.body &&
+        document.activeElement !== document.documentElement &&
+        !coldEntry.current
+      )
+        return;
       const opener = returnFocusTo.current;
       if (opener?.isConnected && !opener.closest('[inert]')) {
         opener.focus({ preventScroll: true });
@@ -107,18 +129,21 @@ export function useAlbumNavigation({ cards = [], onCloseMenu, focusFallback, ini
     return () => window.clearTimeout(timer);
   }, [selectedSlug, focusFallback]);
 
-  const openFromEvent = useCallback((slug, event) => {
-    if (!isPlainPrimary(event) || !allowedSlugsRef.current.includes(slug)) return false;
-    const originPath = window.location.pathname;
-    const opened = controllerRef.current?.open(slug) ?? false;
-    if (!opened) return false;
-    returnFocusTo.current = event.currentTarget ?? null;
-    returnFocusPath.current = originPath;
-    returnScrollPosition.current = null;
-    event.preventDefault();
-    onCloseMenu?.();
-    return true;
-  }, [onCloseMenu]);
+  const openFromEvent = useCallback(
+    (slug, event) => {
+      if (!isPlainPrimary(event) || !allowedSlugsRef.current.includes(slug)) return false;
+      const originPath = window.location.pathname;
+      const opened = controllerRef.current?.open(slug) ?? false;
+      if (!opened) return false;
+      returnFocusTo.current = event.currentTarget ?? null;
+      returnFocusPath.current = originPath;
+      returnScrollPosition.current = null;
+      event.preventDefault();
+      onCloseMenu?.();
+      return true;
+    },
+    [onCloseMenu],
+  );
 
   const close = useCallback(() => controllerRef.current?.close(), []);
   return { selectedSlug, openFromEvent, close, returnFocusTo };

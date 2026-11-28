@@ -3,8 +3,19 @@ import { createPortal } from 'react-dom';
 import './personal-dialog.css';
 import { personalTexts } from '../texts.it.js';
 
-export function PersonalDialog({ id, title, onClose, onEscape, viewerActive = false, returnFocusTo = null,
-  fallbackFocusRef, closeLabel = personalTexts.common.close, closeIcon = null, theme = 'photography', children }) {
+export function PersonalDialog({
+  id,
+  title,
+  onClose,
+  onEscape,
+  viewerActive = false,
+  returnFocusTo = null,
+  fallbackFocusRef,
+  closeLabel = personalTexts.common.close,
+  closeIcon = null,
+  theme = 'photography',
+  children,
+}) {
   const dialogRef = useRef(null);
   const closeHandlerRef = useRef(onClose);
   const escapeHandlerRef = useRef(onEscape);
@@ -29,7 +40,8 @@ export function PersonalDialog({ id, title, onClose, onEscape, viewerActive = fa
     if (scrollbarWidth > 0) body.style.paddingRight = `${computedPadding + scrollbarWidth}px`;
 
     if (!dialog.open) dialog.showModal();
-    const initialFocus = dialog.querySelector('[data-dialog-initial-focus]') ?? dialog.querySelector('.personal-dialog__close');
+    const initialFocus =
+      dialog.querySelector('[data-dialog-initial-focus]') ?? dialog.querySelector('.personal-dialog__close');
     initialFocus?.focus({ preventScroll: true });
 
     const handleCancel = event => {
@@ -38,10 +50,16 @@ export function PersonalDialog({ id, title, onClose, onEscape, viewerActive = fa
     };
     const handleTab = event => {
       if (event.key !== 'Tab') return;
-      const controls = [...dialog.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
-        .filter(control => !control.closest('[hidden], [inert], [aria-hidden="true"]')
-          && getComputedStyle(control).display !== 'none'
-          && getComputedStyle(control).visibility !== 'hidden');
+      const controls = [
+        ...dialog.querySelectorAll(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ].filter(
+        control =>
+          !control.closest('[hidden], [inert], [aria-hidden="true"]') &&
+          getComputedStyle(control).display !== 'none' &&
+          getComputedStyle(control).visibility !== 'hidden',
+      );
       if (controls.length === 0) {
         event.preventDefault();
         dialog.focus({ preventScroll: true });
@@ -61,8 +79,11 @@ export function PersonalDialog({ id, title, onClose, onEscape, viewerActive = fa
     const handleBackdrop = event => {
       if (event.target !== dialog) return;
       const bounds = dialog.getBoundingClientRect();
-      const inside = event.clientX >= bounds.left && event.clientX <= bounds.right
-        && event.clientY >= bounds.top && event.clientY <= bounds.bottom;
+      const inside =
+        event.clientX >= bounds.left &&
+        event.clientX <= bounds.right &&
+        event.clientY >= bounds.top &&
+        event.clientY <= bounds.bottom;
       if (!inside) (escapeHandlerRef.current ?? closeHandlerRef.current)?.();
     };
     dialog.addEventListener('cancel', handleCancel);
@@ -85,15 +106,28 @@ export function PersonalDialog({ id, title, onClose, onEscape, viewerActive = fa
   }, [id]);
 
   return createPortal(
-    <dialog ref={dialogRef} id={id} className="personal-dialog personal-theme"
-      data-personal-theme={theme} data-viewer-active={viewerActive ? 'true' : undefined}
-      aria-labelledby={`${id}-title`}>
+    <dialog
+      ref={dialogRef}
+      id={id}
+      className="personal-dialog personal-theme"
+      data-personal-theme={theme}
+      data-viewer-active={viewerActive ? 'true' : undefined}
+      aria-labelledby={`${id}-title`}
+    >
       <div className="personal-dialog__surface">
-        <header className="personal-dialog__header" inert={viewerActive} aria-hidden={viewerActive || undefined}>
+        <header
+          className="personal-dialog__header"
+          inert={viewerActive}
+          aria-hidden={viewerActive || undefined}
+        >
           <h2 id={`${id}-title`}>{title}</h2>
-          <button className="personal-dialog__close personal-action personal-action--secondary"
-            type="button" data-dialog-close aria-label={closeIcon ? closeLabel : undefined}
-            onClick={() => closeHandlerRef.current?.()}>
+          <button
+            className="personal-dialog__close personal-action personal-action--secondary"
+            type="button"
+            data-dialog-close
+            aria-label={closeIcon ? closeLabel : undefined}
+            onClick={() => closeHandlerRef.current?.()}
+          >
             {closeIcon ? <span aria-hidden="true">{closeIcon}</span> : closeLabel}
           </button>
         </header>

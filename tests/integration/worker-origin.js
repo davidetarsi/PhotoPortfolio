@@ -6,11 +6,13 @@ export function isRegisteredWorkerOrigin(requestUrl, registeredOrigin) {
     const registered = new URL(registeredOrigin);
     if (request.username || request.password || registered.username || registered.password) return false;
     if (request.origin === registered.origin) return true;
-    return request.protocol === registered.protocol
-      && request.port !== ''
-      && request.port === registered.port
-      && LOOPBACK_HOSTS.has(request.hostname)
-      && LOOPBACK_HOSTS.has(registered.hostname);
+    return (
+      request.protocol === registered.protocol &&
+      request.port !== '' &&
+      request.port === registered.port &&
+      LOOPBACK_HOSTS.has(request.hostname) &&
+      LOOPBACK_HOSTS.has(registered.hostname)
+    );
   } catch {
     return false;
   }

@@ -16,7 +16,11 @@ async function makeFixtureRoot() {
   await mkdir(path.join(root, 'content', 'projects'), { recursive: true });
   await mkdir(path.join(root, 'public'), { recursive: true });
   await mkdir(path.join(root, 'docs', 'drafts'), { recursive: true });
-  await cp(path.join(repoRoot, 'docs', 'drafts', 'software-projects'), path.join(root, 'docs', 'drafts', 'software-projects'), { recursive: true });
+  await cp(
+    path.join(repoRoot, 'docs', 'drafts', 'software-projects'),
+    path.join(root, 'docs', 'drafts', 'software-projects'),
+    { recursive: true },
+  );
   await writeFile(path.join(root, 'public', 'preview-sentinel.txt'), 'normal public file');
   return root;
 }
@@ -25,14 +29,16 @@ async function listFiles(directory) {
   const result = [];
   for (const entry of await readdir(directory)) {
     const fullPath = path.join(directory, entry);
-    if ((await stat(fullPath)).isDirectory()) result.push(...await listFiles(fullPath));
+    if ((await stat(fullPath)).isDirectory()) result.push(...(await listFiles(fullPath)));
     else result.push(fullPath);
   }
   return result;
 }
 
 afterEach(async () => {
-  await Promise.all(temporaryDirectories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })));
+  await Promise.all(
+    temporaryDirectories.splice(0).map(directory => rm(directory, { recursive: true, force: true })),
+  );
 });
 
 describe('projects draft preview isolation', () => {
@@ -42,13 +48,22 @@ describe('projects draft preview isolation', () => {
     const catalog = await loadDraftPreview({ draftDir });
     expect(catalog.projects.map(({ slug }) => slug)).toEqual(['packlog', 'photo-portfolio-template']);
 
-    execFileSync(process.execPath, [path.join(repoRoot, 'scripts', 'build-projects.js')], { cwd: root, encoding: 'utf8' });
+    execFileSync(process.execPath, [path.join(repoRoot, 'scripts', 'build-projects.js')], {
+      cwd: root,
+      encoding: 'utf8',
+    });
 
     const outputDir = path.join(root, 'public', 'generated', 'software');
     expect(JSON.parse(await readFile(path.join(outputDir, 'projects-index.json'), 'utf8'))).toEqual([]);
-    await expect(readFile(path.join(outputDir, 'projects', 'packlog.json'))).rejects.toMatchObject({ code: 'ENOENT' });
-    await expect(readFile(path.join(outputDir, 'projects', 'photo-portfolio-template.json'))).rejects.toMatchObject({ code: 'ENOENT' });
-    expect(await readFile(path.join(root, 'public', 'preview-sentinel.txt'), 'utf8')).toBe('normal public file');
+    await expect(readFile(path.join(outputDir, 'projects', 'packlog.json'))).rejects.toMatchObject({
+      code: 'ENOENT',
+    });
+    await expect(
+      readFile(path.join(outputDir, 'projects', 'photo-portfolio-template.json')),
+    ).rejects.toMatchObject({ code: 'ENOENT' });
+    expect(await readFile(path.join(root, 'public', 'preview-sentinel.txt'), 'utf8')).toBe(
+      'normal public file',
+    );
     expect(await readFile(path.join(draftDir, 'preview.json'), 'utf8')).toContain('photo-portfolio-template');
     expect([...catalog.resources.keys()]).toContain('/generated/software/projects/packlog.json');
   });
@@ -67,15 +82,17 @@ describe('projects draft preview isolation', () => {
     });
 
     const outputFiles = await listFiles(outputDir);
-    const outputPaths = outputFiles.map((file) => path.relative(outputDir, file));
-    const textOutputs = await Promise.all(outputFiles.map((file) => readFile(file, 'utf8').catch(() => '')));
+    const outputPaths = outputFiles.map(file => path.relative(outputDir, file));
+    const textOutputs = await Promise.all(outputFiles.map(file => readFile(file, 'utf8').catch(() => '')));
     const fullOutput = textOutputs.join('\n');
-    const index = JSON.parse(await readFile(path.join(outputDir, 'generated', 'software', 'projects-index.json'), 'utf8'));
+    const index = JSON.parse(
+      await readFile(path.join(outputDir, 'generated', 'software', 'projects-index.json'), 'utf8'),
+    );
 
     expect(index).toEqual([]);
     expect(outputPaths).not.toContain('software/packlog.html');
     expect(outputPaths).not.toContain('software/photo-portfolio-template.html');
-    expect(outputPaths.some((file) => file.includes('draft-cover.svg'))).toBe(false);
+    expect(outputPaths.some(file => file.includes('draft-cover.svg'))).toBe(false);
     for (const draftMarker of [
       'bozza non pubblicabile',
       'BOZZA LOCALE',
@@ -137,7 +154,10 @@ describe('projects draft preview isolation', () => {
         expect(indexResponse.status).toBe(200);
         expect(indexResponse.headers.get('x-robots-tag')).toBe('noindex, nofollow');
         expect(indexResponse.headers.get('cache-control')).toBe('no-store');
-        expect((await indexResponse.json()).map(({ slug }) => slug)).toEqual(['packlog', 'photo-portfolio-template']);
+        expect((await indexResponse.json()).map(({ slug }) => slug)).toEqual([
+          'packlog',
+          'photo-portfolio-template',
+        ]);
 
         const listingPage = await fetch(`${base}/software`);
         expect(listingPage.status).toBe(200);
