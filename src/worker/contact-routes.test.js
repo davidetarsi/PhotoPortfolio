@@ -13,7 +13,9 @@ const makeDeps = (over = {}) => ({
   ...over,
 });
 
-const makeEnv = (over = {}) => ({ BUCKET: makeFakeBucket(), ...over });
+const makeEnv = (over = {}) => ({
+  BUCKET: makeFakeBucket(), TURNSTILE_SECRET: 'secret', TURNSTILE_SITEKEY: 'sitekey', ...over,
+});
 
 const post = (env, body, deps = makeDeps()) =>
   handleContactRequest(
@@ -62,6 +64,20 @@ describe('handleContactRequest', () => {
     const env = makeEnv();
     const res = await post(env, { ...VALIDO, botcheck: 'sono un bot' });
     expect(res.status).toBe(200);
+    expect(env.BUCKET.store.size).toBe(0);
+  });
+
+  it.each([
+    ['senza segreto', { TURNSTILE_SECRET: undefined }],
+    ['con segreto vuoto', { TURNSTILE_SECRET: '  ' }],
+    ['senza sitekey', { TURNSTILE_SITEKEY: '' }],
+  ])('rifiuta l invio %s invece di accettarlo senza controllo', async (_caso, over) => {
+    const env = makeEnv(over);
+    const verify = vi.fn(async () => true);
+    const res = await post(env, VALIDO, makeDeps({ verify }));
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: 'PROTECTION_UNAVAILABLE' });
+    expect(verify).not.toHaveBeenCalled();
     expect(env.BUCKET.store.size).toBe(0);
   });
 
