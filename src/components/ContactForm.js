@@ -1,6 +1,6 @@
 import '../styles/contact-form.css';
 
-const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
 let turnstileLoaded = false;
 
@@ -110,6 +110,7 @@ export function createContactForm(siteConfig, texts) {
       if (turnstileDiv && window.turnstile) {
         window.turnstile.render(turnstileDiv, {
           sitekey: siteConfig.turnstileSitekey,
+          action: 'contact',
           theme: 'auto',
           appearance: 'interaction-only',
         });

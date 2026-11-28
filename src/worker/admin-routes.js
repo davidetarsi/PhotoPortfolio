@@ -6,7 +6,7 @@
 import { jsonResponse } from './http.js';
 import { verifyAccessJwt } from './access-jwt.js';
 import {
-  SLUG_RE, RESERVED_SLUGS, PHOTO_NAME_RE, MAX_PHOTO_BYTES,
+  SLUG_RE, PHOTO_NAME_RE, MAX_PHOTO_BYTES,
   validateSiteShape, validateAlbumsShape, validateManifestShape,
 } from '../shared/content-rules.js';
 
@@ -45,8 +45,22 @@ export async function handleAdminRequest(request, env, deps = {}) {
   const auth = await verifyAccessJwt(request, env, deps);
   if (!auth.ok) return jsonResponse({ error: 'UNAUTHORIZED' }, 401);
 
-  const { pathname } = new URL(request.url);
+  const requestUrl = new URL(request.url);
+  const { pathname } = requestUrl;
   const { method } = request;
+  const origin = request.headers.get('Origin');
+  const unsafeMethod = !['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase());
+  let crossOrigin = false;
+  if (origin !== null) {
+    try {
+      crossOrigin = new URL(origin).origin !== requestUrl.origin;
+    } catch {
+      crossOrigin = true;
+    }
+  }
+  if (unsafeMethod && (crossOrigin || request.headers.get('Sec-Fetch-Site')?.toLowerCase() === 'cross-site')) {
+    return jsonResponse({ error: 'CROSS_ORIGIN_FORBIDDEN' }, 403);
+  }
 
   if (pathname === '/api/admin/site') {
     if (method !== 'PUT') return jsonResponse({ error: 'METHOD_NOT_ALLOWED' }, 405);
@@ -62,7 +76,7 @@ export async function handleAdminRequest(request, env, deps = {}) {
   if (manifest) {
     if (method !== 'PUT') return jsonResponse({ error: 'METHOD_NOT_ALLOWED' }, 405);
     const slug = manifest[1];
-    if (!SLUG_RE.test(slug) || RESERVED_SLUGS.includes(slug)) return jsonResponse({ error: 'NOT_FOUND' }, 404);
+    if (!SLUG_RE.test(slug)) return jsonResponse({ error: 'NOT_FOUND' }, 404);
     return putValidatedJson(request, env, `${slug}/manifest.json`, validateManifestShape);
   }
 
@@ -70,7 +84,7 @@ export async function handleAdminRequest(request, env, deps = {}) {
   if (photo) {
     const [, slug, rawName] = photo;
     const name = decodeURIComponent(rawName);
-    if (!SLUG_RE.test(slug) || RESERVED_SLUGS.includes(slug) || !PHOTO_NAME_RE.test(name)) {
+    if (!SLUG_RE.test(slug) || !PHOTO_NAME_RE.test(name)) {
       return jsonResponse({ error: 'Nome o slug invalido' }, 400);
     }
     const key = `${slug}/${name}`;
@@ -114,7 +128,6 @@ export async function handleAdminRequest(request, env, deps = {}) {
   if (albumDelete) {
     if (method !== 'DELETE') return jsonResponse({ error: 'METHOD_NOT_ALLOWED' }, 405);
     const slug = albumDelete[1];
-    if (RESERVED_SLUGS.includes(slug)) return jsonResponse({ error: 'NOT_FOUND' }, 404);
 
     // Paginated loop: list() returns max 1000 keys/page, delete() takes max 1000 keys/call.
     // Delete photos first, THEN albums.json: if the loop dies halfway, the album
@@ -144,16 +157,24 @@ export async function handleAdminRequest(request, env, deps = {}) {
   }
 
   if (pathname === '/api/admin/messages' && request.method === 'GET') {
-    const { objects } = await env.BUCKET.list({ prefix: MESSAGES_PREFIX });
-    const messages = [];
-    for (const { key } of objects) {
-      const obj = await env.BUCKET.get(key);
-      if (!obj) continue;
-      messages.push({ id: key.slice(MESSAGES_PREFIX.length, -'.json'.length), ...(await obj.json()) });
+    if (!env.PRIVATE_BUCKET) return jsonResponse({ error: 'STORAGE_ERROR' }, 503);
+    try {
+      const messages = [];
+      let cursor;
+      do {
+        const page = await env.PRIVATE_BUCKET.list({ prefix: MESSAGES_PREFIX, cursor, limit: 1000 });
+        for (const { key } of page.objects) {
+          const obj = await env.PRIVATE_BUCKET.get(key);
+          if (obj) messages.push({ id: key.slice(MESSAGES_PREFIX.length, -'.json'.length), ...(await obj.json()) });
+        }
+        if (page.truncated && !page.cursor) throw new Error('R2 truncated page without cursor');
+        cursor = page.truncated ? page.cursor : undefined;
+      } while (cursor);
+      messages.sort((a, b) => b.id.localeCompare(a.id));
+      return jsonResponse({ messages });
+    } catch {
+      return jsonResponse({ error: 'STORAGE_ERROR' }, 503);
     }
-    // Keys are sortable by date: reversing them is enough, no need to check receivedAt.
-    messages.reverse();
-    return jsonResponse({ messages });
   }
 
   const delMsg = pathname.match(/^\/api\/admin\/messages\/(.+)$/);
@@ -162,8 +183,13 @@ export async function handleAdminRequest(request, env, deps = {}) {
     // The ID becomes part of an R2 key. Without this regex check, an ID containing
     // slashes or dots could escape _messages/ and delete arbitrary objects.
     if (!MESSAGE_ID_RE.test(id)) return jsonResponse({ error: 'INVALID_ID' }, 400);
-    await env.BUCKET.delete(`${MESSAGES_PREFIX}${id}.json`);
-    return jsonResponse({ ok: true });
+    if (!env.PRIVATE_BUCKET) return jsonResponse({ error: 'STORAGE_ERROR' }, 503);
+    try {
+      await env.PRIVATE_BUCKET.delete(`${MESSAGES_PREFIX}${id}.json`);
+      return jsonResponse({ ok: true });
+    } catch {
+      return jsonResponse({ error: 'STORAGE_ERROR' }, 503);
+    }
   }
 
   return jsonResponse({ error: 'NOT_FOUND' }, 404);

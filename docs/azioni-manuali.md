@@ -286,6 +286,29 @@ non si vede navigando il sito, ed è proprio quello che il punto 2 serviva a sis
 
 ---
 
+### 9B. Messaggi fuori dal bucket pubblico — da fare insieme alla 9 (28/11/2026)
+
+Fino all'hotfix del 28/11/2026 il form salvava i messaggi in `BUCKET`, cioè nel bucket
+delle foto, che è pubblico. Il ramo `fix/messaggi-bucket-privato` li manda in un bucket
+privato (`PRIVATE_BUCKET`), aggiunge il rate limit e chiude il form finché Turnstile non è
+configurato. L'ordine conta:
+
+1. **Crea il bucket privato**, con lo stesso nome del bucket foto più `-private`
+   (è quello scritto in `wrangler.json`), in produzione e in staging:
+   `npx wrangler r2 bucket create <nome-bucket-foto>-private`.
+   **Non** collegarci un dominio pubblico né attivare `r2.dev`.
+2. **Turnstile** (voce 9): widget con hostname del sito, sitekey in `wrangler.json`,
+   segreto con `npx wrangler secret put TURNSTILE_SECRET` (e `--env staging`).
+3. **Deploy** su staging, prova del form e della lista Messaggi, poi stesso tree in produzione.
+   I `namespace_id` del rate limiter (1001 produzione, 1002 staging) sono numeri scelti da noi:
+   vanno solo tenuti distinti tra i due ambienti.
+4. **Migrazione dei messaggi già salvati**, con `R2_PRIVATE_BUCKET_NAME` aggiunto al `.env`:
+   - `npm run migrate:messages` — elenca soltanto;
+   - `npm run migrate:messages -- --copy` — copia e verifica;
+   - `npm run migrate:messages -- --copy --delete-source` — cancella le copie pubbliche, e
+     solo se tutte le copie sono state verificate.
+5. Controllo finale: nel bucket foto non deve restare niente sotto `_messages/`.
+
 ### 9. I due secret del form di contatto
 
 **Dove:** sul tuo computer, dopo la voce 7.
