@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { vi } from 'vitest';
 import { texts } from '../../../../config/texts.config.js';
-import { formatText } from '../../../utils/formatText.js';
+import { formatText } from '../../../shared/formatText.js';
 import { MESSAGE_MS, PublishBar, describeChange, describeProblem } from './PublishBar.jsx';
 import { useSaveQueue } from '../../api/drafts.jsx';
 import { useIsPublishing } from '../../api/queries.js';

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
-import { validateDeploySecurity } from '../src/utils/deploySecurity.js';
+import { validateDeploySecurity } from './lib/deploySecurity.js';
 
 const configPath = process.argv[2] || 'wrangler.json';
 const environment = process.argv[3] || 'production';

@@ -4,8 +4,8 @@
 // writes wrangler.json from the outputs. Secrets never reach a file: see setup:secrets.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { renderWrangler } from '../src/utils/renderWrangler.js';
-import { publicOutputs, setupProblems } from '../src/utils/setup.js';
+import { renderWrangler } from './lib/renderWrangler.js';
+import { publicOutputs, setupProblems } from './lib/setup.js';
 
 const hasCommand = command => spawnSync(command, ['-version'], { stdio: 'ignore' }).status === 0;
 const problems = setupProblems({ env: process.env, exists: existsSync, hasCommand });

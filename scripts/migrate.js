@@ -6,7 +6,7 @@ import { S3Client, PutObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s
 import { fileURLToPath } from 'url';
 import { siteConfig } from '../config/site.config.js';
 import { albums } from '../config/albums.config.js';
-import { decideMigration } from '../src/utils/decideMigration.js';
+import { decideMigration } from './lib/decideMigration.js';
 import { normalizeLinks } from '../src/shared/site-links.js';
 
 /**

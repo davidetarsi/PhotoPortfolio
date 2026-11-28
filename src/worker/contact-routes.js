@@ -5,8 +5,8 @@
  */
 import { jsonResponse } from './http.js';
 import { validateContactShape } from '../shared/contact-rules.js';
-import { buildMessage, messageKey } from '../utils/buildMessage.js';
-import { notifyBody } from '../utils/notifyBody.js';
+import { buildMessage, messageKey } from './lib/buildMessage.js';
+import { notifyBody } from './lib/notifyBody.js';
 import { verifyTurnstile } from './turnstile.js';
 import { readBoundedBody } from './bounded-body.js';
 

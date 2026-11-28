@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useIsMutating } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
 import { texts } from '../../../../config/texts.config.js';
-import { formatText } from '../../../utils/formatText.js';
+import { formatText } from '../../../shared/formatText.js';
 import { moveItem } from '../../lib/sortable.js';
 import { request } from '../../api/client.js';
 import { useAlbums, useManifest, useSite } from '../../api/drafts.jsx';

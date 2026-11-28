@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../providers/data.js', () => mocks);
-vi.mock('../utils/validateConfig.js', () => ({ validateSiteConfig: vi.fn() }));
+vi.mock('../shared/validateConfig.js', () => ({ validateSiteConfig: vi.fn() }));
 vi.mock('../components/Nav.js', () => ({ renderNav: mocks.renderNav }));
 vi.mock('../components/Footer.js', () => ({ renderFooter: mocks.renderFooter }));
 vi.mock('../components/PhotoGrid.js', () => ({ renderSkeletons: mocks.renderSkeletons, renderGrid: mocks.renderGrid }));

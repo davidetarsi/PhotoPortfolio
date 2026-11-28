@@ -3,7 +3,7 @@ import { siteConfig } from '../../config/site.config.js';
 import { albums as buildAlbums } from '../../config/albums.config.js';
 import { texts } from '../../config/texts.config.js';
 import { mergeTexts } from '../shared/merge-texts.js';
-import { validateSiteConfig } from '../utils/validateConfig.js';
+import { validateSiteConfig } from '../shared/validateConfig.js';
 import { fetchSite, fetchAlbums, fetchManifest, fetchConfig } from '../providers/data.js';
 import { photosFromManifest } from '../providers/r2.js';
 import { resolveSiteContent, resolveAlbums } from './home-logic.js';

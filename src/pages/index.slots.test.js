@@ -20,7 +20,7 @@ vi.mock('../providers/data.js', () => ({
   fetchAlbums: vi.fn(async () => ({ ok: true, data: [] })),
   fetchConfig: vi.fn(async () => ({ ok: true, data: { r2PublicUrl: 'https://pub-test.r2.dev' } })),
 }));
-vi.mock('../utils/validateConfig.js', () => ({ validateSiteConfig: vi.fn() }));
+vi.mock('../shared/validateConfig.js', () => ({ validateSiteConfig: vi.fn() }));
 vi.mock('../components/Nav.js', () => ({ renderNav: vi.fn() }));
 vi.mock('../components/Footer.js', () => ({ renderFooter: vi.fn() }));
 

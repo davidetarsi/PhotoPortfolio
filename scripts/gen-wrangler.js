@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync, existsSync } from 'fs';
-import { renderWrangler } from '../src/utils/renderWrangler.js';
-import { publicOutputs } from '../src/utils/setup.js';
+import { renderWrangler } from './lib/renderWrangler.js';
+import { publicOutputs } from './lib/setup.js';
 
 const ESEMPIO = 'wrangler.example.json';
 const OUTPUTS = 'infra/outputs.json';

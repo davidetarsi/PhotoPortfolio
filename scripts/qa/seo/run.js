@@ -91,7 +91,7 @@ async function workerSitemapContract(origin) {
   const request = new Request(`${FIXTURE_ORIGIN}/sitemap.xml`);
   const assets = { async fetch(url) {
     if (new URL(url).pathname !== '/sitemap-paths.json') return new Response('', { status: 404 });
-    // What the build writes for this site (src/utils/sitemapPaths.js), with the fixture projects.
+    // What the build writes for this site (src/build/sitemapPaths.js), with the fixture projects.
     const paths = ['/', '/about', '/fotografia', '/software', ...FIXTURE_PROJECTS.map(({ slug }) => `/software/${slug}`)];
     return new Response(JSON.stringify({ paths, reserved: ['fotografia', 'software'] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   } };

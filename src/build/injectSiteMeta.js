@@ -1,4 +1,4 @@
-import { resolveHeroUrl } from './resolveHeroUrl.js';
+import { resolveHeroUrl } from '../shared/resolveHeroUrl.js';
 import { escapeHtml } from '../shared/html.js';
 
 /**

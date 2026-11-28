@@ -2,7 +2,7 @@ import '../styles/main.css';
 import { siteConfig } from '../../config/site.config.js';
 import { texts } from '../../config/texts.config.js';
 import { mergeTexts } from '../shared/merge-texts.js';
-import { validateSiteConfig } from '../utils/validateConfig.js';
+import { validateSiteConfig } from '../shared/validateConfig.js';
 import { fetchSite, fetchConfig } from '../providers/data.js';
 import { resolveSiteContent } from './home-logic.js';
 import { createContactForm } from '../components/ContactForm.js';

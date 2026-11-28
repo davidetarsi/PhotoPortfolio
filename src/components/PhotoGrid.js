@@ -1,6 +1,6 @@
 import '../styles/photo-grid.css'
 import { texts } from '../../config/texts.config.js'
-import { formatText } from '../utils/formatText.js'
+import { formatText } from '../shared/formatText.js'
 
 const MAX_SKELETONS = 12
 

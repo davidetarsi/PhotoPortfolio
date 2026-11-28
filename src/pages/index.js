@@ -3,7 +3,7 @@ import { siteConfig } from '../../config/site.config.js';
 import { albums as buildAlbums } from '../../config/albums.config.js';
 import { texts } from '../../config/texts.config.js';
 import { mergeTexts } from '../shared/merge-texts.js';
-import { validateSiteConfig } from '../utils/validateConfig.js';
+import { validateSiteConfig } from '../shared/validateConfig.js';
 import { fetchSite, fetchAlbums, fetchConfig } from '../providers/data.js';
 import { resolveSiteContent, resolveAlbums } from './home-logic.js';
 import { slot } from '../core/custom-slots.js';

@@ -1,4 +1,4 @@
-import { ADMIN_PATHS, buildSecurityHeaders } from './securityHeaders.js';
+import { ADMIN_PATHS, buildSecurityHeaders } from '../shared/securityHeaders.js';
 
 /**
  * Builds the `_headers` file content from R2 origins declared in wrangler.json.

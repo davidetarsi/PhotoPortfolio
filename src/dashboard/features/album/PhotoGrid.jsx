@@ -1,5 +1,5 @@
 import { texts } from '../../../../config/texts.config.js';
-import { formatText } from '../../../utils/formatText.js';
+import { formatText } from '../../../shared/formatText.js';
 import { photoSrc } from '../../api/photos.js';
 import { useSortable } from '../../ui/useSortable.js';
 import { MoveButtons } from '../../ui/MoveButtons.jsx';

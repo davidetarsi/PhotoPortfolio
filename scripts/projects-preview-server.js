@@ -2,7 +2,7 @@ import path from 'node:path';
 import { createServer as createNetServer } from 'node:net';
 import { createServer } from 'vite';
 import { loadDraftPreview } from '../custom/software/project-draft-preview.js';
-import { injectPageMeta } from '../src/utils/injectPageMeta.js';
+import { injectPageMeta } from '../src/build/injectPageMeta.js';
 
 const SOFTWARE_PATH_RE = /^\/software(?:\/([a-z0-9]+(?:-[a-z0-9]+)*))?\/?$/;
 const PREVIEW_NAMESPACES = [

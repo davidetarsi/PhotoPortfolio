@@ -5,7 +5,7 @@ import { serveAlbumPage } from './worker/album-page.js'
 import { handleSitemapRequest } from './worker/sitemap.js'
 import { TEMPLATE_ROUTES } from './shared/content-rules.js'
 import { jsonResponse } from './worker/http.js'
-import { applySecurityHeaders } from './utils/securityHeaders.js'
+import { applySecurityHeaders } from './shared/securityHeaders.js'
 
 const ALBUM_SLUG_RE = /^\/[a-z0-9][a-z0-9-]*$/
 

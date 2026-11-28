@@ -1,5 +1,5 @@
 import { RESERVED_SLUGS, SLUG_RE, slugifyTitle } from '../../../shared/content-rules.js';
-import { formatText } from '../../../utils/formatText.js';
+import { formatText } from '../../../shared/formatText.js';
 import { texts } from '../../../../config/texts.config.js';
 // First path segments of the fork's custom pages, from custom/pages.config.js at build time.
 import { CUSTOM_PAGE_SLUGS } from 'virtual:custom-pages';

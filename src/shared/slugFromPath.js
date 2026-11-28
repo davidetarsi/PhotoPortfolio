@@ -1,4 +1,4 @@
-import { SLUG_RE } from '../shared/content-rules.js';
+import { SLUG_RE } from './content-rules.js';
 
 /**
  * Reads the entry slug from the current path of a collection page.

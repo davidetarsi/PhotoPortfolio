@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { texts } from '../../config/texts.config.js';
 import { DraftState, routes } from './App.jsx';
-import { formatText } from '../utils/formatText.js';
+import { formatText } from '../shared/formatText.js';
 import { useSaveQueue } from './api/drafts.jsx';
 import { fakeWorker, installDialogPolyfill, makeQueryClient, Providers, renderWithQuery } from './test-utils.jsx';
 
