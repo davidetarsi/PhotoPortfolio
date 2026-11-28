@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { texts } from '../../config/texts.config.js';
 
 const mocks = vi.hoisted(() => ({
   fetchSite: vi.fn(),
@@ -90,9 +91,7 @@ describe('album bootstrap from the build seed', () => {
 
     await import('./album.js');
 
-    expect(document.querySelector('.photo-grid__error').textContent).toBe(
-      'Images are unavailable without a public R2 URL.',
-    );
+    expect(document.querySelector('.photo-grid__error').textContent).toBe(texts.album.error.noImage);
     expect(document.querySelector('#photo-grid img')).toBeNull();
   });
 

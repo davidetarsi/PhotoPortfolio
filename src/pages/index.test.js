@@ -11,6 +11,17 @@ vi.mock('../shared/validateConfig.js', () => ({ validateSiteConfig: vi.fn() }));
 vi.mock('../components/Nav.js', () => ({ renderNav: vi.fn() }));
 vi.mock('../components/Footer.js', () => ({ renderFooter: vi.fn() }));
 vi.mock('../components/Hero.js', () => ({ renderHero: vi.fn() }));
+// The seed albums are a fork's own content: pin them, as album.test.js does.
+vi.mock('../../config/albums.config.js', () => ({
+  albums: [
+    {
+      slug: 'album-name',
+      title: 'Album Title',
+      description: 'A short description of the album.',
+      coverName: '',
+    },
+  ],
+}));
 // This test covers the home page with the template's own parts. Pinning every slot to its
 // default keeps it true in a fork whose custom/ replaces them; custom-slots.test.js checks the fork's slots.
 vi.mock('../core/custom-slots.js', async () => {
