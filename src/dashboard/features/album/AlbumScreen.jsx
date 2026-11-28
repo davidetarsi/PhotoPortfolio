@@ -10,6 +10,8 @@ import { useIsPublishing } from '../../api/queries.js';
 import { Button } from '../../ui/Button.jsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.jsx';
 import { AlbumDetails } from './AlbumDetails.jsx';
+import { AlbumGrouping } from './AlbumGrouping.jsx';
+import { categoriesEnabled, featuredCount } from '../../lib/categories.js';
 import { PhotoGrid } from './PhotoGrid.jsx';
 import { UploadPanel } from './UploadPanel.jsx';
 import { photoCount } from '../../lib/album-summary.js';
@@ -24,7 +26,7 @@ const t = texts.admin.album;
 export function AlbumScreen() {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const { albums, setAlbums, isPending: albumsPending } = useAlbums();
+  const { albums, categories, setAlbums, isPending: albumsPending } = useAlbums();
   const { photos, setManifest, isError: manifestError } = useManifest(slug);
   const { site, setSite } = useSite();
   const publishing = useIsPublishing();
@@ -85,6 +87,14 @@ export function AlbumScreen() {
         {album.title}
       </h1>
       <AlbumDetails album={album} onChange={updateAlbum} />
+      {categoriesEnabled() && (
+        <AlbumGrouping
+          album={album}
+          categories={categories ?? []}
+          featuredTotal={featuredCount(albums)}
+          onChange={updateAlbum}
+        />
+      )}
 
       <div className="dash-screen-head">
         <p className="dash-label">{photos ? photoCount(photos.length) : ''}</p>

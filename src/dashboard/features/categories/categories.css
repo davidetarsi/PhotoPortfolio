@@ -1,0 +1,107 @@
+.dash-marker {
+  display: inline-block;
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--admin-muted);
+}
+
+.dash-marker[data-marker='1'] {
+  background: var(--admin-marker-1);
+}
+.dash-marker[data-marker='2'] {
+  background: var(--admin-marker-2);
+}
+.dash-marker[data-marker='3'] {
+  background: var(--admin-marker-3);
+}
+.dash-marker[data-marker='4'] {
+  background: var(--admin-marker-4);
+}
+.dash-marker[data-marker='5'] {
+  background: var(--admin-marker-5);
+}
+.dash-marker[data-marker='6'] {
+  background: var(--admin-marker-6);
+}
+.dash-marker[data-marker='7'] {
+  background: var(--admin-marker-7);
+}
+.dash-marker[data-marker='8'] {
+  background: var(--admin-marker-8);
+}
+
+.dash-category-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dash-category-row {
+  display: flex;
+  align-items: center;
+  gap: var(--admin-gap);
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--admin-line);
+  border-radius: var(--admin-radius);
+  background: var(--admin-surface);
+}
+
+.dash-category-row__open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.dash-category-row__count {
+  margin-inline-start: auto;
+  color: var(--admin-muted);
+  font-size: 0.875rem;
+}
+
+.dash-marker-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.dash-marker-choice label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--admin-line);
+  border-radius: var(--admin-radius);
+  cursor: pointer;
+}
+
+.dash-marker-choice input {
+  position: absolute;
+  opacity: 0;
+}
+
+.dash-marker-choice input:checked + .dash-marker {
+  outline: 2px solid var(--admin-ink);
+  outline-offset: 3px;
+}
+
+.dash-marker-choice input:focus-visible + .dash-marker {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 3px;
+}

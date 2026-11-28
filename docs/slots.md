@@ -117,7 +117,8 @@ import { albumsToCards } from '/src/api/index.js';
 
 | Export | Call | Returns |
 |---|---|---|
-| `albumsToCards` | `albumsToCards(albums, r2PublicUrl)` | an array of `{ slug, title, description, coverUrl }`. `coverUrl` is the full URL of the cover, or `null` when the album has no cover or `r2PublicUrl` is missing |
+| `albumsToCards` | `albumsToCards(albums, r2PublicUrl)` | an array of `{ slug, title, description, coverUrl, category, featured }`. `coverUrl` is the full URL of the cover, or `null` when the album has no cover or `r2PublicUrl` is missing; `category` is a category slug or `null`; `featured` is `true` or `false` |
+| `fetchAlbumCollection` | `fetchAlbumCollection()` | response envelope for `{ albums, categories }`: the album list and the categories, `[{ slug, title, marker }]` in their order (`marker` is 1–8, one per category; `[]` when there are none). In the dashboard's preview, the draft's |
 | `fetchAlbums` | `fetchAlbums()` | response envelope for the album list |
 | `fetchConfig` | `fetchConfig()` | response envelope for runtime config |
 | `fetchManifest` | `fetchManifest(slug)` | response envelope for an album photo manifest |
@@ -149,6 +150,8 @@ if (albums === null) {
   }
 }
 ```
+
+Categories and featured albums are set in the dashboard when the site turns them on (`categories: true` in `config/admin.config.js`). The template's own pages do not show them: they are there for your pages and themes. A category slug never changes after it is created, so it can go in an address (`?category=sport`).
 
 This is the complete list today. It grows as later versions of the template need it; an export is never removed, renamed or changed in what it takes or returns without a note in `docs/upgrading.md`.
 

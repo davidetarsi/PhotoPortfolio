@@ -111,6 +111,13 @@ Opt-in, nothing changes until you set it: `PUBLIC_SITE_ORIGIN`, the public HTTPS
 
 An album whose slug is taken by a template route or by the first segment of a custom page is left out of the sitemap.
 
+### Album categories and featured albums (2026-11-29)
+
+- `albums.json` can hold `categories` (`[{ slug, title, marker }]`, at most 8) and, per album, `category` (a category slug or `null`) and `featured` (at most 5 albums). All three are optional: an `albums.json` without them stays valid, and one without categories is published in its old shape.
+- The dashboard manages them only with `categories: true` in `config/admin.config.js` (a new Categories screen; category and "featured" in each album). Off by default.
+- The template's pages do not show categories or featured albums. Custom pages read them with `fetchAlbumCollection()` and the new `category` and `featured` fields of `albumsToCards` (`docs/slots.md`).
+- If your `config/texts.config.js` is your own copy, add the new `admin.categories` section and the new `admin.album`, `admin.albums`, `admin.publish` and `admin.common` keys from the template's file.
+
 ### Contact form errors in place (2026-11-29)
 
 - The form checks the fields with the Worker's own rules (`contactFieldErrors` in `src/shared/contact-rules.js`) before sending, and shows each problem under its field, with a red border, instead of the browser's bubbles. An email such as `name@gmail` is refused there, not after a round trip.

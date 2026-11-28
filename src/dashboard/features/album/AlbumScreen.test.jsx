@@ -343,4 +343,12 @@ describe('open album', () => {
       expect(deletePhoto.disabled).toBe(false);
     });
   });
+
+  it('shows neither category nor featured when categories are off', async () => {
+    worker({ 'GET /api/admin/draft/albums/notte/manifest': [photo('a.webp')] });
+    renderAt('/album/notte');
+    await screen.findByLabelText(t.titleLabel);
+    expect(screen.queryByLabelText(t.categoryLabel)).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: t.featuredLabel })).toBeNull();
+  });
 });

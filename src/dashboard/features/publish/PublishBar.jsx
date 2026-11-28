@@ -35,8 +35,12 @@ export function describeChange({ type, slug, count }) {
       'photos-added': count === 1 ? t.changePhotosAddedOne : t.changePhotosAdded,
       'photos-removed': count === 1 ? t.changePhotosRemovedOne : t.changePhotosRemoved,
       'photos-reordered': t.changePhotosReordered,
+      'category-added': t.changeCategoryAdded,
+      'category-removed': t.changeCategoryRemoved,
+      'category-renamed': t.changeCategoryRenamed,
+      'categories-reordered': t.changeCategoriesReordered,
     }[type] ?? type;
-  return formatText(template, { album: slug, n: count });
+  return formatText(template, { album: slug, category: slug, n: count });
 }
 
 /**
