@@ -13,6 +13,8 @@ const MAX_NOME = 80;
  * @returns {string} The notification text.
  */
 export function notifyBody(message, adminUrl) {
-  const nome = String(message.name).slice(0, MAX_NOME);
+  // Line breaks and other control characters become one space: the name stays on one
+  // line and cannot fake extra lines (a second "message", a different link).
+  const nome = String(message.name).replace(/[\p{Cc}\u2028\u2029]+/gu, ' ').trim().slice(0, MAX_NOME);
   return `New message from ${nome}. Read it at ${adminUrl}`;
 }
