@@ -19,6 +19,38 @@ describe('createLightbox', () => {
     expect(document.querySelector('.lightbox')).not.toBeNull();
   });
 
+  it('monta nel contenitore opzionale invece che sotto il top-layer', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const contained = createLightbox(photos, { container: host });
+
+    contained.open(0);
+    expect(host.querySelector('.lightbox--open')).not.toBeNull();
+    contained.close();
+    contained.destroy();
+
+    expect(host.querySelector('.lightbox')).toBeNull();
+    host.remove();
+  });
+
+  it('Escape chiude la foto senza propagare al dialogo album', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const contained = createLightbox(photos, { container: host });
+    const parentEscape = vi.fn();
+    host.addEventListener('keydown', parentEscape);
+    contained.open(0);
+
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    host.querySelector('.lightbox').dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(parentEscape).not.toHaveBeenCalled();
+    expect(host.querySelector('.lightbox--open')).toBeNull();
+    contained.destroy();
+    host.remove();
+  });
+
   it('is hidden by default (aria-hidden=true, no open class)', () => {
     const el = document.querySelector('.lightbox');
     expect(el.getAttribute('aria-hidden')).toBe('true');

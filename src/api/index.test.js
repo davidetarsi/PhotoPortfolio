@@ -9,7 +9,8 @@ describe('public API for custom/', () => {
     // deliberate change, announced in docs/upgrading.md. Adding one is safe.
     expect(Object.keys(api).sort()).toEqual([
       'PREVIEW_FIELDS', 'albumsToCards', 'fetchAlbums', 'fetchConfig', 'fetchManifest', 'fetchSite', 'linkKind', 'linkLabel',
-      'mergeTexts', 'on', 'photosFromManifest', 'resolveAlbums', 'resolveSiteContent', 'siteConfig', 'slot', 'slugFromPath', 'texts',
+      'mergeTexts', 'mountAlbumGallery', 'on', 'photosFromManifest', 'resolveAlbumPage', 'resolveAlbums', 'resolveSiteContent',
+      'siteConfig', 'slot', 'slugFromPath', 'texts',
     ]);
   });
 

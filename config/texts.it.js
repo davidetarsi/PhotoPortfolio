@@ -23,6 +23,7 @@ export const texts = {
     close: 'Chiudi',
     previous: 'Precedente',
     next: 'Successiva',
+    openPhoto: 'Apri foto {nome}',
   },
   about: {
     heading: 'Contatti',
