@@ -77,7 +77,7 @@ Album events are emitted by the shared mount exactly once.
 
 ### Security baseline R0: deploy gate
 
-The personal Worker now requires `MESSAGES_BUCKET`, both Turnstile values and the
+The personal Worker now requires `PRIVATE_BUCKET`, both Turnstile values and the
 `CONTACT_RATE_LIMITER` binding before accepting a legitimate contact submission. A missing
 setting returns a sanitized 503. Do not deploy this behavior to an existing environment
 until the private-bucket copy has been backed up, verified, and switched over using the

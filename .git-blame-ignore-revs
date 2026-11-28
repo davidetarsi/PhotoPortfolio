@@ -3,3 +3,6 @@
 
 # style: format the codebase with Prettier
 12dc8371ea284036e5e1fc300f65359536cc3587
+
+# This site: Merge the template's Prettier reformat (12dc837): the whole site formatted
+712fd9ffb813bddabc03e0bd0282666c4d11c578

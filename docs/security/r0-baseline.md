@@ -7,9 +7,9 @@ che ha chiuso i quattro gate qui sotto. Il codice in produzione è quello di
 
 ## Controlli implementati
 
-- I contatti vengono scritti solo in `MESSAGES_BUCKET`. L'admin legge, pagina ed elimina
-  solo da quel binding. Binding mancante o errore R2 restituisce `503 STORAGE_ERROR`;
-  non esiste fallback al bucket foto `BUCKET`.
+- I contatti vengono scritti solo in `PRIVATE_BUCKET`. L'admin legge, pagina ed elimina
+  solo da quel binding. Binding mancante: `500 STORAGE_UNAVAILABLE`; errore R2:
+  `503 STORAGE_ERROR`. Non esiste fallback al bucket foto `BUCKET`.
 - `/api/contact` richiede POST e `application/json`, limita il corpo a 16 KiB effettivi
   in byte e interrompe lettura oltre limite o dopo 5 secondi. `Content-Length` è un
   controllo anticipato, mai l'unico. Errori di stream, UTF-8 o JSON non espongono payload
@@ -23,11 +23,15 @@ che ha chiuso i quattro gate qui sotto. Il codice in produzione è quello di
   usa timeout di 5 secondi e richiede risposta 2xx, JSON valido, `success: true`, hostname
   della richiesta e action `contact`. La modalità opzionale del helper generico resta
   disponibile solo fuori dall'endpoint personale, che passa sempre `required: true`.
-- La CSP condivisa autorizza solo self, origini foto validate, Google Fonts e Turnstile
-  quando configurato; include font locali e non abilita `unsafe-inline` o `unsafe-eval`.
-  Worker aggiunge policy e header comuni a HTML, JSON ed errori, preservando body, status,
-  Content-Type e cache. Gli asset possono bypassare il Worker: `dist/_headers` resta
-  necessario.
+- La CSP condivisa (`src/shared/securityHeaders.js`, la stessa per build e Worker) autorizza
+  solo self, origini foto validate e Turnstile quando configurato. Le origini di Google
+  Fonts compaiono solo se `theme/fonts.js` le chiede: dal 28/11/2026 i font sono serviti dal
+  sito. Non abilita `unsafe-inline` né `unsafe-eval`; `'wasm-unsafe-eval'` serve
+  all'encoder WebP della dashboard in Safari. Le pagine pubbliche hanno
+  `frame-ancestors 'self'` (anteprima della dashboard), la dashboard `'none'` e `noindex`;
+  COOP `same-origin` e CORP `same-site` ovunque. Il Worker aggiunge policy e header comuni a
+  HTML, JSON ed errori, preservando body, status, Content-Type e cache. Gli asset possono
+  bypassare il Worker: `dist/_headers` resta necessario.
 - Dopo verifica JWT, le mutazioni admin con Origin cross-origin o
   `Sec-Fetch-Site: cross-site` ricevono 403 prima dello storage. Richieste same-origin e
   CLI con JWT e senza Origin continuano a essere ammesse.
