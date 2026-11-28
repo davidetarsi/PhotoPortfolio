@@ -32,7 +32,7 @@
         },
         {
           "binding": "PRIVATE_BUCKET",
-          "bucket_name": "photo-portfolio-staging-private"
+          "bucket_name": "photo-portfolio-private-staging"
         }
       ],
       "vars": {

@@ -293,9 +293,10 @@ delle foto, che è pubblico. Il ramo `fix/messaggi-bucket-privato` li manda in u
 privato (`PRIVATE_BUCKET`), aggiunge il rate limit e chiude il form finché Turnstile non è
 configurato. L'ordine conta:
 
-1. **Crea il bucket privato**, con lo stesso nome del bucket foto più `-private`
-   (è quello scritto in `wrangler.json`), in produzione e in staging:
-   `npx wrangler r2 bucket create <nome-bucket-foto>-private`.
+1. **Crea i bucket privati** con i nomi scritti in `wrangler.json`, che seguono la
+   convenzione del template: `<nome-bucket-foto>-private` per la produzione e
+   `<nome-bucket-foto>-private-staging` per lo staging
+   (`npx wrangler r2 bucket create <nome>`).
    **Non** collegarci un dominio pubblico né attivare `r2.dev`.
 2. **Turnstile** (voce 9): widget con hostname del sito, sitekey in `wrangler.json`,
    segreto con `npx wrangler secret put TURNSTILE_SECRET` (e `--env staging`).
