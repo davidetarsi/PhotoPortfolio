@@ -274,3 +274,30 @@ Restano ad ogni giro, senza bloccare nulla:
 
 - le voci 7B, 8, 10, 11 e 12 di [`azioni-manuali.md`](../azioni-manuali.md). Gli screenshot (10) conviene farli dopo il blocco 1;
 - il bucket vuoto `vps-portfolio-qa-backups`, da tenere o cancellare.
+
+## Stato di avanzamento — 28 novembre 2026, sera tardi
+
+Le PR del template #24–#34 e quelle del sito verso il ramo di lavoro (#10, #11) sono unite. Fatti A8, Prettier e il merge M.
+
+### Template
+
+- `refactor/split-utils` (A8 e Prettier): `src/utils/` diviso in `src/build/`, `scripts/lib/`, `src/worker/lib/` e `src/shared/`, secondo dove gira ogni modulo. Poi un commit di sola formattazione, elencato in `.git-blame-ignore-revs`, con la formattazione del codice incorporato spenta: la build è identica byte per byte.
+- `fix/tests-any-language`, sopra il precedente: con il preset italiano, come lo descrive `CUSTOMIZING.md`, 27 test fallivano perché scrivevano le etichette in inglese. Ora le leggono da `texts`, e passano in entrambe le lingue.
+
+### Sito: `merge/dashboard-template`, verso `staging`
+
+Parte dal ramo di lavoro e unisce `main` del sito e del template, A8, Prettier e i test indipendenti dalla lingua. Le note per il merge sono applicate così:
+
+- **Header di sicurezza:** una sola fonte, `src/shared/securityHeaders.js`, per build e Worker, con la politica del template:
+  - `frame-ancestors 'self'` sulle pagine pubbliche e `'none'` più `noindex` sulla dashboard;
+  - `'wasm-unsafe-eval'` e COOP/CORP;
+  - origini Google solo se `theme/fonts.js` le chiede.
+- **Font:** i link Google sono tolti da `custom/pages/*.html`. Le pagine usano i font serviti dal sito, verificato nel browser: nessuna richiesta esterna.
+- **Testi:** `config/texts.config.js` è il preset italiano del template più le righe del sito.
+- **Bucket privati:** i nomi `private_*` del template, che coincidono con quelli reali; `wrangler.json` tenuto, con Site Key e `TURNSTILE_REQUIRED`.
+- **Verifica:** `npm run ci:build` verde, con 2154 test, `security:check` per staging e produzione, build e bundle del Worker (`wrangler deploy --dry-run`). Lint a zero errori su tutto il repository tranne gli strumenti QA.
+
+### Rimandato
+
+- **Strumenti QA personali** (`ops/`, `scripts/qa`, `scripts/maps`, `tests/`): sono fuori dal lint per 53 problemi, quasi tutti variabili inutilizzate. `scripts/qa/photography-overlays.js` cerca ancora i selettori del vecchio pannello album (`photo-atlas__panel-cta`, `__series-list`): va riscritto sul flusso attuale.
+- **Da riportare nel template:** gli errori sotto ogni campo del form contatti e i messaggi del controllo anti-spam. Così `texts.config.js` del sito si riduce alle sole scelte personali.
