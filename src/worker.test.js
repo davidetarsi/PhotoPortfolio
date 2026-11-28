@@ -68,8 +68,9 @@ describe('routing', () => {
     config.BUCKET = makeFakeBucket({ '_data/albums.json': { albums: [] } });
     config.ASSETS = {
       async fetch(url) {
-        expect(new URL(url).pathname).toBe('/generated/software/projects-index.json');
-        return new Response('[]', { headers: { 'Content-Type': 'application/json' } });
+        expect(new URL(url).pathname).toBe('/sitemap-paths.json');
+        return new Response(JSON.stringify({ paths: ['/', '/about', '/fotografia', '/software'], reserved: ['fotografia', 'software'] }),
+          { headers: { 'Content-Type': 'application/json' } });
       },
     };
     const response = await worker.fetch(new Request('https://preview.workers.dev/sitemap.xml'), config);

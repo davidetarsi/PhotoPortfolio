@@ -1,28 +1,19 @@
 import { RESERVED_SLUGS, validateAlbumsShape } from '../shared/content-rules.js';
 import { absolutePublicUrl, validatePublicSiteOrigin } from '../shared/public-site-origin.js';
-import { validateProjectMeta } from '../../custom/software/project-schema.js';
 
-const PROJECT_INDEX_PATH = '/generated/software/projects-index.json';
-const PUBLIC_STATIC_PATHS = ['/', '/about', '/software', '/fotografia'];
-const RESERVED_ALBUM_SLUGS = new Set([
-  ...RESERVED_SLUGS,
-  'software',
-  'fotografia',
-  'generated',
-  'preview',
-  'previews',
-  'sitemap',
-]);
+const PATHS_FILE = '/sitemap-paths.json';
+const PATH_RE = /^\/(?:[a-z0-9][a-z0-9-]*(?:\/[a-z0-9][a-z0-9-]*)*)?$/;
+const SEGMENT_RE = /^[a-z0-9][a-z0-9-]*$/;
+
+function response(request, body, status, headers) {
+  return new Response(request.method === 'HEAD' ? null : body, { status, headers });
+}
 
 function unavailable(request) {
   return response(request, 'Sitemap unavailable', 503, {
     'Cache-Control': 'no-store',
     'Content-Type': 'text/plain; charset=utf-8',
   });
-}
-
-function response(request, body, status, headers) {
-  return new Response(request.method === 'HEAD' ? null : body, { status, headers });
 }
 
 function escapeXml(value) {
@@ -34,23 +25,17 @@ function escapeXml(value) {
     .replaceAll("'", '&apos;');
 }
 
-async function readProjectIndex(request, assets) {
+// The pages known at build time (src/utils/sitemapPaths.js), checked again here:
+// a malformed file must not put arbitrary text in the sitemap.
+async function readBuildPaths(request, assets) {
   if (!assets || typeof assets.fetch !== 'function') throw new Error('unavailable');
-  const assetResponse = await assets.fetch(new URL(PROJECT_INDEX_PATH, request.url));
+  const assetResponse = await assets.fetch(new URL(PATHS_FILE, request.url));
   if (!assetResponse?.ok) throw new Error('unavailable');
-  const contentType = assetResponse.headers?.get?.('content-type')?.split(';', 1)[0].trim().toLowerCase();
-  if (contentType !== 'application/json') throw new Error('unavailable');
-
-  const rawProjects = await assetResponse.json();
-  if (!Array.isArray(rawProjects)) throw new Error('unavailable');
-  const seen = new Set();
-  return rawProjects.map(project => {
-    const slug = typeof project?.slug === 'string' ? project.slug : 'unknown';
-    const validated = validateProjectMeta(project, `${slug}.md`);
-    if (seen.has(validated.slug)) throw new Error('unavailable');
-    seen.add(validated.slug);
-    return validated;
-  });
+  const data = await assetResponse.json();
+  const valid = Array.isArray(data?.paths) && data.paths.every(path => typeof path === 'string' && PATH_RE.test(path))
+    && Array.isArray(data?.reserved) && data.reserved.every(segment => typeof segment === 'string' && SEGMENT_RE.test(segment));
+  if (!valid) throw new Error('unavailable');
+  return data;
 }
 
 async function readAlbums(bucket) {
@@ -62,20 +47,24 @@ async function readAlbums(bucket) {
   return data.albums;
 }
 
-function serializeSitemap(origin, projects, albums) {
-  const paths = new Set(PUBLIC_STATIC_PATHS);
-  for (const { slug } of [...projects].sort((left, right) => left.slug.localeCompare(right.slug, 'en'))) {
-    paths.add(`/software/${slug}`);
-  }
+function serializeSitemap(origin, buildPaths, albums) {
+  const paths = new Set(buildPaths.paths);
+  const taken = new Set([...RESERVED_SLUGS, ...buildPaths.reserved]);
   for (const { slug } of [...albums].sort((left, right) => left.slug.localeCompare(right.slug, 'en'))) {
-    if (!RESERVED_ALBUM_SLUGS.has(slug)) paths.add(`/${slug}`);
+    if (!taken.has(slug)) paths.add(`/${slug}`);
   }
-
   const entries = [...paths].map(path => `  <url><loc>${escapeXml(absolutePublicUrl(path, origin))}</loc></url>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>\n`;
 }
 
-/** @param {Request} request @param {{PUBLIC_SITE_ORIGIN?: unknown, ASSETS: Fetcher, BUCKET: R2Bucket}} env */
+/**
+ * Serves /sitemap.xml: the pages listed at build time plus the albums in R2.
+ * Opt-in: without a valid PUBLIC_SITE_ORIGIN it answers 503, since a sitemap needs
+ * absolute URLs on the public domain.
+ * @param {Request} request
+ * @param {{PUBLIC_SITE_ORIGIN?: unknown, ASSETS: Fetcher, BUCKET: R2Bucket}} env
+ * @returns {Promise<Response>}
+ */
 export async function handleSitemapRequest(request, env) {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return response(request, 'Method Not Allowed', 405, {
@@ -94,12 +83,8 @@ export async function handleSitemapRequest(request, env) {
   if (!origin) return unavailable(request);
 
   try {
-    const [projects, albums] = await Promise.all([
-      readProjectIndex(request, env.ASSETS),
-      readAlbums(env.BUCKET),
-    ]);
-    const xml = serializeSitemap(origin, projects, albums);
-    return response(request, xml, 200, {
+    const [buildPaths, albums] = await Promise.all([readBuildPaths(request, env.ASSETS), readAlbums(env.BUCKET)]);
+    return response(request, serializeSitemap(origin, buildPaths, albums), 200, {
       'Cache-Control': 'public, max-age=0, must-revalidate',
       'Content-Type': 'application/xml; charset=utf-8',
     });
