@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { texts } from '../../../../config/texts.config.js';
+import { formatText } from '../../../shared/formatText.js';
 import { routes } from '../../App.jsx';
 import { useSaveQueue } from '../../api/drafts.jsx';
 import { keys } from '../../api/queries.js';
@@ -60,7 +61,9 @@ describe('open album', () => {
     expect((await screen.findByLabelText(t.titleLabel)).value).toBe('Notte');
     expect(screen.getByLabelText(t.subtitleLabel).value).toBe('Cieli');
     await waitFor(() => expect(photoNames()).toEqual(['a.webp', 'b.webp', 'c.webp']));
-    const cover = screen.getByRole('button', { name: `${t.coverAsButton} · Photo 2` });
+    const cover = screen.getByRole('button', {
+      name: `${t.coverAsButton} · ${formatText(t.photoLabel, { n: 2 })}`,
+    });
     expect(cover.getAttribute('aria-pressed')).toBe('true');
   });
 
@@ -83,7 +86,11 @@ describe('open album', () => {
   it('chooses the cover', async () => {
     const fetchMock = worker();
     renderAt('/album/notte');
-    fireEvent.click(await screen.findByRole('button', { name: `${t.coverAsButton} · Photo 3` }));
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: `${t.coverAsButton} · ${formatText(t.photoLabel, { n: 3 })}`,
+      }),
+    );
     await act(() => queue.flush());
     expect(lastPut(fetchMock, '/api/admin/draft/albums').albums[0].coverName).toBe('c.webp');
   });
@@ -92,10 +99,10 @@ describe('open album', () => {
     const fetchMock = worker();
     renderAt('/album/notte');
     fireEvent.click(await screen.findByRole('button', { name: texts.admin.albums.reorder }));
-    fireEvent.click(screen.getByRole('button', { name: 'Move photo 3 earlier' }));
+    fireEvent.click(screen.getByRole('button', { name: formatText(t.movePhotoEarlier, { n: 3 }) }));
     await waitFor(() => expect(photoNames()).toEqual(['a.webp', 'c.webp', 'b.webp']));
     // The first photo cannot move earlier: its arrow says so but keeps the focus.
-    const first = screen.getByRole('button', { name: 'Move photo 1 earlier' });
+    const first = screen.getByRole('button', { name: formatText(t.movePhotoEarlier, { n: 1 }) });
     expect([first.disabled, first.getAttribute('aria-disabled')]).toEqual([false, 'true']);
     await act(() => queue.flush());
     expect(lastPut(fetchMock, '/api/admin/draft/albums/notte/manifest').map(p => p.name)).toEqual([
@@ -108,7 +115,9 @@ describe('open album', () => {
   it('deletes a photo after a confirmation; deleting the cover clears it', async () => {
     const fetchMock = worker({ 'DELETE /api/admin/staging/notte/b.webp': { ok: true } });
     renderAt('/album/notte');
-    fireEvent.click(await screen.findByRole('button', { name: `${t.deletePhoto} · Photo 2` }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: `${t.deletePhoto} · ${formatText(t.photoLabel, { n: 2 })}` }),
+    );
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog.textContent).toContain(t.deletePhotoUnpublished);
     fireEvent.click(within(dialog).getByRole('button', { name: t.deletePhoto }));
@@ -130,7 +139,9 @@ describe('open album', () => {
     const fetchMock = worker();
     const router = renderAt('/album/notte');
     fireEvent.click(await screen.findByRole('button', { name: t.deleteAlbum }));
-    const dialog = await screen.findByRole('alertdialog', { name: 'Delete "Notte"?' });
+    const dialog = await screen.findByRole('alertdialog', {
+      name: formatText(t.deleteAlbumTitle, { album: 'Notte' }),
+    });
     fireEvent.click(within(dialog).getByRole('button', { name: t.deleteAlbum }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
     await act(() => queue.flush());
@@ -191,7 +202,9 @@ describe('open album', () => {
       'DELETE /api/admin/staging/notte/b.webp': { ok: true },
     });
     renderAt('/album/notte');
-    fireEvent.click(await screen.findByRole('button', { name: `${t.deletePhoto} · Photo 2` }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: `${t.deletePhoto} · ${formatText(t.photoLabel, { n: 2 })}` }),
+    );
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog.textContent).toContain(t.heroGoes);
     fireEvent.click(within(dialog).getByRole('button', { name: t.deletePhoto }));
@@ -219,7 +232,9 @@ describe('open album', () => {
       'GET /api/admin/draft': { ...DRAFT, site: { ...DRAFT.site, hero: { album: 'notte', name: 'a.webp' } } },
     });
     renderAt('/album/notte');
-    fireEvent.click(await screen.findByRole('button', { name: `${t.deletePhoto} · Photo 2` }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: `${t.deletePhoto} · ${formatText(t.photoLabel, { n: 2 })}` }),
+    );
     expect((await screen.findByRole('alertdialog')).textContent).not.toContain(t.heroGoes);
   });
 
@@ -241,14 +256,19 @@ describe('open album', () => {
       ],
     });
     renderAt('/album/notte');
-    const cover = await screen.findByRole('button', { name: `${t.coverAsButton} · Photo 2` });
+    const cover = await screen.findByRole('button', {
+      name: `${t.coverAsButton} · ${formatText(t.photoLabel, { n: 2 })}`,
+    });
     await act(() => queryClient.refetchQueries({ queryKey: keys.manifest('notte') }));
     expect(await screen.findByRole('alert')).toHaveProperty('textContent', t.manifestError);
     expect(photoNames()).toEqual(['a.webp', 'b.webp']);
     expect(document.querySelector('input[type=file]').disabled).toBe(true);
     expect(screen.getByRole('button', { name: texts.admin.albums.reorder }).disabled).toBe(true);
     expect(cover.disabled).toBe(true);
-    expect(screen.getByRole('button', { name: `${t.deletePhoto} · Photo 2` }).disabled).toBe(true);
+    expect(
+      screen.getByRole('button', { name: `${t.deletePhoto} · ${formatText(t.photoLabel, { n: 2 })}` })
+        .disabled,
+    ).toBe(true);
     expect(screen.getByRole('button', { name: t.deleteAlbum }).disabled).toBe(true);
     expect(
       fetchMock.mock.calls.some(
@@ -266,9 +286,19 @@ describe('open album', () => {
       },
     });
     renderAt('/album/notte');
-    expect(await screen.findByRole('button', { name: `${t.coverAsButton} · Photo 2` })).toBeTruthy();
-    expect(screen.getByRole('button', { name: `${t.coverAsButton} · Photo 2` }).disabled).toBe(false);
-    expect(screen.getByRole('button', { name: `${t.deletePhoto} · Photo 2` }).disabled).toBe(false);
+    expect(
+      await screen.findByRole('button', {
+        name: `${t.coverAsButton} · ${formatText(t.photoLabel, { n: 2 })}`,
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: `${t.coverAsButton} · ${formatText(t.photoLabel, { n: 2 })}` })
+        .disabled,
+    ).toBe(false);
+    expect(
+      screen.getByRole('button', { name: `${t.deletePhoto} · ${formatText(t.photoLabel, { n: 2 })}` })
+        .disabled,
+    ).toBe(false);
   });
 
   it('locks cover and photo deletion only while this tab is resuming publication', async () => {
@@ -294,8 +324,12 @@ describe('open album', () => {
       </Providers>,
     );
 
-    const cover = await screen.findByRole('button', { name: `${t.coverAsButton} · Photo 2` });
-    const deletePhoto = screen.getByRole('button', { name: `${t.deletePhoto} · Photo 2` });
+    const cover = await screen.findByRole('button', {
+      name: `${t.coverAsButton} · ${formatText(t.photoLabel, { n: 2 })}`,
+    });
+    const deletePhoto = screen.getByRole('button', {
+      name: `${t.deletePhoto} · ${formatText(t.photoLabel, { n: 2 })}`,
+    });
     expect(cover.disabled).toBe(false);
     expect(deletePhoto.disabled).toBe(false);
     fireEvent.click(await screen.findByRole('button', { name: texts.admin.publish.resume }));

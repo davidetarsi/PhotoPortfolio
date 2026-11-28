@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { texts } from '../../../../config/texts.config.js';
+import { siteConfig } from '../../../../config/site.config.js';
 import { MessagesScreen } from './MessagesScreen.jsx';
 import { fakeWorker, installDialogPolyfill, makeQueryClient, Providers } from '../../test-utils.jsx';
 
@@ -26,7 +27,7 @@ describe('MessagesScreen', () => {
   it('shows a loading state while messages are being fetched', () => {
     fakeWorker({ 'GET /api/admin/messages': () => new Promise(() => {}) });
     renderScreen();
-    expect(screen.getByRole('status').textContent).toMatch(/loading/i);
+    expect(screen.getByRole('status').textContent).toBe(texts.admin.messages.loading);
   });
 
   it('shows the empty state', async () => {
@@ -50,7 +51,9 @@ describe('MessagesScreen', () => {
     expect(within(row).getByText('Wedding photos')).toBeTruthy();
     expect(within(row).getByText('ada@example.test')).toBeTruthy();
     expect(within(row).getByText('Hello there')).toBeTruthy();
-    expect(within(row).getByText(new Date(Date.UTC(2026, 0, 2)).toLocaleDateString('en'))).toBeTruthy();
+    expect(
+      within(row).getByText(new Date(Date.UTC(2026, 0, 2)).toLocaleDateString(siteConfig.language)),
+    ).toBeTruthy();
     expect(within(row).getByRole('link', { name: t.reply }).getAttribute('href')).toBe(
       'mailto:ada@example.test',
     );

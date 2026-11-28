@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { texts } from '../../config/texts.config.js';
 import { DraftState, routes } from './App.jsx';
@@ -208,7 +208,12 @@ describe('dashboard frame', () => {
         texts.admin.album.uploadPartial.replace('{uploaded}', '0').replace('{failed}', '1'),
       ),
     );
-    fireEvent.click(await screen.findByRole('button', { name: texts.admin.album.retry }));
+    // Scoped: in Italian the publish bar's retry has the same label.
+    fireEvent.click(
+      within(document.querySelector('.dash-upload__summary')).getByRole('button', {
+        name: texts.admin.album.retry,
+      }),
+    );
     expect(
       await screen.findByText(texts.admin.album.uploadSuccessOne, { selector: '.dash-upload__summary p' }),
     ).toBeTruthy();

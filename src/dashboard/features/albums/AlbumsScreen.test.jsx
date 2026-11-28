@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { texts } from '../../../../config/texts.config.js';
+import { formatText } from '../../../shared/formatText.js';
 import { routes } from '../../App.jsx';
 import { useSaveQueue } from '../../api/drafts.jsx';
 import { keys } from '../../api/queries.js';
@@ -72,7 +73,7 @@ describe('albums gallery', () => {
     const notte = await screen.findByRole('link', { name: /Notte/ });
     expect(notte.getAttribute('href')).toBe('/album/notte');
     expect(notte.querySelector('img').getAttribute('src')).toBe('/api/admin/preview/photo/notte/c.webp');
-    expect(await within(notte).findByText('2 photos')).toBeTruthy();
+    expect(await within(notte).findByText(formatText(t.photoCountMany, { n: 2 }))).toBeTruthy();
     const viaggio = screen.getByRole('link', { name: /Viaggio/ });
     expect(await within(viaggio).findByText(t.photoCountNone)).toBeTruthy();
     expect(viaggio.querySelector('img')).toBeNull();
@@ -92,7 +93,7 @@ describe('albums gallery', () => {
     expect(viaggio.querySelector('img').getAttribute('src')).toBe(
       '/api/admin/preview/photo/viaggio/first.webp',
     );
-    expect(await within(viaggio).findByText('1 photo')).toBeTruthy();
+    expect(await within(viaggio).findByText(t.photoCountOne)).toBeTruthy();
     expect(fetchMock.mock.calls.some(([path]) => path.includes('/manifest'))).toBe(false);
   });
 
@@ -144,17 +145,17 @@ describe('albums gallery', () => {
     const input = within(sheet).getByLabelText(t.titleLabel);
     fireEvent.change(input, { target: { value: 'Notte' } });
     fireEvent.click(within(sheet).getByRole('button', { name: t.createConfirm }));
-    expect(within(sheet).getByRole('alert').textContent).toBe('An album "notte" already exists.');
+    expect(within(sheet).getByRole('alert').textContent).toBe(formatText(t.exists, { slug: 'notte' }));
     fireEvent.change(input, { target: { value: 'Admin' } });
     fireEvent.click(within(sheet).getByRole('button', { name: t.createConfirm }));
-    expect(within(sheet).getByRole('alert').textContent).toBe('"admin" is a reserved name.');
+    expect(within(sheet).getByRole('alert').textContent).toBe(formatText(t.titleReserved, { slug: 'admin' }));
   });
 
   it('reorders with the arrows and saves the new order', async () => {
     const fetchMock = worker();
     renderAt('/');
     fireEvent.click(await screen.findByRole('button', { name: t.reorder }));
-    fireEvent.click(screen.getByRole('button', { name: 'Move Viaggio earlier' }));
+    fireEvent.click(screen.getByRole('button', { name: formatText(t.moveEarlier, { album: 'Viaggio' }) }));
     await waitFor(() =>
       expect([...document.querySelectorAll('.dash-album-card__title')].map(el => el.textContent)).toEqual([
         'Viaggio',
@@ -162,7 +163,7 @@ describe('albums gallery', () => {
       ]),
     );
     // At the top the arrow stays focusable (a disabled button would drop the focus) and does nothing.
-    const top = screen.getByRole('button', { name: 'Move Viaggio earlier' });
+    const top = screen.getByRole('button', { name: formatText(t.moveEarlier, { album: 'Viaggio' }) });
     expect(top.disabled).toBe(false);
     expect(top.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(top);
