@@ -1,0 +1,26 @@
+# Production only receives what was already seen on staging:
+# a pull request into main must come from the staging branch of this repository.
+# The ruleset on main requires this check, so GitHub refuses the merge otherwise.
+name: Regole dei rami
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  solo-da-staging:
+    runs-on: ubuntu-latest
+    steps:
+      - name: main accetta solo pull request da staging
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ "$HEAD_REPO" != "$REPO" ] || [ "$HEAD_REF" != "staging" ]; then
+            echo "::error::Le pull request verso main devono partire da staging di questo repository (questa parte da $HEAD_REPO:$HEAD_REF)."
+            exit 1
+          fi
+          echo "Parte da staging: ok."
