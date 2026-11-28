@@ -50,13 +50,13 @@
   min-width: 0;
   border: 1px solid var(--software-line);
   background: var(--software-surface);
-  box-shadow: 5px 6px 0 rgb(24 46 59 / 8%);
+  box-shadow: var(--personal-shadow-card);
   transition: transform .18s ease, box-shadow .18s ease;
 }
 
 .software-card:hover {
   transform: translateY(-2px);
-  box-shadow: 7px 9px 0 rgb(24 46 59 / 11%);
+  box-shadow: var(--personal-shadow-card-hover);
 }
 
 .software-card__link {
@@ -131,14 +131,14 @@
   border: 1px solid var(--software-line);
   border-radius: 999px;
   color: var(--software-muted);
-  font-size: .75rem;
+  font-size: var(--personal-font-size-caption);
 }
 
 .software-card__more {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
+  min-height: var(--personal-target);
   margin-top: auto;
   padding-top: 16px;
   color: var(--software-accent);
@@ -159,7 +159,7 @@
 .software-project__back {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--personal-target);
   margin: 0 0 clamp(24px, 4vw, 44px);
   color: var(--software-ink);
   text-underline-offset: 4px;

@@ -7,6 +7,8 @@
   --personal-focus: #8bd9cb;
   --personal-border: #829da0;
   --personal-on-accent: #111c24;
+  --personal-shadow-card: 5px 6px 0 rgb(24 46 59 / 8%);
+  --personal-shadow-card-hover: 7px 9px 0 rgb(24 46 59 / 11%);
 }
 
 :where([data-personal-theme="photography"]) {
@@ -18,4 +20,33 @@
   --personal-focus: #174e63;
   --personal-border: #7f9ca0;
   --personal-on-accent: #fffdf6;
+  /* The nautical chart: sea, land and the instruments drawn on it. */
+  --personal-chart-sea-1: #e6edef;
+  --personal-chart-sea-2: #cfdee0;
+  --personal-chart-sea-3: #bbd0d5;
+  --personal-chart-sea-glow: rgb(255 255 255 / 64%);
+  --personal-chart-land: #e9ddbd;
+  --personal-chart-coast: #a99467;
+  --personal-chart-contour: #829da0;
+  --personal-chart-depth-20: rgb(155 194 199 / 38%);
+  --personal-chart-depth-50: rgb(132 177 186 / 32%);
+  --personal-chart-depth-100: rgb(103 151 166 / 26%);
+  --personal-chart-depth-200: rgb(77 128 146 / 22%);
+  --personal-chart-grid: rgb(63 92 99 / 24%);
+  --personal-chart-grid-label: #425b61;
+  --personal-chart-depth-label: #36565e;
+  --personal-chart-label-halo: #eaf0ec;
+  --personal-chart-instrument: #546b70;
+  --personal-chart-veil-strong: rgb(255 250 240 / 92%);
+  --personal-chart-veil: rgb(255 250 240 / 78%);
+  --personal-chart-veil-soft: rgb(255 250 240 / 62%);
+  --personal-chart-label-border: rgb(196 181 143 / 68%);
+  --personal-chart-route: rgb(205 185 128 / 58%);
+  --personal-chart-print-border: #b9b7ac;
+  --personal-chart-placeholder-1: #eee8d8;
+  --personal-chart-placeholder-2: #f7f3e8;
+  --personal-chart-rule: #d5d2c7;
+  --personal-shadow-print-sm: 2px 3px 0 rgb(20 47 64 / 10%);
+  --personal-shadow-print-md: 4px 6px 0 rgb(20 47 64 / 16%);
+  --personal-shadow-print-lg: 7px 9px 0 rgb(20 47 64 / 18%);
 }
