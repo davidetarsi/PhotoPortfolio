@@ -64,9 +64,9 @@ anche quando Git non segnala un conflitto. Le configurazioni `config/*.config.js
 fallback che diventano comportamento pubblico live quando R2 non è disponibile, quindi
 vanno migrate insieme alla configurazione reale. Se `main` e `staging` divergono,
 fermarsi invece di risolvere alla cieca. La voce 7, che era la più urgente, è chiusa:
-la configurazione Cloudflare è stata provata contro l'API vera. Resta la 9, che è
-l'unica con una conseguenza silenziosa — senza `TURNSTILE_SECRET` il form non si rompe,
-accetta tutto.
+la configurazione Cloudflare è stata provata contro l'API vera. Resta la 9: dal
+28/11/2026 (hotfix `messaggi-e-turnstile`) il form **rifiuta ogni invio con 503** finché
+sitekey e secret non sono configurati entrambi, invece di accettare tutto.
 
 ---
 
@@ -309,10 +309,13 @@ npx wrangler secret put CONTACT_NOTIFY_URL    # dove vuoi ricevere le notifiche
 
 | sitekey in `wrangler.json` | secret | Cosa succede davvero |
 |---|---|---|
-| assente o vuota | assente | **sano.** Niente widget, `verifyTurnstile` lascia passare tutto, resta l'honeypot |
+| assente o vuota | assente | form chiuso: **503 a ogni invio** (`PROTECTION_UNAVAILABLE`) |
 | non vuota | presente | **sano.** Protezione attiva |
-| non vuota | assente | fallisce **aperto**: il widget appare, ma dietro non valida nessuno |
-| assente o vuota | **presente** | fallisce **chiuso**: **403 a ogni invio, per tutti** |
+| non vuota | assente | form chiuso: **503 a ogni invio** |
+| assente o vuota | presente | form chiuso: **503 a ogni invio** |
+
+Dal 28/11/2026 ogni combinazione a metà chiude il form invece di lasciarlo passare: un
+form fermo si nota subito, uno che accetta tutto no.
 
 Arrivando dalla voce 5, `TURNSTILE_SITEKEY` deve essere presente ma vuota in entrambi
 gli ambienti: finché il widget non esiste, non impostare `TURNSTILE_SECRET`. Senza

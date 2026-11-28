@@ -37,10 +37,17 @@ async function inviaNotifica(env, messaggio) {
 export async function handleContactRequest(request, env, deps = {}) {
   if (request.method !== 'POST') return jsonResponse({ error: 'METHOD_NOT_ALLOWED' }, 405);
 
+  // Without both Turnstile values the form must refuse, not accept everything:
+  // this is the only unauthenticated write, and spam would land straight in R2.
+  const configured = value => typeof value === 'string' && value.trim() !== '';
+  if (!configured(env.TURNSTILE_SECRET) || !configured(env.TURNSTILE_SITEKEY)) {
+    return jsonResponse({ error: 'PROTECTION_UNAVAILABLE' }, 503);
+  }
+
   const now = deps.now ?? Date.now;
   const rand = deps.rand ?? randSuffix;
   const notify = deps.notify ?? inviaNotifica;
-  const verify = deps.verify ?? ((token) => verifyTurnstile(token, env.TURNSTILE_SECRET ?? ''));
+  const verify = deps.verify ?? ((token) => verifyTurnstile(token, env.TURNSTILE_SECRET));
 
   // Check Content-Length before reading: oversized bodies are rejected without
   // loading into memory. The header can be omitted or lie, so actual length
