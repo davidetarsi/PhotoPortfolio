@@ -8,7 +8,6 @@ import { prepareJob } from './prepare-job.js';
 
 const exec = promisify(execFile);
 const runId = '11111111-1111-4111-8111-111111111111';
-const sha = 'a'.repeat(40);
 let roots = [];
 
 async function git(cwd, args) {
@@ -22,7 +21,7 @@ async function writeFixtureObject(f, name, bytes, type = 'blob') {
 }
 
 async function commitTree(f, entries) {
-  const tree = Buffer.concat(entries.flatMap(({ name, oid, mode = '100644', type = 'blob' }) => [Buffer.from(`${mode} ${name}\0`), Buffer.from(oid, 'hex')]));
+  const tree = Buffer.concat(entries.flatMap(({ name, oid, mode = '100644' }) => [Buffer.from(`${mode} ${name}\0`), Buffer.from(oid, 'hex')]));
   const treeOid = await writeFixtureObject(f, `.raw-tree-${Math.random().toString(16).slice(2)}`, tree, 'tree');
   return (await git(f.sourceRoot, ['commit-tree', treeOid, '-m', 'synthetic tree'])).stdout.trim();
 }

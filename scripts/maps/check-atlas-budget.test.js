@@ -3,7 +3,6 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
-import { gzipSync } from 'node:zlib';
 import { checkAtlasBudget } from './check-atlas-budget.js';
 import { GEOMETRY_GZIP_LIMIT, JS_DELTA_GZIP_LIMIT } from './check-atlas-budget.js';
 
@@ -18,7 +17,6 @@ async function build({
   candidateBytes = 100,
   geometryBytes = 20_000,
   dynamic = true,
-  shared = false,
   missingManifest = null,
   d3 = false,
 } = {}) {

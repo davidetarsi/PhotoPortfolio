@@ -7,7 +7,7 @@ export const CORE_SUITES = Object.freeze([
   'footer',
   'readiness-contract',
 ]);
-export function suiteDescriptors({ root, outDir }) {
+export function suiteDescriptors({ outDir }) {
   const out = path.resolve(outDir);
   return [
     {

@@ -19,9 +19,6 @@ export default [
       '.worktrees/**',
     ],
   },
-  // This site's QA tooling was never linted: 53 findings, mostly unused variables. Out of
-  // the lint until they are fixed, so the rest of the repository stays at zero errors.
-  { ignores: ['ops/**', 'scripts/qa/**', 'scripts/maps/**', 'tests/**'] },
   js.configs.recommended,
   {
     files: ['**/*.{js,jsx,mjs}'],

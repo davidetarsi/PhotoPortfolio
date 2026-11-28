@@ -336,7 +336,6 @@ async function defaultPreview({
       'production build',
     );
   } else {
-    const viteCli = path.join(root, 'node_modules', 'vite', 'bin', 'vite.js');
     const result = await withDeadline(
       () =>
         runChildImpl({
@@ -426,19 +425,6 @@ function requestIsLoopback(request, origin) {
     return new URL(request.url()).origin === origin;
   } catch {
     return false;
-  }
-}
-
-async function readPackageVersion(root, name, withDeadline) {
-  try {
-    return JSON.parse(
-      await withDeadline(
-        () => readFile(path.join(root, 'node_modules', name, 'package.json'), 'utf8'),
-        `read ${name} version`,
-      ),
-    ).version;
-  } catch {
-    return null;
   }
 }
 

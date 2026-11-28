@@ -12,7 +12,7 @@ describe('deliverNotification', () => {
   });
 
   test('uses only an explicit fake adapter with a minimized fixed-field payload', async () => {
-    const sendImpl = vi.fn(async payload => ({ ok: true }));
+    const sendImpl = vi.fn(async () => ({ ok: true }));
     const result = await deliverNotification({ event: { ...event, deliveryId: '00000000-0000-4000-8000-000000000003' }, policy: { schemaVersion: 1, enabled: true, adapter: 'fake', maxAttempts: 2, timeoutMs: 1000 }, sendImpl });
     expect(result.status).toBe('DELIVERED_MOCK');
     expect(sendImpl).toHaveBeenCalledTimes(1);

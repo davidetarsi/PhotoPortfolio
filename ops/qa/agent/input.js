@@ -25,6 +25,7 @@ export function sanitizeUntrustedText(value) {
     .replace(/<[^>]*\bhidden\b[^>]*>[\s\S]*?<\/[^>]+>/gi, '[HTML_REMOVED]')
     .replace(/<[^>]+>/g, ' ');
   for (const pattern of secretPatterns) text = text.replace(pattern, '[REDACTED]');
+  // eslint-disable-next-line no-control-regex -- deliberately matches control characters.
   return text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
@@ -40,6 +41,7 @@ const promptRedactions = [
 export function redactPromptText(value, maxLength = 8000) {
   let text = String(value ?? '');
   for (const pattern of promptRedactions) text = text.replace(pattern, '[REDACTED]');
+  // eslint-disable-next-line no-control-regex -- deliberately matches control characters.
   text = text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, ' ');
   return text.slice(0, maxLength);
 }

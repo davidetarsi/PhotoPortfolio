@@ -557,7 +557,9 @@ export async function runVisual({
       try {
         await lstat(path.join(output, artifact));
         existingArtifacts.push(artifact);
-      } catch {}
+      } catch {
+        /* Not written: left out of the list. */
+      }
     }
     report.artifacts = ['report.json', ...existingArtifacts];
     await writeJsonAtomic(path.join(output, 'report.json'), report);

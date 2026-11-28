@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import path from 'node:path';
 import { runExportTransaction } from './export-transaction.js';
 
 const now = new Date('2026-10-12T12:00:00Z');

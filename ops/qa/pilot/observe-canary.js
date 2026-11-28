@@ -47,7 +47,7 @@ export async function observeCanary(overrides = {}) {
     try {
       const identity = await fileIdentity(file);
       if (identity) return identity;
-    } catch {}
+    } catch { /* Not this candidate: try the next one. */ }
     throw new Error('Pinned executable identity unavailable');
   };
   const expectedNode = await pinnedIdentity(path.join(stageRoot, 'runtime/bin/node'));

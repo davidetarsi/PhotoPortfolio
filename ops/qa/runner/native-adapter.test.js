@@ -244,7 +244,7 @@ describe('native execution adapter', () => {
       [NATIVE_PATHS.seed, { kind: 'dir', uid: 0, mode: 0o40700 }],
       [seedFile, { kind: 'file', uid: 0, mode: 0o100644, bytes: seedBytes }],
     ]);
-    const owners = []; const closed = []; const writes = new Map(); const jailModes = new Map();
+    const owners = []; const closed = []; const jailModes = new Map();
     const info = file => {
       const node = nodes.get(file);
       if (!node) throw Object.assign(new Error('missing'), { code: 'ENOENT' });

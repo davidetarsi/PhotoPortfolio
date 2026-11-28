@@ -22,7 +22,7 @@ describe('runAcceptance', () => {
 
   test('fails closed for a missing probe, identity mismatch, duplicate result, HTML, traversal, and extra fields', async () => {
     for (const broken of [
-      ({}) => null,
+      () => null,
       ({ value }) => ({ ...value, sha: 'b'.repeat(40) }),
       ({ value }) => ({ ...value, evidencePath: '../outside.txt' }),
       ({ value }) => ({ ...value, evidencePath: 'evidence/report.html' }),

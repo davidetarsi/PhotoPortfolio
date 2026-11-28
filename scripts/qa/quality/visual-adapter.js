@@ -1,6 +1,5 @@
 import { VISUAL_CASES } from '../visual/cases.js';
 
-const STATUSES = new Set(['PASS', 'FAIL', 'BLOCKED', 'UNVERIFIED', 'CANCELLED', 'NOT_RUN']);
 const reasonFor = (item, fallback) =>
   typeof item?.reason === 'string' && item.reason.trim() ? item.reason : fallback;
 

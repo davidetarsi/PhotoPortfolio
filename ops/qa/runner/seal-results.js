@@ -102,46 +102,44 @@ export async function sealResults({ request, manifest, jobOutDir, runsRoot } = {
   const stage = path.join(runsRoot, `.seal-${manifest.runId}-${randomBytes(12).toString('hex')}`);
   await mkdir(stage, { mode: 0o700 });
   await chmod(stage, 0o700);
-  try {
-    let total = 0;
-    const copyMap = new Map();
-    const kinds = new Map();
-    for (const { file } of references) {
-      if (copyMap.has(file)) throw new TypeError(`Duplicate artifact reference: ${file}`);
-      const contents = await readArtifact(jobOutDir, file, MAX_BYTES - total);
-      total += contents.length;
-      if (total > MAX_BYTES) throw new TypeError('Artifact size limit exceeded');
-      copyMap.set(file, contents);
-      kinds.set(file, 'suite');
-    }
-    const diagnostics = await inventoryDiagnostics(jobOutDir, new Set(copyMap.keys()));
-    if (copyMap.size + diagnostics.length > MAX_FILES) throw new TypeError('Artifact file limit exceeded');
-    for (const file of diagnostics) {
-      const contents = await readArtifact(jobOutDir, file, MAX_BYTES - total);
-      total += contents.length;
-      if (total > MAX_BYTES) throw new TypeError('Artifact size limit exceeded');
-      copyMap.set(file, contents);
-      kinds.set(file, 'diagnostic');
-    }
-    const sealedManifest = structuredClone(manifest);
-    for (const suite of sealedManifest.suites) suite.artifacts = suite.artifacts.map(file => `artifacts/${file}`);
-    validateRunManifest(sealedManifest);
-    for (const [file, contents] of copyMap) {
-      const destination = path.join(stage, 'artifacts', ...file.split('/'));
-      await mkdir(path.dirname(destination), { recursive: true, mode: 0o700 });
-      const handle = await open(destination, fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_EXCL | fsConstants.O_NOFOLLOW, 0o600);
-      try { await handle.writeFile(contents); await handle.chmod(0o600); } finally { await handle.close(); }
-    }
-    const index = { schemaVersion: 1, artifacts: [...copyMap].map(([source, contents]) => ({
-      source, path: `artifacts/${source}`, kind: kinds.get(source), bytes: contents.length,
-      sha256: createHash('sha256').update(contents).digest('hex'),
-    })).sort((a, b) => a.source.localeCompare(b.source)) };
-    const indexPath = path.join(stage, 'sealed-artifacts.json');
-    const indexHandle = await open(indexPath, fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_EXCL | fsConstants.O_NOFOLLOW, 0o600);
-    try { await indexHandle.writeFile(`${JSON.stringify(index, null, 2)}\n`); await indexHandle.chmod(0o600); } finally { await indexHandle.close(); }
-    const { manifestPath, reportPath } = await writeReport({ manifest: sealedManifest, outDir: stage });
-    try { await lstat(target); throw new Error('Final run already exists'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
-    await rename(stage, target);
-    return { manifestPath: path.join(target, path.basename(manifestPath)), reportPath: path.join(target, path.basename(reportPath)), manifest: sealedManifest };
-  } catch (error) { throw error; }
+  let total = 0;
+  const copyMap = new Map();
+  const kinds = new Map();
+  for (const { file } of references) {
+    if (copyMap.has(file)) throw new TypeError(`Duplicate artifact reference: ${file}`);
+    const contents = await readArtifact(jobOutDir, file, MAX_BYTES - total);
+    total += contents.length;
+    if (total > MAX_BYTES) throw new TypeError('Artifact size limit exceeded');
+    copyMap.set(file, contents);
+    kinds.set(file, 'suite');
+  }
+  const diagnostics = await inventoryDiagnostics(jobOutDir, new Set(copyMap.keys()));
+  if (copyMap.size + diagnostics.length > MAX_FILES) throw new TypeError('Artifact file limit exceeded');
+  for (const file of diagnostics) {
+    const contents = await readArtifact(jobOutDir, file, MAX_BYTES - total);
+    total += contents.length;
+    if (total > MAX_BYTES) throw new TypeError('Artifact size limit exceeded');
+    copyMap.set(file, contents);
+    kinds.set(file, 'diagnostic');
+  }
+  const sealedManifest = structuredClone(manifest);
+  for (const suite of sealedManifest.suites) suite.artifacts = suite.artifacts.map(file => `artifacts/${file}`);
+  validateRunManifest(sealedManifest);
+  for (const [file, contents] of copyMap) {
+    const destination = path.join(stage, 'artifacts', ...file.split('/'));
+    await mkdir(path.dirname(destination), { recursive: true, mode: 0o700 });
+    const handle = await open(destination, fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_EXCL | fsConstants.O_NOFOLLOW, 0o600);
+    try { await handle.writeFile(contents); await handle.chmod(0o600); } finally { await handle.close(); }
+  }
+  const index = { schemaVersion: 1, artifacts: [...copyMap].map(([source, contents]) => ({
+    source, path: `artifacts/${source}`, kind: kinds.get(source), bytes: contents.length,
+    sha256: createHash('sha256').update(contents).digest('hex'),
+  })).sort((a, b) => a.source.localeCompare(b.source)) };
+  const indexPath = path.join(stage, 'sealed-artifacts.json');
+  const indexHandle = await open(indexPath, fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_EXCL | fsConstants.O_NOFOLLOW, 0o600);
+  try { await indexHandle.writeFile(`${JSON.stringify(index, null, 2)}\n`); await indexHandle.chmod(0o600); } finally { await indexHandle.close(); }
+  const { manifestPath, reportPath } = await writeReport({ manifest: sealedManifest, outDir: stage });
+  try { await lstat(target); throw new Error('Final run already exists'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  await rename(stage, target);
+  return { manifestPath: path.join(target, path.basename(manifestPath)), reportPath: path.join(target, path.basename(reportPath)), manifest: sealedManifest };
 }

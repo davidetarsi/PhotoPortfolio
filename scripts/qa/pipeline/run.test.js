@@ -218,7 +218,7 @@ test('report publication failure cannot leave a final PASS manifest', async () =
       request,
       root,
       outDir,
-      spawnImpl: (...args) => {
+      spawnImpl: () => {
         if (!createdReportDirectory) {
           createdReportDirectory = true;
           mkdirSync(path.join(outDir, 'report.md'));
@@ -557,7 +557,6 @@ test('timed-out browser child cannot create quality PASS cells from raw PASS rep
 
 test('visual supplement binds raw report PASS to the visual child exit outcome', async () => {
   const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'qa-root-visual-exit-')));
-  const outDir = path.join(root, 'run');
   const request = {
     schemaVersion: 1,
     runId: '00000000-0000-4000-8000-000000000008',

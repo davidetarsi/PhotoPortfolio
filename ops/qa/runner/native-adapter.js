@@ -232,7 +232,7 @@ export function createNativeAdapter(context, overrides) {
       } else {
         await deps.verifyJobVolumes(context, root, cache, deps);
       }
-      const { jail, gate } = await deps.createJail(context, phase, deps);
+      const { gate } = await deps.createJail(context, phase, deps);
       buildNativeCommand({ request, phase });
       try { await deps.launch(deps, request, phase); }
       catch (error) { if (error?.code === 'ETIMEDOUT') return { exitCode: null, timedOut: true }; throw error; }

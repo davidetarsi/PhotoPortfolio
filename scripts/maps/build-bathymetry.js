@@ -13,34 +13,9 @@ function validateThresholds(thresholds) {
   return [...thresholds].sort((a, b) => a - b);
 }
 
-function pathFrom(points) {
-  if (points.length < 3) return '';
-  return `${points.map(([x, y], index) => `${index === 0 ? 'M' : 'L'}${x.toFixed(3)},${y.toFixed(3)}`).join('')}Z`;
-}
-
 function segmentPath(a, b) {
   if (!a || !b) return '';
   return `M${a[0].toFixed(3)},${a[1].toFixed(3)}L${b[0].toFixed(3)},${b[1].toFixed(3)}`;
-}
-
-function clipScalarPolygon(vertices, threshold) {
-  const output = [];
-  for (let index = 0; index < vertices.length; index += 1) {
-    const current = vertices[index];
-    const previous = vertices[(index + vertices.length - 1) % vertices.length];
-    const currentIn = current.depth >= threshold;
-    const previousIn = previous.depth >= threshold;
-    if (currentIn !== previousIn) {
-      const ratio = (threshold - previous.depth) / (current.depth - previous.depth);
-      output.push({
-        x: previous.x + ratio * (current.x - previous.x),
-        y: previous.y + ratio * (current.y - previous.y),
-        depth: threshold,
-      });
-    }
-    if (currentIn) output.push(current);
-  }
-  return output;
 }
 
 function interpolate(a, b, threshold, frame) {

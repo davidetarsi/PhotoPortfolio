@@ -83,7 +83,7 @@ function reportFor(id) {
 }
 
 function mockSpawn({ omitUnitReport = false, nonzeroSuite = null, timeoutSuite = null, invocations = [] } = {}) {
-  return (file, args, options) => {
+  return (file, args) => {
     const child = new EventEmitter();
     child.stdout = new PassThrough();
     child.stderr = new PassThrough();

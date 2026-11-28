@@ -248,7 +248,6 @@ describe('observeCanary', () => {
       const other = path.join(temp, 'other');
       await Promise.all([writeFile(node, 'node'), writeFile(browser, 'browser'), writeFile(other, 'other')]);
       await symlink(browser, alias);
-      const base = depsFor();
       const realStat = async p => {
         const mapped = p === '/var/tmp/portfolio-qa-pilot.Abc123xy/runtime/bin/node' ? node
           : p === USERNS_BROWSER_EXE ? alias

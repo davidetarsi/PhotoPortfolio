@@ -1,6 +1,7 @@
 const SAFE_PREFIXES = Object.freeze(['src/components/', 'src/pages/', 'src/styles/', 'custom/landing/', 'custom/navigation/']);
 
 export function isAllowedFrontendPath(value) {
+  // eslint-disable-next-line no-control-regex -- deliberately matches control characters.
   if (typeof value !== 'string' || value.length === 0 || value.length > 500 || /[\u0000-\u001f\u007f]/.test(value) || value.includes('\\') || value.startsWith('/') || /^[A-Za-z]:/.test(value)) return false;
   const parts = value.split('/');
   if (parts.some(part => !part || part === '.' || part === '..') || !SAFE_PREFIXES.some(prefix => value.startsWith(prefix))) return false;
