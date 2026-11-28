@@ -69,6 +69,7 @@ export function CategoriesScreen() {
               onMove={move}
               earlierLabel={formatText(t.moveEarlier, { category: category.title })}
               laterLabel={formatText(t.moveLater, { category: category.title })}
+              vertical
             />
           </li>
         ))}
