@@ -1,23 +1,12 @@
-import { useState } from 'react';
+import { TechnologyList } from '../ui/TechnologyList.jsx';
+import { ProjectCover } from './ProjectCover.jsx';
 import { primaryProjectAction } from './project-pages.js';
 import { ActionLink } from '../ui/ActionLink.jsx';
 import { StatusMessage } from '../ui/StatusMessage.jsx';
+import { personalTexts } from '../texts.it.js';
 
-function Cover({ project }) {
-  const [failed, setFailed] = useState(false);
-  const hasCover = typeof project.cover === 'string' && project.cover.length > 0 && !failed;
-  const monogram = project.title.trim().slice(0, 1).toLocaleUpperCase('it-IT');
-
-  return (
-    <div className="software-project__cover" aria-hidden="true">
-      {hasCover ? (
-        <img src={project.cover} alt="" fetchPriority="high" onError={() => setFailed(true)} />
-      ) : (
-        <span className="software-project__cover-fallback" data-cover-fallback>{monogram || 'S'}</span>
-      )}
-    </div>
-  );
-}
+const s = personalTexts.software;
+const t = s.project;
 
 function ProjectMetadata({ project }) {
   const dates = [project.startedAt, project.completedAt].filter(Boolean);
@@ -28,8 +17,8 @@ function ProjectMetadata({ project }) {
 
   return (
     <dl className="software-project__metadata">
-      {project.role && <div><dt>Il mio ruolo</dt><dd>{project.role}</dd></div>}
-      {period && <div><dt>Periodo</dt><dd>{period}</dd></div>}
+      {project.role && <div><dt>{t.role}</dt><dd>{project.role}</dd></div>}
+      {period && <div><dt>{t.period}</dt><dd>{period}</dd></div>}
     </dl>
   );
 }
@@ -38,9 +27,9 @@ export function SoftwareProject({ project, status = 'ready' }) {
   if (status === 'loading') {
     return (
       <StatusMessage className="software-page software-project personal-theme" data-personal-theme="software" aria-labelledby="software-project-loading" role="status">
-        <h1 id="software-project-loading">Caricamento del progetto</h1>
-        <p>Sto caricando i dettagli del progetto.</p>
-        <ActionLink className="software-project__back" variant="text" href="/software">Tutti i progetti</ActionLink>
+        <h1 id="software-project-loading">{t.loadingTitle}</h1>
+        <p>{t.loadingBody}</p>
+        <ActionLink className="software-project__back" variant="text" href="/software">{s.allProjects}</ActionLink>
       </StatusMessage>
     );
   }
@@ -48,9 +37,9 @@ export function SoftwareProject({ project, status = 'ready' }) {
   if (status === 'error') {
     return (
       <StatusMessage className="software-page software-project personal-theme" data-personal-theme="software" aria-labelledby="software-project-error" role="alert">
-        <h1 id="software-project-error">Progetto temporaneamente non disponibile</h1>
-        <p>Non è stato possibile caricare il progetto. Riprova tra qualche minuto.</p>
-        <ActionLink className="software-project__back" variant="text" href="/software">Tutti i progetti</ActionLink>
+        <h1 id="software-project-error">{t.errorTitle}</h1>
+        <p>{t.errorBody}</p>
+        <ActionLink className="software-project__back" variant="text" href="/software">{s.allProjects}</ActionLink>
       </StatusMessage>
     );
   }
@@ -58,9 +47,9 @@ export function SoftwareProject({ project, status = 'ready' }) {
   if (status === 'not-found' || !project) {
     return (
       <StatusMessage className="software-page software-project personal-theme" data-personal-theme="software" aria-labelledby="software-project-not-found" role="status">
-        <h1 id="software-project-not-found">Progetto non trovato</h1>
-        <p>Questo progetto non è disponibile o non esiste.</p>
-        <ActionLink className="software-project__back" variant="text" href="/software">Tutti i progetti</ActionLink>
+        <h1 id="software-project-not-found">{t.notFoundTitle}</h1>
+        <p>{t.notFoundBody}</p>
+        <ActionLink className="software-project__back" variant="text" href="/software">{s.allProjects}</ActionLink>
       </StatusMessage>
     );
   }
@@ -71,10 +60,10 @@ export function SoftwareProject({ project, status = 'ready' }) {
 
   return (
     <article className="software-page software-project personal-theme" data-personal-theme="software" aria-labelledby="software-project-title">
-      <ActionLink className="software-project__back" variant="text" href="/software">← Tutti i progetti</ActionLink>
+      <ActionLink className="software-project__back" variant="text" href="/software">← {s.allProjects}</ActionLink>
       <header className="software-project__header">
         <div className="software-project__copy">
-          <p className="software-page__eyebrow">Progetto software</p>
+          <p className="software-page__eyebrow">{s.projectEyebrow}</p>
           <h1 id="software-project-title">{project.title}</h1>
           <p className="software-project__summary">{project.summary}</p>
           <ProjectMetadata project={project} />
@@ -82,26 +71,24 @@ export function SoftwareProject({ project, status = 'ready' }) {
             {action && <ActionLink className="software-project__primary" variant="primary" href={action.href} target="_blank" rel="noreferrer">{action.label}</ActionLink>}
             {project.repositoryUrl && (
               <ActionLink className="software-project__repository" variant="secondary" href={project.repositoryUrl} target="_blank" rel="noreferrer">
-                Vedi il repository pubblico
+                {s.actions.repository}
               </ActionLink>
             )}
           </div>
         </div>
-        <Cover project={project} />
+        <ProjectCover project={project} block="software-project" fetchPriority="high" />
       </header>
 
       {technologies.length > 0 && (
         <section className="software-project__technology-section" aria-labelledby="software-project-technologies">
-          <h2 id="software-project-technologies">Tecnologie</h2>
-          <ul className="software-project__technologies">
-            {technologies.map((technology) => <li key={technology}>{technology}</li>)}
-          </ul>
+          <h2 id="software-project-technologies">{personalTexts.common.technologies}</h2>
+          <TechnologyList technologies={technologies} className="software-project__technologies" />
         </section>
       )}
 
       {/* bodyHtml proviene dagli artefatti M5 sanitizzati durante la build. */}
       {bodyHtml.trim() && (
-        <section className="software-project__case-study" aria-label="Case study" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
+        <section className="software-project__case-study" aria-label={t.caseStudy} dangerouslySetInnerHTML={{ __html: bodyHtml }} />
       )}
     </article>
   );

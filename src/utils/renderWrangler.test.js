@@ -7,7 +7,7 @@ const EXAMPLE = {
   r2_buckets: [
     { binding: 'BUCKET', bucket_name: 'il-tuo-bucket' },
     { binding: 'CUSTOM_BUCKET', bucket_name: 'custom' },
-    { binding: 'MESSAGES_BUCKET', bucket_name: 'il-tuo-bucket-messages' },
+    { binding: 'PRIVATE_BUCKET', bucket_name: 'il-tuo-bucket-messages' },
   ],
   ratelimits: [
     { name: 'CONTACT_RATE_LIMITER', namespace_id: '1001', simple: { limit: 20, period: 60 } },
@@ -17,7 +17,7 @@ const EXAMPLE = {
   env: { staging: {
     r2_buckets: [
       { binding: 'BUCKET', bucket_name: 'il-tuo-bucket-staging' },
-      { binding: 'MESSAGES_BUCKET', bucket_name: 'il-tuo-bucket-messages-staging' },
+      { binding: 'PRIVATE_BUCKET', bucket_name: 'il-tuo-bucket-messages-staging' },
     ],
     ratelimits: [{ name: 'CONTACT_RATE_LIMITER', namespace_id: '1002', simple: { limit: 20, period: 60 } }],
     vars: { KEEP: 'yes' },
@@ -51,7 +51,7 @@ describe('renderWrangler', () => {
     const r = renderWrangler(EXAMPLE, OUTPUTS_WITH_STAGING);
     expect(r.name).toBe('mario-portfolio');
     expect(r.r2_buckets[0].bucket_name).toBe('mario-portfolio');
-    expect(r.r2_buckets.find(binding => binding.binding === 'MESSAGES_BUCKET').bucket_name)
+    expect(r.r2_buckets.find(binding => binding.binding === 'PRIVATE_BUCKET').bucket_name)
       .toBe('mario-portfolio-messages');
     expect(r.vars.R2_PUBLIC_URL).toBe('https://img.mario.com');
     expect(r.vars.ACCESS_AUD).toBe('aud-prod');
@@ -62,7 +62,7 @@ describe('renderWrangler', () => {
     const r = renderWrangler(EXAMPLE, OUTPUTS_WITH_STAGING);
     expect(r.env.staging.name).toBe('mario-portfolio-staging');
     expect(r.env.staging.r2_buckets[0].bucket_name).toBe('mario-portfolio-staging');
-    expect(r.env.staging.r2_buckets.find(binding => binding.binding === 'MESSAGES_BUCKET').bucket_name)
+    expect(r.env.staging.r2_buckets.find(binding => binding.binding === 'PRIVATE_BUCKET').bucket_name)
       .toBe('mario-portfolio-messages-staging');
     expect(r.env.staging.vars.R2_PUBLIC_URL).toBe('https://pub-bbb.r2.dev');
     expect(r.env.staging.vars.ACCESS_AUD).toBe('aud-staging');
@@ -95,7 +95,7 @@ describe('renderWrangler', () => {
       name: 'mario-portfolio-staging',
       r2_buckets: [
         { binding: 'BUCKET', bucket_name: 'mario-portfolio-staging' },
-        { binding: 'MESSAGES_BUCKET', bucket_name: 'mario-portfolio-messages-staging' },
+        { binding: 'PRIVATE_BUCKET', bucket_name: 'mario-portfolio-messages-staging' },
       ],
       vars: {
         KEEP: 'yes',

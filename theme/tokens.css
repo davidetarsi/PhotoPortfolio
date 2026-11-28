@@ -22,9 +22,9 @@
   --color-lightbox-backdrop: rgba(10, 9, 8, 0.96);
 
   /* Typography — Stile 1 Cinematic */
-  --font-body: 'Sora', sans-serif;
-  --font-heading: 'Fraunces', serif;
-  --font-mono: 'IBM Plex Mono', monospace;
+  --font-body: 'Sora', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 
   /* Spacing scale */
   --space-xs: 0.25rem;

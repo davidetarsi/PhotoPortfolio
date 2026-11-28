@@ -13,6 +13,7 @@ import { customPageInputs, validateCustomPages } from './src/utils/customPages.j
 import { customPagesPlugin } from './src/utils/customPagesPlugin.js'
 import { injectPublicPageSeo } from './src/utils/publicPageSeo.js'
 import { validatePublicSiteOrigin } from './src/shared/public-site-origin.js'
+import { sitemapPathsPlugin } from './src/utils/sitemapPaths.js'
 import { isExpectedBuildWarning } from './src/utils/buildWarnings.js'
 
 // Letto una volta: serve sia al meta og:image sia alla CSP, e leggerlo due
@@ -94,6 +95,7 @@ export default defineConfig({
     siteMetaPlugin(),
     ...createCustomThemePlugins({ root: __dirname, publicPages: customPages.map(page => page.html) }),
     customPagesPlugin(customPages, { publicSiteOrigin }),
+    sitemapPathsPlugin(customPages),
     headersPlugin(),
   ],
   test: {

@@ -13,10 +13,15 @@
   --personal-radius-1: 4px;
   --personal-radius-2: 8px;
   --personal-radius-3: 16px;
-  --personal-font-body: Sora, ui-sans-serif, system-ui, sans-serif;
-  --personal-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
-  --personal-font-editorial: Fraunces, Georgia, "Times New Roman", serif;
+  /* Families are chosen once, in theme/tokens.css next to theme/fonts.css. */
+  --personal-font-body: var(--font-body);
+  --personal-font-mono: var(--font-mono);
+  --personal-font-editorial: var(--font-heading);
   --personal-font-size-body: 16px;
   --personal-line-height-body: 1.5;
   --personal-font-size-caption: 12px;
+  /* Elevation of dialogs, the same on every theme. */
+  --personal-shadow-dialog: 0 1.5rem 4rem rgb(12 24 34 / 38%);
+  --personal-dialog-edge: rgb(255 255 255 / 42%);
+  --personal-scrim: rgb(8 18 26 / 66%);
 }

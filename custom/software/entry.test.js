@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 
+const lifecycle = vi.hoisted(() => ({ start: null }));
+
 const mocks = vi.hoisted(() => ({
   fetchProjectIndex: vi.fn(),
   fetchProjectDetail: vi.fn(),
@@ -17,6 +19,8 @@ vi.mock('./project-pages.js', () => ({
 }));
 
 vi.mock('/src/api/index.js', () => ({
+  // The real page lifecycle, fresh for every test (see beforeEach): these tests check what it cleans up.
+  startPage: name => lifecycle.start(name),
   fetchSite: vi.fn(async () => ({ ok: false, error: 'NOT_FOUND' })),
   fetchConfig: vi.fn(async () => ({ ok: false, error: 'NOT_FOUND' })),
   resolveSiteContent: () => ({ name: 'Davide Tarsi', bio: 'Sviluppatore software' }),
@@ -56,7 +60,8 @@ function deferred() {
   return { promise, resolve };
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  lifecycle.start = (await vi.importActual('/src/core/page.js')).createPageLifecycle();
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   vi.resetModules();
   vi.clearAllMocks();

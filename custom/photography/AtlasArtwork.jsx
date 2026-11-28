@@ -1,12 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-
-function overlaps(a, b) {
-  const left = b.left;
-  const top = b.top;
-  const right = b.right ?? left + b.width;
-  const bottom = b.bottom ?? top + b.height;
-  return a.left < right && a.right > left && a.top < bottom && a.bottom > top;
-}
+import { overlaps } from './geo/rects.js';
 
 const EMPTY_EXCLUSIONS = Object.freeze([]);
 

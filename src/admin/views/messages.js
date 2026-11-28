@@ -52,21 +52,34 @@ export async function renderMessages(container, deps, texts) {
     const date = new Date(msg.receivedAt);
     const dateStr = date.toLocaleDateString(siteConfig.language ?? 'it-IT');
 
-    const subject = msg.subject ? `<div class="admin-message__subject">${msg.subject}</div>` : '';
-    const mailto = `mailto:${msg.email}`;
-
+    // The markup is static: every value written by a visitor goes in through
+    // textContent or a property, never through innerHTML.
     row.innerHTML = `
       <div class="admin-message__header">
-        <div class="admin-message__name">${msg.name}</div>
-        <div class="admin-message__date">${dateStr}</div>
+        <div class="admin-message__name"></div>
+        <div class="admin-message__date"></div>
       </div>
-      ${subject}
-      <div class="admin-message__body">${msg.message}</div>
+      <div class="admin-message__body"></div>
       <div class="admin-message__actions">
-        <a class="admin-message__reply" href="${mailto}" title="${texts.admin.messages.reply}">${texts.admin.messages.reply}</a>
-        <button class="admin-message__delete" type="button">${texts.admin.messages.delete}</button>
+        <a class="admin-message__reply"></a>
+        <button class="admin-message__delete" type="button"></button>
       </div>
     `;
+    row.querySelector('.admin-message__name').textContent = msg.name;
+    row.querySelector('.admin-message__date').textContent = dateStr;
+    if (msg.subject) {
+      const subject = document.createElement('div');
+      subject.className = 'admin-message__subject';
+      subject.textContent = msg.subject;
+      row.querySelector('.admin-message__header').after(subject);
+    }
+    row.querySelector('.admin-message__body').textContent = msg.message;
+    const reply = row.querySelector('.admin-message__reply');
+    // Encoded so the address cannot add mailto parameters such as ?bcc=; the @ stays readable.
+    reply.href = `mailto:${encodeURIComponent(msg.email).replaceAll('%40', '@')}`;
+    reply.title = texts.admin.messages.reply;
+    reply.textContent = texts.admin.messages.reply;
+    row.querySelector('.admin-message__delete').textContent = texts.admin.messages.delete;
 
     row.querySelector('.admin-message__delete').addEventListener('click', async () => {
       const confirmText = formatText(texts.admin.messages.confirmDelete, { nome: msg.name });

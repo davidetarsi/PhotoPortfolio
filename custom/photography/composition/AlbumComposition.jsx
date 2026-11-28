@@ -2,20 +2,12 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { albumComposition } from '../../data/photography-layout.config.js';
 import { AlbumPrint } from '../AlbumPrint.jsx';
 import { layoutAlbumPrints } from './album-layout.js';
+import { sameRects } from '../geo/rects.js';
+import { personalTexts } from '../../texts.it.js';
 
-function sameRects(left, right) {
-  return left.length === right.length && left.every((rect, index) => rect.slug === right[index]?.slug
-    && Math.abs(rect.width - right[index].width) < 0.05
-    && Math.abs(rect.height - right[index].height) < 0.05);
-}
-
-function samePlacements(left, right) {
-  return left.length === right.length && left.every((item, index) => {
-    const other = right[index];
-    return item.slug === other?.slug && ['left', 'top', 'width', 'height']
-      .every((key) => Math.abs(item.rect[key] - other.rect[key]) < 0.05);
-  });
-}
+const sameSlug = (item, other) => item.slug === other.slug;
+const sameSizes = (left, right) => sameRects(left, right, { edges: ['width', 'height'], sameIdentity: sameSlug });
+const samePlacements = (left, right) => sameRects(left, right, { select: item => item.rect, sameIdentity: sameSlug });
 
 export function AlbumComposition({
   cards = [],
@@ -41,7 +33,7 @@ export function AlbumComposition({
         const { width, height } = probe.getBoundingClientRect();
         return { slug: probe.dataset.layoutProbe, width, height };
       });
-    setPrintRects((previous) => sameRects(previous, measured) ? previous : measured);
+    setPrintRects((previous) => sameSizes(previous, measured) ? previous : measured);
   }, []);
 
   useLayoutEffect(() => {
@@ -75,7 +67,7 @@ export function AlbumComposition({
 
   return (
     <>
-      <nav className="photo-atlas__routes" aria-label="Album fotografici sulla carta">
+      <nav className="photo-atlas__routes" aria-label={personalTexts.photography.atlas.printsLabel}>
         {layout.placed.map(({ slug, rect }) => {
           const card = cardsBySlug.get(slug);
           if (!card) return null;

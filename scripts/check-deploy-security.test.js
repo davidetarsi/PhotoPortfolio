@@ -9,7 +9,7 @@ const script = resolve('scripts/check-deploy-security.js');
 const createConfig = () => ({
   r2_buckets: [
     { binding: 'BUCKET', bucket_name: 'photos-prod' },
-    { binding: 'MESSAGES_BUCKET', bucket_name: 'messages-prod' },
+    { binding: 'PRIVATE_BUCKET', bucket_name: 'messages-prod' },
   ],
   ratelimits: [{ name: 'CONTACT_RATE_LIMITER', namespace_id: '1001', simple: { limit: 20, period: 60 } }],
   vars: {
@@ -19,7 +19,7 @@ const createConfig = () => ({
   env: { staging: {
     r2_buckets: [
       { binding: 'BUCKET', bucket_name: 'photos-stage' },
-      { binding: 'MESSAGES_BUCKET', bucket_name: 'messages-stage' },
+      { binding: 'PRIVATE_BUCKET', bucket_name: 'messages-stage' },
     ],
     ratelimits: [{ name: 'CONTACT_RATE_LIMITER', namespace_id: '1002', simple: { limit: 20, period: 60 } }],
     vars: {
@@ -48,7 +48,7 @@ describe('security:check CLI', () => {
     for (const environment of ['production', 'staging']) {
       const result = spawnSync(process.execPath, [script, path, environment], { encoding: 'utf8' });
       expect(result.status).toBe(0);
-      expect(result.stdout).toContain(`superato per ${environment}`);
+      expect(result.stdout).toContain(`passed for ${environment}`);
     }
     expect(readFileSync(path, 'utf8')).toBe(before);
   });
@@ -64,7 +64,7 @@ describe('security:check CLI', () => {
   it('segnala il file assente in modo deterministico', () => {
     const result = spawnSync(process.execPath, [script, '/nonexistent/wrangler.json', 'production'], { encoding: 'utf8' });
     expect(result.status).toBe(2);
-    expect(result.stderr).toContain('config: impossibile leggere');
+    expect(result.stderr).toContain('config: cannot read');
     expect(result.stderr).not.toContain('TURNSTILE_SECRET');
   });
 
@@ -96,7 +96,7 @@ describe('security:check CLI', () => {
     config.r2_buckets[1].bucket_name = 'il-tuo-bucket-messages';
     const result = spawnSync(process.execPath, [script, writeConfig(config), 'production'], { encoding: 'utf8' });
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain('r2_buckets.MESSAGES_BUCKET');
+    expect(result.stderr).toContain('r2_buckets.PRIVATE_BUCKET');
     expect(result.stderr).not.toContain('il-tuo-bucket-messages');
   });
 });

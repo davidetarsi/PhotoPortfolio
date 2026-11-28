@@ -46,7 +46,8 @@ describe('personal design system source contract', () => {
       expect(tokens).toContain(token);
     }
     for (const source of [tokens, themes, controls]) {
-      expect(source).not.toMatch(/:root|(^|[\s,])body\b|--(?:color|font|space)-[\w-]+/m);
+      // Upstream variables may be read (font families have one source) but never redefined.
+      expect(source).not.toMatch(/:root|(^|[\s,])body\b|--(?:color|font|space)-[\w-]+\s*:/m);
       expect(source).not.toMatch(/(^|\s)(?:button|a)\s*\{/m);
     }
     expect(tokens).toContain(':where(.personal-theme, .personal-nav)');

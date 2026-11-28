@@ -90,8 +90,10 @@ async function readBuiltHtml(buildDir, file) {
 async function workerSitemapContract(origin) {
   const request = new Request(`${FIXTURE_ORIGIN}/sitemap.xml`);
   const assets = { async fetch(url) {
-    if (new URL(url).pathname !== '/generated/software/projects-index.json') return new Response('', { status: 404 });
-    return new Response(JSON.stringify(FIXTURE_PROJECTS), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    if (new URL(url).pathname !== '/sitemap-paths.json') return new Response('', { status: 404 });
+    // What the build writes for this site (src/utils/sitemapPaths.js), with the fixture projects.
+    const paths = ['/', '/about', '/fotografia', '/software', ...FIXTURE_PROJECTS.map(({ slug }) => `/software/${slug}`)];
+    return new Response(JSON.stringify({ paths, reserved: ['fotografia', 'software'] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   } };
   const bucket = { async get(key) { return key === '_data/albums.json' ? { json: async () => FIXTURE_ALBUMS } : null; } };
   const response = await handleSitemapRequest(request, { PUBLIC_SITE_ORIGIN: origin, ASSETS: assets, BUCKET: bucket });
@@ -200,7 +202,11 @@ export async function runSeo({ root = moduleRoot, outDir, sha, origin = null, ca
   const emptyData = { ...FIXTURE_ALBUMS, albums: [] };
   const emptyWorker = await handleSitemapRequest(new Request(`${FIXTURE_ORIGIN}/sitemap.xml`), {
     PUBLIC_SITE_ORIGIN: FIXTURE_ORIGIN,
-    ASSETS: { async fetch() { return new Response('[]', { headers: { 'Content-Type': 'application/json' } }); } },
+    // No published project: the build lists only the four static routes.
+    ASSETS: { async fetch() {
+      return new Response(JSON.stringify({ paths: ['/', '/about', '/fotografia', '/software'], reserved: ['fotografia', 'software'] }),
+        { headers: { 'Content-Type': 'application/json' } });
+    } },
     BUCKET: { async get() { return { json: async () => emptyData }; } },
   });
   const emptyXml = await emptyWorker.text();

@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import './personal-dialog.css';
+import { personalTexts } from '../texts.it.js';
 
 export function PersonalDialog({ id, title, onClose, onEscape, viewerActive = false, returnFocusTo = null,
-  fallbackFocusRef, closeLabel = 'Chiudi', closeIcon = null, children }) {
+  fallbackFocusRef, closeLabel = personalTexts.common.close, closeIcon = null, theme = 'photography', children }) {
   const dialogRef = useRef(null);
   const closeHandlerRef = useRef(onClose);
   const escapeHandlerRef = useRef(onEscape);
@@ -85,7 +86,7 @@ export function PersonalDialog({ id, title, onClose, onEscape, viewerActive = fa
 
   return createPortal(
     <dialog ref={dialogRef} id={id} className="personal-dialog personal-theme"
-      data-personal-theme="photography" data-viewer-active={viewerActive ? 'true' : undefined}
+      data-personal-theme={theme} data-viewer-active={viewerActive ? 'true' : undefined}
       aria-labelledby={`${id}-title`}>
       <div className="personal-dialog__surface">
         <header className="personal-dialog__header" inert={viewerActive} aria-hidden={viewerActive || undefined}>

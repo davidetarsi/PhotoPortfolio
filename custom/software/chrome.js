@@ -1,22 +1,10 @@
-import { fetchConfig, fetchSite, resolveSiteContent, siteConfig, slot, texts } from '/src/api/index.js';
+import { slot, texts } from '/src/api/index.js';
+import { loadSiteContext } from '../site-context.js';
 
+/** Mounts the template's nav and footer slots on a software page; one handle destroys both. */
 export async function mountSoftwareChrome() {
-  let siteResponse;
-  let configResponse;
-  try {
-    [siteResponse, configResponse] = await Promise.all([
-      fetchSite().catch(() => ({ ok: false, error: 'NETWORK' })),
-      fetchConfig().catch(() => ({ ok: false, error: 'NETWORK' })),
-    ]);
-  } catch {
-    siteResponse = { ok: false, error: 'NETWORK' };
-    configResponse = { ok: false, error: 'NETWORK' };
-  }
-
-  const r2PublicUrl = configResponse?.ok ? configResponse.data.r2PublicUrl : siteConfig.r2PublicUrl;
-  const site = resolveSiteContent(siteResponse, { ...siteConfig, r2PublicUrl });
+  const { site } = await loadSiteContext();
   const handles = [];
-
   try {
     for (const name of ['nav', 'footer']) {
       const implementation = await slot(name);

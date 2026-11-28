@@ -29,7 +29,8 @@ describe('PhotoAtlas responsive CSS guards', () => {
   });
 
   it('keeps the album X icon-only, unboxed, at least 44px, and visibly focused', () => {
-    expect(dialogCss).toMatch(/\.personal-dialog__close\s*\{[^}]*min-width:\s*44px;[^}]*min-height:\s*44px/s);
+    // The size is the touch-target token, which the design-system test pins at 44px.
+    expect(dialogCss).toMatch(/\.personal-dialog__close\s*\{[^}]*min-width:\s*var\(--personal-target\);[^}]*min-height:\s*var\(--personal-target\)/s);
     expect(dialogCss).toMatch(/\.personal-dialog__close:focus-visible\s*\{[^}]*outline:\s*2px/s);
     expect(albumCss).toMatch(/\.personal-dialog#photo-atlas-album \.personal-dialog__close\s*\{[^}]*border:\s*0;[^}]*background:\s*transparent/s);
   });
