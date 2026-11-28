@@ -6,6 +6,17 @@ export const personalLinks = [
   { label: personalTexts.nav.about, href: '/about', matches: path => path === '/about' },
 ];
 
+/**
+ * The navigation entries for a page, each with `current` set when it is that page:
+ * the one list both the top navigation and the photography menu render.
+ * @param {string} pathname - location.pathname of the page.
+ * @returns {Array<{label: string, href: string, current: boolean}>}
+ */
+export function navigationItems(pathname) {
+  const path = normalizedPath(pathname);
+  return personalLinks.map(({ label, href, matches }) => ({ label, href, current: matches(path) }));
+}
+
 export function normalizedPath(pathname) {
   const withoutTrailingSlash = pathname.replace(/\/+$/, '');
   return withoutTrailingSlash || '/';

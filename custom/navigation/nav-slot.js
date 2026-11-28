@@ -1,5 +1,5 @@
 import './personal-nav.css';
-import { normalizedPath, personalLinks } from './personal-links.js';
+import { navigationItems, normalizedPath } from './personal-links.js';
 import { personalTexts } from '../texts.it.js';
 
 function createLink(label, href, current = false, className = '') {
@@ -23,8 +23,8 @@ export default {
 
     const list = document.createElement('div');
     list.className = 'personal-nav__links';
-    for (const item of personalLinks) {
-      list.append(createLink(item.label, item.href, item.matches(path)));
+    for (const item of navigationItems(path)) {
+      list.append(createLink(item.label, item.href, item.current));
     }
     nav.append(list);
     container.replaceChildren(nav);
