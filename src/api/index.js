@@ -11,6 +11,7 @@ export { resolveSiteContent, resolveAlbums } from '../pages/home-logic.js';
 export { resolveAlbumPage } from '../pages/album-logic.js';
 export { mountAlbumGallery } from '../components/AlbumGallery.js';
 export { on } from '../core/events.js';
+export { startPage } from '../core/page.js';
 export { slugFromPath } from '../utils/slugFromPath.js';
 export { texts } from '../../config/texts.config.js';
 export { siteConfig } from '../../config/site.config.js';

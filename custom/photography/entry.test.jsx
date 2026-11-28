@@ -1,12 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 
+const lifecycle = vi.hoisted(() => ({ start: null }));
+
 const api = vi.hoisted(() => ({
   fetchSite: vi.fn(), fetchAlbums: vi.fn(), fetchConfig: vi.fn(), fetchManifest: vi.fn(),
   slot: vi.fn(), destroy: vi.fn(), atlasProps: null,
 }));
 
 vi.mock('/src/api/index.js', () => ({
+  // The real page lifecycle, fresh for every test (see beforeEach): these tests check what it cleans up.
+  startPage: name => lifecycle.start(name),
   fetchSite: api.fetchSite,
   fetchAlbums: api.fetchAlbums,
   fetchConfig: api.fetchConfig,
@@ -39,7 +43,8 @@ let originalShowModal;
 let originalClose;
 let originalScrollTo;
 
-beforeEach(() => {
+beforeEach(async () => {
+  lifecycle.start = (await vi.importActual('/src/core/page.js')).createPageLifecycle();
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   vi.resetModules();
   vi.clearAllMocks();
