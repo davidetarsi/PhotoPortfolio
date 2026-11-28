@@ -101,6 +101,13 @@ export default defineConfig({
         ...customThemeRollupInput(resolve(__dirname, 'custom/theme.css')),
         ...customPageInputs(customPages, path => resolve(__dirname, path)),
       },
+      output: {
+        // React in a chunk of its own, with a stable name: shared by the dashboard and any
+        // React custom page, cached once, instead of riding in whichever chunk Rollup picks.
+        manualChunks(id) {
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return 'vendor-react'
+        },
+      },
     },
   },
 })
