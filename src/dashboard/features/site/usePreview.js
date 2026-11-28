@@ -29,8 +29,10 @@ export function usePreview({ draftVersion, fieldOpen } = {}) {
 
   useEffect(() => {
     const previous = previousDraft.current;
-    const changed = previous.draftVersion !== undefined && draftVersion !== undefined
-      && previous.draftVersion !== draftVersion;
+    const changed =
+      previous.draftVersion !== undefined &&
+      draftVersion !== undefined &&
+      previous.draftVersion !== draftVersion;
     previousDraft.current = { draftVersion, fieldOpen };
     if (changed && !fieldOpen && !previous.fieldOpen) {
       live.current.clear();
@@ -41,7 +43,12 @@ export function usePreview({ draftVersion, fieldOpen } = {}) {
 
   useEffect(() => {
     const onMessage = event => {
-      if (event.origin !== window.location.origin || !frameRef.current || event.source !== frameRef.current.contentWindow) return;
+      if (
+        event.origin !== window.location.origin ||
+        !frameRef.current ||
+        event.source !== frameRef.current.contentWindow
+      )
+        return;
       if (event.data?.type !== 'preview:ready') return;
       for (const [name, value] of live.current) post({ type: 'preview:field', field: name, value });
       if (focused.current) post({ type: 'preview:focus', field: focused.current });
@@ -50,26 +57,29 @@ export function usePreview({ draftVersion, fieldOpen } = {}) {
     return () => window.removeEventListener('message', onMessage);
   }, [post]);
 
-  return useMemo(() => ({
-    frameRef,
-    field(name, value) {
-      live.current.set(name, value);
-      post({ type: 'preview:field', field: name, value });
-    },
-    focus(name) {
-      focused.current = name;
-      post({ type: 'preview:focus', field: name });
-    },
-    forget(name) {
-      live.current.delete(name);
-    },
-    reset(name) {
-      live.current.delete(name);
-      post({ type: 'preview:reload' });
-    },
-    reload() {
-      // After a reload the page shows what is saved: the texts typed are sent again on ready.
-      post({ type: 'preview:reload' });
-    },
-  }), [post]);
+  return useMemo(
+    () => ({
+      frameRef,
+      field(name, value) {
+        live.current.set(name, value);
+        post({ type: 'preview:field', field: name, value });
+      },
+      focus(name) {
+        focused.current = name;
+        post({ type: 'preview:focus', field: name });
+      },
+      forget(name) {
+        live.current.delete(name);
+      },
+      reset(name) {
+        live.current.delete(name);
+        post({ type: 'preview:reload' });
+      },
+      reload() {
+        // After a reload the page shows what is saved: the texts typed are sent again on ready.
+        post({ type: 'preview:reload' });
+      },
+    }),
+    [post],
+  );
 }

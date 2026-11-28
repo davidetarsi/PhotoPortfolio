@@ -15,16 +15,30 @@ const t = texts.admin.site;
 beforeAll(installDialogPolyfill);
 afterEach(() => vi.unstubAllGlobals());
 
-const SITE = { name: 'Davide', bio: 'Fotografo', hero: null, links: [], texts: { 'about.heading': 'Scrivimi' } };
+const SITE = {
+  name: 'Davide',
+  bio: 'Fotografo',
+  hero: null,
+  links: [],
+  texts: { 'about.heading': 'Scrivimi' },
+};
 const DRAFT = { site: SITE, albums: [], hasDraft: false };
 const STATUS = { hasDraft: false, publishing: false, changes: [] };
 
 let queue;
-function QueueSpy() { queue = useSaveQueue(); return null; }
+function QueueSpy() {
+  queue = useSaveQueue();
+  return null;
+}
 function renderSite() {
   const router = createMemoryRouter(routes, { initialEntries: ['/site'] });
   const client = makeQueryClient();
-  render(<Providers client={client}><QueueSpy /><RouterProvider router={router} /></Providers>);
+  render(
+    <Providers client={client}>
+      <QueueSpy />
+      <RouterProvider router={router} />
+    </Providers>,
+  );
   return client;
 }
 // A Worker that keeps what is saved, as the real one does: a refetch after a save reads it back.
@@ -33,12 +47,17 @@ function worker(extra = {}) {
   return fakeWorker({
     'GET /api/admin/draft': () => draft,
     'GET /api/admin/draft/status': STATUS,
-    'PUT /api/admin/draft/site': init => { draft = { ...draft, site: JSON.parse(init.body) }; return { ok: true }; },
+    'PUT /api/admin/draft/site': init => {
+      draft = { ...draft, site: JSON.parse(init.body) };
+      return { ok: true };
+    },
     ...extra,
   });
 }
-const siteSaves = fetchMock => fetchMock.mock.calls
-  .filter(([path, init]) => path === '/api/admin/draft/site' && init?.method === 'PUT').map(([, init]) => JSON.parse(init.body));
+const siteSaves = fetchMock =>
+  fetchMock.mock.calls
+    .filter(([path, init]) => path === '/api/admin/draft/site' && init?.method === 'PUT')
+    .map(([, init]) => JSON.parse(init.body));
 // A row, once the draft has loaded (before that the rows are there but cannot be opened).
 async function row(label) {
   const button = await screen.findByRole('button', { name: new RegExp(`^${label}`) });
@@ -62,7 +81,9 @@ describe('Site screen', () => {
     renderSite();
     fireEvent.click(await row(t.bioLabel));
     const sheet = await screen.findByRole('dialog', { name: t.bioLabel });
-    fireEvent.change(within(sheet).getByLabelText(t.bioLabel), { target: { value: 'Fotografo di montagna' } });
+    fireEvent.change(within(sheet).getByLabelText(t.bioLabel), {
+      target: { value: 'Fotografo di montagna' },
+    });
     fireEvent.click(within(sheet).getByRole('button', { name: t.done }));
     await waitFor(() => expect(siteSaves(fetchMock).at(-1)?.bio).toBe('Fotografo di montagna'));
     expect((await row(t.bioLabel)).textContent).toContain('Fotografo di montagna');
@@ -110,7 +131,9 @@ describe('Site screen', () => {
     fireEvent.click(await row(t.bioLabel));
     const sheet = await screen.findByRole('dialog', { name: t.bioLabel });
     expect(sheet.classList.contains('dash-field-sheet')).toBe(true);
-    expect(siteStyles).toMatch(/@media\s*\(max-width:\s*640px\)[\s\S]*?\.dash-sheet\.dash-field-sheet\s*\{[^}]*width:\s*100%/);
+    expect(siteStyles).toMatch(
+      /@media\s*\(max-width:\s*640px\)[\s\S]*?\.dash-sheet\.dash-field-sheet\s*\{[^}]*width:\s*100%/,
+    );
   });
 
   it('on a computer the preview stands beside the fields and follows the field being edited', async () => {
@@ -131,7 +154,10 @@ describe('Site screen', () => {
       return fakeWorker({
         'GET /api/admin/draft': () => draft,
         'GET /api/admin/draft/status': STATUS,
-        'PUT /api/admin/draft/site': init => { draft = { ...draft, site: JSON.parse(init.body) }; return { ok: true }; },
+        'PUT /api/admin/draft/site': init => {
+          draft = { ...draft, site: JSON.parse(init.body) };
+          return { ok: true };
+        },
       });
     }
     const addButton = async () => {
@@ -146,10 +172,14 @@ describe('Site screen', () => {
       expect(await screen.findByText(t.linksEmpty)).toBeTruthy();
       fireEvent.click(await addButton());
       const sheet = await screen.findByRole('dialog', { name: t.newLink });
-      fireEvent.change(within(sheet).getByLabelText(t.linkUrlLabel), { target: { value: 'instagram.com/davide' } });
+      fireEvent.change(within(sheet).getByLabelText(t.linkUrlLabel), {
+        target: { value: 'instagram.com/davide' },
+      });
       expect(within(sheet).getByLabelText(t.linkLabelLabel).getAttribute('placeholder')).toBe('Instagram');
       fireEvent.click(within(sheet).getByRole('button', { name: t.done }));
-      await waitFor(() => expect(siteSaves(fetchMock).at(-1)?.links).toEqual([{ url: 'https://instagram.com/davide' }]));
+      await waitFor(() =>
+        expect(siteSaves(fetchMock).at(-1)?.links).toEqual([{ url: 'https://instagram.com/davide' }]),
+      );
       expect(await screen.findByRole('button', { name: /^Instagram/ })).toBeTruthy();
     });
 
@@ -164,7 +194,9 @@ describe('Site screen', () => {
       fireEvent.change(within(sheet).getByLabelText(t.linkUrlLabel), { target: { value: 'example.com' } });
       postMessage.mockClear();
       fireEvent.click(within(sheet).getByRole('button', { name: t.done }));
-      await waitFor(() => expect(postMessage.mock.calls.some(([message]) => message?.type === 'preview:reload')).toBe(true));
+      await waitFor(() =>
+        expect(postMessage.mock.calls.some(([message]) => message?.type === 'preview:reload')).toBe(true),
+      );
     });
 
     it('does not reload the preview when saving a confirmed link fails and keeps the queue error visible', async () => {
@@ -188,7 +220,9 @@ describe('Site screen', () => {
       renderSite();
       fireEvent.click(await addButton());
       const sheet = await screen.findByRole('dialog', { name: t.newLink });
-      fireEvent.change(within(sheet).getByLabelText(t.linkUrlLabel), { target: { value: 'http://old.example' } });
+      fireEvent.change(within(sheet).getByLabelText(t.linkUrlLabel), {
+        target: { value: 'http://old.example' },
+      });
       fireEvent.click(within(sheet).getByRole('button', { name: t.done }));
       expect(within(sheet).getByRole('alert').textContent).toBe(t.linkUrlInvalid);
       await act(() => queue.flush());
@@ -202,19 +236,36 @@ describe('Site screen', () => {
       let sheet = await screen.findByRole('dialog', { name: t.editLink });
       fireEvent.change(within(sheet).getByLabelText(t.linkLabelLabel), { target: { value: 'Codice' } });
       fireEvent.click(within(sheet).getByRole('button', { name: t.done }));
-      await waitFor(() => expect(siteSaves(fetchMock).at(-1)?.links[0]).toEqual({ url: 'https://github.com/d', label: 'Codice' }));
+      await waitFor(() =>
+        expect(siteSaves(fetchMock).at(-1)?.links[0]).toEqual({
+          url: 'https://github.com/d',
+          label: 'Codice',
+        }),
+      );
       fireEvent.click(await screen.findByRole('button', { name: /^Email/ }));
       sheet = await screen.findByRole('dialog', { name: t.editLink });
       fireEvent.click(within(sheet).getByRole('button', { name: t.removeLink }));
-      await waitFor(() => expect(siteSaves(fetchMock).at(-1)?.links).toEqual([{ url: 'https://github.com/d', label: 'Codice' }]));
+      await waitFor(() =>
+        expect(siteSaves(fetchMock).at(-1)?.links).toEqual([
+          { url: 'https://github.com/d', label: 'Codice' },
+        ]),
+      );
     });
 
     it('moves a link with the arrows; the arrow keeps its place in the page', async () => {
       const fetchMock = linksWorker([{ url: 'https://github.com/d' }, { url: 'https://instagram.com/d' }]);
       renderSite();
-      const up = await screen.findByRole('button', { name: formatText(t.moveLinkEarlier, { link: 'Instagram' }) });
+      const up = await screen.findByRole('button', {
+        name: formatText(t.moveLinkEarlier, { link: 'Instagram' }),
+      });
       fireEvent.click(up);
-      await waitFor(() => expect(siteSaves(fetchMock).at(-1)?.links.map(link => link.url)).toEqual(['https://instagram.com/d', 'https://github.com/d']));
+      await waitFor(() =>
+        expect(
+          siteSaves(fetchMock)
+            .at(-1)
+            ?.links.map(link => link.url),
+        ).toEqual(['https://instagram.com/d', 'https://github.com/d']),
+      );
       // The same button, now at the top: still in the page, marked as unable to move further.
       await waitFor(() => expect(up.getAttribute('aria-disabled')).toBe('true'));
       expect(up.isConnected).toBe(true);
@@ -230,12 +281,24 @@ describe('Site screen', () => {
 
   describe('home image', () => {
     function heroWorker(hero) {
-      let draft = { site: { ...SITE, hero }, albums: [{ slug: 'notte', title: 'Notte', description: '', coverName: null }], hasDraft: false };
+      let draft = {
+        site: { ...SITE, hero },
+        albums: [{ slug: 'notte', title: 'Notte', description: '', coverName: null }],
+        hasDraft: false,
+      };
       return fakeWorker({
         'GET /api/admin/draft': () => draft,
         'GET /api/admin/draft/status': STATUS,
-        'GET /api/admin/draft/albums/notte/manifest': [[{ name: 'a.webp', width: 4, height: 3 }, { name: 'b.webp', width: 4, height: 3 }]],
-        'PUT /api/admin/draft/site': init => { draft = { ...draft, site: JSON.parse(init.body) }; return { ok: true }; },
+        'GET /api/admin/draft/albums/notte/manifest': [
+          [
+            { name: 'a.webp', width: 4, height: 3 },
+            { name: 'b.webp', width: 4, height: 3 },
+          ],
+        ],
+        'PUT /api/admin/draft/site': init => {
+          draft = { ...draft, site: JSON.parse(init.body) };
+          return { ok: true };
+        },
       });
     }
 
@@ -246,9 +309,15 @@ describe('Site screen', () => {
       expect(heroRow.textContent).toContain(t.heroNoImage);
       fireEvent.click(heroRow);
       const sheet = await screen.findByRole('dialog', { name: t.heroLabel });
-      fireEvent.click(await within(sheet).findByRole('button', { name: formatText(t.heroPick, { n: 2, album: 'Notte' }) }));
-      await waitFor(() => expect(siteSaves(fetchMock).at(-1)?.hero).toEqual({ album: 'notte', name: 'b.webp' }));
-      expect((await row(t.heroLabel)).querySelector('img').getAttribute('src')).toBe('/api/admin/preview/photo/notte/b.webp');
+      fireEvent.click(
+        await within(sheet).findByRole('button', { name: formatText(t.heroPick, { n: 2, album: 'Notte' }) }),
+      );
+      await waitFor(() =>
+        expect(siteSaves(fetchMock).at(-1)?.hero).toEqual({ album: 'notte', name: 'b.webp' }),
+      );
+      expect((await row(t.heroLabel)).querySelector('img').getAttribute('src')).toBe(
+        '/api/admin/preview/photo/notte/b.webp',
+      );
     });
 
     it('shows the chosen photo, and can leave the home without an image', async () => {
@@ -256,7 +325,9 @@ describe('Site screen', () => {
       renderSite();
       fireEvent.click(await row(t.heroLabel));
       const sheet = await screen.findByRole('dialog', { name: t.heroLabel });
-      const chosen = await within(sheet).findByRole('button', { name: formatText(t.heroPick, { n: 1, album: 'Notte' }) });
+      const chosen = await within(sheet).findByRole('button', {
+        name: formatText(t.heroPick, { n: 1, album: 'Notte' }),
+      });
       expect(chosen.getAttribute('aria-pressed')).toBe('true');
       fireEvent.click(within(sheet).getByRole('button', { name: t.heroNoImage }));
       await waitFor(() => expect(siteSaves(fetchMock).at(-1)?.hero).toBeNull());

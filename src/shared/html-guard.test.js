@@ -14,14 +14,18 @@ function sources(dir) {
 describe('HTML templates', () => {
   it('never assign a raw template literal to innerHTML: use the html tag', () => {
     const offenders = sources('src').flatMap(file =>
-      readFileSync(file, 'utf8').split('\n')
+      readFileSync(file, 'utf8')
+        .split('\n')
         .map((line, i) => (/innerHTML\s*=\s*`/.test(line) ? `${file}:${i + 1}` : null))
-        .filter(Boolean));
+        .filter(Boolean),
+    );
     expect(offenders).toEqual([]);
   });
 
   it('never use dangerouslySetInnerHTML in React code: JSX escapes text by itself', () => {
-    const offenders = sources('src').filter(file => readFileSync(file, 'utf8').includes('dangerouslySetInnerHTML'));
+    const offenders = sources('src').filter(file =>
+      readFileSync(file, 'utf8').includes('dangerouslySetInnerHTML'),
+    );
     expect(offenders).toEqual([]);
   });
 });

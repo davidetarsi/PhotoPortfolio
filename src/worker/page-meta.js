@@ -24,9 +24,12 @@ export function albumMeta(input) {
   const cover = album.coverName ? photoUrl(r2PublicUrl, album.slug, album.coverName) : null;
   const image = cover ?? resolveHeroUrl(site.hero, r2PublicUrl) ?? '';
 
-  const canonical = Object.hasOwn(input, 'origin') && input.origin !== undefined
-    ? (input.origin ? absolutePublicUrl(`/${album.slug}`, input.origin) : '')
-    : `${url.origin}/${album.slug}`;
+  const canonical =
+    Object.hasOwn(input, 'origin') && input.origin !== undefined
+      ? input.origin
+        ? absolutePublicUrl(`/${album.slug}`, input.origin)
+        : ''
+      : `${url.origin}/${album.slug}`;
   return { title, description, image, canonical };
 }
 

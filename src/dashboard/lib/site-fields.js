@@ -10,10 +10,24 @@ export function defaultText(key, texts) {
 }
 
 const identity = [
-  { id: 'site.name', group: 'who', label: 'nameLabel', required: true, multiline: false,
-    read: site => site.name, write: (site, value) => ({ ...site, name: value }) },
-  { id: 'site.bio', group: 'who', label: 'bioLabel', required: false, multiline: true,
-    read: site => site.bio, write: (site, value) => ({ ...site, bio: value }) },
+  {
+    id: 'site.name',
+    group: 'who',
+    label: 'nameLabel',
+    required: true,
+    multiline: false,
+    read: site => site.name,
+    write: (site, value) => ({ ...site, name: value }),
+  },
+  {
+    id: 'site.bio',
+    group: 'who',
+    label: 'bioLabel',
+    required: false,
+    multiline: true,
+    read: site => site.bio,
+    write: (site, value) => ({ ...site, bio: value }),
+  },
 ];
 
 const PAGE_TEXTS = {
@@ -32,7 +46,10 @@ const PAGE_TEXTS = {
  */
 export function textFields(texts) {
   const pageTexts = EDITABLE_TEXT_KEYS.map(key => ({
-    id: `texts.${key}`, textKey: key, required: false, ...PAGE_TEXTS[key],
+    id: `texts.${key}`,
+    textKey: key,
+    required: false,
+    ...PAGE_TEXTS[key],
     read: site => site.texts[key] ?? defaultText(key, texts),
     write: (site, value) => ({ ...site, texts: { ...site.texts, [key]: value } }),
     reset: site => {

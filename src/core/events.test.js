@@ -18,7 +18,9 @@ describe('page event bus', () => {
   it('continues delivery when one listener throws', () => {
     const next = vi.fn();
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    on('photo:open', () => { throw new Error('listener failed'); });
+    on('photo:open', () => {
+      throw new Error('listener failed');
+    });
     on('photo:open', next);
 
     emit('photo:open', { index: 2 });

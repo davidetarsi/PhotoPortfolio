@@ -45,7 +45,11 @@ export function makeFakeBucket(initial = {}) {
       const from = startIdx === -1 ? all.length : startIdx;
       const page = all.slice(from, from + limit);
       const truncated = from + page.length < all.length;
-      return { objects: page.map(key => ({ key })), truncated, ...(truncated ? { cursor: page[page.length - 1] } : {}) };
+      return {
+        objects: page.map(key => ({ key })),
+        truncated,
+        ...(truncated ? { cursor: page[page.length - 1] } : {}),
+      };
     },
   };
 }
@@ -75,7 +79,10 @@ export function makeFakeAssets(pages = {}) {
 
 const te = new TextEncoder();
 const bytesToB64url = bytes =>
-  btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  btoa(String.fromCharCode(...new Uint8Array(bytes)))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
 
 /**
  * Generates a real RSA keypair and creates valid signed JWTs for testing.
@@ -85,7 +92,12 @@ const bytesToB64url = bytes =>
  */
 export async function makeJwtTestKit({ kid = 'test-key-1' } = {}) {
   const { publicKey, privateKey } = await crypto.subtle.generateKey(
-    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+    {
+      name: 'RSASSA-PKCS1-v1_5',
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: 'SHA-256',
+    },
     true,
     ['sign', 'verify'],
   );

@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeProcessDeps } from './encoder.js';
 
 describe('makeProcessDeps', () => {
-  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 
   it('decodes images and encodes them as native WebP when supported', async () => {
     const bitmap = { width: 640, height: 480 };
@@ -16,7 +19,10 @@ describe('makeProcessDeps', () => {
       toBlob: vi.fn(callback => callback(webp)),
     };
     vi.spyOn(document, 'createElement').mockReturnValue(canvas);
-    vi.stubGlobal('createImageBitmap', vi.fn(async () => bitmap));
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => bitmap),
+    );
 
     const deps = await makeProcessDeps();
 

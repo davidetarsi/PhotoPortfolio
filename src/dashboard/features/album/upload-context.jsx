@@ -47,10 +47,13 @@ export function UploadProvider({ children }) {
   const [byAlbum, setByAlbum] = useState({});
   const [announcements, setAnnouncements] = useState([]);
   const announcementId = useRef(0);
-  const announce = text => setAnnouncements(current => [...current, { id: ++announcementId.current, text }].slice(-8));
+  const announce = text =>
+    setAnnouncements(current => [...current, { id: ++announcementId.current, text }].slice(-8));
 
   useEffect(() => {
-    const keep = event => { if (isFileDrag(event)) event.preventDefault(); };
+    const keep = event => {
+      if (isFileDrag(event)) event.preventDefault();
+    };
     window.addEventListener('dragover', keep);
     window.addEventListener('drop', keep);
     return () => {
@@ -59,10 +62,11 @@ export function UploadProvider({ children }) {
     };
   }, []);
 
-  const setAlbum = (slug, update) => setByAlbum(current => ({
-    ...current,
-    [slug]: { ...(current[slug] ?? { rows: [], summary: null }), ...update },
-  }));
+  const setAlbum = (slug, update) =>
+    setByAlbum(current => ({
+      ...current,
+      [slug]: { ...(current[slug] ?? { rows: [], summary: null }), ...update },
+    }));
 
   const start = ({ slug, files, setManifest, makeProcessFileImpl = makeProcessFile }) => {
     const { supported, unsupported } = partitionBySupport([...files]);
@@ -72,12 +76,17 @@ export function UploadProvider({ children }) {
     const key = ['draft-save', 'upload', slug];
     if (client.isMutating({ mutationKey: key }) > 0) return;
 
-    setAlbum(slug, { rows: [], summary: refused.length ? { text: refused[0], tone: 'error', failures: [], retry: [] } : null });
+    setAlbum(slug, {
+      rows: [],
+      summary: refused.length ? { text: refused[0], tone: 'error', failures: [], retry: [] } : null,
+    });
     if (supported.length === 0) {
       if (refused.length) announce(refused[0]);
       return;
     }
-    announce(supported.length === 1 ? t.uploadStartedOne : formatText(t.uploadStarted, { n: supported.length }));
+    announce(
+      supported.length === 1 ? t.uploadStartedOne : formatText(t.uploadStarted, { n: supported.length }),
+    );
 
     // Build a mutation in the shared cache so it keeps its album-specific key and continues
     // to completion after the current route's UploadPanel unmounts.
@@ -104,7 +113,12 @@ export function UploadProvider({ children }) {
           processFile: processOne,
           uploadPhoto: (name, blob) => upload(`/api/admin/staging/${slug}/${encodeURIComponent(name)}`, blob),
           putManifest: async entries => {
-            const add = prev => [...prev, ...entries.filter(entry => !before.has(entry.name) && !prev.some(photo => photo.name === entry.name))];
+            const add = prev => [
+              ...prev,
+              ...entries.filter(
+                entry => !before.has(entry.name) && !prev.some(photo => photo.name === entry.name),
+              ),
+            ];
             if (setManifest(add, { now: true })) return;
             try {
               await fetchFreshManifest(client, slug);
@@ -131,35 +145,61 @@ export function UploadProvider({ children }) {
       },
     });
 
-    mutation.execute().then(({ uploaded, failed }) => {
-      const failures = [...refused, ...failed.map(item => formatText(t.uploadFailedItem, {
-        nome: item.name,
-        motivo: uploadFailureReason(item.error, t),
-      }))];
-      const done = uploaded.length === 1 ? t.uploadSuccessOne : formatText(t.uploadSuccess, { n: uploaded.length });
-      const summary = failed.length === 0
-        ? { text: done, tone: refused.length ? 'error' : 'ok', failures, retry: [] }
-        : { text: formatText(t.uploadPartial, { uploaded: uploaded.length, failed: failed.length }), tone: 'error', failures, retry: failed.map(item => item.file) };
-      setAlbum(slug, { summary });
-      announce(summary.text);
-    }).catch(error => {
-      const manifestRefreshFailed = error.name === 'ManifestRefreshError';
-      if (!manifestRefreshFailed) console.error('Upload could not start:', error);
-      const summary = {
-        text: manifestRefreshFailed ? t.uploadManifestError : formatText(t.uploadError, { message: error.message }),
-        tone: 'error',
-        failures: refused,
-        retry: supported,
-      };
-      setAlbum(slug, { summary });
-      announce(summary.text);
-    });
+    mutation
+      .execute()
+      .then(({ uploaded, failed }) => {
+        const failures = [
+          ...refused,
+          ...failed.map(item =>
+            formatText(t.uploadFailedItem, {
+              nome: item.name,
+              motivo: uploadFailureReason(item.error, t),
+            }),
+          ),
+        ];
+        const done =
+          uploaded.length === 1 ? t.uploadSuccessOne : formatText(t.uploadSuccess, { n: uploaded.length });
+        const summary =
+          failed.length === 0
+            ? { text: done, tone: refused.length ? 'error' : 'ok', failures, retry: [] }
+            : {
+                text: formatText(t.uploadPartial, { uploaded: uploaded.length, failed: failed.length }),
+                tone: 'error',
+                failures,
+                retry: failed.map(item => item.file),
+              };
+        setAlbum(slug, { summary });
+        announce(summary.text);
+      })
+      .catch(error => {
+        const manifestRefreshFailed = error.name === 'ManifestRefreshError';
+        if (!manifestRefreshFailed) console.error('Upload could not start:', error);
+        const summary = {
+          text: manifestRefreshFailed
+            ? t.uploadManifestError
+            : formatText(t.uploadError, { message: error.message }),
+          tone: 'error',
+          failures: refused,
+          retry: supported,
+        };
+        setAlbum(slug, { summary });
+        announce(summary.text);
+      });
   };
 
   return (
     <UploadContext.Provider value={{ byAlbum, start }}>
-      <div className="visually-hidden" role="status" aria-live="polite" aria-atomic="false" aria-relevant="additions text" aria-label={t.uploadAnnouncementLabel}>
-        {announcements.map(item => <span key={item.id}>{item.text}</span>)}
+      <div
+        className="visually-hidden"
+        role="status"
+        aria-live="polite"
+        aria-atomic="false"
+        aria-relevant="additions text"
+        aria-label={t.uploadAnnouncementLabel}
+      >
+        {announcements.map(item => (
+          <span key={item.id}>{item.text}</span>
+        ))}
       </div>
       {children}
     </UploadContext.Provider>

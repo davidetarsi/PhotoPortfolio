@@ -10,7 +10,9 @@
  * @returns {boolean} True when the warning should not be shown.
  */
 export function isExpectedBuildWarning(warning) {
-  return warning.code === 'INEFFECTIVE_DYNAMIC_IMPORT'
-    && typeof warning.id === 'string'
-    && warning.id.replaceAll('\\', '/').endsWith('/src/core/custom-slots.js');
+  return (
+    warning.code === 'INEFFECTIVE_DYNAMIC_IMPORT' &&
+    typeof warning.id === 'string' &&
+    warning.id.replaceAll('\\', '/').endsWith('/src/core/custom-slots.js')
+  );
 }

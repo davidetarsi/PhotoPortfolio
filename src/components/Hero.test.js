@@ -5,7 +5,9 @@ const texts = { landing: { heroSubtitle: 'Sottotitolo.' } };
 
 describe('renderHero', () => {
   let container;
-  beforeEach(() => { container = document.createElement('div'); });
+  beforeEach(() => {
+    container = document.createElement('div');
+  });
 
   it('renderizza titolo, sottotitolo (fallback statico senza bio) e immagine quando heroUrl è presente', () => {
     renderHero(container, { name: 'Davide', heroUrl: 'https://x/img.webp' }, texts);

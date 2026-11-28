@@ -10,7 +10,11 @@ const texts = {
 describe('template default slot adapters', () => {
   it('declares all five page slots with their contracts', () => {
     expect(SLOT_CONTRACTS).toEqual({
-      landing: 'mount', nav: 'mount', footer: 'mount', photoGrid: 'mount', lightbox: 'create',
+      landing: 'mount',
+      nav: 'mount',
+      footer: 'mount',
+      photoGrid: 'mount',
+      lightbox: 'create',
     });
     for (const name of Object.keys(SLOT_CONTRACTS)) expect(defaults[name]).toBeTruthy();
   });
@@ -34,7 +38,9 @@ describe('template default slot adapters', () => {
     const container = document.createElement('div');
     const onPhotoClick = vi.fn();
     const handle = defaults.photoGrid.mount(container, {
-      photos: [{ name: 'lake.jpg', gridUrl: '/lake.webp', width: 4, height: 3 }], texts, onPhotoClick,
+      photos: [{ name: 'lake.jpg', gridUrl: '/lake.webp', width: 4, height: 3 }],
+      texts,
+      onPhotoClick,
     });
 
     container.querySelector('.photo-grid__item').click();
@@ -58,10 +64,7 @@ describe('template default slot adapters', () => {
 
   it('forwards an optional native-dialog container to the default lightbox', () => {
     const container = document.createElement('div');
-    const lightbox = defaults.lightbox.create(
-      [{ name: 'lake.jpg', fullUrl: '/lake.webp' }],
-      { container },
-    );
+    const lightbox = defaults.lightbox.create([{ name: 'lake.jpg', fullUrl: '/lake.webp' }], { container });
     lightbox.open(0);
 
     expect(container.querySelector('.lightbox--open')).not.toBeNull();

@@ -14,7 +14,19 @@ import { normalizeLinks } from '../../shared/site-links.js';
  */
 export function siteForEditing(site, defaults) {
   if (!site) {
-    return { name: defaults.name, bio: defaults.bio ?? '', hero: defaults.heroImage ?? null, links: normalizeLinks(defaults), texts: {} };
+    return {
+      name: defaults.name,
+      bio: defaults.bio ?? '',
+      hero: defaults.heroImage ?? null,
+      links: normalizeLinks(defaults),
+      texts: {},
+    };
   }
-  return { name: site.name, bio: site.bio ?? '', hero: site.hero ?? null, links: normalizeLinks(site), texts: site.texts ?? {} };
+  return {
+    name: site.name,
+    bio: site.bio ?? '',
+    hero: site.hero ?? null,
+    links: normalizeLinks(site),
+    texts: site.texts ?? {},
+  };
 }

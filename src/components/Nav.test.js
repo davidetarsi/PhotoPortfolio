@@ -3,7 +3,9 @@ import { renderNav } from './Nav.js';
 
 describe('renderNav', () => {
   let container;
-  beforeEach(() => { container = document.createElement('div'); });
+  beforeEach(() => {
+    container = document.createElement('div');
+  });
 
   it('renders brand name in original case (uppercase done via CSS)', () => {
     renderNav(container, { name: 'Fotografo Test' }, { nav: { aboutLabel: 'Contatti' } });

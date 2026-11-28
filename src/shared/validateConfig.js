@@ -19,7 +19,7 @@ export function validateSiteConfig(siteConfig) {
   }
   if (!KNOWN_PROVIDERS.includes(siteConfig.provider)) {
     throw new Error(
-      `[validateSiteConfig] siteConfig.provider "${siteConfig.provider}" not recognized. Valid values: ${KNOWN_PROVIDERS.join(', ')}`
+      `[validateSiteConfig] siteConfig.provider "${siteConfig.provider}" not recognized. Valid values: ${KNOWN_PROVIDERS.join(', ')}`,
     );
   }
 }

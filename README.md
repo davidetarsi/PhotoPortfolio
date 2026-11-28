@@ -13,7 +13,7 @@ No database. No server to maintain. Nothing to pay every month.
 
 **🇬🇧 English** · [🇮🇹 Italiano](README.it.md)
 
-🔗 **Live demo:** *(coming soon)*
+🔗 **Live demo:** _(coming soon)_
 
 </div>
 
@@ -68,17 +68,17 @@ It's meant for **photographers who can code**, or for anyone setting up a site f
 
 ## 📸 Screenshots
 
-*(coming soon — home page, album view, and the upload dashboard)*
+_(coming soon — home page, album view, and the upload dashboard)_
 
 ## 🧰 What you need
 
-| | |
-|---|---|
-| ☁️ **Cloudflare account** | the free plan is enough |
-| 🐙 **A GitHub or GitLab account** | to fork the template and let Cloudflare deploy every push |
-| 🌐 **A domain on Cloudflare** | needed for the `/admin` dashboard: Cloudflare Access can protect `/admin` alone only on your own domain. Without one you can still try the site locally |
-| 🟢 **Node.js 22.12+** | `wrangler`, used during setup, requires Node 22 |
-| 🧱 **Terraform 1.9+** | recommended; the [manual path](docs/runbook-cloudflare.md#5-manual-path--creating-resources-from-cloudflare-dashboard) works without it |
+|                                   |                                                                                                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ☁️ **Cloudflare account**         | the free plan is enough                                                                                                                                 |
+| 🐙 **A GitHub or GitLab account** | to fork the template and let Cloudflare deploy every push                                                                                               |
+| 🌐 **A domain on Cloudflare**     | needed for the `/admin` dashboard: Cloudflare Access can protect `/admin` alone only on your own domain. Without one you can still try the site locally |
+| 🟢 **Node.js 22.12+**             | `wrangler`, used during setup, requires Node 22                                                                                                         |
+| 🧱 **Terraform 1.9+**             | recommended; the [manual path](docs/runbook-cloudflare.md#5-manual-path--creating-resources-from-cloudflare-dashboard) works without it                 |
 
 Recurring cost: **zero**, except the domain.
 
@@ -107,7 +107,7 @@ git merge upstream/main
 
 Conflicts, if any, will land on `config/` and `theme/` — that is, on what you customized. Keep your changes inside those files and updates will stay painless. Your `wrangler.json` is never touched: the template ships only `wrangler.example.json`.
 
-> ⚠️ **Forked before 26 September 2026?** Older versions of the template shipped a placeholder `wrangler.json`. Your next merge stops once with a *modify/delete* conflict on it: keep yours with `git add wrangler.json` and commit. [docs/upgrading.md](docs/upgrading.md) is the production update procedure.
+> ⚠️ **Forked before 26 September 2026?** Older versions of the template shipped a placeholder `wrangler.json`. Your next merge stops once with a _modify/delete_ conflict on it: keep yours with `git add wrangler.json` and commit. [docs/upgrading.md](docs/upgrading.md) is the production update procedure.
 
 > 💡 Prefer a private repository, unlinked from the fork? Then `git clone` this repo, point `origin` at your own, and add `upstream` as above: for updates the result is identical.
 
@@ -181,8 +181,8 @@ The site and the dashboard start from these files, so edit them first if you lik
 
 - **`config/site.config.js`** — name, bio, links (social profiles, website, email), hero
 - **`config/albums.config.js`** — example albums, shown on the home page until you create your first album in the dashboard
-- **`config/texts.config.js`** *(optional)* — interface copy
-- **`config/admin.config.js`** *(optional)* — dashboard styling
+- **`config/texts.config.js`** _(optional)_ — interface copy
+- **`config/admin.config.js`** _(optional)_ — dashboard styling
 - **`theme/tokens.css`**, **`theme/typography.css`** and **`theme/fonts.js`** — colors, type and the one Google Fonts link every page uses
 
 ### 7. Sign in to `/admin`
@@ -203,18 +203,18 @@ An optional staging environment exists, but it is not turnkey for a first instal
 
 ## ⚠️ Mistakes to avoid
 
-| Don't | Do instead |
-|---|---|
-| Use "Use this template" | Fork it, so you can merge updates ([above](#-getting-started-and-staying-up-to-date)) |
-| Use Node 20 | Node 22.12 or later |
-| Leave the site without your domain | Attach it to the Worker (step 4): `/admin` works only there |
-| Run `npm run migrate` after using the dashboard | You don't need it: the dashboard creates the data. If you use it, only before the first save from `/admin` |
-| Deploy a build made with `ALLOW_PLACEHOLDER_CSP=1` | Use it only to check that the template builds |
-| Put a notification URL or any secret in `wrangler.json` | `npx wrangler versions secret put …`: the file is public in your repository |
-| Set the Turnstile sitekey without the secret, or the reverse | Set both, or neither ([runbook §9](docs/runbook-cloudflare.md#9-contact-form-notifications-and-spam-protection)) |
-| Serve production photos from `r2.dev` | Add a custom photo domain ([runbook §8](docs/runbook-cloudflare.md#8-custom-domain-for-photos)): `r2.dev` is rate-limited |
-| Set `keep_managed_domain = false` before the photo domain works | Verify the custom domain first, then turn `r2.dev` off |
-| Update an installation that already has staging without `enable_staging = true` | Set it before the first `terraform plan`, or Terraform proposes destroying staging |
+| Don't                                                                           | Do instead                                                                                                                |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Use "Use this template"                                                         | Fork it, so you can merge updates ([above](#-getting-started-and-staying-up-to-date))                                     |
+| Use Node 20                                                                     | Node 22.12 or later                                                                                                       |
+| Leave the site without your domain                                              | Attach it to the Worker (step 4): `/admin` works only there                                                               |
+| Run `npm run migrate` after using the dashboard                                 | You don't need it: the dashboard creates the data. If you use it, only before the first save from `/admin`                |
+| Deploy a build made with `ALLOW_PLACEHOLDER_CSP=1`                              | Use it only to check that the template builds                                                                             |
+| Put a notification URL or any secret in `wrangler.json`                         | `npx wrangler versions secret put …`: the file is public in your repository                                               |
+| Set the Turnstile sitekey without the secret, or the reverse                    | Set both, or neither ([runbook §9](docs/runbook-cloudflare.md#9-contact-form-notifications-and-spam-protection))          |
+| Serve production photos from `r2.dev`                                           | Add a custom photo domain ([runbook §8](docs/runbook-cloudflare.md#8-custom-domain-for-photos)): `r2.dev` is rate-limited |
+| Set `keep_managed_domain = false` before the photo domain works                 | Verify the custom domain first, then turn `r2.dev` off                                                                    |
+| Update an installation that already has staging without `enable_staging = true` | Set it before the first `terraform plan`, or Terraform proposes destroying staging                                        |
 
 ## 🖼️ Using the site once it's live
 
@@ -260,19 +260,19 @@ public/          ← static assets (favicon). `_headers` doesn't live here: it's
 
 ## 🧱 Architecture
 
-| Layer | Technology |
-|---|---|
-| **Hosting** | Cloudflare Workers (static assets + API for `/admin`) |
-| **Photo storage** | Cloudflare R2 (public bucket via r2.dev or a custom domain) |
-| **Contact messages** | Cloudflare R2, a private bucket read only by the Worker |
-| **Admin authentication** | Cloudflare Access (Zero Trust) with JWT |
-| **Bundler** | Vite 8.x, multi-page — entry points in `vite.config.js` |
-| **Security headers** | generated from `wrangler.json` at build time |
-| **OpenGraph meta tags** | injected at build time from `site.config.js` |
-| **Framework** | vanilla JS/HTML/CSS on the public site; React available for your own components in `custom/` |
-| **Setup** | `npm run setup` (Terraform) and `npm run setup:secrets` |
-| **Photo compression** | `npm run compress -- --input <path>` — for HEIC, TIFF and bulk uploads (Sharp, WebP 1900px q85) |
-| **Direct photo upload** | `npm run upload -- --album <slug> --input <optimized-directory>` — uploads a prepared directory and its `manifest.json` directly to R2; requires the optional `.env` credentials and is not the normal dashboard workflow. |
+| Layer                    | Technology                                                                                                                                                                                                                 |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Hosting**              | Cloudflare Workers (static assets + API for `/admin`)                                                                                                                                                                      |
+| **Photo storage**        | Cloudflare R2 (public bucket via r2.dev or a custom domain)                                                                                                                                                                |
+| **Contact messages**     | Cloudflare R2, a private bucket read only by the Worker                                                                                                                                                                    |
+| **Admin authentication** | Cloudflare Access (Zero Trust) with JWT                                                                                                                                                                                    |
+| **Bundler**              | Vite 8.x, multi-page — entry points in `vite.config.js`                                                                                                                                                                    |
+| **Security headers**     | generated from `wrangler.json` at build time                                                                                                                                                                               |
+| **OpenGraph meta tags**  | injected at build time from `site.config.js`                                                                                                                                                                               |
+| **Framework**            | vanilla JS/HTML/CSS on the public site; React available for your own components in `custom/`                                                                                                                               |
+| **Setup**                | `npm run setup` (Terraform) and `npm run setup:secrets`                                                                                                                                                                    |
+| **Photo compression**    | `npm run compress -- --input <path>` — for HEIC, TIFF and bulk uploads (Sharp, WebP 1900px q85)                                                                                                                            |
+| **Direct photo upload**  | `npm run upload -- --album <slug> --input <optimized-directory>` — uploads a prepared directory and its `manifest.json` directly to R2; requires the optional `.env` credentials and is not the normal dashboard workflow. |
 
 ## 🤝 Contributing
 

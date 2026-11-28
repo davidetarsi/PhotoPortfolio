@@ -13,20 +13,26 @@ const createConfig = () => ({
   ],
   ratelimits: [{ name: 'CONTACT_RATE_LIMITER', namespace_id: '1001', simple: { limit: 20, period: 60 } }],
   vars: {
-    ACCESS_TEAM_DOMAIN: 'team.cloudflareaccess.com', ACCESS_AUD: 'prod-aud',
-    R2_PUBLIC_URL: 'https://photos.example', TURNSTILE_SITEKEY: '0x4AAAA-prod',
+    ACCESS_TEAM_DOMAIN: 'team.cloudflareaccess.com',
+    ACCESS_AUD: 'prod-aud',
+    R2_PUBLIC_URL: 'https://photos.example',
+    TURNSTILE_SITEKEY: '0x4AAAA-prod',
   },
-  env: { staging: {
-    r2_buckets: [
-      { binding: 'BUCKET', bucket_name: 'photos-stage' },
-      { binding: 'PRIVATE_BUCKET', bucket_name: 'messages-stage' },
-    ],
-    ratelimits: [{ name: 'CONTACT_RATE_LIMITER', namespace_id: '1002', simple: { limit: 20, period: 60 } }],
-    vars: {
-      ACCESS_TEAM_DOMAIN: 'team.cloudflareaccess.com', ACCESS_AUD: 'stage-aud',
-      R2_PUBLIC_URL: 'https://stage.example', TURNSTILE_SITEKEY: '0x4AAAA-stage',
+  env: {
+    staging: {
+      r2_buckets: [
+        { binding: 'BUCKET', bucket_name: 'photos-stage' },
+        { binding: 'PRIVATE_BUCKET', bucket_name: 'messages-stage' },
+      ],
+      ratelimits: [{ name: 'CONTACT_RATE_LIMITER', namespace_id: '1002', simple: { limit: 20, period: 60 } }],
+      vars: {
+        ACCESS_TEAM_DOMAIN: 'team.cloudflareaccess.com',
+        ACCESS_AUD: 'stage-aud',
+        R2_PUBLIC_URL: 'https://stage.example',
+        TURNSTILE_SITEKEY: '0x4AAAA-stage',
+      },
     },
-  } },
+  },
 });
 const writeConfig = config => {
   const dir = mkdtempSync(join(tmpdir(), 'security-preflight-'));
@@ -62,7 +68,9 @@ describe('security:check CLI', () => {
   });
 
   it('segnala il file assente in modo deterministico', () => {
-    const result = spawnSync(process.execPath, [script, '/nonexistent/wrangler.json', 'production'], { encoding: 'utf8' });
+    const result = spawnSync(process.execPath, [script, '/nonexistent/wrangler.json', 'production'], {
+      encoding: 'utf8',
+    });
     expect(result.status).toBe(2);
     expect(result.stderr).toContain('config: cannot read');
     expect(result.stderr).not.toContain('TURNSTILE_SECRET');
@@ -77,12 +85,17 @@ describe('security:check CLI', () => {
         environment: 'staging',
       },
       {
-        config: { ...createConfig(), vars: { ...createConfig().vars, ACCESS_AUD: { secret: 'PRIVATE_SENTINEL' } } },
+        config: {
+          ...createConfig(),
+          vars: { ...createConfig().vars, ACCESS_AUD: { secret: 'PRIVATE_SENTINEL' } },
+        },
         environment: 'production',
       },
     ]) {
       if (config.vars) config.vars.TURNSTILE_SITEKEY = '   ';
-      const result = spawnSync(process.execPath, [script, writeConfig(config), environment], { encoding: 'utf8' });
+      const result = spawnSync(process.execPath, [script, writeConfig(config), environment], {
+        encoding: 'utf8',
+      });
       expect(result.status).toBe(1);
       expect(result.stderr).toMatch(/r2_buckets|ratelimits|vars\.ACCESS_AUD|vars\.TURNSTILE_SITEKEY/);
       expect(result.stderr).not.toContain('PRIVATE_SENTINEL');
@@ -94,7 +107,9 @@ describe('security:check CLI', () => {
   it('rifiuta il placeholder bucket dell esempio senza stampare i valori', () => {
     const config = createConfig();
     config.r2_buckets[1].bucket_name = 'il-tuo-bucket-messages';
-    const result = spawnSync(process.execPath, [script, writeConfig(config), 'production'], { encoding: 'utf8' });
+    const result = spawnSync(process.execPath, [script, writeConfig(config), 'production'], {
+      encoding: 'utf8',
+    });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('r2_buckets.PRIVATE_BUCKET');
     expect(result.stderr).not.toContain('il-tuo-bucket-messages');

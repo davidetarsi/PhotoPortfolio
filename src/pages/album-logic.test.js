@@ -7,8 +7,11 @@ const entries = [{ name: 'a.webp', width: 1, height: 2 }];
 
 describe('resolveAlbumPage', () => {
   it('caso valido → photos con album risolto', () => {
-    expect(resolveAlbumPage('sport', albumsOk, { ok: true, data: entries }))
-      .toEqual({ kind: 'photos', album: sport, entries });
+    expect(resolveAlbumPage('sport', albumsOk, { ok: true, data: entries })).toEqual({
+      kind: 'photos',
+      album: sport,
+      entries,
+    });
   });
   it('manifest vuoto o assente ma album esistente → empty (album appena creato)', () => {
     expect(resolveAlbumPage('sport', albumsOk, { ok: true, data: [] }).kind).toBe('empty');
@@ -26,11 +29,17 @@ describe('resolveAlbumPage', () => {
     expect(r.album.title).toBe('sport');
   });
   it('manifest NETWORK → error network; manifest MALFORMED/UNKNOWN → error unknown', () => {
-    expect(resolveAlbumPage('sport', albumsOk, { ok: false, error: 'NETWORK' }))
-      .toEqual({ kind: 'error', code: 'network' });
-    expect(resolveAlbumPage('sport', albumsOk, { ok: false, error: 'MALFORMED' }))
-      .toEqual({ kind: 'error', code: 'unknown' });
-    expect(resolveAlbumPage('sport', albumsOk, { ok: false, error: 'UNKNOWN' }))
-      .toEqual({ kind: 'error', code: 'unknown' });
+    expect(resolveAlbumPage('sport', albumsOk, { ok: false, error: 'NETWORK' })).toEqual({
+      kind: 'error',
+      code: 'network',
+    });
+    expect(resolveAlbumPage('sport', albumsOk, { ok: false, error: 'MALFORMED' })).toEqual({
+      kind: 'error',
+      code: 'unknown',
+    });
+    expect(resolveAlbumPage('sport', albumsOk, { ok: false, error: 'UNKNOWN' })).toEqual({
+      kind: 'error',
+      code: 'unknown',
+    });
   });
 });

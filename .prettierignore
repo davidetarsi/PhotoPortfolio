@@ -4,3 +4,5 @@ coverage
 mockups
 docs
 package-lock.json
+infra/.terraform
+wrangler.json

@@ -15,22 +15,27 @@ export const MESSAGE_MS = 4000;
 
 /** One line per problem that stops a publication. */
 export function describeProblem({ slug, name, reason }) {
-  const template = { PHOTO_MISSING: t.problemPhotoMissing, COVER_NOT_IN_ALBUM: t.problemCover, HERO_NOT_IN_ALBUM: t.problemHero }[reason];
+  const template = {
+    PHOTO_MISSING: t.problemPhotoMissing,
+    COVER_NOT_IN_ALBUM: t.problemCover,
+    HERO_NOT_IN_ALBUM: t.problemHero,
+  }[reason];
   return formatText(template ?? t.problemPhotoMissing, { album: slug, name });
 }
 
 /** One line per change the publication would make. */
 export function describeChange({ type, slug, count }) {
-  const template = {
-    site: t.changeSite,
-    'albums-reordered': t.changeAlbumsReordered,
-    'album-added': t.changeAlbumAdded,
-    'album-removed': t.changeAlbumRemoved,
-    'album-changed': t.changeAlbumChanged,
-    'photos-added': count === 1 ? t.changePhotosAddedOne : t.changePhotosAdded,
-    'photos-removed': count === 1 ? t.changePhotosRemovedOne : t.changePhotosRemoved,
-    'photos-reordered': t.changePhotosReordered,
-  }[type] ?? type;
+  const template =
+    {
+      site: t.changeSite,
+      'albums-reordered': t.changeAlbumsReordered,
+      'album-added': t.changeAlbumAdded,
+      'album-removed': t.changeAlbumRemoved,
+      'album-changed': t.changeAlbumChanged,
+      'photos-added': count === 1 ? t.changePhotosAddedOne : t.changePhotosAdded,
+      'photos-removed': count === 1 ? t.changePhotosRemovedOne : t.changePhotosRemoved,
+      'photos-reordered': t.changePhotosReordered,
+    }[type] ?? type;
   return formatText(template, { album: slug, n: count });
 }
 
@@ -89,7 +94,10 @@ export function PublishBar() {
     if (saveError) {
       starting.current = false;
       // A refused value would be published without the change on screen: it must be fixed first.
-      setMessage({ text: formatText(saveError.refused ? t.saveRefused : t.saveFailed, { message: saveError.message }), tone: 'error' });
+      setMessage({
+        text: formatText(saveError.refused ? t.saveRefused : t.saveFailed, { message: saveError.message }),
+        tone: 'error',
+      });
       return;
     }
     // An upload that started just before the click is still writing to the waiting area.
@@ -130,7 +138,13 @@ export function PublishBar() {
       setMessage({ text: t.discarded, tone: 'ok' });
     } catch (error) {
       setConfirming(false);
-      setMessage({ text: error.body?.error === 'PUBLISH_IN_PROGRESS' ? t.inProgress : formatText(t.failed, { message: error.message }), tone: 'error' });
+      setMessage({
+        text:
+          error.body?.error === 'PUBLISH_IN_PROGRESS'
+            ? t.inProgress
+            : formatText(t.failed, { message: error.message }),
+        tone: 'error',
+      });
     } finally {
       queue.resume();
     }
@@ -143,34 +157,67 @@ export function PublishBar() {
     <section className="dash-publish" aria-label={t.regionLabel}>
       <div className="dash-publish__row">
         <p className="dash-publish__count" role="status">
-          {publish.isPending ? (photosLeft ? formatText(t.photosLeft, { n: photosLeft }) : t.publishing)
-            : dirty && changes.length > 0 ? (
-              <button type="button" className="dash-publish__changes" onClick={() => setListing(true)}>{count}</button>
-            ) : dirty ? count : message?.text}
+          {publish.isPending ? (
+            photosLeft ? (
+              formatText(t.photosLeft, { n: photosLeft })
+            ) : (
+              t.publishing
+            )
+          ) : dirty && changes.length > 0 ? (
+            <button type="button" className="dash-publish__changes" onClick={() => setListing(true)}>
+              {count}
+            </button>
+          ) : dirty ? (
+            count
+          ) : (
+            message?.text
+          )}
         </p>
         {dirty && (
           <div className="dash-publish__actions">
             {/* Once a publication has started it can only be finished (the Worker refuses to discard). */}
-            {!publishing && <Button onClick={() => setConfirming(true)} disabled={busy} className="dash-publish__discard">{t.discard}</Button>}
-            <a className="dash-button dash-button--secondary" href="/?preview=1" target="_blank" rel="noopener">{t.preview}</a>
-            <Button variant="primary" onClick={onPublish} disabled={busy}>{publishing ? t.resume : t.publish}</Button>
+            {!publishing && (
+              <Button onClick={() => setConfirming(true)} disabled={busy} className="dash-publish__discard">
+                {t.discard}
+              </Button>
+            )}
+            <a
+              className="dash-button dash-button--secondary"
+              href="/?preview=1"
+              target="_blank"
+              rel="noopener"
+            >
+              {t.preview}
+            </a>
+            <Button variant="primary" onClick={onPublish} disabled={busy}>
+              {publishing ? t.resume : t.publish}
+            </Button>
           </div>
         )}
       </div>
       {message && dirty && (
-        <p className={`dash-publish__message dash-publish__message--${message.tone}`} role={message.tone === 'error' ? 'alert' : 'status'}>
+        <p
+          className={`dash-publish__message dash-publish__message--${message.tone}`}
+          role={message.tone === 'error' ? 'alert' : 'status'}
+        >
           {message.text}
         </p>
       )}
       {problems.length > 0 && (
         <div className="dash-publish__problems" role="alert">
           <p>{t.problemsTitle}</p>
-          <ul>{problems.map(problem => <li key={`${problem.slug}/${problem.name}/${problem.reason}`}>{describeProblem(problem)}</li>)}</ul>
+          <ul>
+            {problems.map(problem => (
+              <li key={`${problem.slug}/${problem.name}/${problem.reason}`}>{describeProblem(problem)}</li>
+            ))}
+          </ul>
         </div>
       )}
       <Sheet open={listing} onClose={() => setListing(false)} title={t.changesTitle}>
         <ul className="dash-publish__list">
-          {changes.map(change => <li key={`${change.type}/${change.slug ?? ''}`}>{describeChange(change)}</li>)}
+          {changes.map(change => (
+            <li key={`${change.type}/${change.slug ?? ''}`}>{describeChange(change)}</li>
+          ))}
         </ul>
         <div className="dash-confirm__actions">
           <Button onClick={() => setListing(false)}>{t.close}</Button>

@@ -72,7 +72,12 @@ describe('startPreviewBridge', () => {
       <a id="admin" href="/admin">Admin</a>
       <a id="out" href="https://example.com/">Out</a>`;
     frame = makeFrameWindow();
-    stop = startPreviewBridge({ win: frame.win, doc: document, draft: async () => ({ ok: true }), on: () => () => {} });
+    stop = startPreviewBridge({
+      win: frame.win,
+      doc: document,
+      draft: async () => ({ ok: true }),
+      on: () => () => {},
+    });
   });
   afterEach(() => stop());
 
@@ -89,7 +94,10 @@ describe('startPreviewBridge', () => {
   });
 
   it('ignores messages from another origin, another window, or values that are not text', () => {
-    frame.send({ type: 'preview:field', field: 'site.name', value: 'Evil' }, { origin: 'https://evil.example' });
+    frame.send(
+      { type: 'preview:field', field: 'site.name', value: 'Evil' },
+      { origin: 'https://evil.example' },
+    );
     frame.send({ type: 'preview:field', field: 'site.name', value: 'Evil' }, { source: {} });
     frame.send({ type: 'preview:field', field: 'site.name', value: 42 });
     expect(document.querySelector('h1').textContent).toBe('Old name');
@@ -118,7 +126,7 @@ describe('startPreviewBridge', () => {
     expect(document.querySelector('h1').style.outline).toBe('');
   });
 
-  it('an empty value shows the element\'s fallback, as the page does', () => {
+  it("an empty value shows the element's fallback, as the page does", () => {
     document.querySelector('h1').dataset.fallback = 'Photography portfolio.';
     frame.send({ type: 'preview:field', field: 'site.name', value: '  ' });
     expect(document.querySelector('h1').textContent).toBe('Photography portfolio.');
@@ -152,7 +160,8 @@ describe('startPreviewBridge', () => {
     // jsdom cannot navigate: stop the click after the bridge has rewritten the link.
     const noNavigation = event => event.preventDefault();
     document.addEventListener('click', noNavigation);
-    for (const id of ['about', 'album', 'administration', 'admin', 'out']) document.getElementById(id).click();
+    for (const id of ['about', 'album', 'administration', 'admin', 'out'])
+      document.getElementById(id).click();
     document.removeEventListener('click', noNavigation);
     expect(document.getElementById('about').getAttribute('href')).toBe('/about?preview=1');
     expect(document.getElementById('album').getAttribute('href')).toBe('/notte?preview=1#top');
@@ -175,28 +184,55 @@ describe('page ready and availability', () => {
   it('tells the embedding page when the page is ready', () => {
     const frame = makeFrameWindow();
     let listener;
-    const stop = startPreviewBridge({ win: frame.win, doc: document, draft: async () => ({ ok: true }), on: (type, l) => { listener = l; return () => {}; } });
+    const stop = startPreviewBridge({
+      win: frame.win,
+      doc: document,
+      draft: async () => ({ ok: true }),
+      on: (type, l) => {
+        listener = l;
+        return () => {};
+      },
+    });
     listener({ page: 'home', restored: true });
-    expect(frame.parent.postMessage).toHaveBeenCalledWith({ type: 'preview:ready', page: 'home', restored: true, path: '/' }, ORIGIN);
+    expect(frame.parent.postMessage).toHaveBeenCalledWith(
+      { type: 'preview:ready', page: 'home', restored: true, path: '/' },
+      ORIGIN,
+    );
     stop();
   });
 
   it('a page of custom/ (no page:ready) announces itself once loaded', async () => {
     const frame = makeFrameWindow();
     frame.win.location.pathname = '/archive';
-    const stop = startPreviewBridge({ win: frame.win, doc: document, draft: async () => ({ ok: true }), on: () => () => {} });
+    const stop = startPreviewBridge({
+      win: frame.win,
+      doc: document,
+      draft: async () => ({ ok: true }),
+      on: () => () => {},
+    });
     frame.fire('load');
     frame.fire('load');
     await flush();
     expect(frame.parent.postMessage).toHaveBeenCalledTimes(1);
-    expect(frame.parent.postMessage).toHaveBeenCalledWith({ type: 'preview:ready', page: null, restored: false, path: '/archive' }, ORIGIN);
+    expect(frame.parent.postMessage).toHaveBeenCalledWith(
+      { type: 'preview:ready', page: null, restored: false, path: '/archive' },
+      ORIGIN,
+    );
     stop();
   });
 
   it('after page:ready, the load does not announce a second time', async () => {
     const frame = makeFrameWindow();
     let listener;
-    const stop = startPreviewBridge({ win: frame.win, doc: document, draft: async () => ({ ok: true }), on: (type, l) => { listener = l; return () => {}; } });
+    const stop = startPreviewBridge({
+      win: frame.win,
+      doc: document,
+      draft: async () => ({ ok: true }),
+      on: (type, l) => {
+        listener = l;
+        return () => {};
+      },
+    });
     listener({ page: 'home' });
     frame.fire('load');
     await flush();
@@ -213,7 +249,10 @@ describe('page ready and availability', () => {
     owner.ready();
     owner.ready();
     expect(frame.parent.postMessage).toHaveBeenCalledTimes(1);
-    expect(frame.parent.postMessage).toHaveBeenCalledWith({ type: 'preview:ready', page: 'home', restored: false, path: '/' }, ORIGIN);
+    expect(frame.parent.postMessage).toHaveBeenCalledWith(
+      { type: 'preview:ready', page: 'home', restored: false, path: '/' },
+      ORIGIN,
+    );
     stop();
   });
 
@@ -230,7 +269,10 @@ describe('page ready and availability', () => {
     frame.fire('pageshow', show);
     expect(frame.win.location.reload).toHaveBeenCalledOnce();
     expect(frame.parent.postMessage).toHaveBeenCalledTimes(2);
-    expect(frame.parent.postMessage).toHaveBeenLastCalledWith({ type: 'preview:ready', page: 'home', restored: true, path: '/' }, ORIGIN);
+    expect(frame.parent.postMessage).toHaveBeenLastCalledWith(
+      { type: 'preview:ready', page: 'home', restored: true, path: '/' },
+      ORIGIN,
+    );
     stop();
   });
 
@@ -239,7 +281,15 @@ describe('page ready and availability', () => {
     frame.win.parent = frame.win;
     frame.win.postMessage = vi.fn();
     let listener;
-    const stop = startPreviewBridge({ win: frame.win, doc: document, draft: async () => ({ ok: true }), on: (type, l) => { listener = l; return () => {}; } });
+    const stop = startPreviewBridge({
+      win: frame.win,
+      doc: document,
+      draft: async () => ({ ok: true }),
+      on: (type, l) => {
+        listener = l;
+        return () => {};
+      },
+    });
     listener({ page: 'home' });
     frame.fire('load');
     await flush();
@@ -251,7 +301,12 @@ describe('page ready and availability', () => {
     const frame = makeFrameWindow();
     frame.win.parent = frame.win;
     document.body.innerHTML = '<h1 data-field="site.name">Old</h1>';
-    const stop = startPreviewBridge({ win: frame.win, doc: document, draft: async () => ({ ok: true }), on: () => () => {} });
+    const stop = startPreviewBridge({
+      win: frame.win,
+      doc: document,
+      draft: async () => ({ ok: true }),
+      on: () => () => {},
+    });
     frame.send({ type: 'preview:field', field: 'site.name', value: 'New' }, { source: frame.win });
     expect(document.querySelector('h1').textContent).toBe('Old');
     stop();
@@ -259,7 +314,12 @@ describe('page ready and availability', () => {
 
   it('says so when the draft cannot be read (no dashboard sign-in)', async () => {
     document.body.innerHTML = '<main></main>';
-    const stop = startPreviewBridge({ win: makeFrameWindow().win, doc: document, draft: async () => ({ ok: false, error: 'NETWORK' }), on: () => () => {} });
+    const stop = startPreviewBridge({
+      win: makeFrameWindow().win,
+      doc: document,
+      draft: async () => ({ ok: false, error: 'NETWORK' }),
+      on: () => () => {},
+    });
     await flush();
     expect(document.querySelector('.preview-notice').textContent).toBe(texts.preview.unavailable);
     stop();
@@ -267,7 +327,12 @@ describe('page ready and availability', () => {
 
   it('shows nothing when the draft is readable', async () => {
     document.body.innerHTML = '<main></main>';
-    const stop = startPreviewBridge({ win: makeFrameWindow().win, doc: document, draft: async () => ({ ok: true }), on: () => () => {} });
+    const stop = startPreviewBridge({
+      win: makeFrameWindow().win,
+      doc: document,
+      draft: async () => ({ ok: true }),
+      on: () => () => {},
+    });
     await flush();
     expect(document.querySelector('.preview-notice')).toBeNull();
     stop();

@@ -6,7 +6,10 @@ const site = { name: 'Nome', bio: '', heroUrl: null, social: {} };
 
 const mountWith = async data => {
   const container = document.createElement('div');
-  await landing.mount(container, { texts, data: Promise.resolve({ site, albumsError: null, r2PublicUrl: 'https://photos.example.com', ...data }) });
+  await landing.mount(container, {
+    texts,
+    data: Promise.resolve({ site, albumsError: null, r2PublicUrl: 'https://photos.example.com', ...data }),
+  });
   return container;
 };
 

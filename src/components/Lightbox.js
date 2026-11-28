@@ -57,7 +57,10 @@ export function createLightbox(photos, { onClose, container = document.body } = 
     el.setAttribute('aria-hidden', 'true');
     imgEl.src = '';
     if (wasOpen) onClose?.(current);
-    if (_triggerEl) { _triggerEl.focus({ preventScroll: true }); _triggerEl = null; }
+    if (_triggerEl) {
+      _triggerEl.focus({ preventScroll: true });
+      _triggerEl = null;
+    }
   }
 
   // For code that creates multiple lightboxes in a page's lifetime (e.g., admin preview
@@ -74,9 +77,17 @@ export function createLightbox(photos, { onClose, container = document.body } = 
   }
 
   closeBtn.addEventListener('click', close);
-  prevBtn.addEventListener('click', e => { e.stopPropagation(); step(-1); });
-  nextBtn.addEventListener('click', e => { e.stopPropagation(); step(1); });
-  el.addEventListener('click', e => { if (e.target === el) close(); });
+  prevBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    step(-1);
+  });
+  nextBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    step(1);
+  });
+  el.addEventListener('click', e => {
+    if (e.target === el) close();
+  });
 
   el.addEventListener('keydown', e => {
     if (!el.classList.contains('lightbox--open')) return;
@@ -91,9 +102,11 @@ export function createLightbox(photos, { onClose, container = document.body } = 
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
       if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault(); last.focus();
+        e.preventDefault();
+        last.focus();
       } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault(); first.focus();
+        e.preventDefault();
+        first.focus();
       }
     }
   });
@@ -107,13 +120,23 @@ export function createLightbox(photos, { onClose, container = document.body } = 
   document.addEventListener('keydown', onDocumentKeydown);
 
   let touchX = null;
-  el.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
-  el.addEventListener('touchend', e => {
-    if (touchX === null) return;
-    const dx = e.changedTouches[0].clientX - touchX;
-    if (Math.abs(dx) > 45) step(dx > 0 ? -1 : 1);
-    touchX = null;
-  }, { passive: true });
+  el.addEventListener(
+    'touchstart',
+    e => {
+      touchX = e.touches[0].clientX;
+    },
+    { passive: true },
+  );
+  el.addEventListener(
+    'touchend',
+    e => {
+      if (touchX === null) return;
+      const dx = e.changedTouches[0].clientX - touchX;
+      if (Math.abs(dx) > 45) step(dx > 0 ? -1 : 1);
+      touchX = null;
+    },
+    { passive: true },
+  );
 
   return { open, close, destroy };
 }

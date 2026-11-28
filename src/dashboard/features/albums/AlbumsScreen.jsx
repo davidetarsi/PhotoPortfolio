@@ -31,10 +31,14 @@ export function AlbumsScreen() {
     // A new album starts with an empty manifest in the draft (spec, plan-2 rules): it
     // never inherits the photos of a removed album with the same address.
     client.setQueryData(keys.manifest(album.slug), []);
-    client.setQueryData(keys.draft, old => old ? {
-      ...old,
-      albumSummaries: { ...old.albumSummaries, [album.slug]: { photoCount: 0, firstPhoto: null } },
-    } : old);
+    client.setQueryData(keys.draft, old =>
+      old
+        ? {
+            ...old,
+            albumSummaries: { ...old.albumSummaries, [album.slug]: { photoCount: 0, firstPhoto: null } },
+          }
+        : old,
+    );
     queue.set(`manifest:${album.slug}`, [], { now: true });
     setCreating(false);
     navigate(`/album/${album.slug}`);
@@ -43,7 +47,9 @@ export function AlbumsScreen() {
   return (
     <section className="dash-albums" aria-labelledby="dash-albums-title">
       <div className="dash-screen-head">
-        <h1 id="dash-albums-title" className="dash-screen-title">{t.sectionTitle}</h1>
+        <h1 id="dash-albums-title" className="dash-screen-title">
+          {t.sectionTitle}
+        </h1>
         <div className="dash-screen-head__actions">
           {albums?.length > 1 && (
             <Button onClick={() => setReordering(value => !value)} aria-pressed={reordering}>
@@ -51,18 +57,32 @@ export function AlbumsScreen() {
             </Button>
           )}
           {/* Until the albums have loaded there is no list to add to. */}
-          <Button variant="primary" onClick={() => setCreating(true)} disabled={!albums}>{t.create}</Button>
+          <Button variant="primary" onClick={() => setCreating(true)} disabled={!albums}>
+            {t.create}
+          </Button>
         </div>
       </div>
       {reordering && <p className="dash-hint">{t.reorderHint}</p>}
       {!isPending && albums?.length === 0 && <p className="dash-empty">{t.empty}</p>}
       <ul ref={listRef} className={`dash-album-grid${reordering ? ' dash-album-grid--reordering' : ''}`}>
         {(albums ?? []).map((album, index) => (
-          <AlbumCard key={album.slug} album={album} summary={albumSummaries?.[album.slug]} index={index} total={albums.length}
-            reordering={reordering} onMove={move} />
+          <AlbumCard
+            key={album.slug}
+            album={album}
+            summary={albumSummaries?.[album.slug]}
+            index={index}
+            total={albums.length}
+            reordering={reordering}
+            onMove={move}
+          />
         ))}
       </ul>
-      <NewAlbumSheet open={creating} albums={albums ?? []} onCreate={create} onClose={() => setCreating(false)} />
+      <NewAlbumSheet
+        open={creating}
+        albums={albums ?? []}
+        onCreate={create}
+        onClose={() => setCreating(false)}
+      />
     </section>
   );
 }

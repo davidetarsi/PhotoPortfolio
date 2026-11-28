@@ -8,7 +8,10 @@ import { normalizeFilename, assignUniqueName } from './naming.js';
  * @returns {Function} Detach function to remove the guard.
  */
 export function attachBeforeUnloadGuard(win = window) {
-  const handler = e => { e.preventDefault(); e.returnValue = ''; };
+  const handler = e => {
+    e.preventDefault();
+    e.returnValue = '';
+  };
   win.addEventListener('beforeunload', handler);
   return () => win.removeEventListener('beforeunload', handler);
 }
@@ -31,8 +34,8 @@ export async function runBatch({
   files,
   existingManifest,
   processFile,
-  uploadPhoto,     // async (name, blob) => void
-  putManifest,     // async (entries) => void
+  uploadPhoto, // async (name, blob) => void
+  putManifest, // async (entries) => void
   onProgress = () => {},
   attachGuard = attachBeforeUnloadGuard,
   concurrency = 3,

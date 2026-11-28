@@ -9,7 +9,7 @@ describe('resolveHeroUrl', () => {
     expect(url).toBe('https://img.example.com/natura/montagna.webp');
   });
 
-  it('toglie il trailing slash dal dominio prima di costruire l\'URL', () => {
+  it("toglie il trailing slash dal dominio prima di costruire l'URL", () => {
     const heroImage = { album: 'street', name: 'strada.webp' };
     const r2PublicUrl = 'https://img.example.com/';
     const url = resolveHeroUrl(heroImage, r2PublicUrl);

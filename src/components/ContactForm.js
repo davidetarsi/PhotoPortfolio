@@ -7,15 +7,24 @@ let turnstileLoaded = false;
 
 async function loadTurnstile() {
   if (turnstileLoaded) return;
-  if (window.turnstile) { turnstileLoaded = true; return; }
+  if (window.turnstile) {
+    turnstileLoaded = true;
+    return;
+  }
 
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     const script = document.createElement('script');
     script.src = TURNSTILE_SCRIPT;
     script.async = true;
     script.defer = true;
-    script.onload = () => { turnstileLoaded = true; resolve(); };
-    script.onerror = () => { turnstileLoaded = true; resolve(); };
+    script.onload = () => {
+      turnstileLoaded = true;
+      resolve();
+    };
+    script.onerror = () => {
+      turnstileLoaded = true;
+      resolve();
+    };
     document.head.appendChild(script);
   });
 }

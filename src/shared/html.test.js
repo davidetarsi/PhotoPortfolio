@@ -13,7 +13,9 @@ describe('escapeHtml', () => {
 
 describe('html', () => {
   it('escapes interpolated values', () => {
-    expect(String(html`<p title="${'"x"'}">${'<b>&</b>'}</p>`)).toBe('<p title="&quot;x&quot;">&lt;b&gt;&amp;&lt;/b&gt;</p>');
+    expect(String(html`<p title="${'"x"'}">${'<b>&</b>'}</p>`)).toBe(
+      '<p title="&quot;x&quot;">&lt;b&gt;&amp;&lt;/b&gt;</p>',
+    );
   });
 
   it('inserts nested html templates and arrays of them as they are', () => {

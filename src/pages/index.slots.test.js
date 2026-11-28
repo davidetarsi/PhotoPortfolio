@@ -26,7 +26,9 @@ vi.mock('../components/Footer.js', () => ({ renderFooter: vi.fn() }));
 
 function deferred() {
   let resolve;
-  const promise = new Promise(r => { resolve = r; });
+  const promise = new Promise(r => {
+    resolve = r;
+  });
   return { promise, resolve };
 }
 
@@ -34,7 +36,8 @@ describe('home page delegates to the landing slot', () => {
   beforeEach(() => {
     vi.resetModules();
     vi.clearAllMocks();
-    document.body.innerHTML = '<nav id="site-nav"></nav><div id="landing"></div><footer id="site-footer"></footer>';
+    document.body.innerHTML =
+      '<nav id="site-nav"></nav><div id="landing"></div><footer id="site-footer"></footer>';
   });
 
   it('mounts the resolved slot in #landing with texts and a data promise', async () => {
@@ -54,7 +57,12 @@ describe('home page delegates to the landing slot', () => {
   it('starts chrome after landing mount settles and emits ready after both mounts settle', async () => {
     const landingLoader = deferred();
     let finishLanding;
-    mount.mockImplementationOnce(() => new Promise(resolve => { finishLanding = resolve; }));
+    mount.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finishLanding = resolve;
+        }),
+    );
     slot.mockImplementationOnce(() => landingLoader.promise);
     const loadingPage = import('./index.js');
     await vi.waitFor(() => expect(slot).toHaveBeenCalledWith('landing'));

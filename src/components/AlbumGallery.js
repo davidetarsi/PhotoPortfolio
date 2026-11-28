@@ -5,15 +5,18 @@ function abortError() {
 }
 
 /** Mount the existing photo-grid and lightbox slots as one disposable gallery. */
-export async function mountAlbumGallery(container, {
-  photos = [],
-  texts,
-  signal,
-  lightboxContainer = document.body,
-  onViewerChange,
-  onPhotoOpen,
-  onPhotoClose,
-} = {}) {
+export async function mountAlbumGallery(
+  container,
+  {
+    photos = [],
+    texts,
+    signal,
+    lightboxContainer = document.body,
+    onViewerChange,
+    onPhotoOpen,
+    onPhotoClose,
+  } = {},
+) {
   let gridHandle;
   let viewer;
   let disposed = false;
@@ -23,7 +26,11 @@ export async function mountAlbumGallery(container, {
     if (disposed) return;
     disposed = true;
     signal?.removeEventListener('abort', onAbort);
-    try { gridHandle?.destroy?.(); } finally { viewer?.destroy?.(); }
+    try {
+      gridHandle?.destroy?.();
+    } finally {
+      viewer?.destroy?.();
+    }
   };
   const onAbort = () => destroy();
   const assertActive = () => {

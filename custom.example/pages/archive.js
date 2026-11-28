@@ -10,7 +10,10 @@ if (albums === null) {
   list.replaceWith(Object.assign(document.createElement('p'), { textContent: texts.album.error.unknown }));
 } else {
   for (const album of albums) {
-    const link = Object.assign(document.createElement('a'), { href: `/${album.slug}`, textContent: album.title });
+    const link = Object.assign(document.createElement('a'), {
+      href: `/${album.slug}`,
+      textContent: album.title,
+    });
     const item = document.createElement('li');
     item.appendChild(link);
     list.appendChild(item);

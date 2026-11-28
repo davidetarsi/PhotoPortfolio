@@ -12,8 +12,10 @@ const validConfig = () => ({
     { name: 'OTHER_LIMITER', namespace_id: '2001', simple: { limit: 3, period: 10 } },
   ],
   vars: {
-    ACCESS_TEAM_DOMAIN: 'team.cloudflareaccess.com', ACCESS_AUD: 'access-audience',
-    R2_PUBLIC_URL: 'https://photos.example', TURNSTILE_SITEKEY: '0x4AAAA-example',
+    ACCESS_TEAM_DOMAIN: 'team.cloudflareaccess.com',
+    ACCESS_AUD: 'access-audience',
+    R2_PUBLIC_URL: 'https://photos.example',
+    TURNSTILE_SITEKEY: '0x4AAAA-example',
   },
   env: {
     staging: {
@@ -21,12 +23,12 @@ const validConfig = () => ({
         { binding: 'BUCKET', bucket_name: 'photos-stage' },
         { binding: 'PRIVATE_BUCKET', bucket_name: 'messages-stage' },
       ],
-      ratelimits: [
-        { name: 'CONTACT_RATE_LIMITER', namespace_id: '1002', simple: { limit: 20, period: 60 } },
-      ],
+      ratelimits: [{ name: 'CONTACT_RATE_LIMITER', namespace_id: '1002', simple: { limit: 20, period: 60 } }],
       vars: {
-        ACCESS_TEAM_DOMAIN: 'team.cloudflareaccess.com', ACCESS_AUD: 'staging-audience',
-        R2_PUBLIC_URL: 'https://photos-stage.example', TURNSTILE_SITEKEY: '0x4AAAA-stage',
+        ACCESS_TEAM_DOMAIN: 'team.cloudflareaccess.com',
+        ACCESS_AUD: 'staging-audience',
+        R2_PUBLIC_URL: 'https://photos-stage.example',
+        TURNSTILE_SITEKEY: '0x4AAAA-stage',
       },
     },
   },
@@ -84,13 +86,15 @@ describe('validateDeploySecurity', () => {
   it('rifiuta bucket messaggi che coincidono con una foto nell altro ambiente', () => {
     const stageUsesProdPhoto = validConfig();
     stageUsesProdPhoto.env.staging.r2_buckets[1].bucket_name = 'photos-prod';
-    expect(validateDeploySecurity(stageUsesProdPhoto, 'staging').join('\n'))
-      .toMatch(/PRIVATE_BUCKET.*(photo|BUCKET)/i);
+    expect(validateDeploySecurity(stageUsesProdPhoto, 'staging').join('\n')).toMatch(
+      /PRIVATE_BUCKET.*(photo|BUCKET)/i,
+    );
 
     const prodUsesStagePhoto = validConfig();
     prodUsesStagePhoto.r2_buckets[2].bucket_name = 'photos-stage';
-    expect(validateDeploySecurity(prodUsesStagePhoto, 'production').join('\n'))
-      .toMatch(/PRIVATE_BUCKET.*(photo|BUCKET)/i);
+    expect(validateDeploySecurity(prodUsesStagePhoto, 'production').join('\n')).toMatch(
+      /PRIVATE_BUCKET.*(photo|BUCKET)/i,
+    );
   });
 
   it('segnala strutture malformate e valori vuoti o non stringa senza lanciare', () => {

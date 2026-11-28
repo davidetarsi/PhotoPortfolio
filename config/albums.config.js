@@ -6,6 +6,6 @@ export const albums = [
     slug: 'album-name',
     title: 'Album Title',
     description: 'A short description of the album.',
-    coverName: '',  // cover filename inside album, e.g. 'cover.webp'. Empty string = no cover.
+    coverName: '', // cover filename inside album, e.g. 'cover.webp'. Empty string = no cover.
   },
 ];

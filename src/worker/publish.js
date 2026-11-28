@@ -8,7 +8,17 @@
  * The dashboard must not save the draft or upload photos while a publication runs:
  * the close removes the draft files that existed when the last step started.
  */
-import { PUBLISHED, DRAFT, STAGING, listKeys, deletePrefix, readJson, writeJson, loadStates, hasDraft } from './draft-store.js';
+import {
+  PUBLISHED,
+  DRAFT,
+  STAGING,
+  listKeys,
+  deletePrefix,
+  readJson,
+  writeJson,
+  loadStates,
+  hasDraft,
+} from './draft-store.js';
 
 /** Photos copied per call: keeps each request well inside the Worker's limits. */
 export const PHOTOS_PER_STEP = 25;
@@ -23,14 +33,18 @@ function findProblems(effective, isAvailable) {
   const inAlbum = (slug, name) => (effective.manifests.get(slug) ?? []).some(entry => entry.name === name);
   for (const album of effective.albums) {
     for (const entry of effective.manifests.get(album.slug) ?? []) {
-      if (!isAvailable(album.slug, entry.name)) problems.push({ slug: album.slug, name: entry.name, reason: 'PHOTO_MISSING' });
+      if (!isAvailable(album.slug, entry.name))
+        problems.push({ slug: album.slug, name: entry.name, reason: 'PHOTO_MISSING' });
     }
     if (album.coverName && !inAlbum(album.slug, album.coverName)) {
       problems.push({ slug: album.slug, name: album.coverName, reason: 'COVER_NOT_IN_ALBUM' });
     }
   }
   const hero = effective.site?.hero;
-  if (hero && !(effective.albums.some(album => album.slug === hero.album) && inAlbum(hero.album, hero.name))) {
+  if (
+    hero &&
+    !(effective.albums.some(album => album.slug === hero.album) && inAlbum(hero.album, hero.name))
+  ) {
     problems.push({ slug: hero.album, name: hero.name, reason: 'HERO_NOT_IN_ALBUM' });
   }
   return problems;
@@ -97,7 +111,9 @@ export async function publishStep(env, { photosPerStep = PHOTOS_PER_STEP } = {})
     const obj = await env.PRIVATE_BUCKET.get(STAGING.photo(slug, name));
     // Removed since the listing (a discard, a deleted photo): let the next call re-check.
     if (!obj) return { problems: [{ slug, name, reason: 'PHOTO_MISSING' }] };
-    await env.BUCKET.put(PUBLISHED.photo(slug, name), obj.body, { httpMetadata: { contentType: 'image/webp' } });
+    await env.BUCKET.put(PUBLISHED.photo(slug, name), obj.body, {
+      httpMetadata: { contentType: 'image/webp' },
+    });
     copiedNote.push(PUBLISHED.photo(slug, name));
     await writeJson(env.PRIVATE_BUCKET, DRAFT.copied, [...new Set(copiedNote)]);
     await env.PRIVATE_BUCKET.delete(STAGING.photo(slug, name));
@@ -112,8 +128,11 @@ export async function publishStep(env, { photosPerStep = PHOTOS_PER_STEP } = {})
   const found = findDeletions(published, effective);
   // An earlier note may name something the draft wants again: never delete that.
   const kept = new Set(effective.albums.map(album => `${album.slug}/`));
-  const wanted = new Set(effective.albums.flatMap(album =>
-    (effective.manifests.get(album.slug) ?? []).map(entry => PUBLISHED.photo(album.slug, entry.name))));
+  const wanted = new Set(
+    effective.albums.flatMap(album =>
+      (effective.manifests.get(album.slug) ?? []).map(entry => PUBLISHED.photo(album.slug, entry.name)),
+    ),
+  );
   // Photos copied by an earlier step that the draft has dropped since: never published, remove.
   const copiedBefore = (await readJson(env.PRIVATE_BUCKET, DRAFT.copied)) ?? [];
   const deletions = {
@@ -125,7 +144,9 @@ export async function publishStep(env, { photosPerStep = PHOTOS_PER_STEP } = {})
   // 3. Manifests, then the album list, then the site: the list never names an album
   //    whose photos are not in place yet.
   for (const album of effective.albums) {
-    const isNew = !published.albums.some(old => old.slug === album.slug) && !publicKeys.has(PUBLISHED.manifest(album.slug));
+    const isNew =
+      !published.albums.some(old => old.slug === album.slug) &&
+      !publicKeys.has(PUBLISHED.manifest(album.slug));
     // A new album without photos still gets its (empty) manifest.
     if (draft.manifests.has(album.slug) || isNew) {
       await writeJson(env.BUCKET, PUBLISHED.manifest(album.slug), effective.manifests.get(album.slug) ?? []);
@@ -136,7 +157,8 @@ export async function publishStep(env, { photosPerStep = PHOTOS_PER_STEP } = {})
 
   // 4. Delete what the site no longer uses.
   for (const prefix of deletions.prefixes) await deletePrefix(env.BUCKET, prefix);
-  for (let i = 0; i < deletions.keys.length; i += 1000) await env.BUCKET.delete(deletions.keys.slice(i, i + 1000));
+  for (let i = 0; i < deletions.keys.length; i += 1000)
+    await env.BUCKET.delete(deletions.keys.slice(i, i + 1000));
 
   // 5. Close: remove the draft files this step started from, and the notes it wrote.
   const closing = [...new Set([...draftKeys, ...stagedKeys, DRAFT.cleanup, DRAFT.copied])];

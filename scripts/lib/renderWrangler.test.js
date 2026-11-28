@@ -52,10 +52,15 @@ describe('renderWrangler', () => {
   });
 
   it('dà allo staging lo stesso rate limit del form, con un namespace suo', () => {
-    const example = { ...EXAMPLE, ratelimits: [{ name: 'CONTACT_RATE_LIMITER', namespace_id: '1001', simple: { limit: 5, period: 60 } }] };
+    const example = {
+      ...EXAMPLE,
+      ratelimits: [{ name: 'CONTACT_RATE_LIMITER', namespace_id: '1001', simple: { limit: 5, period: 60 } }],
+    };
     const r = renderWrangler(example, OUTPUTS_WITH_STAGING);
     expect(r.ratelimits).toEqual(example.ratelimits);
-    expect(r.env.staging.ratelimits).toEqual([{ name: 'CONTACT_RATE_LIMITER', namespace_id: '1002', simple: { limit: 5, period: 60 } }]);
+    expect(r.env.staging.ratelimits).toEqual([
+      { name: 'CONTACT_RATE_LIMITER', namespace_id: '1002', simple: { limit: 5, period: 60 } },
+    ]);
   });
 
   it('non muta l oggetto di esempio ricevuto', () => {
@@ -97,10 +102,12 @@ describe('renderWrangler', () => {
   });
 
   it('rejects a partial staging output group', () => {
-    expect(() => renderWrangler(EXAMPLE, {
-      ...OUTPUTS_PROD_ONLY,
-      bucket_staging: 'mario-portfolio-staging',
-    })).toThrow(/bucket_staging, r2_public_url_staging, access_aud_staging, private_bucket_staging/);
+    expect(() =>
+      renderWrangler(EXAMPLE, {
+        ...OUTPUTS_PROD_ONLY,
+        bucket_staging: 'mario-portfolio-staging',
+      }),
+    ).toThrow(/bucket_staging, r2_public_url_staging, access_aud_staging, private_bucket_staging/);
   });
 
   it('turnstile spento: sitekey vuota, non un errore', () => {
@@ -147,7 +154,10 @@ describe('renderWrangler', () => {
   });
 
   it('su un indirizzo workers.dev, o senza prod_hostname, non tocca routes né workers.dev', () => {
-    for (const outputs of [{ ...OUTPUTS_PROD_ONLY, prod_hostname: 'mario.acct.workers.dev' }, OUTPUTS_PROD_ONLY]) {
+    for (const outputs of [
+      { ...OUTPUTS_PROD_ONLY, prod_hostname: 'mario.acct.workers.dev' },
+      OUTPUTS_PROD_ONLY,
+    ]) {
       const r = renderWrangler(EXAMPLE, outputs);
       expect(r).not.toHaveProperty('routes');
       expect(r).not.toHaveProperty('workers_dev');
@@ -156,7 +166,12 @@ describe('renderWrangler', () => {
   });
 
   it('ricalcola routes e workers_dev a ogni sync, senza tenere valori vecchi', () => {
-    const stale = { ...EXAMPLE, routes: [{ pattern: 'old.com', custom_domain: true }], workers_dev: false, preview_urls: false };
+    const stale = {
+      ...EXAMPLE,
+      routes: [{ pattern: 'old.com', custom_domain: true }],
+      workers_dev: false,
+      preview_urls: false,
+    };
     const r = renderWrangler(stale, OUTPUTS_PROD_ONLY);
     expect(r).not.toHaveProperty('routes');
     expect(r).not.toHaveProperty('workers_dev');

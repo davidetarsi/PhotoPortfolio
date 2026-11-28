@@ -12,14 +12,17 @@ function fail(message) {
 }
 
 function checkPath(path) {
-  if (typeof path !== 'string' || !path.startsWith('/')) fail(`path ${JSON.stringify(path)} must start with "/".`);
+  if (typeof path !== 'string' || !path.startsWith('/'))
+    fail(`path ${JSON.stringify(path)} must start with "/".`);
   if (path === '/') fail('"/" is the home page: replace it with the landing slot, not with a page.');
   const segments = path.slice(1).split('/');
-  if (RESERVED_SLUGS.includes(segments[0])) fail(`"${path}" starts with "/${segments[0]}", which the template uses.`);
+  if (RESERVED_SLUGS.includes(segments[0]))
+    fail(`"${path}" starts with "/${segments[0]}", which the template uses.`);
   if (segments.length > 2) fail(`"${path}" must have one or two segments.`);
   segments.forEach((segment, index) => {
     if (segment === ':slug') {
-      if (index !== 1) fail(`"${path}": ":slug" must be the second of two segments, as in "/projects/:slug".`);
+      if (index !== 1)
+        fail(`"${path}": ":slug" must be the second of two segments, as in "/projects/:slug".`);
     } else if (!SLUG_RE.test(segment)) {
       fail(`"${path}": segments must be lowercase letters, digits and dashes.`);
     }
@@ -34,7 +37,9 @@ function checkPath(path) {
  */
 export function validateCustomPages(pages, { fileExists }) {
   if (!Array.isArray(pages)) {
-    fail("must `export default` an array of pages, e.g. [{ path: '/archive', html: 'custom/pages/archive.html' }].");
+    fail(
+      "must `export default` an array of pages, e.g. [{ path: '/archive', html: 'custom/pages/archive.html' }].",
+    );
   }
   const paths = new Set();
   const htmls = new Set();
@@ -52,8 +57,16 @@ export function validateCustomPages(pages, { fileExists }) {
     htmls.add(html);
 
     if (segments[1] === ':slug') {
-      if (entries === undefined) fail(`"${path}" is a collection: add entries (an array, or a function returning one).`);
-      return { kind: 'collection', path, html, name: `${segments[0]}-collection`, prefix: segments[0], entries };
+      if (entries === undefined)
+        fail(`"${path}" is a collection: add entries (an array, or a function returning one).`);
+      return {
+        kind: 'collection',
+        path,
+        html,
+        name: `${segments[0]}-collection`,
+        prefix: segments[0],
+        entries,
+      };
     }
     if (entries !== undefined) fail(`"${path}": only collections take entries.`);
     return { kind: 'single', path, html, name: segments.join('-'), outFile: `${segments.join('/')}.html` };
@@ -80,16 +93,20 @@ export function customPageInputs(pages, resolvePath) {
  * @param {unknown} entries - The resolved entries.
  */
 export function expandCollection(page, entries) {
-  if (!Array.isArray(entries)) fail(`entries of "${page.path}" must be an array (or a function returning one).`);
+  if (!Array.isArray(entries))
+    fail(`entries of "${page.path}" must be an array (or a function returning one).`);
   const seen = new Set();
   return entries.map(entry => {
     const slug = entry?.slug;
     if (typeof slug !== 'string' || !SLUG_RE.test(slug)) {
-      fail(`"${page.path}": entry slug ${JSON.stringify(slug)} must be lowercase letters, digits and dashes.`);
+      fail(
+        `"${page.path}": entry slug ${JSON.stringify(slug)} must be lowercase letters, digits and dashes.`,
+      );
     }
     if (seen.has(slug)) fail(`"${page.path}": entry "${slug}" is declared twice.`);
     seen.add(slug);
-    if (typeof entry.title !== 'string' || !entry.title.trim()) fail(`"${page.path}": entry "${slug}" needs a title.`);
+    if (typeof entry.title !== 'string' || !entry.title.trim())
+      fail(`"${page.path}": entry "${slug}" needs a title.`);
     const url = `/${page.prefix}/${slug}`;
     return {
       outFile: `${page.prefix}/${slug}.html`,

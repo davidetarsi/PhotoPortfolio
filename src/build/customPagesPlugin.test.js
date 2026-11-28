@@ -1,17 +1,34 @@
 import { describe, expect, it, vi } from 'vitest';
 import { customPagesPlugin } from './customPagesPlugin.js';
 
-const single = { kind: 'single', path: '/archive', html: 'custom/pages/archive.html', name: 'archive', outFile: 'archive.html' };
-const collection = (entries) => ({ kind: 'collection', path: '/projects/:slug', html: 'custom/pages/project.html', name: 'projects-collection', prefix: 'projects', entries });
+const single = {
+  kind: 'single',
+  path: '/archive',
+  html: 'custom/pages/archive.html',
+  name: 'archive',
+  outFile: 'archive.html',
+};
+const collection = entries => ({
+  kind: 'collection',
+  path: '/projects/:slug',
+  html: 'custom/pages/project.html',
+  name: 'projects-collection',
+  prefix: 'projects',
+  entries,
+});
 const asset = source => ({ type: 'asset', source });
 
 function run(pages, bundle, options) {
   const emitted = [];
   const ctx = {
     emitFile: vi.fn(file => emitted.push(file)),
-    error: message => { throw new Error(message); },
+    error: message => {
+      throw new Error(message);
+    },
   };
-  return customPagesPlugin(pages, options).generateBundle.handler.call(ctx, {}, bundle).then(() => emitted);
+  return customPagesPlugin(pages, options)
+    .generateBundle.handler.call(ctx, {}, bundle)
+    .then(() => emitted);
 }
 
 describe('customPagesPlugin', () => {
@@ -26,7 +43,9 @@ describe('customPagesPlugin', () => {
 
   it('serves an empty list without pages', () => {
     const plugin = customPagesPlugin([]);
-    expect(plugin.load(plugin.resolveId('virtual:custom-pages'))).toBe('export const CUSTOM_PAGE_SLUGS = [];');
+    expect(plugin.load(plugin.resolveId('virtual:custom-pages'))).toBe(
+      'export const CUSTOM_PAGE_SLUGS = [];',
+    );
   });
 
   it('moves a single page to its public path', async () => {
@@ -39,8 +58,14 @@ describe('customPagesPlugin', () => {
   it('expands a collection, from an array or an async function', async () => {
     const source = '<title>{{PAGE_TITLE}}</title>';
     for (const entries of [
-      [{ slug: 'a', title: 'A' }, { slug: 'b', title: 'B' }],
-      async () => [{ slug: 'a', title: 'A' }, { slug: 'b', title: 'B' }],
+      [
+        { slug: 'a', title: 'A' },
+        { slug: 'b', title: 'B' },
+      ],
+      async () => [
+        { slug: 'a', title: 'A' },
+        { slug: 'b', title: 'B' },
+      ],
     ]) {
       const bundle = { 'custom/pages/project.html': asset(source) };
       const emitted = await run([collection(entries)], bundle);
@@ -53,7 +78,8 @@ describe('customPagesPlugin', () => {
   });
 
   it('keeps generic helper behavior when the SEO option is omitted', async () => {
-    const source = '<head><link rel="canonical" href="{{PAGE_URL}}"><meta property="og:url" content="{{PAGE_URL}}"></head>';
+    const source =
+      '<head><link rel="canonical" href="{{PAGE_URL}}"><meta property="og:url" content="{{PAGE_URL}}"></head>';
     const bundle = { 'custom/pages/project.html': asset(source) };
     const [entry] = await run([collection([{ slug: 'a', title: 'A' }])], bundle);
     expect(entry.source).toContain('href="/projects/a"');
@@ -63,23 +89,31 @@ describe('customPagesPlugin', () => {
   it('treats an undefined SEO option like the legacy omitted option', async () => {
     const source = '<head><link rel="canonical" href="{{PAGE_URL}}"></head>';
     const bundle = { 'custom/pages/project.html': asset(source) };
-    const [entry] = await run([collection([{ slug: 'a', title: 'A' }])], bundle, { publicSiteOrigin: undefined });
+    const [entry] = await run([collection([{ slug: 'a', title: 'A' }])], bundle, {
+      publicSiteOrigin: undefined,
+    });
     expect(entry.source).toContain('href="/projects/a"');
   });
 
   it('removes relative personal URL metadata when explicitly disabled', async () => {
-    const source = '<head><title>{{PAGE_TITLE}}</title><link rel="canonical" href="{{PAGE_URL}}"><meta property="og:url" content="{{PAGE_URL}}"><meta property="og:image" content="{{PAGE_IMAGE}}"></head>';
+    const source =
+      '<head><title>{{PAGE_TITLE}}</title><link rel="canonical" href="{{PAGE_URL}}"><meta property="og:url" content="{{PAGE_URL}}"><meta property="og:image" content="{{PAGE_IMAGE}}"></head>';
     const bundle = { 'custom/pages/project.html': asset(source) };
-    const [entry] = await run([collection([{ slug: 'a', title: 'A', image: '/a.webp' }])], bundle, { publicSiteOrigin: null });
+    const [entry] = await run([collection([{ slug: 'a', title: 'A', image: '/a.webp' }])], bundle, {
+      publicSiteOrigin: null,
+    });
     expect(entry.source).not.toContain('rel="canonical"');
     expect(entry.source).not.toContain('property="og:url"');
     expect(entry.source).toContain('content="/a.webp"');
   });
 
   it('makes collection canonical and local images absolute when configured', async () => {
-    const source = '<head><title>{{PAGE_TITLE}}</title><link rel="canonical" href="{{PAGE_URL}}"><meta property="og:url" content="{{PAGE_URL}}"><meta property="og:image" content="{{PAGE_IMAGE}}"></head>';
+    const source =
+      '<head><title>{{PAGE_TITLE}}</title><link rel="canonical" href="{{PAGE_URL}}"><meta property="og:url" content="{{PAGE_URL}}"><meta property="og:image" content="{{PAGE_IMAGE}}"></head>';
     const bundle = { 'custom/pages/project.html': asset(source) };
-    const [entry] = await run([collection([{ slug: 'a', title: 'A & B', image: '/a.webp' }])], bundle, { publicSiteOrigin: 'https://portfolio.example' });
+    const [entry] = await run([collection([{ slug: 'a', title: 'A & B', image: '/a.webp' }])], bundle, {
+      publicSiteOrigin: 'https://portfolio.example',
+    });
     expect(entry.source).toContain('<link rel="canonical" href="https://portfolio.example/projects/a">');
     expect(entry.source).toContain('<meta property="og:url" content="https://portfolio.example/projects/a">');
     expect(entry.source).toContain('<meta property="og:image" content="https://portfolio.example/a.webp">');
@@ -87,6 +121,8 @@ describe('customPagesPlugin', () => {
   });
 
   it('fails the build when a declared page was not built', async () => {
-    await expect(run([single], {})).rejects.toThrow('custom/pages.config.js: custom/pages/archive.html was not built.');
+    await expect(run([single], {})).rejects.toThrow(
+      'custom/pages.config.js: custom/pages/archive.html was not built.',
+    );
   });
 });

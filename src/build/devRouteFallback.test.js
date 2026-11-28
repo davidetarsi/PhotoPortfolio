@@ -25,7 +25,8 @@ describe('devRouteFallback', () => {
   });
 
   it.each(['/album-name?preview=1', '/album-name/?preview=1'])(
-    'rewrites a clean album slug with or without trailing slash and keeps the query string', url => {
+    'rewrites a clean album slug with or without trailing slash and keeps the query string',
+    url => {
       const request = { url };
       const response = responseDouble();
       const next = vi.fn();
@@ -35,10 +36,12 @@ describe('devRouteFallback', () => {
       expect(request.url).toBe('/album.html?preview=1');
       expect(next).toHaveBeenCalledOnce();
       expect(response.end).not.toHaveBeenCalled();
-    });
+    },
+  );
 
   it.each(['/api/contact', '/assets/logo.svg', '/about', '/about/', '/admin', '/album', '/index', '/'])(
-    'passes through non-data route %s', url => {
+    'passes through non-data route %s',
+    url => {
       const request = { url };
       const response = responseDouble();
       const next = vi.fn();
@@ -61,9 +64,28 @@ describe('devRouteFallback', () => {
 describe('createDevRouteFallback with custom pages', () => {
   const middleware = createDevRouteFallback({
     customPages: [
-      { kind: 'single', path: '/archive', html: 'custom/pages/archive.html', name: 'archive', outFile: 'archive.html' },
-      { kind: 'single', path: '/info/credits', html: 'custom/pages/credits.html', name: 'info-credits', outFile: 'info/credits.html' },
-      { kind: 'collection', path: '/projects/:slug', html: 'custom/pages/project.html', name: 'projects-collection', prefix: 'projects', entries: [] },
+      {
+        kind: 'single',
+        path: '/archive',
+        html: 'custom/pages/archive.html',
+        name: 'archive',
+        outFile: 'archive.html',
+      },
+      {
+        kind: 'single',
+        path: '/info/credits',
+        html: 'custom/pages/credits.html',
+        name: 'info-credits',
+        outFile: 'info/credits.html',
+      },
+      {
+        kind: 'collection',
+        path: '/projects/:slug',
+        html: 'custom/pages/project.html',
+        name: 'projects-collection',
+        prefix: 'projects',
+        entries: [],
+      },
     ],
   });
   const route = url => {

@@ -2,13 +2,26 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { useMediaQuery } from './useMediaQuery.js';
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 function fakeMatchMedia(initial) {
   const listeners = new Set();
-  const list = { matches: initial, addEventListener: (_, fn) => listeners.add(fn), removeEventListener: (_, fn) => listeners.delete(fn) };
+  const list = {
+    matches: initial,
+    addEventListener: (_, fn) => listeners.add(fn),
+    removeEventListener: (_, fn) => listeners.delete(fn),
+  };
   vi.stubGlobal('matchMedia', () => list);
-  return { set(value) { list.matches = value; for (const fn of listeners) fn(); }, listeners };
+  return {
+    set(value) {
+      list.matches = value;
+      for (const fn of listeners) fn();
+    },
+    listeners,
+  };
 }
 
 describe('useMediaQuery', () => {

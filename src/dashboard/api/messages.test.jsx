@@ -4,7 +4,9 @@ import { ApiError } from './client.js';
 import { useDeleteMessage, useMessages } from './messages.js';
 import { fakeWorker, makeQueryClient, Providers } from '../test-utils.jsx';
 
-const wrapper = client => ({ children }) => <Providers client={client}>{children}</Providers>;
+const wrapper =
+  client =>
+  ({ children }) => <Providers client={client}>{children}</Providers>;
 
 describe('message queries', () => {
   it('loads messages from the private admin route', async () => {
@@ -36,12 +38,17 @@ describe('message queries', () => {
       'DELETE /api/admin/messages/one': { ok: true },
     });
     const client = makeQueryClient();
-    const { result } = renderHook(() => ({ messages: useMessages(), remove: useDeleteMessage() }), { wrapper: wrapper(client) });
+    const { result } = renderHook(() => ({ messages: useMessages(), remove: useDeleteMessage() }), {
+      wrapper: wrapper(client),
+    });
     await waitFor(() => expect(result.current.messages.data).toEqual([{ id: 'one' }]));
 
     await act(() => result.current.remove.mutateAsync('one'));
 
     await waitFor(() => expect(result.current.messages.data).toEqual([]));
-    expect(fetchMock).toHaveBeenCalledWith('/api/admin/messages/one', expect.objectContaining({ method: 'DELETE' }));
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/admin/messages/one',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
   });
 });

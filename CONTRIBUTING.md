@@ -19,6 +19,7 @@ Comments are a crucial part of code maintainability. They should explain **why**
 Add a one or two-line header comment at the top of a file only if the module's purpose isn't obvious from its filename.
 
 Example (only if needed):
+
 ```javascript
 /**
  * Validation rules for contact form submission and email sanitization.
@@ -28,6 +29,7 @@ Example (only if needed):
 ### JSDoc on Exported Functions
 
 Every exported function must have a JSDoc block describing:
+
 - **What it does** — a clear, concise description.
 - **@param** — each parameter, its type, and what it means.
 - **@returns** — the return type and what it contains.
@@ -68,6 +70,7 @@ export async function compressImages(inputDir, options = {}) {
 Only add inline comments to explain **why** a decision was made, especially when the code doesn't make it obvious.
 
 **✅ Good — explains the reason:**
+
 ```javascript
 // Email validation is intentionally permissive because the real check
 // happens when the email server accepts the SMTP handshake. Rejecting
@@ -76,6 +79,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 ```
 
 **❌ Wrong — just repeats what the code says:**
+
 ```javascript
 // Check if the string contains an @ and a dot
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -86,6 +90,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 ### What to Remove
 
 Delete:
+
 - Decorative separators: `// ========` or `// --- config section ---`
 - Commented-out code blocks (use git history instead).
 - Comments that state what the code obviously does.
@@ -105,7 +110,7 @@ Examples from this codebase that must be preserved:
 7. **Honeypot handling in `contact-routes.js`** — why it returns 200 instead of an error, and why the notification happens after write in a `try/catch`.
 8. **Message ID in admin routes** — why it's constrained by regex before becoming an R2 key.
 9. **Worker routing in `worker.js`** — why APIs come before the album regex, and why `/contatti` is a 301.
-10. **Config fetch ordering in `about.js`** — why the form is built *after* fetching config, not before.
+10. **Config fetch ordering in `about.js`** — why the form is built _after_ fetching config, not before.
 
 These decisions cost bugs to learn. Removing them makes those bugs returnable.
 
@@ -120,6 +125,7 @@ Write all comments and commit messages in **English**, everywhere.
 Test files follow the same comment conventions, but the contract is expressed in the test name itself. JSDoc on test functions isn't required — a good test name explains what's being tested more clearly than a JSDoc block would.
 
 Example:
+
 ```javascript
 describe('contact form validation', () => {
   it('should accept emails with permissive pattern to allow international domains', () => {

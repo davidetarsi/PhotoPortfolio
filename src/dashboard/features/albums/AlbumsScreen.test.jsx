@@ -10,22 +10,39 @@ import { fakeWorker, installDialogPolyfill, makeQueryClient, Providers } from '.
 const t = texts.admin.albums;
 beforeAll(installDialogPolyfill);
 
-const album = (slug, extra = {}) => ({ slug, title: slug[0].toUpperCase() + slug.slice(1), description: '', coverName: null, ...extra });
+const album = (slug, extra = {}) => ({
+  slug,
+  title: slug[0].toUpperCase() + slug.slice(1),
+  description: '',
+  coverName: null,
+  ...extra,
+});
 const DRAFT = {
   site: { name: 'D', bio: '', hero: null },
   albums: [album('notte', { coverName: 'c.webp' }), album('viaggio')],
-  albumSummaries: { notte: { photoCount: 2, firstPhoto: 'a.webp' }, viaggio: { photoCount: 0, firstPhoto: null } },
+  albumSummaries: {
+    notte: { photoCount: 2, firstPhoto: 'a.webp' },
+    viaggio: { photoCount: 0, firstPhoto: null },
+  },
   hasDraft: false,
 };
 const STATUS = { hasDraft: false, publishing: false, changes: [] };
 let queue;
-function QueueSpy() { queue = useSaveQueue(); return null; }
+function QueueSpy() {
+  queue = useSaveQueue();
+  return null;
+}
 
 function renderAt(path = '/') {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   const client = makeQueryClient();
   router.queryClient = client;
-  render(<Providers client={client}><QueueSpy /><RouterProvider router={router} /></Providers>);
+  render(
+    <Providers client={client}>
+      <QueueSpy />
+      <RouterProvider router={router} />
+    </Providers>,
+  );
   return router;
 }
 
@@ -43,8 +60,10 @@ async function createButton() {
   await waitFor(() => expect(button.disabled).toBe(false));
   return button;
 }
-const puts = (fetchMock, path) => fetchMock.mock.calls
-  .filter(([p, init]) => p === path && init?.method === 'PUT').map(([, init]) => JSON.parse(init.body));
+const puts = (fetchMock, path) =>
+  fetchMock.mock.calls
+    .filter(([p, init]) => p === path && init?.method === 'PUT')
+    .map(([, init]) => JSON.parse(init.body));
 
 describe('albums gallery', () => {
   it('shows each album with its cover and number of photos, linking to it', async () => {
@@ -70,7 +89,9 @@ describe('albums gallery', () => {
     });
     renderAt('/');
     const viaggio = await screen.findByRole('link', { name: /Viaggio/ });
-    expect(viaggio.querySelector('img').getAttribute('src')).toBe('/api/admin/preview/photo/viaggio/first.webp');
+    expect(viaggio.querySelector('img').getAttribute('src')).toBe(
+      '/api/admin/preview/photo/viaggio/first.webp',
+    );
     expect(await within(viaggio).findByText('1 photo')).toBeTruthy();
     expect(fetchMock.mock.calls.some(([path]) => path.includes('/manifest'))).toBe(false);
   });
@@ -93,10 +114,16 @@ describe('albums gallery', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: t.createConfirm }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/album/luci'));
     await act(() => queue.flush());
-    expect(puts(fetchMock, '/api/admin/draft/albums').at(-1).albums.map(a => a.slug)).toEqual(['notte', 'viaggio', 'luci']);
+    expect(
+      puts(fetchMock, '/api/admin/draft/albums')
+        .at(-1)
+        .albums.map(a => a.slug),
+    ).toEqual(['notte', 'viaggio', 'luci']);
     expect(puts(fetchMock, '/api/admin/draft/albums/luci/manifest')).toEqual([[]]);
-    expect(router.queryClient.getQueryData(keys.draft).albumSummaries.luci)
-      .toEqual({ photoCount: 0, firstPhoto: null });
+    expect(router.queryClient.getQueryData(keys.draft).albumSummaries.luci).toEqual({
+      photoCount: 0,
+      firstPhoto: null,
+    });
   });
 
   it('offers a new album only once the albums have loaded: a list built from nothing would replace them all', async () => {
@@ -128,14 +155,21 @@ describe('albums gallery', () => {
     renderAt('/');
     fireEvent.click(await screen.findByRole('button', { name: t.reorder }));
     fireEvent.click(screen.getByRole('button', { name: 'Move Viaggio earlier' }));
-    await waitFor(() => expect([...document.querySelectorAll('.dash-album-card__title')].map(el => el.textContent)).toEqual(['Viaggio', 'Notte']));
+    await waitFor(() =>
+      expect([...document.querySelectorAll('.dash-album-card__title')].map(el => el.textContent)).toEqual([
+        'Viaggio',
+        'Notte',
+      ]),
+    );
     // At the top the arrow stays focusable (a disabled button would drop the focus) and does nothing.
     const top = screen.getByRole('button', { name: 'Move Viaggio earlier' });
     expect(top.disabled).toBe(false);
     expect(top.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(top);
     await act(() => queue.flush());
-    expect(puts(fetchMock, '/api/admin/draft/albums').map(body => body.albums.map(a => a.slug))).toEqual([['viaggio', 'notte']]);
+    expect(puts(fetchMock, '/api/admin/draft/albums').map(body => body.albums.map(a => a.slug))).toEqual([
+      ['viaggio', 'notte'],
+    ]);
   });
 
   it('reorders by dragging a card onto another and saves the new order', async () => {
@@ -146,9 +180,18 @@ describe('albums gallery', () => {
     fireEvent.dragStart(viaggio);
     // Dropped on the title inside the card, as a mouse usually does.
     fireEvent.drop(notte.querySelector('.dash-album-card__title'));
-    await waitFor(() => expect([...document.querySelectorAll('.dash-album-card__title')].map(el => el.textContent)).toEqual(['Viaggio', 'Notte']));
+    await waitFor(() =>
+      expect([...document.querySelectorAll('.dash-album-card__title')].map(el => el.textContent)).toEqual([
+        'Viaggio',
+        'Notte',
+      ]),
+    );
     await act(() => queue.flush());
-    expect(puts(fetchMock, '/api/admin/draft/albums').at(-1).albums.map(a => a.slug)).toEqual(['viaggio', 'notte']);
+    expect(
+      puts(fetchMock, '/api/admin/draft/albums')
+        .at(-1)
+        .albums.map(a => a.slug),
+    ).toEqual(['viaggio', 'notte']);
   });
 
   it('says there are no albums yet', async () => {

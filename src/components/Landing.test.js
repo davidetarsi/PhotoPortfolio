@@ -9,7 +9,9 @@ const texts = {
 const site = { name: 'Nome', bio: '', heroUrl: null, social: {} };
 const deferred = () => {
   let resolve;
-  const promise = new Promise(r => { resolve = r; });
+  const promise = new Promise(r => {
+    resolve = r;
+  });
   return { promise, resolve };
 };
 
@@ -38,7 +40,14 @@ describe('default landing slot', () => {
     const { landing } = await import('./Landing.js');
     const pageTexts = { ...texts, landing: { albumsSectionHeading: 'Portfolio' } };
     await landing.mount(container, {
-      texts, data: Promise.resolve({ site, albums: [], albumsError: null, r2PublicUrl: 'https://pub-test.r2.dev', texts: pageTexts }),
+      texts,
+      data: Promise.resolve({
+        site,
+        albums: [],
+        albumsError: null,
+        r2PublicUrl: 'https://pub-test.r2.dev',
+        texts: pageTexts,
+      }),
     });
     expect(container.querySelector('#albums-heading').textContent).toBe('Portfolio');
   });

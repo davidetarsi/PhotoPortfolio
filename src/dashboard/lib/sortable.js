@@ -28,12 +28,22 @@ export function moveItem(arr, from, to) {
 export function attachSortable(listEl, onMove, signal) {
   let fromIndex = null;
   const indexOf = el => [...listEl.children].indexOf(el.closest('[draggable="true"]'));
-  listEl.addEventListener('dragstart', e => { fromIndex = indexOf(e.target); }, { signal });
+  listEl.addEventListener(
+    'dragstart',
+    e => {
+      fromIndex = indexOf(e.target);
+    },
+    { signal },
+  );
   listEl.addEventListener('dragover', e => e.preventDefault(), { signal });
-  listEl.addEventListener('drop', e => {
-    e.preventDefault();
-    const to = indexOf(e.target);
-    if (fromIndex !== null && to !== -1 && to !== fromIndex) onMove(fromIndex, to);
-    fromIndex = null;
-  }, { signal });
+  listEl.addEventListener(
+    'drop',
+    e => {
+      e.preventDefault();
+      const to = indexOf(e.target);
+      if (fromIndex !== null && to !== -1 && to !== fromIndex) onMove(fromIndex, to);
+      fromIndex = null;
+    },
+    { signal },
+  );
 }

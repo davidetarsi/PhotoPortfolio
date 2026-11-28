@@ -5,7 +5,9 @@ vi.mock('exifr', () => ({ parse: vi.fn() }));
 import { parse } from 'exifr';
 
 describe('extractCapturedAt', () => {
-  afterEach(() => { vi.clearAllMocks(); });
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('ritorna epoch ms da DateTimeOriginal quando presente', async () => {
     const date = new Date('2025-06-14T18:42:00Z');
@@ -24,7 +26,7 @@ describe('extractCapturedAt', () => {
     expect(await extractCapturedAt({})).toBeUndefined();
   });
 
-  it('ritorna undefined se parse() lancia — mai un\'eccezione propagata', async () => {
+  it("ritorna undefined se parse() lancia — mai un'eccezione propagata", async () => {
     parse.mockRejectedValue(new Error('file corrotto'));
     await expect(extractCapturedAt({})).resolves.toBeUndefined();
   });

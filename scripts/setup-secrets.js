@@ -3,7 +3,9 @@
 // straight from Terraform, through a pipe: it is never written to a file.
 import { spawnSync } from 'node:child_process';
 
-const secret = spawnSync('terraform', ['-chdir=infra', 'output', '-raw', 'turnstile_secret'], { encoding: 'utf8' });
+const secret = spawnSync('terraform', ['-chdir=infra', 'output', '-raw', 'turnstile_secret'], {
+  encoding: 'utf8',
+});
 if (secret.status !== 0) {
   console.error(secret.stderr || 'terraform output failed: run npm run setup first.');
   process.exit(1);
@@ -19,7 +21,9 @@ const put = spawnSync('npx', ['wrangler', 'versions', 'secret', 'put', 'TURNSTIL
 });
 if (put.status !== 0) {
   if (process.env.CLOUDFLARE_API_TOKEN) {
-    console.error('\nCLOUDFLARE_API_TOKEN is set, so Wrangler used it instead of your login. The Terraform token cannot edit Workers:\n  unset CLOUDFLARE_API_TOKEN && npx wrangler login && npm run setup:secrets');
+    console.error(
+      '\nCLOUDFLARE_API_TOKEN is set, so Wrangler used it instead of your login. The Terraform token cannot edit Workers:\n  unset CLOUDFLARE_API_TOKEN && npx wrangler login && npm run setup:secrets',
+    );
   }
   process.exit(put.status ?? 1);
 }

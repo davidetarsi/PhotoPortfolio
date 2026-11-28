@@ -7,10 +7,10 @@ function bodyError(code) {
   return error;
 }
 
-export async function readBoundedBody(request, {
-  maxBytes = MAX_BODY_BYTES,
-  timeoutMs = BODY_TIMEOUT_MS,
-} = {}) {
+export async function readBoundedBody(
+  request,
+  { maxBytes = MAX_BODY_BYTES, timeoutMs = BODY_TIMEOUT_MS } = {},
+) {
   const declared = request.headers.get('Content-Length');
   if (declared && /^\d+$/.test(declared) && Number(declared) > maxBytes) {
     throw bodyError('TOO_LARGE');

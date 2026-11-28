@@ -2,8 +2,20 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { renderSkeletons, renderGrid, aspectRatio } from './PhotoGrid.js';
 
 const photos = [
-  { name: '01.jpg', gridUrl: 'https://example.com/g1.jpg', fullUrl: 'https://example.com/f1.jpg', width: 800, height: 600 },
-  { name: '02.jpg', gridUrl: 'https://example.com/g2.jpg', fullUrl: 'https://example.com/f2.jpg', width: 600, height: 800 },
+  {
+    name: '01.jpg',
+    gridUrl: 'https://example.com/g1.jpg',
+    fullUrl: 'https://example.com/f1.jpg',
+    width: 800,
+    height: 600,
+  },
+  {
+    name: '02.jpg',
+    gridUrl: 'https://example.com/g2.jpg',
+    fullUrl: 'https://example.com/f2.jpg',
+    width: 600,
+    height: 800,
+  },
 ];
 
 describe('aspectRatio', () => {
@@ -21,7 +33,9 @@ describe('aspectRatio', () => {
 
 describe('renderSkeletons', () => {
   let container;
-  beforeEach(() => { container = document.createElement('div'); });
+  beforeEach(() => {
+    container = document.createElement('div');
+  });
 
   it('renders the requested number of skeletons', () => {
     renderSkeletons(container, 5);
@@ -44,14 +58,16 @@ describe('renderSkeletons', () => {
   it('imposta aspect-ratio inline su ogni skeleton', () => {
     renderSkeletons(container, 3);
     [...container.querySelectorAll('.photo-grid__skeleton')].forEach(div =>
-      expect(div.style.aspectRatio).not.toBe('')
+      expect(div.style.aspectRatio).not.toBe(''),
     );
   });
 });
 
 describe('renderGrid', () => {
   let container;
-  beforeEach(() => { container = document.createElement('div'); });
+  beforeEach(() => {
+    container = document.createElement('div');
+  });
 
   it('renders one figure per photo', () => {
     renderGrid(container, photos, () => {});
@@ -67,9 +83,7 @@ describe('renderGrid', () => {
 
   it('sets loading="lazy" on all images', () => {
     renderGrid(container, photos, () => {});
-    [...container.querySelectorAll('img')].forEach(img =>
-      expect(img.loading).toBe('lazy')
-    );
+    [...container.querySelectorAll('img')].forEach(img => expect(img.loading).toBe('lazy'));
   });
 
   it('imposta aspect-ratio inline da width/height della foto', () => {
@@ -107,7 +121,10 @@ describe('renderGrid', () => {
     const otherKey = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
     figure.dispatchEvent(otherKey);
     expect(otherKey.defaultPrevented).toBe(false);
-    expect(clicks).toEqual([[1, figure], [1, figure]]);
+    expect(clicks).toEqual([
+      [1, figure],
+      [1, figure],
+    ]);
   });
 
   it('keeps photo names as text in captions and accessible labels', () => {

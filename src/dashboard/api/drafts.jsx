@@ -75,17 +75,22 @@ export async function fetchFreshManifest(client, slug) {
 /** Provides the save queue to the dashboard; warns before leaving with unsaved changes. */
 export function SaveQueueProvider({ children, delay }) {
   const client = useQueryClient();
-  const queue = useMemo(() => createSaveQueue({
-    delay,
-    save: (key, value) => request(savePath(key), { method: 'PUT', json: value }),
-    onSaved: key => {
-      client.invalidateQueries({ queryKey: keys.status });
-      // A fetch that started before this save could still answer with the older value, now
-      // that the queue no longer holds it: read the resource again, which drops that fetch.
-      if (key.startsWith('manifest:')) client.invalidateQueries({ queryKey: keys.manifest(key.slice('manifest:'.length)) });
-      client.invalidateQueries({ queryKey: keys.draft });
-    },
-  }), [client, delay]);
+  const queue = useMemo(
+    () =>
+      createSaveQueue({
+        delay,
+        save: (key, value) => request(savePath(key), { method: 'PUT', json: value }),
+        onSaved: key => {
+          client.invalidateQueries({ queryKey: keys.status });
+          // A fetch that started before this save could still answer with the older value, now
+          // that the queue no longer holds it: read the resource again, which drops that fetch.
+          if (key.startsWith('manifest:'))
+            client.invalidateQueries({ queryKey: keys.manifest(key.slice('manifest:'.length)) });
+          client.invalidateQueries({ queryKey: keys.draft });
+        },
+      }),
+    [client, delay],
+  );
 
   useEffect(() => {
     // Every answer of the server passes under the values not saved yet.
@@ -143,9 +148,11 @@ export function useAlbums() {
     if (!current) return false;
     const albums = resolve(next, current);
     const albumSummaries = client.getQueryData(keys.draft)?.albumSummaries ?? {};
-    const summariesForAlbums = Object.fromEntries(albums
-      .filter(album => Object.hasOwn(albumSummaries, album.slug))
-      .map(album => [album.slug, albumSummaries[album.slug]]));
+    const summariesForAlbums = Object.fromEntries(
+      albums
+        .filter(album => Object.hasOwn(albumSummaries, album.slug))
+        .map(album => [album.slug, albumSummaries[album.slug]]),
+    );
     // A fetch already running would answer with the old list: drop it.
     client.cancelQueries({ queryKey: keys.draft });
     client.setQueryData(keys.draft, old => ({ ...old, albums, albumSummaries: summariesForAlbums }));
@@ -176,10 +183,14 @@ export function useManifest(slug) {
     client.cancelQueries({ queryKey: keys.manifest(slug) });
     client.cancelQueries({ queryKey: keys.draft });
     client.setQueryData(keys.manifest(slug), entries);
-    client.setQueryData(keys.draft, old => old ? {
-      ...old,
-      albumSummaries: { ...old.albumSummaries, [slug]: summarizeManifest(entries) },
-    } : old);
+    client.setQueryData(keys.draft, old =>
+      old
+        ? {
+            ...old,
+            albumSummaries: { ...old.albumSummaries, [slug]: summarizeManifest(entries) },
+          }
+        : old,
+    );
     queue.set(`manifest:${slug}`, entries, options);
     return true;
   };
@@ -195,7 +206,10 @@ export function useSite() {
   const client = useQueryClient();
   const queue = useSaveQueue();
   const draft = useDraft();
-  const site = useMemo(() => (draft.data ? siteForEditing(draft.data.site, siteConfig) : undefined), [draft.data]);
+  const site = useMemo(
+    () => (draft.data ? siteForEditing(draft.data.site, siteConfig) : undefined),
+    [draft.data],
+  );
   const setSite = (next, options) => {
     const data = client.getQueryData(keys.draft);
     if (!data) return false;

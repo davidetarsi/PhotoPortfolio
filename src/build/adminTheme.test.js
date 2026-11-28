@@ -29,12 +29,16 @@ describe('adminThemeTokens', () => {
 
   it('a dark site theme stays dark and keeps the default status colours', () => {
     expect(adminThemeTokens(':root { --color-bg: #101112; --color-text: #ece7de; }')).toEqual({
-      '--admin-bg': '#101112', '--admin-ink': '#ece7de', '--admin-scheme': 'dark',
+      '--admin-bg': '#101112',
+      '--admin-ink': '#ece7de',
+      '--admin-scheme': 'dark',
     });
   });
 
   it('the site error colour is the dashboard danger colour', () => {
-    expect(adminThemeTokens(':root { --color-bg: #f8f3e6; --color-error: #9b1c1c; }')['--admin-danger']).toBe('#9b1c1c');
+    expect(adminThemeTokens(':root { --color-bg: #f8f3e6; --color-error: #9b1c1c; }')['--admin-danger']).toBe(
+      '#9b1c1c',
+    );
   });
 
   it('reads only top-level :root rules, the last value winning as in CSS', () => {
@@ -57,20 +61,29 @@ describe('adminThemeTokens', () => {
   });
 
   it('skips values that depend on other variables; colours it cannot read get no computed text colour', () => {
-    expect(adminThemeTokens(':root { --color-bg: var(--paper); --color-accent: hsl(0 0% 1%); }'))
-      .toEqual({ '--admin-accent': 'hsl(0 0% 1%)' });
+    expect(adminThemeTokens(':root { --color-bg: var(--paper); --color-accent: hsl(0 0% 1%); }')).toEqual({
+      '--admin-accent': 'hsl(0 0% 1%)',
+    });
   });
 
   it('reads :root in a selector list and inside @layer', () => {
     expect(adminThemeTokens(':root, html { --color-accent: #111111; }')['--admin-accent']).toBe('#111111');
-    expect(adminThemeTokens('@layer base, theme; @layer theme { :root { --color-accent: #222222; } }')['--admin-accent']).toBe('#222222');
+    expect(
+      adminThemeTokens('@layer base, theme; @layer theme { :root { --color-accent: #222222; } }')[
+        '--admin-accent'
+      ],
+    ).toBe('#222222');
   });
 
   it('tells light from dark with rgb() colours, or from the text when the background cannot be read', () => {
     expect(adminThemeTokens(':root { --color-bg: rgb(248 243 230); }')['--admin-scheme']).toBe('light');
     expect(adminThemeTokens(':root { --color-bg: rgb(16, 17, 18); }')['--admin-scheme']).toBe('dark');
-    expect(adminThemeTokens(':root { --color-bg: oklch(97% 0.02 90); --color-text: #15304a; }')['--admin-scheme']).toBe('light');
-    expect(adminThemeTokens(':root { --color-accent: rgb(176 36 95); }')['--admin-on-accent']).toBe('#ffffff');
+    expect(
+      adminThemeTokens(':root { --color-bg: oklch(97% 0.02 90); --color-text: #15304a; }')['--admin-scheme'],
+    ).toBe('light');
+    expect(adminThemeTokens(':root { --color-accent: rgb(176 36 95); }')['--admin-on-accent']).toBe(
+      '#ffffff',
+    );
   });
 
   it('no :root, no tokens', () => {

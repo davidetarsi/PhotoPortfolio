@@ -74,7 +74,7 @@ export async function buildManifest(optimizedDir) {
           process.stderr.write(`  ✗ Error on ${file}: ${err.message}\n`);
           return null;
         }
-      })
+      }),
     );
     for (const result of results) {
       if (result) produced.push(result);
@@ -117,7 +117,7 @@ export async function processDir(sourceDir, optimizedDir) {
           process.stderr.write(`  ✗ Error on ${file}: ${err.message}\n`);
           return null;
         }
-      })
+      }),
     );
     for (const result of results) {
       if (result) produced.push(result);
@@ -168,7 +168,7 @@ Usage: npm run compress -- --input <path> [--manifest-only]
     const { ok, errors, elapsed } = await buildManifest(optimizedDir);
     const secs = (elapsed / 1000).toFixed(1);
     process.stdout.write(
-      `✅ Done: ${ok} files indexed${errors > 0 ? `, ${errors} errors` : ''} in ${secs}s\n`
+      `✅ Done: ${ok} files indexed${errors > 0 ? `, ${errors} errors` : ''} in ${secs}s\n`,
     );
     process.stdout.write(`📋 manifest.json generated (${ok} files with dimensions)\n`);
     return;
@@ -189,7 +189,7 @@ Usage: npm run compress -- --input <path> [--manifest-only]
 
   const secs = (elapsed / 1000).toFixed(1);
   process.stdout.write(
-    `✅ Done: ${ok} photos optimized${errors > 0 ? `, ${errors} errors` : ''} in ${secs}s\n`
+    `✅ Done: ${ok} photos optimized${errors > 0 ? `, ${errors} errors` : ''} in ${secs}s\n`,
   );
   process.stdout.write(`📋 manifest.json generated (${ok} files with dimensions)\n`);
 }

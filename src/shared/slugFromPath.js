@@ -13,6 +13,12 @@ export function slugFromPath(pattern, pathname) {
   if (param !== ':slug' || extra !== undefined) {
     throw new TypeError(`slugFromPath: the pattern must look like "/prefix/:slug", got "${pattern}".`);
   }
-  const [first, slug, rest] = pathname.replace(/\/$/, '').replace(/\.html$/, '').split('/').filter(Boolean);
-  return first === prefix && rest === undefined && typeof slug === 'string' && SLUG_RE.test(slug) ? slug : null;
+  const [first, slug, rest] = pathname
+    .replace(/\/$/, '')
+    .replace(/\.html$/, '')
+    .split('/')
+    .filter(Boolean);
+  return first === prefix && rest === undefined && typeof slug === 'string' && SLUG_RE.test(slug)
+    ? slug
+    : null;
 }

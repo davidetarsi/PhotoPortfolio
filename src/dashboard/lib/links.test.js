@@ -15,13 +15,19 @@ describe('completeLinkUrl', () => {
 describe('checkLink', () => {
   it('accepts https:// and mailto:, with or without a label', () => {
     expect(checkLink('github.com/d', '')).toEqual({ ok: true, link: { url: 'https://github.com/d' } });
-    expect(checkLink('github.com/d', ' Codice ')).toEqual({ ok: true, link: { url: 'https://github.com/d', label: 'Codice' } });
+    expect(checkLink('github.com/d', ' Codice ')).toEqual({
+      ok: true,
+      link: { url: 'https://github.com/d', label: 'Codice' },
+    });
   });
 
   it('refuses another scheme, an empty address or a label too long', () => {
     expect(checkLink('http://old.example', '')).toEqual({ ok: false, problem: 'url' });
     expect(checkLink('  ', '')).toEqual({ ok: false, problem: 'url' });
     expect(checkLink('a b.com', '')).toEqual({ ok: false, problem: 'url' });
-    expect(checkLink('github.com/d', 'x'.repeat(MAX_LINK_LABEL + 1))).toEqual({ ok: false, problem: 'label' });
+    expect(checkLink('github.com/d', 'x'.repeat(MAX_LINK_LABEL + 1))).toEqual({
+      ok: false,
+      problem: 'label',
+    });
   });
 });

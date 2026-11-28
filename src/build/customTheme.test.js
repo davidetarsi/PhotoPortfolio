@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { build } from 'vite';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { createCustomThemePlugins, customThemeRollupInput } from './customTheme.js';
@@ -11,8 +19,14 @@ function fixtureRoot() {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'f2-custom-theme-')));
   temporaryRoots.push(root);
   mkdirSync(join(root, 'src'), { recursive: true });
-  writeFileSync(join(root, 'index.html'), '<!doctype html><html><head></head><body><script type="module" src="/src/main.js"></script></body></html>');
-  writeFileSync(join(root, 'admin.html'), '<!doctype html><html><head></head><body><script type="module" src="/src/admin.js"></script></body></html>');
+  writeFileSync(
+    join(root, 'index.html'),
+    '<!doctype html><html><head></head><body><script type="module" src="/src/main.js"></script></body></html>',
+  );
+  writeFileSync(
+    join(root, 'admin.html'),
+    '<!doctype html><html><head></head><body><script type="module" src="/src/admin.js"></script></body></html>',
+  );
   writeFileSync(join(root, 'src/main.js'), "import './base.css'; import('./lazy.js');");
   writeFileSync(join(root, 'src/base.css'), '.base { color: black; }');
   writeFileSync(join(root, 'src/lazy.js'), "import './lazy.css'; export const ready = true;");
@@ -50,9 +64,15 @@ describe('custom theme Vite integration', () => {
   it('emits imported theme CSS last on public HTML, keeps admin isolated, and processes lazy CSS/assets', async () => {
     const root = fixtureRoot();
     mkdirSync(join(root, 'custom'));
-    writeFileSync(join(root, 'custom/theme.css'), "@import './imported.css'; .custom-nav { background-image: url('./texture.svg'); }");
+    writeFileSync(
+      join(root, 'custom/theme.css'),
+      "@import './imported.css'; .custom-nav { background-image: url('./texture.svg'); }",
+    );
     writeFileSync(join(root, 'custom/imported.css'), '.theme-imported { --processed: yes; }');
-    writeFileSync(join(root, 'custom/texture.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><path fill="#123456" d="M0 0h2v2H0z"/></svg>');
+    writeFileSync(
+      join(root, 'custom/texture.svg'),
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><path fill="#123456" d="M0 0h2v2H0z"/></svg>',
+    );
 
     await buildFixture(root, true);
 
@@ -60,11 +80,17 @@ describe('custom theme Vite integration', () => {
     const adminHtml = readFileSync(join(root, 'dist/admin.html'), 'utf8');
     const stylesheets = [...publicHtml.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*>/g)].map(([tag]) => tag);
     const themeLink = stylesheets.find(tag => tag.includes('data-custom-theme'));
-    const themeCss = readdirSync(join(root, 'dist/assets')).find(name => name.startsWith('theme-') && name.endsWith('.css'));
-    const lazyCss = readdirSync(join(root, 'dist/assets')).find(name => name.startsWith('lazy-') && name.endsWith('.css'));
+    const themeCss = readdirSync(join(root, 'dist/assets')).find(
+      name => name.startsWith('theme-') && name.endsWith('.css'),
+    );
+    const lazyCss = readdirSync(join(root, 'dist/assets')).find(
+      name => name.startsWith('lazy-') && name.endsWith('.css'),
+    );
     const emittedSvg = readdirSync(join(root, 'dist/assets')).find(name => name.endsWith('.svg'));
 
-    expect(customThemeRollupInput(join(root, 'custom/theme.css'))).toEqual({ theme: join(root, 'custom/theme.css') });
+    expect(customThemeRollupInput(join(root, 'custom/theme.css'))).toEqual({
+      theme: join(root, 'custom/theme.css'),
+    });
     expect(themeLink).toContain(`/assets/${themeCss}`);
     expect(stylesheets.at(-1)).toBe(themeLink);
     expect(adminHtml).not.toContain('data-custom-theme');
@@ -82,7 +108,9 @@ describe('custom theme Vite integration', () => {
     await buildFixture(root, false);
     expect(customThemeRollupInput(join(root, 'custom/theme.css'))).toEqual({});
     expect(readFileSync(join(root, 'dist/index.html'), 'utf8')).not.toContain('data-custom-theme');
-    expect(readdirSync(join(root, 'dist/assets')).some(name => name.startsWith('theme-') && name.endsWith('.css'))).toBe(false);
+    expect(
+      readdirSync(join(root, 'dist/assets')).some(name => name.startsWith('theme-') && name.endsWith('.css')),
+    ).toBe(false);
   });
 
   it('drops the empty JavaScript entry that the CSS-only theme input leaves in the bundle', () => {
@@ -91,9 +119,19 @@ describe('custom theme Vite integration', () => {
     mkdirSync(join(root, 'custom'));
     writeFileSync(themeFile, '.theme { color: red; }');
     const bundle = {
-      'assets/theme-a.js': { type: 'chunk', isEntry: true, facadeModuleId: themeFile, code: '/* empty css              */' },
+      'assets/theme-a.js': {
+        type: 'chunk',
+        isEntry: true,
+        facadeModuleId: themeFile,
+        code: '/* empty css              */',
+      },
       'assets/theme-b.css': { type: 'asset', source: '.theme{color:red}' },
-      'assets/main-c.js': { type: 'chunk', isEntry: true, facadeModuleId: join(root, 'index.html'), code: 'console.log(1)' },
+      'assets/main-c.js': {
+        type: 'chunk',
+        isEntry: true,
+        facadeModuleId: join(root, 'index.html'),
+        code: 'console.log(1)',
+      },
     };
 
     for (const plugin of createCustomThemePlugins({ root, themeFile })) {
@@ -108,7 +146,10 @@ describe('custom theme Vite integration', () => {
     const root = fixtureRoot();
     mkdirSync(join(root, 'custom/pages'), { recursive: true });
     writeFileSync(join(root, 'custom/theme.css'), '.theme { color: red; }');
-    writeFileSync(join(root, 'custom/pages/archive.html'), '<!doctype html><html><head></head><body><script type="module" src="/src/main.js"></script></body></html>');
+    writeFileSync(
+      join(root, 'custom/pages/archive.html'),
+      '<!doctype html><html><head></head><body><script type="module" src="/src/main.js"></script></body></html>',
+    );
     const themeFile = join(root, 'custom/theme.css');
 
     await build({

@@ -24,7 +24,9 @@ describe('page lifecycle owner', () => {
   });
 
   it('runs setup cleanup and continues after a cleanup throws', () => {
-    const first = vi.fn(() => { throw new Error('cleanup failed'); });
+    const first = vi.fn(() => {
+      throw new Error('cleanup failed');
+    });
     const second = vi.fn();
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const start = createPageLifecycle({ setup: () => () => first(), target: pageTarget() });
@@ -102,7 +104,9 @@ describe('page lifecycle owner', () => {
     const start = createPageLifecycle({ target: pageTarget() });
     const owner = start('home');
     let resolve;
-    const mounting = new Promise(r => { resolve = r; });
+    const mounting = new Promise(r => {
+      resolve = r;
+    });
     const destroy = vi.fn();
     owner.track(mounting);
     owner.destroy();
