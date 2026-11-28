@@ -29,6 +29,21 @@ describe('albumMeta', () => {
     });
   });
 
+  it('does not infer public URLs from the request when personal SEO is explicitly disabled', () => {
+    const meta = albumMeta({
+      site,
+      album: { slug: 'sport', title: 'Sport', description: 'Gare', coverName: 'c.webp' },
+      r2PublicUrl: 'https://photos.example.com',
+      url,
+      origin: null,
+    });
+    expect(meta.canonical).toBe('');
+    const html = rewriteHead(built, meta);
+    expect(html).not.toContain('rel="canonical"');
+    expect(html).not.toContain('property="og:url"');
+    expect(html).toContain('content="https://photos.example.com/sport/c.webp"');
+  });
+
   it('falls back to the site bio and to no image', () => {
     const meta = albumMeta({
       site,

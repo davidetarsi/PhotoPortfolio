@@ -1,5 +1,7 @@
 import { expandCollection, reservedSlugsOf } from './customPages.js';
 import { injectPageMeta } from './injectPageMeta.js';
+import { injectPublicPageSeo } from './publicPageSeo.js';
+import { validatePublicSiteOrigin } from '../shared/public-site-origin.js';
 
 const VIRTUAL_ID = 'virtual:custom-pages';
 const RESOLVED_ID = `\0${VIRTUAL_ID}`;
@@ -10,7 +12,9 @@ const RESOLVED_ID = `\0${VIRTUAL_ID}`;
  *
  * @param {Array<object>} pages - Output of validateCustomPages; [] when there is no config.
  */
-export function customPagesPlugin(pages) {
+export function customPagesPlugin(pages, options = {}) {
+  const hasSeoOption = options.publicSiteOrigin !== undefined;
+  const publicSiteOrigin = hasSeoOption ? validatePublicSiteOrigin(options.publicSiteOrigin) : undefined;
   return {
     name: 'custom-pages',
     enforce: 'post',
@@ -30,12 +34,23 @@ export function customPagesPlugin(pages) {
           const source = String(built.source);
           delete bundle[page.html];
           if (page.kind === 'single') {
-            this.emitFile({ type: 'asset', fileName: page.outFile, source });
+            const output = hasSeoOption
+              ? injectPublicPageSeo(source, { origin: publicSiteOrigin, path: page.path })
+              : source;
+            this.emitFile({ type: 'asset', fileName: page.outFile, source: output });
             continue;
           }
           const entries = typeof page.entries === 'function' ? await page.entries() : page.entries;
-          for (const { outFile, meta } of expandCollection(page, entries)) {
-            this.emitFile({ type: 'asset', fileName: outFile, source: injectPageMeta(source, meta) });
+          for (const { outFile, meta, url } of expandCollection(page, entries)) {
+            let output = injectPageMeta(source, meta);
+            if (hasSeoOption) {
+              output = injectPublicPageSeo(output, {
+                origin: publicSiteOrigin,
+                path: url,
+                image: meta.PAGE_IMAGE,
+              });
+            }
+            this.emitFile({ type: 'asset', fileName: outFile, source: output });
           }
         }
       },

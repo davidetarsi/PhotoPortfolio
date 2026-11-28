@@ -102,6 +102,15 @@ An update that renames a slot, changes a contract method, changes a field of a s
 
 The current slot contracts, handle ownership, page events, custom CSS ordering and explicit override errors are documented in [the extension guide](slots.md). `custom.example/` is the runnable reference; copy it to `custom/` in a disposable checkout before trying it.
 
+### Canonical URLs and sitemap (2026-11-28)
+
+Opt-in, nothing changes until you set it: `PUBLIC_SITE_ORIGIN`, the public HTTPS origin of your site (for example `https://www.example.com`, no path).
+
+- **At build time** (an environment variable of the build, in Workers Builds or your shell), the pages get `<link rel="canonical">` and `og:url`, and the build writes `sitemap-paths.json` with home, about, your custom pages and every entry of your collections.
+- **In the Worker** (`vars.PUBLIC_SITE_ORIGIN` in `wrangler.json`), album pages get their canonical URL on that origin and `/sitemap.xml` lists the build pages plus the albums. Without it `/sitemap.xml` answers 503: a sitemap needs absolute URLs on the public domain.
+
+An album whose slug is taken by a template route or by the first segment of a custom page is left out of the sitemap.
+
 ### Contact form protection (2026-11-28)
 
 - The contact route needs a **rate limiter**: add the binding to `wrangler.json`, in production and, with staging, in `env.staging` with a different `namespace_id` (bindings are not inherited by Wrangler environments). `npm run infra:sync` writes both from `wrangler.example.json`.
