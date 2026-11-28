@@ -134,6 +134,7 @@ import { albumsToCards } from '/src/api/index.js';
 | `siteConfig` | — | build-time site fallback config |
 | `slugFromPath` | `slugFromPath('/projects/:slug', location.pathname)` | the entry slug of a collection page, or `null` (see `docs/pages.md`) |
 | `slot` | `await slot(name)` | the implementation for one of the five slots above |
+| `startPage` | `startPage(name)` | the page's owner: `track(handleOrPromise)` destroys what it tracks when the page goes away (not when it enters the back/forward cache), `ready(detail)` emits `page:ready` (again on restore), `destroy()`, `destroyed` |
 | `texts` | — | UI text config |
 
 In a landing, pass the two fields of `ctx.data`. Check `albums` first: it is `null` when the albums could not be loaded, and `albumsToCards` needs an array. `custom.example/landing/example-landing.js` shows both branches.
