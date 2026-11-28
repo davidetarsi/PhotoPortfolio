@@ -22,6 +22,22 @@ describe('fontLinkTags', () => {
   });
 });
 
+describe('fontLinkTags with self-hosted fonts', () => {
+  it('links the local stylesheet, with no external origin', () => {
+    expect(fontLinkTags({ stylesheet: '/theme/fonts.css' })).toEqual([
+      { tag: 'link', attrs: { rel: 'stylesheet', href: '/theme/fonts.css' }, injectTo: 'head' },
+    ]);
+  });
+
+  it('refuses a stylesheet that is not a path of the site', () => {
+    expect(() => fontLinkTags({ stylesheet: 'https://cdn.example/fonts.css' })).toThrow(/theme\/fonts\.js/);
+  });
+
+  it('refuses both sources at once', () => {
+    expect(() => fontLinkTags({ stylesheet: '/theme/fonts.css', googleFontsUrl: URL })).toThrow(/one of/);
+  });
+});
+
 describe('createFontsPlugin', () => {
   it('adds the tags to every HTML page', () => {
     const plugin = createFontsPlugin(URL);
