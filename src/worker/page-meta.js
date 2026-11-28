@@ -1,6 +1,7 @@
 import { escapeHtml } from '../shared/html.js';
 import { photoUrl } from '../providers/r2.js';
 import { resolveHeroUrl } from '../utils/resolveHeroUrl.js';
+import { absolutePublicUrl } from '../shared/public-site-origin.js';
 
 /**
  * Meta values for one album page, computed from the runtime data in R2.
@@ -12,7 +13,8 @@ import { resolveHeroUrl } from '../utils/resolveHeroUrl.js';
  * @param {URL} input.url - URL of the incoming request.
  * @returns {{title: string, description: string, image: string, canonical: string}}
  */
-export function albumMeta({ site, album, r2PublicUrl, url }) {
+export function albumMeta(input) {
+  const { site, album, r2PublicUrl, url } = input;
   const siteName = typeof site.name === 'string' ? site.name.trim() : '';
   const title = siteName ? `${album.title} — ${siteName}` : album.title;
 
@@ -22,11 +24,13 @@ export function albumMeta({ site, album, r2PublicUrl, url }) {
   const cover = album.coverName ? photoUrl(r2PublicUrl, album.slug, album.coverName) : null;
   const image = cover ?? resolveHeroUrl(site.hero, r2PublicUrl) ?? '';
 
-  return { title, description, image, canonical: `${url.origin}/${album.slug}` };
+  const canonical = Object.hasOwn(input, 'origin') && input.origin !== undefined
+    ? (input.origin ? absolutePublicUrl(`/${album.slug}`, input.origin) : '')
+    : `${url.origin}/${album.slug}`;
+  return { title, description, image, canonical };
 }
 
 const TITLE_RE = /<title>[\s\S]*?<\/title>/;
-const CANONICAL_RE = /<link\b[^>]*\brel="canonical"[^>]*>/;
 
 function metaTagPattern(attr, key) {
   return new RegExp(`<meta\\b[^>]*\\b${attr}="${key}"[^>]*>`);
@@ -68,11 +72,11 @@ export function rewriteHead(html, meta) {
   out = setMeta(out, 'property', 'og:title', meta.title);
   out = setOrRemoveMeta(out, 'name', 'description', meta.description);
   out = setOrRemoveMeta(out, 'property', 'og:description', meta.description);
-  out = setMeta(out, 'property', 'og:url', meta.canonical);
+  out = setOrRemoveMeta(out, 'property', 'og:url', meta.canonical);
   out = setOrRemoveMeta(out, 'property', 'og:image', meta.image);
 
+  out = out.replace(/[ \t]*<link\b[^>]*\brel="canonical"[^>]*>\n?/gi, '');
+  if (!meta.canonical) return out;
   const canonical = `<link rel="canonical" href="${escapeHtml(meta.canonical)}">`;
-  return CANONICAL_RE.test(out)
-    ? out.replace(CANONICAL_RE, () => canonical)
-    : insertBeforeHeadEnd(out, canonical);
+  return insertBeforeHeadEnd(out, canonical);
 }

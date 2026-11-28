@@ -1,4 +1,5 @@
 import { validateAlbumsShape, validateSiteShape } from '../shared/content-rules.js';
+import { validatePublicSiteOrigin } from '../shared/public-site-origin.js';
 import { albumMeta, rewriteHead } from './page-meta.js';
 
 /**
@@ -27,6 +28,13 @@ async function readJson(bucket, key) {
  * @returns {Promise<Response>}
  */
 export async function serveAlbumPage(env, url, slug) {
+  let origin;
+  try {
+    origin = validatePublicSiteOrigin(env.PUBLIC_SITE_ORIGIN);
+  } catch {
+    return new Response('Service Unavailable', { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  }
+
   const asset = await env.ASSETS.fetch(new URL('/album.html', url));
   if (!asset.ok) return asset;
   // The dashboard's preview may show an album that is not published yet: serve the page
@@ -55,6 +63,6 @@ export async function serveAlbumPage(env, url, slug) {
   if (!album) return new Response(html, { status: 404, headers });
 
   const site = validateSiteShape(siteDoc).ok ? siteDoc : {};
-  const meta = albumMeta({ site, album, r2PublicUrl: env.R2_PUBLIC_URL, url });
+  const meta = albumMeta({ site, album, r2PublicUrl: env.R2_PUBLIC_URL, url, origin });
   return new Response(rewriteHead(html, meta), { status: 200, headers });
 }

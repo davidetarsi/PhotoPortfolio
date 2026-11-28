@@ -18,18 +18,21 @@ describe('custom pages in a real Vite build', () => {
     writeFileSync(join(root, 'main.js'), 'document.title = "home";');
     writeFileSync(join(root, 'custom/pages/archive.html'), '<!doctype html><html><head><title>Archive</title></head><body><script type="module" src="/custom/pages/archive.js"></script></body></html>');
     writeFileSync(join(root, 'custom/pages/archive.js'), 'document.body.dataset.page = "archive";');
-    writeFileSync(join(root, 'custom/pages/project.html'), '<!doctype html><html><head><title>{{PAGE_TITLE}}</title>\n<meta property="og:image" content="{{PAGE_IMAGE}}">\n</head><body></body></html>');
+    writeFileSync(join(root, 'custom/pages/project.html'), '<!doctype html><html><head><title>{{PAGE_TITLE}}</title>\n<meta property="og:image" content="{{PAGE_IMAGE}}">\n<meta property="og:url" content="{{PAGE_URL}}">\n<link rel="canonical" href="{{PAGE_URL}}">\n</head><body></body></html>');
 
     const pages = validateCustomPages([
       { path: '/archive', html: 'custom/pages/archive.html' },
-      { path: '/projects/:slug', html: 'custom/pages/project.html', entries: async () => [{ slug: 'one', title: 'One & only' }] },
+      { path: '/projects/:slug', html: 'custom/pages/project.html', entries: async () => [
+        { slug: 'one', title: 'One & only', image: '/projects/one/cover.webp' },
+        { slug: 'two', title: 'Due', image: 'https://cdn.example/two.webp' },
+      ] },
     ], { fileExists: p => existsSync(join(root, p)) });
 
     await build({
       configFile: false,
       root,
       logLevel: 'silent',
-      plugins: [customPagesPlugin(pages)],
+      plugins: [customPagesPlugin(pages, { publicSiteOrigin: 'https://portfolio.example' })],
       build: {
         outDir: join(root, 'dist'),
         rollupOptions: { input: { main: join(root, 'index.html'), ...customPageInputs(pages, p => join(root, p)) } },
@@ -38,8 +41,12 @@ describe('custom pages in a real Vite build', () => {
 
     const archive = readFileSync(join(root, 'dist/archive.html'), 'utf8');
     expect(archive).toMatch(/<script type="module" crossorigin src="\/assets\/page-archive-[^"]+\.js"><\/script>/);
-    expect(readFileSync(join(root, 'dist/projects/one.html'), 'utf8')).toContain('<title>One &amp; only</title>');
-    expect(readFileSync(join(root, 'dist/projects/one.html'), 'utf8')).not.toContain('og:image');
+    const one = readFileSync(join(root, 'dist/projects/one.html'), 'utf8');
+    const two = readFileSync(join(root, 'dist/projects/two.html'), 'utf8');
+    expect(one).toContain('<title>One &amp; only</title>');
+    expect(one).toContain('href="https://portfolio.example/projects/one"');
+    expect(one).toContain('content="https://portfolio.example/projects/one/cover.webp"');
+    expect(two).toContain('content="https://cdn.example/two.webp"');
     expect(existsSync(join(root, 'dist/custom'))).toBe(false);
   });
 });

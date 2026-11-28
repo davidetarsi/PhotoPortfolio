@@ -12,6 +12,9 @@ import { createCustomThemePlugins, customThemeRollupInput } from './src/utils/cu
 import { customPageInputs, validateCustomPages } from './src/utils/customPages.js'
 import { customPagesPlugin } from './src/utils/customPagesPlugin.js'
 import { isExpectedBuildWarning } from './src/utils/buildWarnings.js'
+import { injectPublicPageSeo } from './src/utils/publicPageSeo.js'
+import { validatePublicSiteOrigin } from './src/shared/public-site-origin.js'
+import { sitemapPathsPlugin } from './src/utils/sitemapPaths.js'
 import { wranglerConfigPath } from './src/utils/wranglerConfigPath.js'
 import { createFontsPlugin } from './src/utils/fontsPlugin.js'
 import { createAdminThemePlugin } from './src/utils/adminTheme.js'
@@ -23,6 +26,8 @@ import { googleFontsUrl } from './theme/fonts.js'
 // segnaposto fermano la build di produzione e passano solo con ALLOW_PLACEHOLDER_CSP=1.
 const wranglerConfig = JSON.parse(readFileSync(wranglerConfigPath(existsSync), 'utf8'))
 const r2PublicUrl = wranglerConfig?.vars?.R2_PUBLIC_URL ?? ''
+// Opt-in: canonical URLs, og:url and /sitemap.xml need the public origin of the site.
+const publicSiteOrigin = validatePublicSiteOrigin(process.env.PUBLIC_SITE_ORIGIN)
 
 // Pagine aggiuntive del fork, facoltative: il template non spedisce mai custom/pages.config.js.
 // Un errore di configurazione ferma subito build, dev e test, con il nome del file.
@@ -43,11 +48,27 @@ const devRouteFallbackPlugin = () => ({
 
 // Sostituisce i placeholder {{SITE_*}} negli HTML a build time (e in dev),
 // così titolo e Open Graph sono nell'HTML statico visibile ai crawler social.
+const publicPathForHtml = context => {
+  const candidates = [context?.filename, context?.path].filter(value => typeof value === 'string')
+  const normalized = candidates.map(value => value.replaceAll('\\', '/'))
+  const singlePage = customPages.find(page => page.kind === 'single' && normalized.some(value =>
+    value === `/${page.html}` || value.endsWith(`/${page.html}`) || value === page.path,
+  ))
+  if (singlePage) return singlePage.path
+  if (normalized.some(value => value === '/' || value === '/index.html' || value === resolve(__dirname, 'index.html').replaceAll('\\', '/'))) return '/'
+  if (normalized.some(value => value === '/about' || value === '/about.html' || value === resolve(__dirname, 'about.html').replaceAll('\\', '/'))) return '/about'
+  return null
+}
+
 const siteMetaPlugin = () => ({
   name: 'site-meta',
   transformIndexHtml: {
     order: 'pre',
-    handler: html => injectSiteMeta(html, siteConfig, r2PublicUrl),
+    handler: (html, context) => {
+      const withSiteMeta = injectSiteMeta(html, siteConfig, r2PublicUrl)
+      const path = publicPathForHtml(context)
+      return path === null ? withSiteMeta : injectPublicPageSeo(withSiteMeta, { origin: publicSiteOrigin, path })
+    },
   },
 })
 
@@ -77,7 +98,8 @@ export default defineConfig({
     createFontsPlugin(googleFontsUrl),
     createAdminThemePlugin({ root: __dirname }),
     ...createCustomThemePlugins({ root: __dirname, publicPages: customPages.map(page => page.html) }),
-    customPagesPlugin(customPages),
+    customPagesPlugin(customPages, { publicSiteOrigin }),
+    sitemapPathsPlugin(customPages),
     headersPlugin(),
   ],
   test: {
