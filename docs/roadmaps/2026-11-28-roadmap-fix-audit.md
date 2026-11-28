@@ -225,3 +225,52 @@ I rami toccano in parte gli stessi file (`package.json`, `package-lock.json`, `h
 5. **Workers Builds:** usare `npm run ci:build` come comando di build.
 
 Dopo i punti 2 e 3 faccio M: sincronizzazione del sito col template, A8 e Prettier.
+
+---
+
+## Stato di avanzamento — 28 novembre 2026, pomeriggio
+
+Le azioni 1, 2 e 4 della lista qui sopra sono fatte. La produzione ha il form sicuro.
+
+### Fatto
+
+- **Accesso:** il server pusha sul repo del sito con una deploy key dedicata. Le PR le apre Davide da link precompilati, perché una deploy key non può crearle.
+- **T0:** la dashboard è nel `main` del template (PR #23).
+- **Produzione** (`PhotoPortfolio`):
+  - PR #6: hotfix messaggi e Turnstile;
+  - PR #7: bucket privato, rate limit e migrazione. Include la PR #4 del 24/09 con la Site Key e il rinnovo dei token Turnstile, gli errori sotto ogni campo del form e il nome su una riga nelle notifiche;
+  - PR #8: regola dei rami;
+  - PR #9: `staging → main`.
+- **Gate live R0 chiusi** da Davide ([`r0-baseline.md`](../security/r0-baseline.md)), con le notifiche ntfy attive.
+
+### Flusso dei rami, deciso il 28/11
+
+- I rami di lavoro aprono PR verso `staging`.
+- `main` riceve solo la PR `staging → main`: il controllo `solo-da-staging` è obbligatorio per il ruleset.
+- `staging` e `main` sono protetti: PR obbligatoria, niente force push né cancellazione.
+- Workers Builds builda solo `main` e `staging`: il Build command e il Version command controllano `$WORKERS_CI_BRANCH`.
+- Non c'è una via hotfix separata: in emergenza si fa il Rollback dal pannello Cloudflare, poi la correzione segue il flusso normale.
+
+Quando il ramo di lavoro arriva su `main`, il Build command diventa:
+
+```
+if [ "$WORKERS_CI_BRANCH" = main ] || [ "$WORKERS_CI_BRANCH" = staging ]; then npm run ci:build; else echo "Ramo di lavoro: build saltata"; fi
+```
+
+### Ordine dei prossimi lavori
+
+1. **Davide:** unire le PR del template dalla #24 alla #34, in ordine; aprire e unire le due PR del sito verso il ramo di lavoro (audit e `refactor/personal-components`).
+2. **Template:** A8 (dividere `src/utils/`) e riformattazione con Prettier.
+3. **M:** il ramo di lavoro si sincronizza con il `main` del template e con il `main` del sito, applicando le note per il merge qui sopra. Arriva poi in produzione con PR verso `staging` e quindi `staging → main`.
+4. **Blocco 1, contenuti e rifinitura:** categorie di album.
+   - Sport, Viaggi ed Eventi diventano categorie divise in album-progetto; Notturne resta un album.
+   - Sulla carta 3–5 post-it con gli album in evidenza, che aprono direttamente le foto.
+   - Nel catalogo, filtri per categoria con un proprio indirizzo; `/sport`, `/viaggi` ed `/eventi` reindirizzano al catalogo filtrato.
+   - Campi `categoria` e `in evidenza` in dashboard.
+   - Poi U3/U4 sui contenuti veri.
+5. **Blocchi 2–4**, come sopra.
+
+Restano ad ogni giro, senza bloccare nulla:
+
+- le voci 7B, 8, 10, 11 e 12 di [`azioni-manuali.md`](../azioni-manuali.md). Gli screenshot (10) conviene farli dopo il blocco 1;
+- il bucket vuoto `vps-portfolio-qa-backups`, da tenere o cancellare.

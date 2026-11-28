@@ -21,7 +21,7 @@ Ordine dei lavori di riferimento: [analisi §7](superpowers/specs/2026-09-20-tem
 | 7B | Decidere se il sito vero passa sotto Terraform (con `import`) | niente, rimandabile |
 | 7C | Verificare e progettare il bootstrap iniziale di staging | non blocca il sito esistente; blocca il claim che staging sia turnkey per un nuovo adopter |
 | 8 | Dominio custom per le foto | niente d'altro, ma `r2.dev` è rate-limited |
-| **9** | **Gate live R0: bucket messaggi privato, Turnstile e rate limiter; notifiche opzionali** | qualsiasi nuovo deploy del form |
+| 9 | ✅ Gate live R0 chiuso il 28/11/2026: bucket privati, Turnstile, rate limiter, migrazione, notifiche ntfy | niente |
 
 ### 📢 Pubblicazione — la strada per darlo agli amici
 
@@ -64,9 +64,9 @@ anche quando Git non segnala un conflitto. Le configurazioni `config/*.config.js
 fallback che diventano comportamento pubblico live quando R2 non è disponibile, quindi
 vanno migrate insieme alla configurazione reale. Se `main` e `staging` divergono,
 fermarsi invece di risolvere alla cieca. La voce 7, che era la più urgente, è chiusa:
-la configurazione Cloudflare è stata provata contro l'API vera. Resta il gate live R0:
-il form ora fallisce chiuso se bucket privato, Turnstile o rate limiter non sono
-disponibili. La checklist è in [`docs/security/r0-baseline.md`](security/r0-baseline.md).
+la configurazione Cloudflare è stata provata contro l'API vera. Anche il gate live R0
+è chiuso (28/11/2026): il form usa bucket privato, Turnstile e rate limiter in staging e
+in produzione. La checklist è in [`docs/security/r0-baseline.md`](security/r0-baseline.md).
 
 ---
 
@@ -292,7 +292,7 @@ non si vede navigando il sito, ed è proprio quello che il punto 2 serviva a sis
 
 ### 9. Gate live del form di contatto
 
-**Stato:** rollout pendente. Il codice locale rifiuta ogni invio legittimo con
+**Stato:** chiuso il 28/11/2026 (staging e produzione verificati da Davide). Il codice rifiuta ogni invio legittimo con
 `503 PROTECTION_UNAVAILABLE` se manca la Site Key, il secret remoto o
 `CONTACT_RATE_LIMITER`; un binding `MESSAGES_BUCKET` assente o un errore di scrittura
 restituisce `503 STORAGE_ERROR`. Non usare il vecchio comportamento opzionale descritto

@@ -1,9 +1,9 @@
 # Baseline di sicurezza R0
 
-**Stato:** implementazione e review finale locali completate; rollout live pendente. Il preflight sulla
-configurazione reale attuale fallisce come previsto: mancano `MESSAGES_BUCKET`, una
-`TURNSTILE_SITEKEY` valorizzata e `CONTACT_RATE_LIMITER`. Il codice non dimostra che un
-bucket remoto sia privato né che un secret Cloudflare remoto esista.
+**Stato:** rollout live completato il 28/11/2026. Bucket privati, Turnstile, rate limiter,
+migrazione dei messaggi e verifica su staging e produzione sono stati eseguiti da Davide,
+che ha chiuso i quattro gate qui sotto. Il codice in produzione è quello di
+`fix/messaggi-bucket-privato` (PR #7, passata da staging con la PR #9).
 
 ## Controlli implementati
 
@@ -37,18 +37,15 @@ bucket remoto sia privato né che un secret Cloudflare remoto esista.
   messaggi/namespace staging. Gli errori riportano solo i campi, non i valori. È di sola
   lettura e non verifica secret remoti o privacy reale del bucket.
 
-## Quattro gate live OPEN
+## Quattro gate live — chiusi il 28/11/2026
 
-Davide ha chiesto che questo promemoria sia ripetuto in ogni messaggio rivolto all'utente
-finché non chiuderà esplicitamente ciascun punto. Non chiudere i gate in autonomia, nemmeno
-dopo una canary o una verifica locale.
+Davide li ha chiusi esplicitamente il 28/11/2026, dopo averli verificati sul pannello
+Cloudflare e sul sito vero. Il promemoria in ogni messaggio non serve più.
 
-Da chiudere: bucket privati reali; protezioni configurate; eventuale migrazione messaggi; verifica completa in staging.
-
-- [ ] **OPEN — Bucket privati reali:** verificare dal dashboard privacy del bucket messaggi e separazione foto/messaggi per ambiente.
-- [ ] **OPEN — Protezioni configurate:** Site Key/secret Turnstile, hostname, limiter e Access per ambiente; eseguire il preflight senza esporre valori.
-- [ ] **OPEN — Eventuale migrazione messaggi:** definire necessità e procedura; backup e copia verificata prima di autorizzare qualsiasi rimozione dalla vecchia posizione.
-- [ ] **OPEN — Verifica completa in staging:** contatto, header, login/admin, lettura/cancellazione e rollback con configurazione e storage reali di staging.
+- [x] **Chiuso — Bucket privati reali:** `photo-portfolio-private` e `photo-portfolio-private-staging`, senza `r2.dev` né dominio; verificare dal dashboard privacy del bucket messaggi e separazione foto/messaggi per ambiente.
+- [x] **Chiuso — Protezioni configurate:** Site Key/secret Turnstile, hostname, limiter e Access per ambiente; eseguire il preflight senza esporre valori.
+- [x] **Chiuso — Migrazione messaggi** (`npm run migrate:messages`, copia verificata prima della cancellazione): definire necessità e procedura; backup e copia verificata prima di autorizzare qualsiasi rimozione dalla vecchia posizione.
+- [x] **Chiuso — Verifica completa in staging,** poi ripetuta in produzione: contatto, header, login/admin, lettura/cancellazione e rollback con configurazione e storage reali di staging.
 
 ## Limite del rate limiter
 
