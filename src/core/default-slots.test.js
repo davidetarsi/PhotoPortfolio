@@ -43,10 +43,10 @@ describe('template default slot adapters', () => {
       onPhotoClick,
     });
 
-    container.querySelector('.photo-grid__item').click();
+    container.querySelector('.photo-grid__open').click();
 
-    expect(container.querySelector('img').alt).toBe('lake.jpg');
-    expect(onPhotoClick).toHaveBeenCalledWith(0, container.querySelector('.photo-grid__item'));
+    expect(container.querySelector('figcaption').textContent).toBe('lake.jpg');
+    expect(onPhotoClick).toHaveBeenCalledWith(0, container.querySelector('.photo-grid__open'));
     handle.destroy();
     expect(container.childElementCount).toBe(0);
   });

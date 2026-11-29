@@ -58,7 +58,9 @@ export function renderSkeletons(container, count = MAX_SKELETONS) {
  * and responds to resize. Inline aspect-ratio reserves space before load (no layout shift).
  * @param {HTMLElement} container - Element to render into.
  * @param {Array} photos - Array of photo objects with gridUrl, name, width, height.
- * @param {Function} onPhotoClick - Callback(index, figElement) on photo click or Enter/Space.
+ * Each photo opens from a real button, so keyboards and screen readers get it for free; the
+ * button carries the name, so the image inside stays alt="".
+ * @param {Function} onPhotoClick - Callback(index, button): the button gets focus back on close.
  */
 export function renderGrid(container, photos, onPhotoClick) {
   container.innerHTML = '';
@@ -66,9 +68,16 @@ export function renderGrid(container, photos, onPhotoClick) {
     const fig = document.createElement('figure');
     fig.className = 'photo-grid__item';
 
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'photo-grid__open';
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.setAttribute('aria-label', formatText(texts.lightbox.openPhoto, { nome: photo.name }));
+    button.addEventListener('click', () => onPhotoClick(i, button));
+
     const img = document.createElement('img');
     img.src = photo.gridUrl;
-    img.alt = photo.name;
+    img.alt = '';
     img.loading = 'lazy';
     img.style.aspectRatio = aspectRatio(photo.width, photo.height);
     img.addEventListener('load', () => img.classList.add('photo-grid__img--loaded'));
@@ -80,18 +89,8 @@ export function renderGrid(container, photos, onPhotoClick) {
     cap.className = 'photo-grid__caption';
     cap.textContent = photo.name;
 
-    fig.tabIndex = 0;
-    fig.setAttribute('role', 'button');
-    fig.setAttribute('aria-haspopup', 'dialog');
-    fig.setAttribute('aria-label', formatText(texts.lightbox.openPhoto, { nome: photo.name }));
-    fig.append(img, cap);
-    fig.addEventListener('click', () => onPhotoClick(i, fig));
-    fig.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        onPhotoClick(i, fig);
-      }
-    });
+    button.append(img);
+    fig.append(button, cap);
     container.appendChild(fig);
   });
 }
