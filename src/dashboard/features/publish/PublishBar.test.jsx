@@ -78,6 +78,10 @@ describe('PublishBar', () => {
       describeChange({ type: 'category-renamed', slug: 'sport', from: 'Sport', title: 'Sport e mare' }),
     ).toBe(formatText(t.changeCategoryRenamed, { from: 'Sport', category: 'Sport e mare' }));
     expect(t.changeCategoryRenamed).toContain('{from}');
+    expect(describeChange({ type: 'category-marker-changed', slug: 'sport', title: 'Sport' })).toBe(
+      formatText(t.changeCategoryMarker, { category: 'Sport' }),
+    );
+    expect(t.changeCategoryMarker).toBeTruthy();
     expect(describeChange({ type: 'category-added', slug: 'sport' })).toBe(
       formatText(t.changeCategoryAdded, { category: 'sport' }),
     );

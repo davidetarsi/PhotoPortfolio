@@ -60,7 +60,7 @@ export function diffDraft(published, effective) {
   return changes;
 }
 
-// Categories added, removed, renamed (only the title can change), and a new order of those kept.
+// Categories added, removed, renamed, with a new marker, and a new order of those kept.
 function diffCategories(published, effective) {
   const changes = [];
   const before = new Map(published.map(category => [category.slug, category]));
@@ -71,8 +71,11 @@ function diffCategories(published, effective) {
   for (const category of effective) {
     const { slug, title } = category;
     if (!before.has(slug)) changes.push({ type: 'category-added', slug, title });
-    else if (!same(before.get(slug), category))
-      changes.push({ type: 'category-renamed', slug, from: before.get(slug).title, title });
+    else {
+      const old = before.get(slug);
+      if (old.title !== title) changes.push({ type: 'category-renamed', slug, from: old.title, title });
+      if (old.marker !== category.marker) changes.push({ type: 'category-marker-changed', slug, title });
+    }
   }
   for (const { slug, title } of published) {
     if (!after.has(slug)) changes.push({ type: 'category-removed', slug, title });

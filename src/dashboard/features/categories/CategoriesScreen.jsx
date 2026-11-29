@@ -43,10 +43,8 @@ export function CategoriesScreen() {
 
   const move = (from, to) => setCategories(prev => moveItem(prev, from, to));
   const listRef = useSortable(move);
-  const save = category => {
-    setCategories(prev =>
-      sheet === 'new' ? [...prev, category] : prev.map(c => (c.slug === category.slug ? category : c)),
-    );
+  const save = update => {
+    setCategories(update);
     setSheet(null);
   };
   const remove = () => {

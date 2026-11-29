@@ -27,16 +27,30 @@ export function newCategory(title, marker, categories) {
 }
 
 /**
- * Checks a new title for a category; its address (slug) and marker stay.
- * @returns {{ok: true, category: object} | {ok: false, error: string}}
+ * Checks a new title and marker for a category; its address (slug) stays. A marker used by
+ * another category is swapped: that one takes the old marker, so markers stay unique.
+ * @param {{slug: string}} category
+ * @param {{title: string, marker: number}} values
+ * @param {Array<{slug: string, title: string, marker: number}>} categories - The draft's categories, as they are now.
+ * @returns {{ok: true, categories: Array} | {ok: false, error: string}}
  */
-export function renameCategory(category, title, categories) {
+export function editCategory(category, { title, marker }, categories) {
   const trimmed = String(title).trim();
   if (!trimmed || trimmed.length > MAX_CATEGORY_TITLE) return { ok: false, error: t.titleInvalid };
+  const current = categories.find(other => other.slug === category.slug);
+  if (!current || !Number.isInteger(marker) || marker < 1 || marker > CATEGORY_MARKERS)
+    return { ok: false, error: t.markerTaken };
   const others = categories.filter(other => other.slug !== category.slug);
   const taken = sameTitle(trimmed, others);
   if (taken) return { ok: false, error: formatText(t.titleTaken, { title: taken.title }) };
-  return { ok: true, category: { ...category, title: trimmed } };
+  return {
+    ok: true,
+    categories: categories.map(other => {
+      if (other.slug === category.slug) return { ...other, title: trimmed, marker };
+      if (other.marker === marker) return { ...other, marker: current.marker };
+      return other;
+    }),
+  };
 }
 
 // Two titles that read the same on the site ("Sport", "sport ") would give two equal filters.

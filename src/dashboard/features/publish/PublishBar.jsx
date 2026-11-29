@@ -38,6 +38,7 @@ export function describeChange({ type, slug, count, title, from }) {
       'category-added': t.changeCategoryAdded,
       'category-removed': t.changeCategoryRemoved,
       'category-renamed': t.changeCategoryRenamed,
+      'category-marker-changed': t.changeCategoryMarker,
       'categories-reordered': t.changeCategoriesReordered,
     }[type] ?? type;
   // A category is named by its title; older status answers carry only the address.
