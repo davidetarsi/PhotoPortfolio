@@ -301,3 +301,36 @@ Parte dal ramo di lavoro e unisce `main` del sito e del template, A8, Prettier e
 
 - **Strumenti QA personali** (`ops/`, `scripts/qa`, `scripts/maps`, `tests/`): sono fuori dal lint per 53 problemi, quasi tutti variabili inutilizzate. `scripts/qa/photography-overlays.js` cerca ancora i selettori del vecchio pannello album (`photo-atlas__panel-cta`, `__series-list`): va riscritto sul flusso attuale.
 - **Da riportare nel template:** gli errori sotto ogni campo del form contatti e i messaggi del controllo anti-spam. Così `texts.config.js` del sito si riduce alle sole scelte personali.
+
+## Stato di avanzamento — 29 novembre 2026: blocco 1, categorie
+
+Progetto: [`2026-11-28-blocco1-categorie-design.md`](../maintainers/superpowers/specs/2026-11-28-blocco1-categorie-design.md). Piano: [`2026-11-28-blocco1-categorie.md`](../maintainers/superpowers/plans/2026-11-28-blocco1-categorie.md).
+
+### Template (unito: PR #39)
+
+- `albums.json` ha `categories: [{ slug, title, marker }]` e, per ogni album, `category` e `featured`. I file senza questi campi restano validi. Al massimo 8 categorie e 5 album in evidenza.
+- La dashboard crea, rinomina, riordina ed elimina le categorie, con lo stesso flusso di bozza e pubblicazione degli album. È spenta di default: si accende con `categories: true` in `config/admin.config.js`.
+- `fix/tests-categories-config`: i test di una dashboard senza categorie lo dicono esplicitamente, così passano anche su un sito che le accende. PR da aprire.
+
+### Sito: `feat/blocco1-categorie`, verso `staging`
+
+- Categorie accese. Ogni categoria ha un simbolo nautico e un colore, tra 8 possibili. I colori sono nel tema fotografia e un test controlla che restino leggibili su mare, terra e catalogo.
+- **Carta:** mostra gli album in evidenza, fino a 5, ognuno con simbolo e nome della categoria. Se nessun album è in evidenza mostra i primi 3. A 390 px entrano 2 post-it.
+- **Catalogo:**
+  - filtri *Tutte* e una voce per ogni categoria con album, ciascuno con il suo indirizzo (`/fotografia?categoria=<slug>`);
+  - Indietro e Avanti passano tra filtri e album;
+  - chiudere un album riporta al filtro e alla stampa di partenza.
+- **Indirizzi vecchi:** `/sport`, `/viaggi` ed `/eventi` portano al catalogo filtrato quando l'album con quel nome non c'è più e la categoria esiste.
+- **Verifica:**
+  - `npm run ci:build` verde, con 2248 test;
+  - controllo QA del browser: solo i 9 errori già noti;
+  - prova nel browser a 390 e 1440 px.
+
+### Dopo il blocco 1
+
+- **Template:**
+  - cambiare il contrassegno di una categoria esistente dalla dashboard, approvato da Davide;
+  - `npm run setup` che chiede le categorie;
+  - i modelli di visualizzazione con le categorie;
+  - "Copia in un altro album".
+- **Sito:** U3/U4 (scala tipografica e breakpoint) sui contenuti veri.
