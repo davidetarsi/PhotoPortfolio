@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { featuredCount, freeMarkers, newCategory, removeCategory, renameCategory } from './categories.js';
+import { editCategory, featuredCount, freeMarkers, newCategory, removeCategory } from './categories.js';
 import { MAX_CATEGORY_TITLE } from '../../shared/content-rules.js';
 import { texts } from '../../../config/texts.config.js';
 import { formatText } from '../../shared/formatText.js';
@@ -51,34 +51,75 @@ describe('newCategory — limits', () => {
   });
 });
 
-describe('renameCategory', () => {
+describe('editCategory', () => {
   const sport = { slug: 'sport', title: 'Sport', marker: 1 };
   const viaggi = { slug: 'viaggi', title: 'Viaggi', marker: 3 };
+  const eventi = { slug: 'eventi', title: 'Eventi', marker: 6 };
+  const all = [sport, viaggi, eventi];
 
-  it('changes the title only', () => {
-    expect(renameCategory(sport, '  Sport e mare ', [sport, viaggi])).toEqual({
+  it('changes the title only, keeping slug and marker', () => {
+    expect(editCategory(sport, { title: '  Sport e mare ', marker: 1 }, all)).toEqual({
       ok: true,
-      category: { slug: 'sport', title: 'Sport e mare', marker: 1 },
+      categories: [{ slug: 'sport', title: 'Sport e mare', marker: 1 }, viaggi, eventi],
     });
   });
 
   it('keeps its own title, in another case', () => {
-    expect(renameCategory(sport, 'SPORT', [sport, viaggi]).ok).toBe(true);
+    expect(editCategory(sport, { title: 'SPORT', marker: 1 }, all).ok).toBe(true);
   });
 
   it('refuses an empty or too long title', () => {
-    expect(renameCategory(sport, ' ', [sport])).toEqual({ ok: false, error: t.titleInvalid });
-    expect(renameCategory(sport, 'a'.repeat(MAX_CATEGORY_TITLE + 1), [sport])).toEqual({
+    expect(editCategory(sport, { title: ' ', marker: 1 }, all)).toEqual({ ok: false, error: t.titleInvalid });
+    expect(editCategory(sport, { title: 'a'.repeat(MAX_CATEGORY_TITLE + 1), marker: 1 }, all)).toEqual({
       ok: false,
       error: t.titleInvalid,
     });
   });
 
   it('refuses the title of another category', () => {
-    expect(renameCategory(sport, 'viaggi', [sport, viaggi])).toEqual({
+    expect(editCategory(sport, { title: 'viaggi', marker: 1 }, all)).toEqual({
       ok: false,
       error: formatText(t.titleTaken, { title: 'Viaggi' }),
     });
+  });
+
+  it('moves to a free marker, freeing its old one', () => {
+    const result = editCategory(sport, { title: 'Sport', marker: 2 }, all);
+    expect(result.categories).toEqual([{ ...sport, marker: 2 }, viaggi, eventi]);
+    expect(freeMarkers(result.categories)).toContain(1);
+  });
+
+  it("takes another category's marker, which gets the old one: a swap, in one list", () => {
+    expect(editCategory(sport, { title: 'Sport', marker: 3 }, all)).toEqual({
+      ok: true,
+      categories: [{ ...sport, marker: 3 }, { ...viaggi, marker: 1 }, eventi],
+    });
+  });
+
+  it('swaps also when all eight markers are in use', () => {
+    const full = Array.from({ length: 8 }, (_, i) => ({
+      slug: `c${i + 1}`,
+      title: `C${i + 1}`,
+      marker: i + 1,
+    }));
+    const result = editCategory(full[0], { title: 'C1', marker: 8 }, full);
+    expect(result.categories.map(c => c.marker)).toEqual([8, 2, 3, 4, 5, 6, 7, 1]);
+  });
+
+  it('refuses a marker outside 1–8', () => {
+    expect(editCategory(sport, { title: 'Sport', marker: 9 }, all)).toEqual({
+      ok: false,
+      error: t.markerTaken,
+    });
+  });
+
+  it('works on the list as it is now, even if the category moved meanwhile', () => {
+    const now = [viaggi, { ...sport, title: 'Sport' }, eventi];
+    expect(editCategory(sport, { title: 'Sport', marker: 6 }, now).categories).toEqual([
+      viaggi,
+      { ...sport, marker: 6 },
+      { ...eventi, marker: 1 },
+    ]);
   });
 });
 
