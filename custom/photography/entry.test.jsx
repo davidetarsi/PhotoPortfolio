@@ -211,6 +211,61 @@ describe('photography entry', () => {
       ).toEqual(['calcio']);
     });
 
+    it('/sport waits for the albums before opening anything: no album window flashes on a redirect', async () => {
+      let resolveAlbums;
+      api.fetchAlbumCollection.mockReturnValue(
+        new Promise(resolve => {
+          resolveAlbums = resolve;
+        }),
+      );
+      window.history.replaceState({}, '', '/sport');
+      document.getElementById('photography-root').dataset.photographyEntry = 'album';
+      const boot = import('./entry.jsx');
+      await vi.waitFor(() =>
+        expect(document.querySelector('.photo-atlas__brand')?.textContent).toBe('Davide Tarsi'),
+      );
+      expect(document.querySelector('#photo-atlas-album')).toBeNull();
+      resolveAlbums({
+        ok: true,
+        data: {
+          albums: [{ slug: 'calcio', title: 'Calcio', description: '', category: 'sport' }],
+          categories: [{ slug: 'sport', title: 'Sport', marker: 1 }],
+        },
+      });
+      await act(async () => {
+        await boot;
+      });
+      expect(window.location.search).toBe('?categoria=sport');
+      expect(document.querySelector('#photo-atlas-album')).toBeNull();
+    });
+
+    it('/viaggi still opens its album once the albums arrive', async () => {
+      let resolveAlbums;
+      api.fetchAlbumCollection.mockReturnValue(
+        new Promise(resolve => {
+          resolveAlbums = resolve;
+        }),
+      );
+      window.history.replaceState({}, '', '/viaggi');
+      document.getElementById('photography-root').dataset.photographyEntry = 'album';
+      const boot = import('./entry.jsx');
+      await vi.waitFor(() =>
+        expect(document.querySelector('.photo-atlas__brand')?.textContent).toBe('Davide Tarsi'),
+      );
+      resolveAlbums({
+        ok: true,
+        data: {
+          albums: [{ slug: 'viaggi', title: 'Viaggi', description: '', category: 'viaggi' }],
+          categories: [{ slug: 'viaggi', title: 'Viaggi', marker: 2 }],
+        },
+      });
+      await act(async () => {
+        await boot;
+      });
+      expect(window.location.pathname).toBe('/viaggi');
+      await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album[open]')).not.toBeNull());
+    });
+
     it("/sport without album or category shows today's album not found", async () => {
       api.fetchAlbumCollection.mockResolvedValue({
         ok: true,

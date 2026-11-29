@@ -416,6 +416,41 @@ describe('PhotoAtlas', () => {
     expect(window.location.pathname).toBe('/qa-4');
   });
 
+  it('Back and Forward cross filter and album: Sport, album, close, back to All, forward again', async () => {
+    const categories = [{ slug: 'sport', title: 'Sport', marker: 1 }];
+    const sorted = cards.map((card, index) => ({ ...card, category: index % 2 ? 'sport' : null }));
+    const { el } = await render({ cards: sorted, categories });
+    const catalogue = el.querySelector('#photo-albums');
+    const where = () => window.location.pathname + window.location.search;
+    const step = async move =>
+      act(async () => {
+        move();
+        await new Promise(resolve => window.setTimeout(resolve, 0));
+      });
+    const shown = () => catalogue.querySelectorAll('[data-atlas-print]').length;
+    const current = () => catalogue.querySelector('.photo-atlas__filter[aria-current]').textContent;
+
+    await act(async () => catalogue.querySelector('.photo-atlas__filter[href$="sport"]').click());
+    expect([where(), shown(), current()]).toEqual(['/fotografia?categoria=sport', 4, 'Sport']);
+    await act(async () => catalogue.querySelector('a[href="/qa-2"]').click());
+    await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album[open]')).not.toBeNull());
+    await act(async () => document.querySelector('#photo-atlas-album [data-dialog-close]').click());
+    await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album')).toBeNull());
+    await vi.waitFor(() => expect(where()).toBe('/fotografia?categoria=sport'));
+
+    await step(() => window.history.back());
+    await vi.waitFor(() => expect(where()).toBe('/fotografia'));
+    expect([shown(), current()]).toEqual([8, 'Tutte']);
+
+    await step(() => window.history.forward());
+    await vi.waitFor(() => expect(where()).toBe('/fotografia?categoria=sport'));
+    expect([shown(), current()]).toEqual([4, 'Sport']);
+    await step(() => window.history.forward());
+    await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album[open]')).not.toBeNull());
+    expect(where()).toBe('/qa-2');
+    expect([shown(), current()]).toEqual([4, 'Sport']);
+  });
+
   it('after a reload on an album opened from a filter, closing it shows that filter', async () => {
     const categories = [{ slug: 'sport', title: 'Sport', marker: 1 }];
     const sorted = cards.map((card, index) => ({ ...card, category: index % 2 ? 'sport' : null }));

@@ -1,5 +1,3 @@
-import { albumComposition } from '../../data/photography-layout.config.js';
-
 const offsets = [
   [0, 0],
   [24, 0],
@@ -117,10 +115,12 @@ export function layoutAlbumPrints(cards, stageSize, printRects, composition, { r
 
 /**
  * The albums the chart shows: the featured ones, in the order given, up to
- * albumComposition.maxVisible; with none featured, the first three.
+ * composition.maxVisible; with none featured, the first composition.fallbackVisible.
  */
-export function chartCards(cards) {
+export function chartCards(cards, composition) {
   const list = Array.isArray(cards) ? cards : [];
   const featured = list.filter(card => card.featured === true);
-  return featured.length ? featured.slice(0, albumComposition.maxVisible) : list.slice(0, 3);
+  return featured.length
+    ? featured.slice(0, composition.maxVisible)
+    : list.slice(0, composition.fallbackVisible);
 }

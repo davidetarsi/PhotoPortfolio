@@ -91,4 +91,12 @@ describe('SeriesList filters', () => {
     expect(screen.getByRole('link', { name: 'Apri album Calcio, Sport' })).not.toBeNull();
     expect(screen.getByRole('link', { name: 'Apri album Notturne' })).not.toBeNull();
   });
+
+  it('tells screen readers how many series the filter shows', async () => {
+    show();
+    const status = screen.getByRole('status');
+    expect(status.textContent).toBe('Tutte: 3 serie');
+    await act(async () => screen.getByRole('link', { name: 'Sport' }).click());
+    expect(status.textContent).toBe('Sport: 1 serie');
+  });
 });

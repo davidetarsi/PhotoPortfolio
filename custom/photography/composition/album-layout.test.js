@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chartCards, layoutAlbumPrints } from './album-layout.js';
+import { albumComposition as siteComposition } from '../../data/photography-layout.config.js';
 
 const cards = Array.from({ length: 8 }, (_, index) => ({
   slug: `qa-${index + 1}`,
@@ -124,18 +125,30 @@ describe('chartCards', () => {
   const slugs = list => list.map(({ slug }) => slug);
 
   it('without featured albums shows the first three', () => {
-    expect(slugs(chartCards(albums))).toEqual(['a1', 'a2', 'a3']);
+    expect(slugs(chartCards(albums, siteComposition))).toEqual(['a1', 'a2', 'a3']);
   });
 
   it('shows only the featured albums, in the given order', () => {
-    expect(slugs(chartCards(featuring(6, 2)))).toEqual(['a2', 'a6']);
+    expect(slugs(chartCards(featuring(6, 2), siteComposition))).toEqual(['a2', 'a6']);
   });
 
   it('shows at most five featured albums', () => {
-    expect(slugs(chartCards(featuring(1, 2, 3, 5, 6, 7)))).toEqual(['a1', 'a2', 'a3', 'a5', 'a6']);
+    expect(slugs(chartCards(featuring(1, 2, 3, 5, 6, 7), siteComposition))).toEqual([
+      'a1',
+      'a2',
+      'a3',
+      'a5',
+      'a6',
+    ]);
   });
 
   it('accepts a missing list', () => {
-    expect(chartCards(null)).toEqual([]);
+    expect(chartCards(null, siteComposition)).toEqual([]);
+  });
+
+  it('takes both limits from the composition settings', () => {
+    const settings = { maxVisible: 2, fallbackVisible: 1 };
+    expect(slugs(chartCards(albums, settings))).toEqual(['a1']);
+    expect(slugs(chartCards(featuring(1, 2, 3), settings))).toEqual(['a1', 'a2']);
   });
 });

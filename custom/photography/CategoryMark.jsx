@@ -1,6 +1,7 @@
 // The eight category marks of the nautical chart, drawn like the signs printed on a real
 // one: lateral buoys, cardinal and danger marks, light flares, anchorages, wrecks. Each
-// has its colour token (--personal-marker-n in custom/design-system/tokens.css).
+// has its colour token (--personal-marker-n in the photography theme,
+// custom/design-system/themes.css).
 const SYMBOLS = {
   // Port-hand can buoy.
   1: <path d="M6 4h8v12H6z" />,

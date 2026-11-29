@@ -57,6 +57,7 @@ export const personalTexts = {
       emptyBody: 'Le serie fotografiche non sono ancora disponibili.',
       filtersLabel: 'Filtra le serie per categoria',
       allCategories: 'Tutte',
+      filterStatus: (category, count) => `${category}: ${count} serie`,
     },
     album: {
       titleFallback: 'Album fotografico',

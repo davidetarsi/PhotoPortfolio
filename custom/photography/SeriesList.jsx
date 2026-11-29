@@ -49,12 +49,21 @@ export function SeriesList({
       ) : (
         <>
           {filter.visibleCategories.length > 0 && (
-            <CategoryFilters
-              categories={filter.visibleCategories}
-              active={filter.active}
-              hrefFor={filter.hrefFor}
-              onSelect={filter.select}
-            />
+            <>
+              <CategoryFilters
+                categories={filter.visibleCategories}
+                active={filter.active}
+                hrefFor={filter.hrefFor}
+                onSelect={filter.select}
+              />
+              <p className="photo-atlas__filter-status" role="status">
+                {t.filterStatus(
+                  filter.visibleCategories.find(category => category.slug === filter.active)?.title ??
+                    t.allCategories,
+                  filter.filteredCards.length,
+                )}
+              </p>
+            </>
           )}
           <ul className="photo-atlas__catalog-list">
             {filter.filteredCards.map(card => (

@@ -26,7 +26,7 @@ export function AlbumComposition({
   const lastPlacementRef = useRef([]);
   const [printRects, setPrintRects] = useState([]);
   callbackRef.current = onPlacementChange;
-  const candidates = useMemo(() => chartCards(cards), [cards]);
+  const candidates = useMemo(() => chartCards(cards, albumComposition), [cards]);
   const candidateKey = candidates
     .map(
       ({ slug, coverUrl, title, description, category }) =>

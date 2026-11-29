@@ -10,15 +10,25 @@ import {
 import { albums as seedAlbums } from '../../config/albums.config.js';
 import { PhotoAtlas } from './PhotoAtlas.jsx';
 import { parseAlbumSlug } from './album/album-history.js';
-import { legacyRedirectTarget } from '../data/legacy-album-redirects.js';
+import { legacyAlbumRedirects, legacyRedirectTarget } from '../data/legacy-album-redirects.js';
 import { startReactPage } from '../page-shell.js';
 import { loadSiteContext } from '../site-context.js';
 
 const atlasRoot = document.getElementById('photography-root');
 let initialAlbumSlug =
   atlasRoot?.dataset.photographyEntry === 'album' ? parseAlbumSlug(window.location.pathname) : null;
+// An old section address (/sport…) may become a redirect once the albums are known: it opens
+// nothing while they load, and the atlas mounts again (key) with the album or the catalogue.
+const legacyAddress = initialAlbumSlug !== null && Object.hasOwn(legacyAlbumRedirects, initialAlbumSlug);
 const { owner, render } = startReactPage('photography', atlasRoot);
-render(<PhotoAtlas site={siteConfig} cards={[]} loading initialAlbumSlug={initialAlbumSlug} />);
+render(
+  <PhotoAtlas
+    site={siteConfig}
+    cards={[]}
+    loading
+    initialAlbumSlug={legacyAddress ? null : initialAlbumSlug}
+  />,
+);
 
 async function mountFooter(site) {
   const implementation = await slot('footer');
@@ -44,8 +54,7 @@ async function boot() {
     await owner.track(mountFooter(site));
     render(
       <PhotoAtlas
-        // A new atlas for the redirect: the loading one already opened the old address as an album.
-        key={redirect ? 'catalogue' : undefined}
+        key={legacyAddress ? (redirect ? 'catalogue' : 'album') : undefined}
         site={site}
         albumSource={albumSource}
         r2PublicUrl={r2PublicUrl}
@@ -61,6 +70,7 @@ async function boot() {
     await owner.track(mountFooter(siteConfig));
     render(
       <PhotoAtlas
+        key={legacyAddress ? 'album' : undefined}
         site={siteConfig}
         albumSource={{ ok: false, error: 'UNKNOWN' }}
         r2PublicUrl={siteConfig.r2PublicUrl}

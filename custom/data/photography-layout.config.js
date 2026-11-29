@@ -1,5 +1,7 @@
 export const albumComposition = Object.freeze({
   maxVisible: 5,
+  // Albums on the chart when none is featured.
+  fallbackVisible: 3,
   slots: Object.freeze([
     Object.freeze({ x: 0.22, y: 0.35 }),
     Object.freeze({ x: 0.72, y: 0.22 }),
