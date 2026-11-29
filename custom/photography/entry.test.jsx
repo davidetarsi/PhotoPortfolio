@@ -25,7 +25,13 @@ vi.mock('/src/api/index.js', () => ({
   resolveAlbums: (result, fallback) =>
     result.ok ? result.data : result.error === 'NOT_FOUND' ? fallback : null,
   albumsToCards: albums =>
-    albums.map(a => ({ slug: a.slug, title: a.title, description: a.description, coverUrl: null })),
+    albums.map(a => ({
+      slug: a.slug,
+      title: a.title,
+      description: a.description,
+      coverUrl: null,
+      category: a.category ?? null,
+    })),
   siteConfig: {
     name: 'Davide Tarsi',
     bio: 'Fotografo',
@@ -162,6 +168,61 @@ describe('photography entry', () => {
     });
     expect(api.atlasProps.initialAlbumSlug).toBe('sport');
     expect(document.querySelector('#photo-atlas-album[open]')).not.toBeNull();
+  });
+
+  describe('old section addresses', () => {
+    const openAt = async path => {
+      window.history.replaceState({ kept: true }, '', path);
+      document.getElementById('photography-root').dataset.photographyEntry = 'album';
+      await act(async () => {
+        await import('./entry.jsx');
+      });
+    };
+    const withSportCategory = albums =>
+      api.fetchAlbumCollection.mockResolvedValue({
+        ok: true,
+        data: { albums, categories: [{ slug: 'sport', title: 'Sport', marker: 1 }] },
+      });
+
+    it('/sport opens the album while an album sport still exists', async () => {
+      withSportCategory([{ slug: 'sport', title: 'Sport', description: '', category: 'sport' }]);
+      await openAt('/sport');
+      expect(window.location.pathname).toBe('/sport');
+      expect(document.querySelector('#photo-atlas-album[open]')).not.toBeNull();
+    });
+
+    it('/sport without the album leads to the sport catalogue, replacing the address', async () => {
+      const push = vi.spyOn(window.history, 'pushState');
+      const replace = vi.spyOn(window.history, 'replaceState');
+      withSportCategory([
+        { slug: 'calcio', title: 'Calcio', description: '', category: 'sport' },
+        { slug: 'islanda', title: 'Islanda', description: '', category: null },
+      ]);
+      await openAt('/sport');
+      expect(window.location.pathname + window.location.search).toBe('/fotografia?categoria=sport');
+      expect(replace).toHaveBeenCalledWith(null, '', '/fotografia?categoria=sport');
+      expect(push).not.toHaveBeenCalled();
+      expect(document.querySelector('#photo-atlas-album')).toBeNull();
+      expect(api.atlasProps.initialAlbumSlug).toBeNull();
+      expect(
+        [...document.querySelectorAll('#photo-albums [data-atlas-print]')].map(
+          print => print.dataset.atlasPrint,
+        ),
+      ).toEqual(['calcio']);
+    });
+
+    it("/sport without album or category shows today's album not found", async () => {
+      api.fetchAlbumCollection.mockResolvedValue({
+        ok: true,
+        data: { albums: [{ slug: 'calcio', title: 'Calcio', description: '' }], categories: [] },
+      });
+      await openAt('/sport');
+      // Today's path for an unknown address: the album window opens on /sport and says the album
+      // is not found (that text is covered in PhotoAtlas.test.jsx, with the real resolver).
+      expect(window.location.pathname).toBe('/sport');
+      expect(api.atlasProps.initialAlbumSlug).toBe('sport');
+      expect(document.querySelector('#photo-atlas-album[open]')).not.toBeNull();
+    });
   });
 
   it('gives the chart and the catalogue the categories of the albums', async () => {
