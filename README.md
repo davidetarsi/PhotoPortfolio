@@ -135,14 +135,14 @@ With Terraform (recommended): copy `infra/terraform.tfvars.example` to `infra/te
 npm run setup
 ```
 
-It checks the prerequisites, runs `terraform init` and `terraform apply` — read the plan before you answer `yes` — and writes `wrangler.json`. Terraform creates two R2 buckets — a public one for photos and a private one for contact messages — the Access application that protects `/admin` and `/api/admin`, and the Turnstile widget of the contact form.
+It checks the prerequisites and asks whether the dashboard should group your albums into categories (you create them there; `--categories` or `--no-categories` answer without asking, and `config/admin.config.js` changes it later). Then it runs `terraform init` and `terraform apply` — read the plan before you answer `yes` — and writes `wrangler.json`. Terraform creates two R2 buckets — a public one for photos and a private one for contact messages — the Access application that protects `/admin` and `/api/admin`, and the Turnstile widget of the contact form.
 
 Without Terraform, follow the [manual path](docs/runbook-cloudflare.md#5-manual-path--creating-resources-from-cloudflare-dashboard) and fill `wrangler.json` by hand, starting from `wrangler.example.json`.
 
 ### 2. Commit `wrangler.json`
 
 ```bash
-git add wrangler.json
+git add wrangler.json config/admin.config.js
 git commit -m "chore: my Cloudflare configuration"
 git push
 ```
