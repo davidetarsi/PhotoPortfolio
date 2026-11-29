@@ -98,6 +98,26 @@ describe('personal design system source contract', () => {
     expect(contrast(theme['--personal-focus'], theme['--personal-surface'])).toBeGreaterThanOrEqual(3);
   });
 
+  it('keeps the eight category marks readable (3:1) on the sea, the land and the catalogue', () => {
+    const theme = declarations(":where([data-personal-theme='photography'])");
+    const grounds = [
+      '--personal-bg',
+      '--personal-surface',
+      '--personal-chart-sea-1',
+      '--personal-chart-sea-2',
+      '--personal-chart-sea-3',
+      '--personal-chart-land',
+    ];
+    for (let n = 1; n <= 8; n++) {
+      for (const ground of grounds) {
+        expect(
+          contrast(theme[`--personal-marker-${n}`], theme[ground]),
+          `marker ${n} on ${ground}`,
+        ).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
   it('keeps shared control rules inside personal scope and includes focus, selection, disabled, and reduced motion states', () => {
     expect(controls).toMatch(/\.personal-(?:action|selection)/);
     expect(controls).toMatch(/:focus-visible/);

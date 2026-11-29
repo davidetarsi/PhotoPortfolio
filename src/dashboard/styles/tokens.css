@@ -13,6 +13,15 @@
   --admin-on-accent: #141517;
   --admin-ok: #5fb38a;
   --admin-danger: #e5645f;
+  /* The eight category markers: told apart by colour only, so far apart in hue. */
+  --admin-marker-1: #e5645f;
+  --admin-marker-2: #b5c34a;
+  --admin-marker-3: #5fb38a;
+  --admin-marker-4: #4fa3d1;
+  --admin-marker-5: #9b7fe0;
+  --admin-marker-6: #e07fb8;
+  --admin-marker-7: #c98a4b;
+  --admin-marker-8: #9aa5ad;
   --admin-font-body: 'Sora', system-ui, sans-serif;
   --admin-font-display: 'Sora', system-ui, sans-serif;
   --admin-font-mono: 'IBM Plex Mono', ui-monospace, monospace;

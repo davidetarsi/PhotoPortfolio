@@ -57,6 +57,7 @@ function AtlasMenu({ onClose, compassRef, onNavigateCatalogue }) {
 export function PhotoAtlas({
   site,
   cards,
+  categories = [],
   albumsError,
   loading = false,
   geometry: suppliedGeometry = null,
@@ -155,6 +156,7 @@ export function PhotoAtlas({
               </div>
               <AlbumComposition
                 cards={availableCards}
+                categories={categories}
                 stageSize={size}
                 reservedRects={reservedRects}
                 onPlacementChange={handlePlacementChange}
@@ -189,6 +191,7 @@ export function PhotoAtlas({
 
       <SeriesList
         cards={cards}
+        categories={categories}
         loading={loading}
         albumsError={albumsError}
         selectedSlug={selectedSlug}

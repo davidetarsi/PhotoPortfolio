@@ -56,6 +56,21 @@ describe('publishStep', () => {
     expect(env.PRIVATE_BUCKET.store.size).toBe(0);
   });
 
+  it('keeps the categories in the published albums.json', async () => {
+    const categories = [{ slug: 'sport', title: 'Sport', marker: 1 }];
+    const env = makeEnv({
+      'draft/albums.json': {
+        albums: [album('notte', { category: 'sport', featured: true }), album('sport')],
+        categories,
+      },
+    });
+    expect((await publishStep(env)).done).toBe(true);
+    expect(json(env.BUCKET, '_data/albums.json')).toEqual({
+      albums: [album('notte', { category: 'sport', featured: true }), album('sport')],
+      categories,
+    });
+  });
+
   it('never deletes files that were not in a manifest', async () => {
     const env = makeEnv({ 'draft/albums/notte/manifest.json': [photo('a.webp')] });
     env.BUCKET.store.set('notte/legacy.jpg', { text: 'L' });

@@ -107,8 +107,18 @@ export async function loadStates(env) {
   const effectiveAlbums = (draftAlbums ?? pubAlbums)?.albums ?? [];
   const slugs = [...new Set([...publishedAlbums, ...effectiveAlbums].map(a => a.slug))];
 
-  const published = { site: pubSite, albums: publishedAlbums, manifests: new Map() };
-  const effective = { site: draftSite ?? pubSite, albums: effectiveAlbums, manifests: new Map() };
+  const published = {
+    site: pubSite,
+    albums: publishedAlbums,
+    categories: pubAlbums?.categories ?? [],
+    manifests: new Map(),
+  };
+  const effective = {
+    site: draftSite ?? pubSite,
+    albums: effectiveAlbums,
+    categories: (draftAlbums ?? pubAlbums)?.categories ?? [],
+    manifests: new Map(),
+  };
   const draftManifests = new Set();
   await Promise.all(
     slugs.map(async slug => {

@@ -75,4 +75,26 @@ describe('AlbumComposition', () => {
     expect(container.querySelectorAll('.photo-atlas__routes a')).toHaveLength(0);
     expect(container.querySelectorAll('[data-layout-probe]')).toHaveLength(3);
   });
+
+  it('puts on the chart only the featured albums, each post-it with its category', async () => {
+    originalRect = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
+      return this.matches('[data-layout-probe]') ? rect(160, 180) : rect(0, 0);
+    };
+    const featured = cards.map((card, index) => ({
+      ...card,
+      featured: index === 1 || index === 4,
+      category: index === 1 ? 'sport' : null,
+    }));
+    const categories = [{ slug: 'sport', title: 'Sport', marker: 1 }];
+    const { container } = await render({ cards: featured, categories });
+
+    const prints = [...container.querySelectorAll('.photo-atlas__routes [data-atlas-print]')];
+    expect(prints.map(print => print.dataset.atlasPrint)).toEqual(['album-2', 'album-5']);
+    expect(container.querySelectorAll('[data-layout-probe]')).toHaveLength(2);
+    const mark = prints[0].querySelector('.photo-category-mark');
+    expect(mark?.dataset.marker).toBe('1');
+    expect(mark?.textContent).toBe('Sport');
+    expect(prints[1].querySelector('.photo-category-mark')).toBeNull();
+  });
 });

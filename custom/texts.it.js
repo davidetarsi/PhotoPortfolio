@@ -38,7 +38,7 @@ export const personalTexts = {
       loading: 'Caricamento delle fonti geografiche locali.',
     },
     print: {
-      openLabel: title => `Apri album ${title}`,
+      openLabel: (title, category) => `Apri album ${title}${category ? `, ${category}` : ''}`,
       coverAlt: (title, description) =>
         `Copertina della serie ${title}${description ? `: ${description}` : ''}`,
       coverMissing: 'Copertina non disponibile',
@@ -55,6 +55,9 @@ export const personalTexts = {
       errorLater: 'Riprova tra qualche minuto.',
       emptyTitle: 'Nessuna serie disponibile',
       emptyBody: 'Le serie fotografiche non sono ancora disponibili.',
+      filtersLabel: 'Filtra le serie per categoria',
+      allCategories: 'Tutte',
+      filterStatus: (category, count) => `${category}: ${count} serie`,
     },
     album: {
       titleFallback: 'Album fotografico',

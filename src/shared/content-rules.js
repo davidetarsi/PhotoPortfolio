@@ -48,6 +48,11 @@ export const EDITABLE_TEXT_KEYS = Object.freeze([
 export const MAX_TEXT_LENGTH = 500;
 export const MAX_LINKS = 12;
 export const MAX_LINK_LABEL = 40;
+/** Albums shown as featured at most, site-wide. */
+export const MAX_FEATURED_ALBUMS = 5;
+/** Category markers: one per category, so also the most categories there can be. */
+export const CATEGORY_MARKERS = 8;
+export const MAX_CATEGORY_TITLE = 60;
 const LINK_URL_RE = /^(https:\/\/[^\s]+|mailto:[^\s]+)$/;
 
 /** Whether an address can be a site link: https:// or mailto:, without spaces. */
@@ -143,7 +148,11 @@ export function validateSiteShape(data) {
  */
 export function validateAlbumsShape(data) {
   if (!isObj(data) || !Array.isArray(data.albums)) return fail('albums: invalid shape');
+  // null (a hand-edited file) means no categories, like a missing field.
+  const categories = validateCategories(data.categories ?? []);
+  if (!categories.ok) return categories;
   const seen = new Set();
+  let featured = 0;
   for (const a of data.albums) {
     if (!isObj(a)) return fail('albums: entry is not an object');
     if (typeof a.slug !== 'string' || !SLUG_RE.test(a.slug)) return fail(`invalid slug: "${a?.slug}"`);
@@ -153,8 +162,39 @@ export function validateAlbumsShape(data) {
     if (typeof a.description !== 'string') return fail(`description must be a string for "${a.slug}"`);
     if (a.coverName !== null && !isPhotoName(a.coverName))
       return fail(`coverName is invalid for "${a.slug}"`);
+    if (a.category !== undefined && a.category !== null && !categories.slugs.has(a.category))
+      return fail(`category of "${a.slug}" does not exist`);
+    if (a.featured !== undefined && typeof a.featured !== 'boolean')
+      return fail(`featured must be a boolean for "${a.slug}"`);
+    if (a.featured) featured += 1;
   }
+  if (featured > MAX_FEATURED_ALBUMS) return fail(`at most ${MAX_FEATURED_ALBUMS} featured albums`);
   return OK;
+}
+
+/**
+ * Checks the optional category list of albums.json.
+ * @param {unknown} categories
+ * @returns {{ok: true, slugs: Set<string>} | {ok: false, error: string}}
+ */
+function validateCategories(categories = []) {
+  if (!Array.isArray(categories)) return fail('categories: invalid shape');
+  if (categories.length > CATEGORY_MARKERS) return fail(`at most ${CATEGORY_MARKERS} categories`);
+  const slugs = new Set();
+  const markers = new Set();
+  for (const c of categories) {
+    if (!isObj(c)) return fail('categories: entry is not an object');
+    if (typeof c.slug !== 'string' || !SLUG_RE.test(c.slug))
+      return fail(`invalid category slug: "${c?.slug}"`);
+    if (slugs.has(c.slug)) return fail(`duplicate category slug: "${c.slug}"`);
+    slugs.add(c.slug);
+    if (typeof c.title !== 'string' || !c.title.trim() || c.title.length > MAX_CATEGORY_TITLE)
+      return fail(`category title is invalid for "${c.slug}"`);
+    if (!Number.isInteger(c.marker) || c.marker < 1 || c.marker > CATEGORY_MARKERS || markers.has(c.marker))
+      return fail(`category marker is invalid for "${c.slug}"`);
+    markers.add(c.marker);
+  }
+  return { ok: true, slugs };
 }
 
 /**

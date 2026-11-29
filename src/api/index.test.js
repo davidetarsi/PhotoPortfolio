@@ -10,6 +10,7 @@ describe('public API for custom/', () => {
     expect(Object.keys(api).sort()).toEqual([
       'PREVIEW_FIELDS',
       'albumsToCards',
+      'fetchAlbumCollection',
       'fetchAlbums',
       'fetchConfig',
       'fetchManifest',
@@ -63,6 +64,8 @@ describe('public API for custom/', () => {
           title: 'Sport',
           description: 'Gare',
           coverUrl: 'https://photos.example.com/sport/c.webp',
+          category: null,
+          featured: false,
         },
       ]);
     });
