@@ -85,4 +85,10 @@ describe('SeriesList filters', () => {
     expect(screen.queryByRole('navigation')).toBeNull();
     expect(printTitles()).toEqual(['Calcio', 'Islanda', 'Notturne']);
   });
+
+  it('names the category of each print to screen readers', () => {
+    show();
+    expect(screen.getByRole('link', { name: 'Apri album Calcio, Sport' })).not.toBeNull();
+    expect(screen.getByRole('link', { name: 'Apri album Notturne' })).not.toBeNull();
+  });
 });

@@ -15,8 +15,22 @@ function isPlainPrimary(event) {
   );
 }
 
+function paramOf(url) {
+  return url.searchParams.get(PARAM) || null;
+}
+
+// On /fotografia the address says it. On an album address, after a reload, the album's
+// history entry still holds the catalogue it was opened from: closing the album goes back
+// there, so the filter starts from it.
 function readParam() {
-  return new URLSearchParams(window.location.search).get(PARAM) || null;
+  const here = new URL(window.location.href);
+  if (here.pathname === PAGE) return paramOf(here);
+  try {
+    const origin = new URL(window.history.state?.photographyAlbum?.originUrl, here);
+    return origin.origin === here.origin && origin.pathname === PAGE ? paramOf(origin) : null;
+  } catch {
+    return null;
+  }
 }
 
 export function hrefFor(slug) {

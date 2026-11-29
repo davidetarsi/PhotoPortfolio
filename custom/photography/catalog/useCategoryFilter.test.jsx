@@ -111,4 +111,31 @@ describe('useCategoryFilter', () => {
     });
     expect(result.current.active).toBe('sport');
   });
+
+  it('after a reload on an album, starts from the filter the album was opened from', () => {
+    window.history.replaceState(
+      {
+        photographyAlbum: {
+          slug: 'calcio',
+          originUrl: `${window.location.origin}/fotografia?categoria=sport`,
+        },
+      },
+      '',
+      '/calcio',
+    );
+    const { result } = renderHook(() => useCategoryFilter(categories, cards));
+    expect(result.current.active).toBe('sport');
+  });
+
+  it('ignores a return address that is not the photography page', () => {
+    window.history.replaceState(
+      {
+        photographyAlbum: { slug: 'calcio', originUrl: 'https://elsewhere.test/fotografia?categoria=sport' },
+      },
+      '',
+      '/calcio',
+    );
+    const { result } = renderHook(() => useCategoryFilter(categories, cards));
+    expect(result.current.active).toBeNull();
+  });
 });

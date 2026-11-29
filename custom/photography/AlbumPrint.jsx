@@ -24,7 +24,7 @@ export function AlbumPrint({
       <a
         className="photo-atlas__print-link"
         href={`/${card.slug}`}
-        aria-label={t.openLabel(card.title)}
+        aria-label={t.openLabel(card.title, category?.title)}
         aria-haspopup={onSelect ? 'dialog' : undefined}
         aria-controls={onSelect ? dialogId : undefined}
         aria-expanded={onSelect ? selected : undefined}

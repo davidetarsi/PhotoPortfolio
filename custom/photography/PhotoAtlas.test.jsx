@@ -416,6 +416,31 @@ describe('PhotoAtlas', () => {
     expect(window.location.pathname).toBe('/qa-4');
   });
 
+  it('after a reload on an album opened from a filter, closing it shows that filter', async () => {
+    const categories = [{ slug: 'sport', title: 'Sport', marker: 1 }];
+    const sorted = cards.map((card, index) => ({ ...card, category: index % 2 ? 'sport' : null }));
+    window.history.replaceState(
+      {
+        photographyAlbum: {
+          sessionId: 'previous-page',
+          slug: 'qa-4',
+          originUrl: `${window.location.origin}/fotografia?categoria=sport`,
+          hadPreviousNamespace: false,
+        },
+      },
+      '',
+      '/qa-4',
+    );
+    const { el } = await render({ cards: sorted, categories, initialAlbumSlug: 'qa-4' });
+    await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album[open]')).not.toBeNull());
+    await act(async () => document.querySelector('#photo-atlas-album [data-dialog-close]').click());
+    await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album')).toBeNull());
+    expect(window.location.pathname + window.location.search).toBe('/fotografia?categoria=sport');
+    const catalogue = el.querySelector('#photo-albums');
+    expect(catalogue.querySelectorAll('[data-atlas-print]')).toHaveLength(4);
+    expect(catalogue.querySelector('.photo-atlas__filter[aria-current]').textContent).toBe('Sport');
+  });
+
   it('focuses the catalogue heading after a normal map link click and keeps native fragment navigation', async () => {
     const { el } = await render();
     const link = el.querySelector('.photo-atlas__chart [data-all-series]');

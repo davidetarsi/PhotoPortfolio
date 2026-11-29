@@ -38,7 +38,7 @@ export const personalTexts = {
       loading: 'Caricamento delle fonti geografiche locali.',
     },
     print: {
-      openLabel: title => `Apri album ${title}`,
+      openLabel: (title, category) => `Apri album ${title}${category ? `, ${category}` : ''}`,
       coverAlt: (title, description) =>
         `Copertina della serie ${title}${description ? `: ${description}` : ''}`,
       coverMissing: 'Copertina non disponibile',
