@@ -5,7 +5,13 @@
  * in docs/upgrading.md. Adding an export, or a field to an object it returns, is safe.
  */
 export { albumsToCards } from '../pages/home-logic.js';
-export { fetchSite, fetchAlbums, fetchManifest, fetchConfig } from '../providers/data.js';
+export {
+  fetchSite,
+  fetchAlbums,
+  fetchAlbumCollection,
+  fetchManifest,
+  fetchConfig,
+} from '../providers/data.js';
 export { photosFromManifest } from '../providers/r2.js';
 export { linkKind, linkLabel } from '../shared/site-links.js';
 export { mergeTexts } from '../shared/merge-texts.js';

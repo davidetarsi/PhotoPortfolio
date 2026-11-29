@@ -36,8 +36,28 @@
   box-shadow: 0 0 0 2px var(--admin-accent);
 }
 .dash-album-card__title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   font-weight: 500;
   font-size: 0.95rem;
+}
+.dash-album-card__category {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--admin-muted);
+  font-size: 0.8rem;
+}
+.dash-album-card__badge {
+  justify-self: start;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  background: var(--admin-accent);
+  color: var(--admin-on-accent);
+  font: 0.7rem/1.2 var(--admin-font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 .dash-album-card__count {
   font: 0.75rem/1 var(--admin-font-mono);

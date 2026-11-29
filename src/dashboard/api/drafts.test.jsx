@@ -53,7 +53,99 @@ describe('useAlbums', () => {
     await act(() => result.current.queue.flush());
     const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT');
     expect(put[0]).toBe('/api/admin/draft/albums');
-    expect(JSON.parse(put[1].body)).toEqual({ albums: renamed });
+    expect(JSON.parse(put[1].body)).toEqual({ albums: renamed, categories: [] });
+  });
+});
+
+describe('categories travel with the albums', () => {
+  const SPORT = { slug: 'sport', title: 'Sport', marker: 1 };
+  const WITH_CATEGORIES = {
+    ...DRAFT,
+    albums: [
+      { ...DRAFT.albums[0], category: 'sport', featured: true },
+      { slug: 'mare', title: 'Mare', description: '', coverName: null },
+    ],
+    categories: [SPORT],
+  };
+  const puts = fetchMock =>
+    fetchMock.mock.calls
+      .filter(([, init]) => init?.method === 'PUT')
+      .map(([, init]) => JSON.parse(init.body));
+
+  it('reordering albums keeps the categories in what is saved', async () => {
+    const fetchMock = fakeWorker({
+      'GET /api/admin/draft': WITH_CATEGORIES,
+      'PUT /api/admin/draft/albums': { ok: true },
+    });
+    const { result } = renderHook(() => ({ ...useAlbums(), queue: useSaveQueue() }), {
+      wrapper: wrapper(makeQueryClient()),
+    });
+    await waitFor(() => expect(result.current.categories).toEqual([SPORT]));
+    act(() => {
+      result.current.setAlbums(prev => [...prev].reverse());
+    });
+    await act(() => result.current.queue.flush());
+    expect(puts(fetchMock).at(-1).categories).toEqual([SPORT]);
+    expect(
+      puts(fetchMock)
+        .at(-1)
+        .albums.map(a => a.slug),
+    ).toEqual(['mare', 'notte']);
+  });
+
+  it('deleting a category and freeing its albums is one save', async () => {
+    const fetchMock = fakeWorker({
+      'GET /api/admin/draft': WITH_CATEGORIES,
+      'PUT /api/admin/draft/albums': { ok: true },
+    });
+    const { result } = renderHook(() => ({ ...useAlbums(), queue: useSaveQueue() }), {
+      wrapper: wrapper(makeQueryClient()),
+    });
+    await waitFor(() => expect(result.current.categories).toEqual([SPORT]));
+    act(() => {
+      result.current.setAlbumsAndCategories(({ albums }) => ({
+        categories: [],
+        albums: albums.map(a => (a.category === 'sport' ? { ...a, category: null } : a)),
+      }));
+    });
+    await act(() => result.current.queue.flush());
+    expect(puts(fetchMock)).toHaveLength(1);
+    expect(puts(fetchMock)[0].categories).toEqual([]);
+    expect(puts(fetchMock)[0].albums[0]).toMatchObject({ slug: 'notte', category: null, featured: true });
+  });
+
+  it('setCategories saves the albums as they are', async () => {
+    const fetchMock = fakeWorker({
+      'GET /api/admin/draft': WITH_CATEGORIES,
+      'PUT /api/admin/draft/albums': { ok: true },
+    });
+    const { result } = renderHook(() => ({ ...useAlbums(), queue: useSaveQueue() }), {
+      wrapper: wrapper(makeQueryClient()),
+    });
+    await waitFor(() => expect(result.current.categories).toEqual([SPORT]));
+    const viaggi = { slug: 'viaggi', title: 'Viaggi', marker: 2 };
+    act(() => {
+      result.current.setCategories(prev => [...prev, viaggi]);
+    });
+    await waitFor(() => expect(result.current.categories).toEqual([SPORT, viaggi]));
+    await act(() => result.current.queue.flush());
+    expect(puts(fetchMock)[0]).toEqual({ albums: WITH_CATEGORIES.albums, categories: [SPORT, viaggi] });
+  });
+
+  it('unsaved categories survive a refetch', async () => {
+    fakeWorker({ 'GET /api/admin/draft': WITH_CATEGORIES, 'PUT /api/admin/draft/albums': { ok: true } });
+    const client = makeQueryClient();
+    const { result } = renderHook(() => ({ ...useAlbums(), queue: useSaveQueue() }), {
+      wrapper: wrapper(client),
+    });
+    await waitFor(() => expect(result.current.categories).toEqual([SPORT]));
+    act(() => {
+      result.current.queue.pause();
+      result.current.setCategories([]);
+    });
+    await act(() => client.invalidateQueries({ queryKey: keys.draft }));
+    await waitFor(() => expect(client.getQueryData(keys.draft).categories).toEqual([]));
+    expect(result.current.categories).toEqual([]);
   });
 });
 

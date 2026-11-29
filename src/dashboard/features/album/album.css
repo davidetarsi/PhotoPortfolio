@@ -171,3 +171,22 @@
 .dash-upload__retry {
   margin-top: 0.5rem;
 }
+
+.dash-album-grouping {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 28rem;
+  margin-block: var(--admin-gap);
+}
+.dash-check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+.dash-check input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--admin-accent);
+}

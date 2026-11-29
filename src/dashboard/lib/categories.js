@@ -1,0 +1,70 @@
+import { CATEGORY_MARKERS, MAX_CATEGORY_TITLE, SLUG_RE, slugifyTitle } from '../../shared/content-rules.js';
+import { formatText } from '../../shared/formatText.js';
+import { texts } from '../../../config/texts.config.js';
+import { adminConfig } from '../../../config/admin.config.js';
+
+const t = texts.admin.categories;
+
+/**
+ * Checks the title of a new category and gives its address (slug), which never changes after.
+ * @param {string} title
+ * @param {number} marker - One of freeMarkers(categories).
+ * @param {Array<{slug: string}>} categories - The draft's categories.
+ * @returns {{ok: true, category: {slug: string, title: string, marker: number}} | {ok: false, error: string}}
+ */
+export function newCategory(title, marker, categories) {
+  const trimmed = String(title).trim();
+  const slug = slugifyTitle(trimmed);
+  if (!trimmed || trimmed.length > MAX_CATEGORY_TITLE || !SLUG_RE.test(slug))
+    return { ok: false, error: t.titleInvalid };
+  if (categories.some(category => category.slug === slug))
+    return { ok: false, error: formatText(t.exists, { slug }) };
+  const taken = sameTitle(trimmed, categories);
+  if (taken) return { ok: false, error: formatText(t.titleTaken, { title: taken.title }) };
+  // The list may have changed while the form was open (another tab, a refetch).
+  if (!freeMarkers(categories).includes(marker)) return { ok: false, error: t.markerTaken };
+  return { ok: true, category: { slug, title: trimmed, marker } };
+}
+
+/**
+ * Checks a new title for a category; its address (slug) and marker stay.
+ * @returns {{ok: true, category: object} | {ok: false, error: string}}
+ */
+export function renameCategory(category, title, categories) {
+  const trimmed = String(title).trim();
+  if (!trimmed || trimmed.length > MAX_CATEGORY_TITLE) return { ok: false, error: t.titleInvalid };
+  const others = categories.filter(other => other.slug !== category.slug);
+  const taken = sameTitle(trimmed, others);
+  if (taken) return { ok: false, error: formatText(t.titleTaken, { title: taken.title }) };
+  return { ok: true, category: { ...category, title: trimmed } };
+}
+
+// Two titles that read the same on the site ("Sport", "sport ") would give two equal filters.
+function sameTitle(title, categories) {
+  const key = slugifyTitle(title);
+  return categories.find(category => slugifyTitle(category.title) === key);
+}
+
+/** The markers no category uses yet, in order. */
+export function freeMarkers(categories) {
+  const used = new Set(categories.map(category => category.marker));
+  return Array.from({ length: CATEGORY_MARKERS }, (_, i) => i + 1).filter(marker => !used.has(marker));
+}
+
+/** Deletes a category: its albums stay, with no category, and keep their featured flag. */
+export function removeCategory({ albums, categories }, slug) {
+  return {
+    categories: categories.filter(category => category.slug !== slug),
+    albums: albums.map(album => (album.category === slug ? { ...album, category: null } : album)),
+  };
+}
+
+/** How many albums are featured. */
+export function featuredCount(albums) {
+  return albums.filter(album => album.featured === true).length;
+}
+
+/** Whether this site manages categories from the dashboard (config/admin.config.js). */
+export function categoriesEnabled() {
+  return adminConfig.categories === true;
+}

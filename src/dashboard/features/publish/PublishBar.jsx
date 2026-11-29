@@ -24,7 +24,7 @@ export function describeProblem({ slug, name, reason }) {
 }
 
 /** One line per change the publication would make. */
-export function describeChange({ type, slug, count }) {
+export function describeChange({ type, slug, count, title, from }) {
   const template =
     {
       site: t.changeSite,
@@ -35,8 +35,13 @@ export function describeChange({ type, slug, count }) {
       'photos-added': count === 1 ? t.changePhotosAddedOne : t.changePhotosAdded,
       'photos-removed': count === 1 ? t.changePhotosRemovedOne : t.changePhotosRemoved,
       'photos-reordered': t.changePhotosReordered,
+      'category-added': t.changeCategoryAdded,
+      'category-removed': t.changeCategoryRemoved,
+      'category-renamed': t.changeCategoryRenamed,
+      'categories-reordered': t.changeCategoriesReordered,
     }[type] ?? type;
-  return formatText(template, { album: slug, n: count });
+  // A category is named by its title; older status answers carry only the address.
+  return formatText(template, { album: slug, category: title ?? slug, from: from ?? slug, n: count });
 }
 
 /**

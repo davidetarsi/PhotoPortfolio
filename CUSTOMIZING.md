@@ -250,9 +250,10 @@ Edit loading messages, errors, forms, nav, footer and the dashboard. Every visib
 
 ### `admin.config.js` (dashboard style)
 
-| Field                | Description                                                                       |
-| -------------------- | --------------------------------------------------------------------------------- |
-| `backgroundImageUrl` | URL of a photo already on R2, used as dashboard background. Empty = no background |
+| Field                | Description                                                                                                                                                                                                    |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `backgroundImageUrl` | URL of a photo already on R2, used as dashboard background. Empty = no background                                                                                                                              |
+| `categories`         | `true` adds album categories and featured albums to the dashboard. `false` by default: the template's pages do not show them yet, so turn it on when your custom pages or theme use them (see `docs/slots.md`) |
 
 ---
 

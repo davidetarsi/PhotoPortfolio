@@ -97,7 +97,9 @@
     height: var(--admin-tabs-space);
     padding: 0 0 env(safe-area-inset-bottom, 0px);
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    /* One column per section, however many the config turns on. */
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
     gap: 0;
     background: var(--admin-surface);
     border-top: 1px solid var(--admin-line);

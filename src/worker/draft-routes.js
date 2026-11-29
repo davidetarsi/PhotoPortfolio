@@ -159,6 +159,7 @@ export async function handleDraftRequest(request, env, pathname) {
       return jsonResponse({
         site: draftSite ?? pubSite,
         albums,
+        categories: (draftAlbums ?? pubAlbums)?.categories ?? [],
         albumSummaries,
         hasDraft: pending,
       });

@@ -13,6 +13,12 @@ import {
   renderWithQuery,
 } from './test-utils.jsx';
 
+// The tests here describe a dashboard without categories, whatever this site's config says
+// (AlbumGrouping.test.jsx and CategoriesScreen.test.jsx cover the one with categories).
+vi.mock('../../config/admin.config.js', () => ({
+  adminConfig: { backgroundImageUrl: '', categories: false },
+}));
+
 vi.mock('./lib/encoder.js', () => ({
   makeProcessDeps: async () => ({
     decode: async () => ({ bitmap: {}, width: 4, height: 3 }),
@@ -246,5 +252,16 @@ describe('dashboard frame', () => {
     renderDashboard('/album/notte');
     const input = await screen.findByLabelText(texts.admin.album.upload);
     expect(input.disabled).toBe(false);
+  });
+
+  it('without categories in the config there is no Categories section, and its address shows the albums', async () => {
+    fakeWorker({
+      'GET /api/admin/draft': DRAFT,
+      'GET /api/admin/draft/status': { hasDraft: false, publishing: false, changes: [] },
+    });
+    const { router } = renderDashboard('/categories');
+    expect(await screen.findByRole('heading', { name: texts.admin.albums.sectionTitle })).toBeTruthy();
+    expect(router.state.location.pathname).toBe('/');
+    expect(screen.queryByRole('link', { name: texts.admin.common.navCategories })).toBeNull();
   });
 });

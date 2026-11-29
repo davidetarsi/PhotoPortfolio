@@ -68,18 +68,30 @@ export async function fetchSite() {
 }
 
 /**
+ * Fetches the albums with their categories (albums.json; the draft in preview mode).
+ * @returns {Promise<{ok: true, data: {albums: Array, categories: Array}} | {ok: false, error: string}>}
+ */
+export async function fetchAlbumCollection() {
+  if (PREVIEW) {
+    const res = await fetchDraft();
+    if (!res.ok) return res;
+    const collection = { albums: res.data.albums, categories: res.data.categories ?? [] };
+    return validateAlbumsShape(collection).ok
+      ? { ok: true, data: collection }
+      : { ok: false, error: 'MALFORMED' };
+  }
+  const res = await fetchValidated('/api/data/albums', validateAlbumsShape);
+  return res.ok
+    ? { ok: true, data: { albums: res.data.albums, categories: res.data.categories ?? [] } }
+    : res;
+}
+
+/**
  * Fetches the albums collection.
  * @returns {Promise<{ok: true, data: Array} | {ok: false, error: string}>} Albums array or error.
  */
 export async function fetchAlbums() {
-  if (PREVIEW) {
-    const res = await fetchDraft();
-    if (!res.ok) return res;
-    return validateAlbumsShape({ albums: res.data.albums }).ok
-      ? { ok: true, data: res.data.albums }
-      : { ok: false, error: 'MALFORMED' };
-  }
-  const res = await fetchValidated('/api/data/albums', validateAlbumsShape);
+  const res = await fetchAlbumCollection();
   return res.ok ? { ok: true, data: res.data.albums } : res;
 }
 

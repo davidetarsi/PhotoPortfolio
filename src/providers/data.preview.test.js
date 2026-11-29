@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // Preview mode is decided when data.js loads: set the address first, then import it.
 const SITE = { name: 'Bozza', bio: '', hero: null, links: [] };
 const ALBUMS = [{ slug: 'notte', title: 'Notte', description: '', coverName: null }];
+const CATEGORIES = [{ slug: 'sport', title: 'Sport', marker: 1 }];
 const jsonRes = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
 
@@ -13,7 +14,8 @@ beforeEach(async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn(async url => {
-      if (url === '/api/admin/draft') return jsonRes({ site: SITE, albums: ALBUMS, hasDraft: true });
+      if (url === '/api/admin/draft')
+        return jsonRes({ site: SITE, albums: ALBUMS, categories: CATEGORIES, hasDraft: true });
       if (url === '/api/admin/draft/albums/notte/manifest')
         return jsonRes([{ name: 'a.webp', width: 4, height: 3 }]);
       if (url === '/api/data/config')
@@ -34,6 +36,13 @@ describe('data in preview mode', () => {
     expect(await data.fetchAlbums()).toEqual({ ok: true, data: ALBUMS });
     expect(fetch.mock.calls.filter(([url]) => url === '/api/admin/draft')).toHaveLength(1);
     expect(fetch.mock.calls.some(([url]) => url.startsWith('/api/data/site'))).toBe(false);
+  });
+
+  it('reads the categories of the draft with its albums', async () => {
+    expect(await data.fetchAlbumCollection()).toEqual({
+      ok: true,
+      data: { albums: ALBUMS, categories: CATEGORIES },
+    });
   });
 
   it('reads manifests from the draft', async () => {

@@ -10,6 +10,8 @@ import { AlbumsScreen } from './features/albums/AlbumsScreen.jsx';
 import { AlbumScreen } from './features/album/AlbumScreen.jsx';
 import { SiteScreen } from './features/site/SiteScreen.jsx';
 import { MessagesScreen } from './features/messages/MessagesScreen.jsx';
+import { CategoriesScreen } from './features/categories/CategoriesScreen.jsx';
+import { categoriesEnabled } from './lib/categories.js';
 import { UploadProvider } from './features/album/upload-context.jsx';
 import './app.css';
 
@@ -23,6 +25,7 @@ export const routes = [
     children: [
       { index: true, element: <AlbumsScreen /> },
       { path: 'album/:slug', element: <AlbumScreen /> },
+      ...(categoriesEnabled() ? [{ path: 'categories', element: <CategoriesScreen /> }] : []),
       { path: 'site', element: <SiteScreen /> },
       { path: 'messages', element: <MessagesScreen /> },
       { path: '*', element: <Navigate to="/" replace /> },
@@ -98,6 +101,9 @@ export function Shell() {
   const siteName = draft.data?.site?.name;
   const sections = [
     { to: '/', end: true, icon: 'albums', label: t.common.navAlbums },
+    ...(categoriesEnabled()
+      ? [{ to: '/categories', icon: 'categories', label: t.common.navCategories }]
+      : []),
     { to: '/site', icon: 'site', label: t.common.navSite },
     { to: '/messages', icon: 'messages', label: t.common.navMessages },
   ];

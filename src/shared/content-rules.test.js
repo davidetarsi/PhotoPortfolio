@@ -8,6 +8,8 @@ import {
   slugifyTitle,
   validateSiteShape,
   validateAlbumsShape,
+  MAX_FEATURED_ALBUMS,
+  CATEGORY_MARKERS,
   validateManifestShape,
   validateConfigShape,
   isLinkUrl,
@@ -165,5 +167,92 @@ describe('isLinkUrl', () => {
     expect(isLinkUrl('http://x.com')).toBe(false);
     expect(isLinkUrl('https://a b')).toBe(false);
     expect(isLinkUrl(undefined)).toBe(false);
+  });
+});
+
+describe('validateAlbumsShape — categories', () => {
+  const album = { slug: 'calcio', title: 'Calcio', description: '', coverName: null };
+  const sport = { slug: 'sport', title: 'Sport', marker: 1 };
+  const viaggi = { slug: 'viaggi', title: 'Viaggi', marker: 2 };
+  const featured = n =>
+    Array.from({ length: n }, (_, i) => ({ ...album, slug: `album-${i}`, featured: true }));
+
+  it('exposes the limits', () => {
+    expect(MAX_FEATURED_ALBUMS).toBe(5);
+    expect(CATEGORY_MARKERS).toBe(8);
+  });
+
+  it('accepts albums.json without categories', () => {
+    expect(validateAlbumsShape({ albums: [album] }).ok).toBe(true);
+  });
+
+  it('reads "categories": null as no categories', () => {
+    expect(validateAlbumsShape({ categories: null, albums: [album] }).ok).toBe(true);
+  });
+
+  it('accepts categories, a category per album and featured flags', () => {
+    const data = {
+      categories: [sport, viaggi],
+      albums: [
+        { ...album, category: 'sport', featured: true },
+        { ...album, slug: 'notte' },
+      ],
+    };
+    expect(validateAlbumsShape(data)).toEqual({ ok: true });
+  });
+
+  it('accepts category: null', () => {
+    expect(validateAlbumsShape({ categories: [sport], albums: [{ ...album, category: null }] }).ok).toBe(
+      true,
+    );
+  });
+
+  it('rejects categories that are not an array', () => {
+    expect(validateAlbumsShape({ categories: {}, albums: [] }).ok).toBe(false);
+  });
+
+  it('rejects a duplicate or invalid category slug', () => {
+    const duplicate = validateAlbumsShape({ categories: [sport, { ...viaggi, slug: 'sport' }], albums: [] });
+    expect(duplicate.ok).toBe(false);
+    expect(duplicate.error).toContain('category');
+    expect(validateAlbumsShape({ categories: [{ ...sport, slug: 'Sport!' }], albums: [] }).ok).toBe(false);
+  });
+
+  it('rejects an empty or overlong category title', () => {
+    expect(validateAlbumsShape({ categories: [{ ...sport, title: '  ' }], albums: [] }).ok).toBe(false);
+    expect(validateAlbumsShape({ categories: [{ ...sport, title: 'a'.repeat(61) }], albums: [] }).ok).toBe(
+      false,
+    );
+  });
+
+  it('rejects a marker outside 1–8 or used twice', () => {
+    for (const marker of [0, 9, 1.5, '1', null]) {
+      expect(validateAlbumsShape({ categories: [{ ...sport, marker }], albums: [] }).ok).toBe(false);
+    }
+    expect(validateAlbumsShape({ categories: [sport, { ...viaggi, marker: 1 }], albums: [] }).ok).toBe(false);
+  });
+
+  it('rejects more than 8 categories', () => {
+    const nine = Array.from({ length: 9 }, (_, i) => ({
+      slug: `c${i}`,
+      title: `C${i}`,
+      marker: (i % 8) + 1,
+    }));
+    expect(validateAlbumsShape({ categories: nine, albums: [] }).ok).toBe(false);
+  });
+
+  it('rejects an album whose category does not exist', () => {
+    const result = validateAlbumsShape({ categories: [sport], albums: [{ ...album, category: 'eventi' }] });
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain('calcio');
+  });
+
+  it('rejects a non-boolean featured', () => {
+    expect(validateAlbumsShape({ albums: [{ ...album, featured: 'yes' }] }).ok).toBe(false);
+  });
+
+  it('accepts 5 featured albums and rejects 6', () => {
+    expect(validateAlbumsShape({ albums: featured(5) }).ok).toBe(true);
+    expect(validateAlbumsShape({ albums: featured(6) }).ok).toBe(false);
   });
 });
