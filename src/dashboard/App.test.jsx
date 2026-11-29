@@ -13,6 +13,12 @@ import {
   renderWithQuery,
 } from './test-utils.jsx';
 
+// The tests here describe a dashboard without categories, whatever this site's config says
+// (AlbumGrouping.test.jsx and CategoriesScreen.test.jsx cover the one with categories).
+vi.mock('../../config/admin.config.js', () => ({
+  adminConfig: { backgroundImageUrl: '', categories: false },
+}));
+
 vi.mock('./lib/encoder.js', () => ({
   makeProcessDeps: async () => ({
     decode: async () => ({ bitmap: {}, width: 4, height: 3 }),
