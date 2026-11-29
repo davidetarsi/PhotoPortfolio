@@ -244,6 +244,42 @@ describe('open album', () => {
     expect((await screen.findByRole('alertdialog')).textContent).not.toContain(t.heroGoes);
   });
 
+  it('with a mouse, a photo is dragged straight away: no reorder mode first', async () => {
+    worker();
+    renderAt('/album/notte');
+    await waitFor(() => expect(document.querySelectorAll('.dash-photo')).toHaveLength(3));
+    const tiles = document.querySelectorAll('.dash-photo');
+    expect(tiles[2].getAttribute('draggable')).toBe('true');
+    fireEvent.dragStart(tiles[2]);
+    fireEvent.drop(tiles[0].querySelector('img'));
+    await waitFor(() =>
+      expect(document.querySelectorAll('.dash-photo')[0].querySelector('img').getAttribute('src')).toContain(
+        'c.webp',
+      ),
+    );
+  });
+
+  it('keeps the photo arrows for the keyboard without reorder mode, next to cover and delete', async () => {
+    worker();
+    renderAt('/album/notte');
+    expect(
+      await screen.findByRole('button', { name: formatText(t.movePhotoEarlier, { n: 2 }) }),
+    ).toBeTruthy();
+    const remove = screen.getByRole('button', {
+      name: `${t.deletePhoto} · ${formatText(t.photoLabel, { n: 2 })}`,
+    });
+    expect(remove.textContent).toBe('');
+    expect(remove.querySelector('svg')).not.toBeNull();
+  });
+
+  it('an empty album shows the large drop zone instead of a separate empty message', async () => {
+    worker({ 'GET /api/admin/draft/albums/notte/manifest': [[]] });
+    renderAt('/album/notte');
+    await waitFor(() => expect(document.querySelector('.dash-upload--empty')).not.toBeNull());
+    expect(document.querySelector('.dash-upload').textContent).toContain(t.empty);
+    expect(document.querySelectorAll('.dash-empty')).toHaveLength(0);
+  });
+
   it('distinguishes a failed manifest read from an empty album and blocks deletion with unknown photos', async () => {
     worker({
       'GET /api/admin/draft/albums/notte/manifest': { status: 500, body: { error: 'STORAGE_ERROR' } },

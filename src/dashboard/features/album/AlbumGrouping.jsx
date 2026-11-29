@@ -36,29 +36,30 @@ export function AlbumGrouping({ album, categories, featuredTotal, onChange }) {
           </option>
         ))}
       </select>
-      <label className="dash-check">
-        <input
-          type="checkbox"
-          checked={featured}
-          aria-describedby={refused ? errorId : hintId}
-          onChange={event => {
-            if (event.target.checked && featuredTotal >= MAX_FEATURED_ALBUMS) {
-              setRefused(true);
-              return;
-            }
-            setRefused(false);
-            onChange({ featured: event.target.checked });
-          }}
-        />
-        <span>{t.featuredLabel}</span>
-      </label>
-      {refused ? (
+      <div className="dash-check-row">
+        <label className="dash-check">
+          <input
+            type="checkbox"
+            checked={featured}
+            aria-describedby={refused ? errorId : hintId}
+            onChange={event => {
+              if (event.target.checked && featuredTotal >= MAX_FEATURED_ALBUMS) {
+                setRefused(true);
+                return;
+              }
+              setRefused(false);
+              onChange({ featured: event.target.checked });
+            }}
+          />
+          <span>{t.featuredLabel}</span>
+        </label>
+        <span id={hintId} className="dash-check__count">
+          {formatText(t.featuredCount, { n: featuredTotal, max: MAX_FEATURED_ALBUMS })}
+        </span>
+      </div>
+      {refused && (
         <p id={errorId} className="dash-form__error" role="alert">
           {formatText(t.featuredFull, { n: MAX_FEATURED_ALBUMS })}
-        </p>
-      ) : (
-        <p id={hintId} className="dash-hint">
-          {t.featuredHint}
         </p>
       )}
     </div>

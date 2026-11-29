@@ -8,8 +8,6 @@
 }
 .dash-album-card {
   position: relative;
-}
-.dash-album-grid--reordering .dash-album-card {
   cursor: grab;
 }
 .dash-album-card__link {
@@ -19,6 +17,7 @@
   text-decoration: none;
 }
 .dash-album-card__cover {
+  position: relative;
   display: block;
   aspect-ratio: 4 / 3;
   border-radius: 6px;
@@ -42,6 +41,12 @@
   font-weight: 500;
   font-size: 0.95rem;
 }
+.dash-album-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+}
 .dash-album-card__category {
   display: flex;
   align-items: center;
@@ -49,15 +54,18 @@
   color: var(--admin-muted);
   font-size: 0.8rem;
 }
-.dash-album-card__badge {
-  justify-self: start;
-  padding: 0.15rem 0.45rem;
-  border-radius: 999px;
+/* Featured: a star on the cover's corner. */
+.dash-album-card__star {
+  position: absolute;
+  top: 0.4rem;
+  left: 0.4rem;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
   background: var(--admin-accent);
   color: var(--admin-on-accent);
-  font: 0.7rem/1.2 var(--admin-font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 .dash-album-card__count {
   font: 0.75rem/1 var(--admin-font-mono);
@@ -84,6 +92,23 @@
 .dash-album-card__move button[aria-disabled='true'] {
   opacity: 0.4;
   cursor: default;
+}
+/* With a mouse the arrows (for the keyboard) appear on the card pointed at or focused. */
+@media (hover: hover) and (pointer: fine) {
+  .dash-album-card__move {
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+  .dash-album-card:hover .dash-album-card__move,
+  .dash-album-card:focus-within .dash-album-card__move {
+    opacity: 1;
+  }
+}
+/* On touch screens they show only in reorder mode. */
+@media not ((hover: hover) and (pointer: fine)) {
+  .dash-album-card:not(.dash-album-card--reordering) .dash-album-card__move {
+    display: none;
+  }
 }
 
 @media (max-width: 640px) {
