@@ -46,6 +46,16 @@
   --personal-chart-placeholder-1: #eee8d8;
   --personal-chart-placeholder-2: #f7f3e8;
   --personal-chart-rule: #d5d2c7;
+  /* Category marks (custom/photography/CategoryMark.jsx): the colours of chart signs,
+     each at least 3:1 on the sea, the land and the catalogue. */
+  --personal-marker-1: #b3261e;
+  --personal-marker-2: #1f6b3a;
+  --personal-marker-3: #8a6400;
+  --personal-marker-4: #9b1d6b;
+  --personal-marker-5: #1f2a30;
+  --personal-marker-6: #1d4f9a;
+  --personal-marker-7: #7a4a1e;
+  --personal-marker-8: #0f6670;
   --personal-shadow-print-sm: 2px 3px 0 rgb(20 47 64 / 10%);
   --personal-shadow-print-md: 4px 6px 0 rgb(20 47 64 / 16%);
   --personal-shadow-print-lg: 7px 9px 0 rgb(20 47 64 / 18%);
