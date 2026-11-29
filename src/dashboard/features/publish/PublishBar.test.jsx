@@ -304,6 +304,28 @@ describe('PublishBar', () => {
     }
   });
 
+  it('names albums by their title in the list, and by the address in older answers', () => {
+    expect(describeChange({ type: 'photos-added', slug: 'calcio', title: 'Calcio a 5', count: 4 })).toBe(
+      formatText(t.changePhotosAdded, { album: 'Calcio a 5', n: 4 }),
+    );
+    expect(describeChange({ type: 'album-changed', slug: 'calcio' })).toBe(
+      formatText(t.changeAlbumChanged, { album: 'calcio' }),
+    );
+  });
+
+  it('the list of changes also offers preview and discard, which a phone keeps out of the bar', async () => {
+    fakeWorker({ 'GET /api/admin/draft/status': STATUS_DRAFT });
+    renderWithQuery(<PublishBar />);
+    const bar = await screen.findByRole('region', { name: t.regionLabel });
+    expect(within(bar).getByRole('button', { name: t.discard }).className).toContain('dash-publish__wide');
+    expect(screen.getByRole('link', { name: t.preview }).className).toContain('dash-publish__wide');
+    fireEvent.click(screen.getByRole('button', { name: formatText(t.changesMany, { n: 2 }) }));
+    const sheet = await screen.findByRole('dialog', { name: t.changesTitle });
+    expect(within(sheet).getByRole('link', { name: t.preview }).getAttribute('href')).toBe('/?preview=1');
+    fireEvent.click(within(sheet).getByRole('button', { name: t.discard }));
+    expect(await screen.findByRole('alertdialog', { name: t.discardTitle })).toBeTruthy();
+  });
+
   it('discards after a confirmation in the page', async () => {
     const fetchMock = fakeWorker({
       'GET /api/admin/draft/status': [STATUS_DRAFT, STATUS_CLEAN],

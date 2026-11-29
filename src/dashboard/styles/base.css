@@ -87,3 +87,10 @@ textarea.dash-input {
   color: var(--admin-danger);
   font-size: 0.85rem;
 }
+
+/* Shown only on touch screens, where the browser cannot drag (e.g. "Reorder"). */
+@media (hover: hover) and (pointer: fine) {
+  .dash-touch-only {
+    display: none;
+  }
+}

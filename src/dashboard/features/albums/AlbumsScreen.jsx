@@ -52,7 +52,12 @@ export function AlbumsScreen() {
         </h1>
         <div className="dash-screen-head__actions">
           {albums?.length > 1 && (
-            <Button onClick={() => setReordering(value => !value)} aria-pressed={reordering}>
+            // Touch screens cannot drag: there "Reorder" shows the arrows (albums.css).
+            <Button
+              className="dash-touch-only"
+              onClick={() => setReordering(value => !value)}
+              aria-pressed={reordering}
+            >
               {reordering ? t.reorderDone : t.reorder}
             </Button>
           )}

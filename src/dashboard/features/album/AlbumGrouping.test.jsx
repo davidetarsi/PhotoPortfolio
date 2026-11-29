@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { texts } from '../../../../config/texts.config.js';
 import { formatText } from '../../../shared/formatText.js';
@@ -78,6 +78,16 @@ describe('category and featured on an album', () => {
     fireEvent.click(toggle);
     await queue.flush();
     expect(lastSaved(fetchMock).albums[0].featured).toBe(false);
+  });
+
+  it('says how many albums are featured out of the maximum, instead of explaining', async () => {
+    renderAt('/album/calcio', [album('calcio'), album('notte', { featured: true })]);
+    const toggle = await screen.findByRole('checkbox', { name: t.featuredLabel });
+    const count = formatText(t.featuredCount, { n: 1, max: 5 });
+    expect(screen.getByText(count)).toBeTruthy();
+    expect(screen.queryByText(t.featuredHint ?? '\u0000')).toBeNull();
+    fireEvent.click(toggle);
+    await waitFor(() => expect(screen.getByText(formatText(t.featuredCount, { n: 2, max: 5 }))).toBeTruthy());
   });
 
   it('refuses a sixth featured album and says why', async () => {

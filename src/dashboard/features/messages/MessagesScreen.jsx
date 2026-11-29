@@ -81,7 +81,10 @@ export function MessagesScreen() {
               <p className="dash-message__body">{message.message}</p>
               <div className="dash-message__actions">
                 {isReplyableEmail(message.email) && (
-                  <a className="dash-message__reply" href={`mailto:${message.email}`}>
+                  <a
+                    className="dash-button dash-button--secondary dash-message__reply"
+                    href={`mailto:${message.email}`}
+                  >
                     {t.reply}
                   </a>
                 )}

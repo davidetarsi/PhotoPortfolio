@@ -195,6 +195,40 @@ describe('albums gallery', () => {
     ).toEqual(['viaggio', 'notte']);
   });
 
+  it('with a mouse, a card is dragged straight away: no reorder mode first', async () => {
+    worker();
+    renderAt('/');
+    await waitFor(() => expect(document.querySelectorAll('.dash-album-card')).toHaveLength(2));
+    const [notte, viaggio] = document.querySelectorAll('.dash-album-card');
+    expect(viaggio.getAttribute('draggable')).toBe('true');
+    fireEvent.dragStart(viaggio);
+    fireEvent.drop(notte.querySelector('.dash-album-card__title'));
+    await waitFor(() =>
+      expect([...document.querySelectorAll('.dash-album-card__title')].map(el => el.textContent)).toEqual([
+        'Viaggio',
+        'Notte',
+      ]),
+    );
+  });
+
+  it('keeps the arrows for the keyboard without reorder mode', async () => {
+    worker();
+    renderAt('/');
+    expect(
+      await screen.findByRole('button', { name: formatText(t.moveEarlier, { album: 'Viaggio' }) }),
+    ).toBeTruthy();
+  });
+
+  it('shows category and number of photos on one line, and featured as a star on the cover', async () => {
+    worker();
+    renderAt('/');
+    await waitFor(() => expect(document.querySelectorAll('.dash-album-card')).toHaveLength(2));
+    const card = document.querySelectorAll('.dash-album-card')[0];
+    const meta = card.querySelector('.dash-album-card__meta');
+    expect(meta.querySelector('.dash-album-card__count')).not.toBeNull();
+    expect(card.querySelector('.dash-album-card__badge')).toBeNull();
+  });
+
   it('says there are no albums yet', async () => {
     fakeWorker({ 'GET /api/admin/draft': { ...DRAFT, albums: [] }, 'GET /api/admin/draft/status': STATUS });
     renderAt('/');

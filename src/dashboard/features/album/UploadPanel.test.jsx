@@ -201,6 +201,33 @@ describe('UploadPanel', () => {
     await waitFor(() => expect(second.disabled).toBe(false));
   });
 
+  it('the zone says drag or browse, and all of it opens the file picker', () => {
+    worker({});
+    renderUpload(<Panel setManifest={vi.fn(() => true)} />);
+    const zone = document.querySelector('.dash-upload__zone');
+    expect(zone.tagName).toBe('LABEL');
+    expect(zone.getAttribute('for')).toBe(document.querySelector('input[type=file]').id);
+    expect(zone.textContent).toContain(t.dropzoneLabel);
+    expect(zone.textContent).toContain(t.dropzoneBrowse);
+    expect(zone.textContent).toContain(t.dropzoneConstraints);
+    expect(zone.querySelector('svg')).not.toBeNull();
+  });
+
+  it('a photo dropped anywhere on the page is uploaded, with a layer that says so while dragging', async () => {
+    const fetchMock = worker({ 'PUT /api/admin/staging/notte/lago.webp': { ok: true } });
+    renderUpload(<Panel setManifest={vi.fn(() => true)} />);
+    const dataTransfer = { types: ['Files'], files: [file('lago.jpg')] };
+    fireEvent.dragEnter(document.body, { dataTransfer });
+    expect(document.querySelector('.dash-upload__layer')?.textContent).toBe(t.dropHere);
+    expect(fireEvent.drop(document.body, { dataTransfer })).toBe(false);
+    expect(document.querySelector('.dash-upload__layer')).toBeNull();
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(([path, init]) => init?.method === 'PUT' && path.includes('lago')),
+      ).toBe(true),
+    );
+  });
+
   it('a photo dropped while uploads wait does not leave the dashboard, and is not uploaded', async () => {
     let finish;
     const fetchMock = worker({
