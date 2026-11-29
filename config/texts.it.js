@@ -116,6 +116,7 @@ export const texts = {
       changeCategoryAdded: 'Nuova categoria: {category}',
       changeCategoryRemoved: 'Categoria eliminata: {category}',
       changeCategoryRenamed: 'Categoria rinominata: {from} → {category}',
+      changeCategoryMarker: 'Contrassegno cambiato: {category}',
       changeCategoriesReordered: 'Categorie in un nuovo ordine',
     },
     site: {
@@ -194,6 +195,7 @@ export const texts = {
       exists: 'Esiste già una categoria «{slug}».',
       titleTaken: "Un'altra categoria si chiama già «{title}».",
       markerTaken: 'Quel contrassegno è appena stato preso: scegline un altro.',
+      markerSwap: '{category} prende il contrassegno {n}, {other} prende il {m}.',
       moveEarlier: 'Sposta {category} in su',
       moveLater: 'Sposta {category} in giù',
       albumCountNone: 'Nessun album',

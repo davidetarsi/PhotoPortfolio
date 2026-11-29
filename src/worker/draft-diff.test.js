@@ -87,6 +87,19 @@ describe('diffDraft', () => {
     ]);
   });
 
+  it('reports a new marker apart from a new title', () => {
+    const pub = state([], {}, site, [cat('sport'), cat('viaggi', { marker: 3 })]);
+    const eff = state([], {}, site, [
+      cat('sport', { marker: 3 }),
+      cat('viaggi', { marker: 1, title: 'Viaggi lontani' }),
+    ]);
+    expect(diffDraft(pub, eff)).toEqual([
+      { type: 'category-marker-changed', slug: 'sport', title: 'sport' },
+      { type: 'category-renamed', slug: 'viaggi', from: 'viaggi', title: 'Viaggi lontani' },
+      { type: 'category-marker-changed', slug: 'viaggi', title: 'Viaggi lontani' },
+    ]);
+  });
+
   it('notices categories put in a new order, and nothing else', () => {
     const pub = state([], {}, site, [cat('sport'), cat('viaggi', { marker: 2 })]);
     const eff = state([], {}, site, [cat('viaggi', { marker: 2 }), cat('sport')]);

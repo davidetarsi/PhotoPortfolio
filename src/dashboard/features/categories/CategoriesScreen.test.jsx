@@ -119,6 +119,73 @@ describe('categories screen', () => {
     expect(puts(fetchMock).at(-1).categories).toEqual([{ slug: 'sport', title: 'Sport e mare', marker: 1 }]);
   });
 
+  const openSheet = async index => {
+    await waitFor(() => expect(rows().length).toBeGreaterThan(index));
+    fireEvent.click(within(rows()[index]).getAllByRole('button')[0]);
+    return screen.findByRole('dialog', { name: t.editTitle });
+  };
+  const markerRadio = (sheet, n) =>
+    within(sheet).getByRole('radio', { name: formatText(t.markerOption, { n }) });
+
+  it('when editing, offers all eight markers with the current one chosen', async () => {
+    worker([SPORT, VIAGGI]);
+    renderAt();
+    const sheet = await openSheet(0);
+    const markers = within(sheet).getAllByRole('radio');
+    expect(markers.map(m => m.value)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
+    expect(markerRadio(sheet, 1).checked).toBe(true);
+    expect(within(sheet).queryByText(/↔|swap|scambi/i)).toBeNull();
+  });
+
+  it('moves a category to a free marker', async () => {
+    const fetchMock = worker([SPORT, VIAGGI]);
+    renderAt();
+    const sheet = await openSheet(0);
+    fireEvent.click(markerRadio(sheet, 2));
+    fireEvent.click(within(sheet).getByRole('button', { name: t.save }));
+    await waitFor(() => expect(rows()[0].querySelector('[data-marker="2"]')).not.toBeNull());
+    await queue.flush();
+    expect(puts(fetchMock).at(-1).categories).toEqual([{ ...SPORT, marker: 2 }, VIAGGI]);
+  });
+
+  it("takes another category's marker: the sheet says the two swap, and saving swaps them", async () => {
+    const fetchMock = worker([SPORT, VIAGGI]);
+    renderAt();
+    const sheet = await openSheet(0);
+    fireEvent.click(markerRadio(sheet, 3));
+    expect(
+      within(sheet).getByText(formatText(t.markerSwap, { category: 'Sport', other: 'Viaggi', n: 3, m: 1 })),
+    ).not.toBeNull();
+    fireEvent.click(within(sheet).getByRole('button', { name: t.save }));
+    await waitFor(() => expect(rows()[1].querySelector('[data-marker="1"]')).not.toBeNull());
+    expect(rows()[0].querySelector('[data-marker="3"]')).not.toBeNull();
+    await queue.flush();
+    expect(puts(fetchMock).at(-1).categories).toEqual([
+      { ...SPORT, marker: 3 },
+      { ...VIAGGI, marker: 1 },
+    ]);
+  });
+
+  it('with all eight markers in use, a marker can still change by swapping', async () => {
+    const full = Array.from({ length: 8 }, (_, i) => ({
+      slug: `c${i + 1}`,
+      title: `C${i + 1}`,
+      marker: i + 1,
+    }));
+    const fetchMock = worker(full);
+    renderAt();
+    const sheet = await openSheet(0);
+    fireEvent.click(markerRadio(sheet, 8));
+    fireEvent.click(within(sheet).getByRole('button', { name: t.save }));
+    await waitFor(() => expect(rows()[0].querySelector('[data-marker="8"]')).not.toBeNull());
+    await queue.flush();
+    expect(
+      puts(fetchMock)
+        .at(-1)
+        .categories.map(c => c.marker),
+    ).toEqual([8, 2, 3, 4, 5, 6, 7, 1]);
+  });
+
   it('reorders with the arrows', async () => {
     const fetchMock = worker([SPORT, VIAGGI]);
     renderAt();

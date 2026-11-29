@@ -120,6 +120,7 @@ export const texts = {
       changeCategoryAdded: 'New category: {category}',
       changeCategoryRemoved: 'Category deleted: {category}',
       changeCategoryRenamed: 'Category renamed: {from} → {category}',
+      changeCategoryMarker: 'New marker: {category}',
       changeCategoriesReordered: 'Categories in a new order',
     },
     site: {
@@ -198,6 +199,7 @@ export const texts = {
       exists: 'A category "{slug}" already exists.',
       titleTaken: 'Another category is already called "{title}".',
       markerTaken: 'That marker has just been taken: choose another one.',
+      markerSwap: '{category} takes marker {n}, {other} takes marker {m}.',
       moveEarlier: 'Move {category} up',
       moveLater: 'Move {category} down',
       albumCountNone: 'No albums',
