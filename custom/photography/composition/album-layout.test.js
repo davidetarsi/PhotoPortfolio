@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { layoutAlbumPrints } from './album-layout.js';
+import { chartCards, layoutAlbumPrints } from './album-layout.js';
 
 const cards = Array.from({ length: 8 }, (_, index) => ({
   slug: `qa-${index + 1}`,
@@ -114,5 +114,28 @@ describe('layoutAlbumPrints', () => {
 
     expect(second).toEqual(first);
     expect(frozenCards.map(({ slug }) => slug)).toEqual(cards.map(({ slug }) => slug));
+  });
+});
+
+describe('chartCards', () => {
+  const albums = Array.from({ length: 8 }, (_, index) => ({ slug: `a${index + 1}`, featured: false }));
+  const featuring = (...numbers) =>
+    albums.map(card => ({ ...card, featured: numbers.includes(Number(card.slug.slice(1))) }));
+  const slugs = list => list.map(({ slug }) => slug);
+
+  it('without featured albums shows the first three', () => {
+    expect(slugs(chartCards(albums))).toEqual(['a1', 'a2', 'a3']);
+  });
+
+  it('shows only the featured albums, in the given order', () => {
+    expect(slugs(chartCards(featuring(6, 2)))).toEqual(['a2', 'a6']);
+  });
+
+  it('shows at most five featured albums', () => {
+    expect(slugs(chartCards(featuring(1, 2, 3, 5, 6, 7)))).toEqual(['a1', 'a2', 'a3', 'a5', 'a6']);
+  });
+
+  it('accepts a missing list', () => {
+    expect(chartCards(null)).toEqual([]);
   });
 });

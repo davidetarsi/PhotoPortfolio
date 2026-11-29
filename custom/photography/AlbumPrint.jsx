@@ -1,10 +1,12 @@
 import { FallbackImage } from '../ui/FallbackImage.jsx';
+import { CategoryMark } from './CategoryMark.jsx';
 import { personalTexts } from '../texts.it.js';
 
 const t = personalTexts.photography.print;
 
 export function AlbumPrint({
   card,
+  category = null,
   probe = false,
   style,
   selected = false,
@@ -34,6 +36,7 @@ export function AlbumPrint({
           loading="lazy"
           fallback={<span className="photo-atlas__cover-fallback">{t.coverMissing}</span>}
         />
+        {category && <CategoryMark marker={category.marker} label={category.title} />}
         <span className="photo-atlas__album-title">{card.title}</span>
         {card.description && <span className="photo-atlas__album-description">{card.description}</span>}
         <span className="photo-atlas__album-cta">{t.cta}</span>

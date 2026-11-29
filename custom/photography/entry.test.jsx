@@ -5,7 +5,7 @@ const lifecycle = vi.hoisted(() => ({ start: null }));
 
 const api = vi.hoisted(() => ({
   fetchSite: vi.fn(),
-  fetchAlbums: vi.fn(),
+  fetchAlbumCollection: vi.fn(),
   fetchConfig: vi.fn(),
   fetchManifest: vi.fn(),
   slot: vi.fn(),
@@ -17,7 +17,7 @@ vi.mock('/src/api/index.js', () => ({
   // The real page lifecycle, fresh for every test (see beforeEach): these tests check what it cleans up.
   startPage: name => lifecycle.start(name),
   fetchSite: api.fetchSite,
-  fetchAlbums: api.fetchAlbums,
+  fetchAlbumCollection: api.fetchAlbumCollection,
   fetchConfig: api.fetchConfig,
   fetchManifest: api.fetchManifest,
   slot: api.slot,
@@ -74,12 +74,15 @@ beforeEach(async () => {
   document.body.innerHTML =
     '<header id="site-nav"></header><main id="photography-root"></main><footer id="site-footer"></footer>';
   api.fetchSite.mockResolvedValue({ ok: false, error: 'NOT_FOUND' });
-  api.fetchAlbums.mockResolvedValue({
+  api.fetchAlbumCollection.mockResolvedValue({
     ok: true,
-    data: [
-      { slug: 'sport', title: 'Sport', description: '' },
-      { slug: 'around-the-world', title: 'Around the world', description: 'Viaggio' },
-    ],
+    data: {
+      albums: [
+        { slug: 'sport', title: 'Sport', description: '' },
+        { slug: 'around-the-world', title: 'Around the world', description: 'Viaggio' },
+      ],
+      categories: [{ slug: 'viaggi', title: 'Viaggi', marker: 3 }],
+    },
   });
   api.fetchConfig.mockResolvedValue({ ok: false, error: 'NOT_FOUND' });
   api.fetchManifest.mockResolvedValue({ ok: true, data: [] });
@@ -161,8 +164,16 @@ describe('photography entry', () => {
     expect(document.querySelector('#photo-atlas-album[open]')).not.toBeNull();
   });
 
+  it('gives the chart and the catalogue the categories of the albums', async () => {
+    await act(async () => {
+      await import('./entry.jsx');
+    });
+    expect(api.atlasProps.categories).toEqual([{ slug: 'viaggi', title: 'Viaggi', marker: 3 }]);
+    expect(api.atlasProps.cards.map(card => card.slug)).toEqual(['sport', 'around-the-world']);
+  });
+
   it('keeps menu and identity when a photography API rejects', async () => {
-    api.fetchAlbums.mockRejectedValue(new Error('offline'));
+    api.fetchAlbumCollection.mockRejectedValue(new Error('offline'));
     await act(async () => {
       await import('./entry.jsx');
     });
@@ -174,7 +185,7 @@ describe('photography entry', () => {
   });
 
   it('keeps identity and chrome when album data is unavailable', async () => {
-    api.fetchAlbums.mockResolvedValue({ ok: false, error: 'NETWORK' });
+    api.fetchAlbumCollection.mockResolvedValue({ ok: false, error: 'NETWORK' });
     await act(async () => {
       await import('./entry.jsx');
     });

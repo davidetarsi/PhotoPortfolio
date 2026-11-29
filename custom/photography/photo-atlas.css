@@ -304,6 +304,16 @@
 .photo-atlas__album-title {
   font: 500 1.1rem/1.2 var(--personal-font-editorial);
 }
+.photo-atlas__card .photo-category-mark {
+  color: var(--personal-muted);
+  font: var(--personal-font-size-caption) / 1.2 var(--personal-font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.photo-atlas__card .photo-category-mark__symbol {
+  width: 1.4em;
+  height: 1.4em;
+}
 .photo-atlas__album-description {
   font-size: var(--personal-font-size-caption);
   line-height: 1.4;

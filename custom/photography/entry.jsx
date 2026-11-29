@@ -1,5 +1,12 @@
 import '/src/api/base.css';
-import { fetchAlbums, resolveAlbums, albumsToCards, siteConfig, slot, texts } from '/src/api/index.js';
+import {
+  fetchAlbumCollection,
+  resolveAlbums,
+  albumsToCards,
+  siteConfig,
+  slot,
+  texts,
+} from '/src/api/index.js';
 import { albums as seedAlbums } from '../../config/albums.config.js';
 import { PhotoAtlas } from './PhotoAtlas.jsx';
 import { parseAlbumSlug } from './album/album-history.js';
@@ -19,8 +26,13 @@ async function mountFooter(site) {
 
 async function boot() {
   try {
-    const [{ site, r2PublicUrl }, albumsRes] = await Promise.all([loadSiteContext(), fetchAlbums()]);
+    const [{ site, r2PublicUrl }, collection] = await Promise.all([
+      loadSiteContext(),
+      fetchAlbumCollection(),
+    ]);
     if (owner.destroyed) return;
+    const albumsRes = collection.ok ? { ok: true, data: collection.data.albums } : collection;
+    const categories = collection.ok ? collection.data.categories : [];
     const albums = resolveAlbums(albumsRes, seedAlbums);
     const albumSource = albums === null ? { ok: false, error: albumsRes.error } : { ok: true, data: albums };
     await owner.track(mountFooter(site));
@@ -30,6 +42,7 @@ async function boot() {
         albumSource={albumSource}
         r2PublicUrl={r2PublicUrl}
         cards={albums === null ? null : albumsToCards(albums, r2PublicUrl)}
+        categories={categories}
         albumsError={albums === null ? albumsRes.error : null}
         loading={false}
         initialAlbumSlug={initialAlbumSlug}

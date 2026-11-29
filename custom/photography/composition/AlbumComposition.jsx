@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { albumComposition } from '../../data/photography-layout.config.js';
 import { AlbumPrint } from '../AlbumPrint.jsx';
-import { layoutAlbumPrints } from './album-layout.js';
+import { chartCards, layoutAlbumPrints } from './album-layout.js';
 import { sameRects } from '../geo/rects.js';
 import { personalTexts } from '../../texts.it.js';
 
@@ -13,6 +13,7 @@ const samePlacements = (left, right) =>
 
 export function AlbumComposition({
   cards = [],
+  categories = [],
   stageSize,
   reservedRects = [],
   onPlacementChange,
@@ -25,11 +26,11 @@ export function AlbumComposition({
   const lastPlacementRef = useRef([]);
   const [printRects, setPrintRects] = useState([]);
   callbackRef.current = onPlacementChange;
-  const candidates = useMemo(() => cards.slice(0, albumComposition.maxVisible), [cards]);
+  const candidates = useMemo(() => chartCards(cards), [cards]);
   const candidateKey = candidates
     .map(
-      ({ slug, coverUrl, title, description }) =>
-        `${slug}\u001f${coverUrl ?? ''}\u001f${title}\u001f${description ?? ''}`,
+      ({ slug, coverUrl, title, description, category }) =>
+        `${slug}\u001f${coverUrl ?? ''}\u001f${title}\u001f${description ?? ''}\u001f${category ?? ''}`,
     )
     .join('\u001e');
 
@@ -62,8 +63,8 @@ export function AlbumComposition({
   }, [candidateKey, measure, stageSize?.width, stageSize?.height]);
 
   const layout = useMemo(
-    () => layoutAlbumPrints(cards, stageSize, printRects, albumComposition, { reservedRects }),
-    [cards, stageSize?.width, stageSize?.height, printRects, reservedRects],
+    () => layoutAlbumPrints(candidates, stageSize, printRects, albumComposition, { reservedRects }),
+    [candidates, stageSize?.width, stageSize?.height, printRects, reservedRects],
   );
 
   useEffect(() => {
@@ -73,6 +74,7 @@ export function AlbumComposition({
   }, [layout.placed]);
 
   const cardsBySlug = useMemo(() => new Map(cards.map(card => [card.slug, card])), [cards]);
+  const categoryOf = card => categories.find(category => category.slug === card.category) ?? null;
 
   return (
     <>
@@ -84,6 +86,7 @@ export function AlbumComposition({
             <AlbumPrint
               key={`${slug}:${card.coverUrl ?? ''}`}
               card={card}
+              category={categoryOf(card)}
               selected={selectedSlug === slug}
               onSelect={onSelect}
               dialogId={dialogId}
@@ -94,7 +97,12 @@ export function AlbumComposition({
       </nav>
       <div className="photo-atlas__layout-probes" data-layout-probes aria-hidden="true" inert ref={probesRef}>
         {candidates.map(card => (
-          <AlbumPrint key={`${card.slug}:${card.coverUrl ?? ''}`} card={card} probe />
+          <AlbumPrint
+            key={`${card.slug}:${card.coverUrl ?? ''}`}
+            card={card}
+            category={categoryOf(card)}
+            probe
+          />
         ))}
       </div>
     </>

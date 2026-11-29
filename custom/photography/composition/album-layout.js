@@ -1,3 +1,5 @@
+import { albumComposition } from '../../data/photography-layout.config.js';
+
 const offsets = [
   [0, 0],
   [24, 0],
@@ -37,7 +39,7 @@ function validComposition(composition) {
     composition &&
     Number.isInteger(composition.maxVisible) &&
     composition.maxVisible >= 0 &&
-    composition.maxVisible <= 3 &&
+    composition.maxVisible <= 5 &&
     Array.isArray(composition.slots) &&
     composition.slots.length >= composition.maxVisible &&
     composition.slots.every(
@@ -111,4 +113,14 @@ export function layoutAlbumPrints(cards, stageSize, printRects, composition, { r
     placed,
     unplaced: safeCards.filter(({ slug }) => !placedSlugs.has(slug)).map(({ slug }) => slug),
   };
+}
+
+/**
+ * The albums the chart shows: the featured ones, in the order given, up to
+ * albumComposition.maxVisible; with none featured, the first three.
+ */
+export function chartCards(cards) {
+  const list = Array.isArray(cards) ? cards : [];
+  const featured = list.filter(card => card.featured === true);
+  return featured.length ? featured.slice(0, albumComposition.maxVisible) : list.slice(0, 3);
 }
