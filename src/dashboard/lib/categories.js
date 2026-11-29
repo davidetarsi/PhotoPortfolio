@@ -1,4 +1,4 @@
-import { CATEGORY_MARKERS, SLUG_RE, slugifyTitle } from '../../shared/content-rules.js';
+import { CATEGORY_MARKERS, MAX_CATEGORY_TITLE, SLUG_RE, slugifyTitle } from '../../shared/content-rules.js';
 import { formatText } from '../../shared/formatText.js';
 import { texts } from '../../../config/texts.config.js';
 import { adminConfig } from '../../../config/admin.config.js';
@@ -15,10 +15,34 @@ const t = texts.admin.categories;
 export function newCategory(title, marker, categories) {
   const trimmed = String(title).trim();
   const slug = slugifyTitle(trimmed);
-  if (!trimmed || !SLUG_RE.test(slug)) return { ok: false, error: t.titleInvalid };
+  if (!trimmed || trimmed.length > MAX_CATEGORY_TITLE || !SLUG_RE.test(slug))
+    return { ok: false, error: t.titleInvalid };
   if (categories.some(category => category.slug === slug))
     return { ok: false, error: formatText(t.exists, { slug }) };
+  const taken = sameTitle(trimmed, categories);
+  if (taken) return { ok: false, error: formatText(t.titleTaken, { title: taken.title }) };
+  // The list may have changed while the form was open (another tab, a refetch).
+  if (!freeMarkers(categories).includes(marker)) return { ok: false, error: t.markerTaken };
   return { ok: true, category: { slug, title: trimmed, marker } };
+}
+
+/**
+ * Checks a new title for a category; its address (slug) and marker stay.
+ * @returns {{ok: true, category: object} | {ok: false, error: string}}
+ */
+export function renameCategory(category, title, categories) {
+  const trimmed = String(title).trim();
+  if (!trimmed || trimmed.length > MAX_CATEGORY_TITLE) return { ok: false, error: t.titleInvalid };
+  const others = categories.filter(other => other.slug !== category.slug);
+  const taken = sameTitle(trimmed, others);
+  if (taken) return { ok: false, error: formatText(t.titleTaken, { title: taken.title }) };
+  return { ok: true, category: { ...category, title: trimmed } };
+}
+
+// Two titles that read the same on the site ("Sport", "sport ") would give two equal filters.
+function sameTitle(title, categories) {
+  const key = slugifyTitle(title);
+  return categories.find(category => slugifyTitle(category.title) === key);
 }
 
 /** The markers no category uses yet, in order. */

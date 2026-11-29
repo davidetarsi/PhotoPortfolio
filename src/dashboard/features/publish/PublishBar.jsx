@@ -24,7 +24,7 @@ export function describeProblem({ slug, name, reason }) {
 }
 
 /** One line per change the publication would make. */
-export function describeChange({ type, slug, count }) {
+export function describeChange({ type, slug, count, title, from }) {
   const template =
     {
       site: t.changeSite,
@@ -40,7 +40,8 @@ export function describeChange({ type, slug, count }) {
       'category-renamed': t.changeCategoryRenamed,
       'categories-reordered': t.changeCategoriesReordered,
     }[type] ?? type;
-  return formatText(template, { album: slug, category: slug, n: count });
+  // A category is named by its title; older status answers carry only the address.
+  return formatText(template, { album: slug, category: title ?? slug, from: from ?? slug, n: count });
 }
 
 /**

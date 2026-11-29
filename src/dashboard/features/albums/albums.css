@@ -42,6 +42,13 @@
   font-weight: 500;
   font-size: 0.95rem;
 }
+.dash-album-card__category {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--admin-muted);
+  font-size: 0.8rem;
+}
 .dash-album-card__badge {
   justify-self: start;
   padding: 0.15rem 0.45rem;

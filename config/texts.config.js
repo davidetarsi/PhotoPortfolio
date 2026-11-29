@@ -119,7 +119,7 @@ export const texts = {
       changePhotosReordered: '{album}: photos in a new order',
       changeCategoryAdded: 'New category: {category}',
       changeCategoryRemoved: 'Category deleted: {category}',
-      changeCategoryRenamed: 'Category renamed: {category}',
+      changeCategoryRenamed: 'Category renamed: {from} → {category}',
       changeCategoriesReordered: 'Categories in a new order',
     },
     site: {
@@ -196,6 +196,8 @@ export const texts = {
       full: 'At most {n} categories, one per marker.',
       titleInvalid: 'Invalid name.',
       exists: 'A category "{slug}" already exists.',
+      titleTaken: 'Another category is already called "{title}".',
+      markerTaken: 'That marker has just been taken: choose another one.',
       moveEarlier: 'Move {category} up',
       moveLater: 'Move {category} down',
       albumCountNone: 'No albums',

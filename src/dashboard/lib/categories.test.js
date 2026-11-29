@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { featuredCount, freeMarkers, newCategory, removeCategory } from './categories.js';
+import { featuredCount, freeMarkers, newCategory, removeCategory, renameCategory } from './categories.js';
+import { MAX_CATEGORY_TITLE } from '../../shared/content-rules.js';
 import { texts } from '../../../config/texts.config.js';
 import { formatText } from '../../shared/formatText.js';
 
@@ -23,6 +24,60 @@ describe('newCategory', () => {
     expect(newCategory('Sport', 2, existing)).toEqual({
       ok: false,
       error: formatText(t.exists, { slug: 'sport' }),
+    });
+  });
+});
+
+describe('newCategory — limits', () => {
+  const sport = { slug: 'sport', title: 'Sport', marker: 1 };
+
+  it('refuses a title longer than the limit', () => {
+    expect(newCategory('a'.repeat(MAX_CATEGORY_TITLE + 1), 2, [])).toEqual({
+      ok: false,
+      error: t.titleInvalid,
+    });
+  });
+
+  it('refuses the title of another category even under another address', () => {
+    const renamed = { slug: 'viaggi', title: 'Mare', marker: 3 };
+    expect(newCategory('mare', 2, [sport, renamed])).toEqual({
+      ok: false,
+      error: formatText(t.titleTaken, { title: 'Mare' }),
+    });
+  });
+
+  it('refuses a marker another category took meanwhile', () => {
+    expect(newCategory('Viaggi', 1, [sport])).toEqual({ ok: false, error: t.markerTaken });
+  });
+});
+
+describe('renameCategory', () => {
+  const sport = { slug: 'sport', title: 'Sport', marker: 1 };
+  const viaggi = { slug: 'viaggi', title: 'Viaggi', marker: 3 };
+
+  it('changes the title only', () => {
+    expect(renameCategory(sport, '  Sport e mare ', [sport, viaggi])).toEqual({
+      ok: true,
+      category: { slug: 'sport', title: 'Sport e mare', marker: 1 },
+    });
+  });
+
+  it('keeps its own title, in another case', () => {
+    expect(renameCategory(sport, 'SPORT', [sport, viaggi]).ok).toBe(true);
+  });
+
+  it('refuses an empty or too long title', () => {
+    expect(renameCategory(sport, ' ', [sport])).toEqual({ ok: false, error: t.titleInvalid });
+    expect(renameCategory(sport, 'a'.repeat(MAX_CATEGORY_TITLE + 1), [sport])).toEqual({
+      ok: false,
+      error: t.titleInvalid,
+    });
+  });
+
+  it('refuses the title of another category', () => {
+    expect(renameCategory(sport, 'viaggi', [sport, viaggi])).toEqual({
+      ok: false,
+      error: formatText(t.titleTaken, { title: 'Viaggi' }),
     });
   });
 });

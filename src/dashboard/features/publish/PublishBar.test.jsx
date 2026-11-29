@@ -67,14 +67,19 @@ describe('PublishBar', () => {
     expect(describeChange({ type: 'photos-added', slug: 'notte', count: 1 })).toBe(
       formatText(t.changePhotosAddedOne, { album: 'notte' }),
     );
+    // Categories are named by their title; the address is only a fallback.
+    expect(describeChange({ type: 'category-added', slug: 'sport', title: 'Sport' })).toBe(
+      formatText(t.changeCategoryAdded, { category: 'Sport' }),
+    );
+    expect(describeChange({ type: 'category-removed', slug: 'sport', title: 'Sport' })).toBe(
+      formatText(t.changeCategoryRemoved, { category: 'Sport' }),
+    );
+    expect(
+      describeChange({ type: 'category-renamed', slug: 'sport', from: 'Sport', title: 'Sport e mare' }),
+    ).toBe(formatText(t.changeCategoryRenamed, { from: 'Sport', category: 'Sport e mare' }));
+    expect(t.changeCategoryRenamed).toContain('{from}');
     expect(describeChange({ type: 'category-added', slug: 'sport' })).toBe(
       formatText(t.changeCategoryAdded, { category: 'sport' }),
-    );
-    expect(describeChange({ type: 'category-removed', slug: 'sport' })).toBe(
-      formatText(t.changeCategoryRemoved, { category: 'sport' }),
-    );
-    expect(describeChange({ type: 'category-renamed', slug: 'sport' })).toBe(
-      formatText(t.changeCategoryRenamed, { category: 'sport' }),
     );
     expect(describeChange({ type: 'categories-reordered' })).toBe(t.changeCategoriesReordered);
     expect(describeChange({ type: 'photos-removed', slug: 'notte', count: 1 })).toBe(

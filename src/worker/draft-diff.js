@@ -69,12 +69,13 @@ function diffCategories(published, effective) {
   const keptAfter = effective.map(c => c.slug).filter(slug => before.has(slug));
   if (!same(keptBefore, keptAfter)) changes.push({ type: 'categories-reordered' });
   for (const category of effective) {
-    if (!before.has(category.slug)) changes.push({ type: 'category-added', slug: category.slug });
-    else if (!same(before.get(category.slug), category))
-      changes.push({ type: 'category-renamed', slug: category.slug });
+    const { slug, title } = category;
+    if (!before.has(slug)) changes.push({ type: 'category-added', slug, title });
+    else if (!same(before.get(slug), category))
+      changes.push({ type: 'category-renamed', slug, from: before.get(slug).title, title });
   }
-  for (const category of published) {
-    if (!after.has(category.slug)) changes.push({ type: 'category-removed', slug: category.slug });
+  for (const { slug, title } of published) {
+    if (!after.has(slug)) changes.push({ type: 'category-removed', slug, title });
   }
   return changes;
 }
