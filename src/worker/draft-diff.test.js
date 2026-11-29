@@ -28,9 +28,9 @@ describe('diffDraft', () => {
     );
     expect(diffDraft(pub, eff)).toEqual([
       { type: 'site' },
-      { type: 'album-changed', slug: 'notte' },
-      { type: 'album-added', slug: 'viaggio' },
-      { type: 'album-removed', slug: 'sport' },
+      { type: 'album-changed', slug: 'notte', title: 'Notte in montagna' },
+      { type: 'album-added', slug: 'viaggio', title: 'viaggio' },
+      { type: 'album-removed', slug: 'sport', title: 'sport' },
     ]);
   });
 
@@ -40,9 +40,9 @@ describe('diffDraft', () => {
       notte: [photo('c.webp'), photo('a.webp'), photo('d.webp'), photo('e.webp')],
     });
     expect(diffDraft(pub, eff)).toEqual([
-      { type: 'photos-added', slug: 'notte', count: 2 },
-      { type: 'photos-removed', slug: 'notte', count: 1 },
-      { type: 'photos-reordered', slug: 'notte' },
+      { type: 'photos-added', slug: 'notte', title: 'notte', count: 2 },
+      { type: 'photos-removed', slug: 'notte', title: 'notte', count: 1 },
+      { type: 'photos-reordered', slug: 'notte', title: 'notte' },
     ]);
   });
 
@@ -52,7 +52,7 @@ describe('diffDraft', () => {
       { type: 'albums-reordered' },
     ]);
     expect(diffDraft(pub, state([album('a'), album('c')], { a: [], c: [] }))).toEqual([
-      { type: 'album-removed', slug: 'b' },
+      { type: 'album-removed', slug: 'b', title: 'b' },
     ]);
   });
 
@@ -72,8 +72,23 @@ describe('diffDraft', () => {
     const eff = state([album('notte')], { notte: [photo('a.webp')] });
     expect(diffDraft(pub, eff)).toEqual([
       { type: 'site' },
-      { type: 'album-added', slug: 'notte' },
-      { type: 'photos-added', slug: 'notte', count: 1 },
+      { type: 'album-added', slug: 'notte', title: 'notte' },
+      { type: 'photos-added', slug: 'notte', title: 'notte', count: 1 },
+    ]);
+  });
+
+  it('names each album change by the album title', () => {
+    const pub = state([album('calcio', { title: 'Calcio' }), album('vecchio', { title: 'Album vecchio' })], {
+      calcio: [photo('a.webp')],
+    });
+    const eff = state([album('calcio', { title: 'Calcio a 5' }), album('islanda', { title: 'Islanda' })], {
+      calcio: [photo('a.webp'), photo('b.webp')],
+    });
+    expect(diffDraft(pub, eff)).toEqual([
+      { type: 'album-changed', slug: 'calcio', title: 'Calcio a 5' },
+      { type: 'photos-added', slug: 'calcio', title: 'Calcio a 5', count: 1 },
+      { type: 'album-added', slug: 'islanda', title: 'Islanda' },
+      { type: 'album-removed', slug: 'vecchio', title: 'Album vecchio' },
     ]);
   });
 

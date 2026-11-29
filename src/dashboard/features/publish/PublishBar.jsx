@@ -41,8 +41,9 @@ export function describeChange({ type, slug, count, title, from }) {
       'category-marker-changed': t.changeCategoryMarker,
       'categories-reordered': t.changeCategoriesReordered,
     }[type] ?? type;
-  // A category is named by its title; older status answers carry only the address.
-  return formatText(template, { album: slug, category: title ?? slug, from: from ?? slug, n: count });
+  // Albums and categories are named by their title; older status answers carry only the address.
+  const name = title ?? slug;
+  return formatText(template, { album: name, category: name, from: from ?? slug, n: count });
 }
 
 /**
@@ -183,12 +184,17 @@ export function PublishBar() {
           <div className="dash-publish__actions">
             {/* Once a publication has started it can only be finished (the Worker refuses to discard). */}
             {!publishing && (
-              <Button onClick={() => setConfirming(true)} disabled={busy} className="dash-publish__discard">
+              <Button
+                onClick={() => setConfirming(true)}
+                disabled={busy}
+                className="dash-publish__discard dash-publish__wide"
+              >
                 {t.discard}
               </Button>
             )}
+            {/* On a phone the bar keeps one line: preview and discard are in the list of changes. */}
             <a
-              className="dash-button dash-button--secondary"
+              className="dash-button dash-button--secondary dash-publish__wide"
               href="/?preview=1"
               target="_blank"
               rel="noopener"
@@ -226,6 +232,21 @@ export function PublishBar() {
           ))}
         </ul>
         <div className="dash-confirm__actions">
+          {!publishing && (
+            <Button
+              onClick={() => {
+                setListing(false);
+                setConfirming(true);
+              }}
+              disabled={busy}
+              className="dash-publish__discard"
+            >
+              {t.discard}
+            </Button>
+          )}
+          <a className="dash-button dash-button--secondary" href="/?preview=1" target="_blank" rel="noopener">
+            {t.preview}
+          </a>
           <Button onClick={() => setListing(false)}>{t.close}</Button>
         </div>
       </Sheet>

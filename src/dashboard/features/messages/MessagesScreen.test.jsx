@@ -43,6 +43,16 @@ describe('MessagesScreen', () => {
     expect(screen.queryByText(t.empty)).toBeNull();
   });
 
+  it('makes Reply the main action and Delete a quiet one', async () => {
+    fakeWorker({ 'GET /api/admin/messages': { messages: [message()] } });
+    renderScreen();
+    const reply = await screen.findAllByRole('link', { name: t.reply });
+    expect(reply[0].className).toContain('dash-button');
+    const remove = screen.getAllByRole('button', { name: t.delete })[0];
+    expect(remove.className).not.toContain('dash-button--primary');
+    expect(remove.className).toContain('dash-message__delete');
+  });
+
   it('shows sender, locale date, optional subject, email, message, and a reply link', async () => {
     fakeWorker({ 'GET /api/admin/messages': { messages: [message({ subject: 'Wedding photos' })] } });
     renderScreen();
