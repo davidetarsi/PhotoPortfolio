@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { texts } from '../../../../config/texts.config.js';
@@ -7,6 +7,12 @@ import { routes } from '../../App.jsx';
 import { useSaveQueue } from '../../api/drafts.jsx';
 import { keys } from '../../api/queries.js';
 import { fakeWorker, installDialogPolyfill, makeQueryClient, Providers } from '../../test-utils.jsx';
+
+// The tests here describe a dashboard without categories, whatever this site's config says
+// (AlbumGrouping.test.jsx and CategoriesScreen.test.jsx cover the one with categories).
+vi.mock('../../../../config/admin.config.js', () => ({
+  adminConfig: { backgroundImageUrl: '', categories: false },
+}));
 
 const t = texts.admin.album;
 beforeAll(installDialogPolyfill);
