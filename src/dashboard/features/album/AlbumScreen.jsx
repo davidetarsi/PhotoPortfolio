@@ -97,10 +97,14 @@ export function AlbumScreen() {
       )}
 
       <div className="dash-screen-head">
-        <p className="dash-label">{photos ? photoCount(photos.length) : ''}</p>
+        {/* An empty album says so in the upload zone, once. */}
+        <p className="dash-label">{photos?.length ? photoCount(photos.length) : ''}</p>
         <div className="dash-screen-head__actions">
+          {/* Touch screens cannot drag: there "Reorder" shows the arrows. With a mouse the
+              photos are always draggable, and the button is hidden (album.css). */}
           {photos?.length > 1 && (
             <Button
+              className="dash-touch-only"
               onClick={() => setReordering(value => !value)}
               aria-pressed={reordering}
               disabled={manifestError}
@@ -111,13 +115,19 @@ export function AlbumScreen() {
         </div>
       </div>
 
-      {photos && <UploadPanel slug={slug} setManifest={setManifest} disabled={manifestError} />}
+      {photos && (
+        <UploadPanel
+          slug={slug}
+          setManifest={setManifest}
+          disabled={manifestError}
+          empty={photos.length === 0}
+        />
+      )}
       {manifestError && (
         <p className="dash-form__error" role="alert">
           {t.manifestError}
         </p>
       )}
-      {photos?.length === 0 && <p className="dash-empty">{t.empty}</p>}
       {photos?.length > 0 && (
         <PhotoGrid
           slug={slug}

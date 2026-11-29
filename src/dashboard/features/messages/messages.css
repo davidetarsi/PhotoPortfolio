@@ -51,16 +51,21 @@
   gap: 1rem;
   margin-top: 1rem;
 }
-.dash-message__reply,
-.dash-message__delete {
-  color: var(--admin-accent);
-  font: inherit;
+.dash-message__reply {
+  text-decoration: none;
 }
+/* Quiet until pointed at: deleting is the action to be careful with. */
 .dash-message__delete {
   padding: 0;
   border: 0;
   background: none;
+  color: var(--admin-muted);
+  font: inherit;
   cursor: pointer;
+}
+.dash-message__delete:hover,
+.dash-message__delete:focus-visible {
+  color: var(--admin-danger);
   text-decoration: underline;
 }
 .dash-messages__notice {
