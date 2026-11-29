@@ -24,7 +24,20 @@
   overflow: hidden;
   border-radius: var(--radius-md);
   background: var(--color-surface);
+}
+
+.photo-grid__open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
   cursor: pointer;
+}
+
+/* The figure clips its corners, so the ring sits inside the photo. */
+.photo-grid__open:focus-visible {
+  outline-offset: -3px;
 }
 
 .photo-grid__item img {
@@ -67,6 +80,10 @@
   .photo-grid__item:hover .photo-grid__caption {
     opacity: 1;
   }
+}
+
+.photo-grid__item:focus-within .photo-grid__caption {
+  opacity: 1;
 }
 
 .photo-grid__skeleton {

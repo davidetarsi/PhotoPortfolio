@@ -95,47 +95,44 @@ describe('renderGrid', () => {
     expect(imgs[1].style.aspectRatio).toBe('600 / 800');
   });
 
-  it('calls onPhotoClick with the correct index on figure click', () => {
+  it('calls onPhotoClick with the correct index on click', () => {
     const clicks = [];
     renderGrid(container, photos, i => clicks.push(i));
-    container.querySelectorAll('.photo-grid__item')[1].click();
+    container.querySelectorAll('.photo-grid__open')[1].click();
     expect(clicks).toEqual([1]);
   });
 
-  it('exposes each photo as a named button that opens a dialog', () => {
+  it('opens each photo from a real button named after it', () => {
     renderGrid(container, photos, () => {});
-    const figures = container.querySelectorAll('.photo-grid__item');
-    expect(figures[0].getAttribute('role')).toBe('button');
-    expect(figures[0].getAttribute('aria-haspopup')).toBe('dialog');
-    expect(figures[0].getAttribute('aria-label')).toBe(
-      formatText(texts.lightbox.openPhoto, { nome: '01.jpg' }),
-    );
-    expect(figures[0].tabIndex).toBe(0);
+    const figure = container.querySelector('.photo-grid__item');
+    const button = figure.querySelector('button.photo-grid__open');
+    expect(figure.hasAttribute('role')).toBe(false);
+    expect(figure.hasAttribute('tabindex')).toBe(false);
+    expect(button.type).toBe('button');
+    expect(button.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(button.getAttribute('aria-label')).toBe(formatText(texts.lightbox.openPhoto, { nome: '01.jpg' }));
   });
 
-  it('activates the selected photo with Enter and Space only', () => {
+  it('leaves the image alt empty, since the button and the caption already name the photo', () => {
+    renderGrid(container, photos, () => {});
+    expect(container.querySelector('.photo-grid__open img').getAttribute('alt')).toBe('');
+  });
+
+  it('hands the button to onPhotoClick, so focus can come back to it', () => {
     const clicks = [];
     renderGrid(container, photos, (index, opener) => clicks.push([index, opener]));
-    const figure = container.querySelectorAll('.photo-grid__item')[1];
-    for (const key of ['Enter', ' ']) {
-      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
-      figure.dispatchEvent(event);
-      expect(event.defaultPrevented).toBe(true);
-    }
-    const otherKey = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
-    figure.dispatchEvent(otherKey);
-    expect(otherKey.defaultPrevented).toBe(false);
-    expect(clicks).toEqual([
-      [1, figure],
-      [1, figure],
-    ]);
+    const button = container.querySelectorAll('.photo-grid__open')[1];
+    button.click();
+    expect(clicks).toEqual([[1, button]]);
   });
 
   it('keeps photo names as text in captions and accessible labels', () => {
     const name = '<img src=x onerror=alert(1)> & alba';
     renderGrid(container, [{ ...photos[0], name }], () => {});
     const figure = container.querySelector('.photo-grid__item');
-    expect(figure.getAttribute('aria-label')).toBe(formatText(texts.lightbox.openPhoto, { nome: name }));
+    expect(figure.querySelector('.photo-grid__open').getAttribute('aria-label')).toBe(
+      formatText(texts.lightbox.openPhoto, { nome: name }),
+    );
     expect(figure.querySelector('figcaption').textContent).toBe(name);
     expect(figure.querySelector('figcaption img')).toBeNull();
   });

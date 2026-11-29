@@ -342,7 +342,7 @@ describe('PhotoAtlas', () => {
     await vi.waitFor(() =>
       expect(document.querySelector('#photo-atlas-album .photo-grid__item')).not.toBeNull(),
     );
-    const trigger = document.querySelector('#photo-atlas-album .photo-grid__item');
+    const trigger = document.querySelector('#photo-atlas-album .photo-grid__open');
     await act(async () => trigger.click());
     const viewer = document.querySelector('#photo-atlas-album .lightbox--open');
     expect(viewer).not.toBeNull();

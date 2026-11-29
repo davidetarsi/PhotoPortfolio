@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createWideCases, readOptionValues, selectQaCases } from './viewport-cases.js';
+import { createWideCases, createZoomCases, readOptionValues, selectQaCases } from './viewport-cases.js';
 import { VISUAL_CASES } from './visual/cases.js';
 
 const routes = [
@@ -58,5 +58,22 @@ describe('wide browser QA cases', () => {
       readOptionValues(['node', 'qa.js', '--only', 'wide-home-1920x1080', '--out', '/tmp/report'], '--only'),
     ).toEqual(['wide-home-1920x1080']);
     expect(readOptionValues(['node', 'qa.js', '--out', '/tmp/report'], '--only')).toBeNull();
+  });
+});
+
+describe('200% zoom browser QA cases', () => {
+  it('maps common laptop screens at 200% zoom onto their CSS viewports for every route', () => {
+    const cases = createZoomCases(routes);
+
+    expect(cases).toHaveLength(10);
+    expect(new Set(cases.map(({ viewport }) => `${viewport.width}x${viewport.height}`))).toEqual(
+      new Set(['720x450', '640x400']),
+    );
+    expect(new Set(cases.map(({ routeInfo }) => routeInfo.path))).toEqual(
+      new Set(routes.map(({ path }) => path)),
+    );
+    expect(cases.find(({ scenarioName }) => scenarioName === 'zoom200-fotografia-720x450').scenario).toEqual({
+      albumCount: 8,
+    });
   });
 });

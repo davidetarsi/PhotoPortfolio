@@ -12,7 +12,7 @@ import { inspectPhotographyAtlas, waitForPhotographyTheme } from './photography-
 import { inspectPhotographyGeography } from './photography-geography.js';
 import { makeCompositionFixtures } from './composition-fixtures.js';
 import { atlasMapConfig } from '../../custom/data/atlas-map.config.js';
-import { createWideCases, readOptionValues, selectQaCases } from './viewport-cases.js';
+import { createWideCases, createZoomCases, readOptionValues, selectQaCases } from './viewport-cases.js';
 import { waitForPhotographyReadiness } from './page-readiness.js';
 import { keyboardTraversalKey, launchOptions } from './browser-launch.js';
 import { runJourneys } from './journeys.js';
@@ -690,6 +690,7 @@ export async function runPublicPagesQa({
   strictA11y = false,
   matrix = false,
   wide = false,
+  zoom = false,
   only = null,
 } = {}) {
   let server;
@@ -959,6 +960,7 @@ export async function runPublicPagesQa({
         });
     }
     if (wide) cases.push(...createWideCases(routes));
+    if (zoom) cases.push(...createZoomCases(routes));
     const r3PreviewRoute = {
       path: '/docs/design/r3/preview.html',
       selector: '.photo-atlas__bio',
@@ -1441,12 +1443,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const strictA11y = process.argv.includes('--strict-a11y');
   const matrix = process.argv.includes('--matrix');
   const wide = process.argv.includes('--wide');
+  const zoom = process.argv.includes('--zoom');
   const only = readOptionValues(process.argv, '--only');
   const outIndex = process.argv.indexOf('--out');
   const outputDir = outIndex < 0 ? defaultOutputDir : path.resolve(process.argv[outIndex + 1]);
   const engineIndex = process.argv.indexOf('--engine');
   if (engineIndex >= 0) process.env.QA_BROWSER_ENGINE = process.argv[engineIndex + 1];
-  runPublicPagesQa({ strictA11y, matrix, wide, only, outputDir })
+  runPublicPagesQa({ strictA11y, matrix, wide, zoom, only, outputDir })
     .then(report => {
       process.stdout.write(
         `${JSON.stringify({ result: report.result, browser: report.browser, pages: report.pages.length, errors: report.errors.length, a11y: report.a11y, outputDir }, null, 2)}\n`,

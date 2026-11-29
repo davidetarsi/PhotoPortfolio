@@ -203,6 +203,9 @@ export async function runJourneys({ page, baseUrl, engine, scenario = {} }) {
         if (!(await page.locator('[data-compass-menu]').evaluate(el => el === document.activeElement)))
           throw new Error('Menu did not restore focus');
         await page.locator('[data-all-series]').first().click({ timeout: ACTION_TIMEOUT });
+        // The link scrolls to the catalogue, then focuses its title a tick later: wait for
+        // that, or the next scroll by the caller races it and the page jumps back down.
+        await visible(page.locator('#photo-albums-title:focus'));
       });
     } else {
       await step(steps, photo, 'open-series-catalogue', async () => {
