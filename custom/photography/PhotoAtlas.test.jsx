@@ -387,6 +387,35 @@ describe('PhotoAtlas', () => {
     expect(push).toHaveBeenCalledTimes(2);
   });
 
+  it('closing an album opened from a filtered catalogue returns to the filtered URL and focuses its print', async () => {
+    const categories = [{ slug: 'sport', title: 'Sport', marker: 1 }];
+    const sorted = cards.map((card, index) => ({ ...card, category: index % 2 ? 'sport' : null }));
+    window.history.replaceState({}, '', '/fotografia?categoria=sport');
+    const { el } = await render({ cards: sorted, categories });
+    const catalogue = el.querySelector('#photo-albums');
+    expect(catalogue.querySelectorAll('[data-atlas-print]')).toHaveLength(4);
+    const print = catalogue.querySelector('a[href="/qa-4"]');
+    await act(async () => print.click());
+    await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album[open]')).not.toBeNull());
+    expect(window.location.pathname).toBe('/qa-4');
+    expect(catalogue.querySelectorAll('[data-atlas-print]')).toHaveLength(4);
+
+    await act(async () => document.querySelector('#photo-atlas-album [data-dialog-close]').click());
+    await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album')).toBeNull());
+    await vi.waitFor(() =>
+      expect(window.location.pathname + window.location.search).toBe('/fotografia?categoria=sport'),
+    );
+    await vi.waitFor(() => expect(document.activeElement).toBe(catalogue.querySelector('a[href="/qa-4"]')));
+    expect(catalogue.querySelectorAll('[data-atlas-print]')).toHaveLength(4);
+
+    await act(async () => {
+      window.history.forward();
+      await new Promise(resolve => window.setTimeout(resolve, 0));
+    });
+    await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album[open]')).not.toBeNull());
+    expect(window.location.pathname).toBe('/qa-4');
+  });
+
   it('focuses the catalogue heading after a normal map link click and keeps native fragment navigation', async () => {
     const { el } = await render();
     const link = el.querySelector('.photo-atlas__chart [data-all-series]');

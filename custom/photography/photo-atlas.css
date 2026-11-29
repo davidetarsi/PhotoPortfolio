@@ -470,6 +470,42 @@
   outline: 3px solid var(--atlas-accent);
   outline-offset: 6px;
 }
+.photo-atlas__filters {
+  max-width: 76rem;
+  margin: 0 auto var(--personal-space-6);
+}
+.photo-atlas__filters ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--personal-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.photo-atlas__filter {
+  display: inline-flex;
+  min-height: var(--personal-target);
+  align-items: center;
+  padding: var(--personal-space-2) var(--personal-space-3);
+  border-bottom: 2px solid transparent;
+  color: inherit;
+  font-family: var(--personal-font-mono);
+  font-size: var(--personal-font-size-caption);
+  text-decoration: none;
+  text-transform: uppercase;
+}
+.photo-atlas__filter:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.photo-atlas__filter[aria-current='true'] {
+  border-bottom-color: currentColor;
+  font-weight: 700;
+}
+.photo-atlas__filter:focus-visible {
+  outline: 3px solid var(--personal-focus);
+  outline-offset: 3px;
+}
 .photo-atlas__catalog-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));

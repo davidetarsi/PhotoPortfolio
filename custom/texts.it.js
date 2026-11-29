@@ -55,6 +55,8 @@ export const personalTexts = {
       errorLater: 'Riprova tra qualche minuto.',
       emptyTitle: 'Nessuna serie disponibile',
       emptyBody: 'Le serie fotografiche non sono ancora disponibili.',
+      filtersLabel: 'Filtra le serie per categoria',
+      allCategories: 'Tutte',
     },
     album: {
       titleFallback: 'Album fotografico',

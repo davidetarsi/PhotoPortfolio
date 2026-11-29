@@ -191,6 +191,7 @@ export function PhotoAtlas({
 
       <SeriesList
         cards={cards}
+        categories={categories}
         loading={loading}
         albumsError={albumsError}
         selectedSlug={selectedSlug}

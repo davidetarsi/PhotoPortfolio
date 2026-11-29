@@ -7,6 +7,7 @@ const t = personalTexts.photography.print;
 export function AlbumPrint({
   card,
   category = null,
+  showCategoryLabel = true,
   probe = false,
   style,
   selected = false,
@@ -36,7 +37,9 @@ export function AlbumPrint({
           loading="lazy"
           fallback={<span className="photo-atlas__cover-fallback">{t.coverMissing}</span>}
         />
-        {category && <CategoryMark marker={category.marker} label={category.title} />}
+        {category && (
+          <CategoryMark marker={category.marker} label={category.title} showLabel={showCategoryLabel} />
+        )}
         <span className="photo-atlas__album-title">{card.title}</span>
         {card.description && <span className="photo-atlas__album-description">{card.description}</span>}
         <span className="photo-atlas__album-cta">{t.cta}</span>
