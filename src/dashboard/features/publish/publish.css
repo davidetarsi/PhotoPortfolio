@@ -54,11 +54,12 @@
   .dash-publish {
     bottom: var(--admin-tabs-space);
   }
-  .dash-publish__actions {
-    width: 100%;
+  /* One line: the count (it opens the list, with preview and discard) and Publish. */
+  .dash-publish__row {
+    flex-wrap: nowrap;
   }
-  .dash-publish__actions > :last-child {
-    flex: 1;
+  .dash-publish__wide {
+    display: none;
   }
 }
 

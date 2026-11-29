@@ -77,10 +77,9 @@
   grid-column: 2;
   grid-row: 1 / span 2;
   align-self: center;
-  font: 0.7rem/1 var(--admin-font-mono);
+  font-size: 0.8rem;
+  font-style: italic;
   color: var(--admin-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 }
 .dash-site__slice {
   display: grid;
