@@ -18,6 +18,7 @@ class JourneyPage {
     menuAvailable = true,
     restoreFocus = true,
     staleMarkers = false,
+    catalogueFocus = true,
   } = {}) {
     this.path = '/software';
     this.history = [];
@@ -32,6 +33,8 @@ class JourneyPage {
     this.menuAvailable = menuAvailable;
     this.restoreFocus = restoreFocus;
     this.staleMarkers = staleMarkers;
+    this.catalogueFocus = catalogueFocus;
+    this.catalogueFocused = false;
     this.projectCardRemoved = false;
     vi.stubGlobal('document', {
       get activeElement() {
@@ -94,6 +97,7 @@ class JourneyPage {
     if (selector.includes('#software-index-title')) return this.path === '/software';
     if (selector.includes('#software-project-title')) return this.path === '/software/packlog';
     if (selector.includes('#about-heading')) return this.path === '/about';
+    if (selector.includes('#photo-albums-title:focus')) return this.catalogueFocused;
     if (selector.includes('#photo-albums-title')) return this.path === '/fotografia' && this.catalogue;
     if (selector.includes('#photo-atlas-album[open]')) return this.albumOpen;
     if (selector.includes('dialog#photo-atlas-menu[open]')) return this.menuOpen;
@@ -152,8 +156,10 @@ class JourneyLocator {
     else if (s.includes('a[href="/fotografia"]')) p.path = '/fotografia';
     else if (s.includes('data-project-card')) p.path = '/software/packlog';
     else if (s.includes('a[href="/about"]')) p.path = '/about';
-    else if (s.includes('[data-all-series]')) p.catalogue = true;
-    else if (s.includes('#photo-albums .photo-atlas__print-link')) {
+    else if (s.includes('[data-all-series]')) {
+      p.catalogue = true;
+      p.catalogueFocused = p.catalogueFocus;
+    } else if (s.includes('#photo-albums .photo-atlas__print-link')) {
       p.albumOpen = true;
       p.opener = this.node;
       p.active = this.node;
@@ -356,6 +362,16 @@ describe('synthetic journeys', () => {
     });
     expect(page.gotoCalls).toBe(0);
     expect(result.observations[0].status).toBe('PASS');
+  });
+
+  it('waits for the catalogue link to finish, focus on the catalogue title, before ending a photo state', async () => {
+    const result = await runJourneys({
+      page: new JourneyPage({ photoState: 'loading', catalogueFocus: false }),
+      baseUrl: 'http://local',
+      engine: 'chromium',
+      scenario: { name: 'journey-photo-loading', flow: 'photo-state', apiMode: 'slow' },
+    });
+    expect(result.steps.find(item => item.id.endsWith('close-menu-and-exit')).status).toBe('FAIL');
   });
 
   it('fails a missing menu, stale empty-state markers and lost overlay focus', async () => {

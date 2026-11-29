@@ -287,12 +287,11 @@ export async function inspectPhotographyAtlas(
     await page.waitForFunction(slug => location.pathname === `/${slug}`, secondSlug);
     await page.waitForFunction(
       () =>
-        document.querySelector('#photo-atlas-album .photo-grid__item img')?.getAttribute('alt') ===
-        'photo-2-1.webp',
+        document.querySelector('#photo-atlas-album .photo-grid__caption')?.textContent === 'photo-2-1.webp',
     );
     releaseSlowManifest();
     await page.waitForTimeout(150);
-    const staleResult = await currentDialog.locator('.photo-grid__item img').first().getAttribute('alt');
+    const staleResult = await currentDialog.locator('.photo-grid__caption').first().textContent();
     if (staleResult !== 'photo-2-1.webp')
       throw new Error(`A/B stale manifest replaced the current gallery: ${staleResult}`);
     result.history.push({
@@ -390,7 +389,7 @@ export async function inspectPhotographyAtlas(
     await viewer.waitFor({ state: 'detached' });
     if (
       await dialog
-        .locator('.photo-grid__item')
+        .locator('.photo-grid__open')
         .first()
         .evaluate(el => el !== document.activeElement)
     )
