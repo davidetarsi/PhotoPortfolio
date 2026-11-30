@@ -8,7 +8,9 @@ Il progetto ha due aree distinte:
 - **Photography** — un portfolio autonomo per fotografia sportiva, di viaggio e altri
   lavori fotografici.
 
-La home `/` presenta Software; `/fotografia` resta una pagina autonoma e condivisibile.
+`/fotografia` è una pagina autonoma e condivisibile. Finché la parte Software non è
+pronta, la home `/` rimanda lì (`public/_redirects`, redirect temporaneo 302); la home
+Software resta nel codice (`custom/landing/`) per quando tornerà in `/`.
 Il profilo e i contatti sono raccolti in `/about`.
 
 ## Fotografia e repository upstream
