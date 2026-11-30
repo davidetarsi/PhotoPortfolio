@@ -34,7 +34,25 @@ afterEach(async () => {
     container.remove();
   }
   HTMLElement.prototype.getBoundingClientRect = originalRect;
+  vi.unstubAllGlobals();
 });
+
+function stubScreen(compact) {
+  const listeners = new Set();
+  const query = {
+    matches: compact,
+    addEventListener: (_, fn) => listeners.add(fn),
+    removeEventListener: (_, fn) => listeners.delete(fn),
+  };
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => query),
+  );
+  return async next => {
+    query.matches = next;
+    await act(async () => listeners.forEach(fn => fn({ matches: next })));
+  };
+}
 
 describe('AlbumComposition', () => {
   it('measures only the first three cards and keeps probes inert and hidden from assistive technology', async () => {
@@ -96,5 +114,27 @@ describe('AlbumComposition', () => {
     expect(mark?.dataset.marker).toBe('1');
     expect(mark?.textContent).toBe('Sport');
     expect(prints[1].querySelector('.photo-category-mark')).toBeNull();
+  });
+
+  it('on a compact screen puts only the first three featured albums on the chart, and follows the screen as it changes', async () => {
+    originalRect = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
+      return this.matches('[data-layout-probe]') ? rect(160, 180) : rect(0, 0);
+    };
+    const setCompact = stubScreen(true);
+    const featured = cards.map((card, index) => ({ ...card, featured: index < 5 }));
+    const { container } = await render({ cards: featured });
+    const printed = () =>
+      [...container.querySelectorAll('.photo-atlas__routes [data-atlas-print]')].map(
+        print => print.dataset.atlasPrint,
+      );
+
+    expect(printed()).toEqual(['album-1', 'album-2', 'album-3']);
+    expect(window.matchMedia).toHaveBeenCalledWith(
+      '(max-width: 600px), (max-height: 560px), (max-width: 1023px) and (max-height: 760px)',
+    );
+
+    await setCompact(false);
+    expect(printed()).toEqual(['album-1', 'album-2', 'album-3', 'album-4', 'album-5']);
   });
 });

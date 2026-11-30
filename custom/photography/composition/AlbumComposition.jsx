@@ -11,6 +11,21 @@ const sameSizes = (left, right) =>
 const samePlacements = (left, right) =>
   sameRects(left, right, { select: item => item.rect, sameIdentity: sameSlug });
 
+// Phones, landscape phones and 200% zoom: matched in JS so the chart caps the prints, and in
+// CSS so they shrink (see compactQuery).
+function useCompactScreen(query) {
+  const [compact, setCompact] = useState(() => window.matchMedia?.(query).matches ?? false);
+  useEffect(() => {
+    const media = window.matchMedia?.(query);
+    if (!media) return undefined;
+    const update = () => setCompact(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, [query]);
+  return compact;
+}
+
 export function AlbumComposition({
   cards = [],
   categories = [],
@@ -26,7 +41,8 @@ export function AlbumComposition({
   const lastPlacementRef = useRef([]);
   const [printRects, setPrintRects] = useState([]);
   callbackRef.current = onPlacementChange;
-  const candidates = useMemo(() => chartCards(cards, albumComposition), [cards]);
+  const compact = useCompactScreen(albumComposition.compactQuery);
+  const candidates = useMemo(() => chartCards(cards, albumComposition, { compact }), [cards, compact]);
   const candidateKey = candidates
     .map(
       ({ slug, coverUrl, title, description, category }) =>

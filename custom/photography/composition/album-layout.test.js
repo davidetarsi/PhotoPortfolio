@@ -69,7 +69,7 @@ describe('layoutAlbumPrints', () => {
     });
   });
 
-  it('avoids reserved regions, adjacent placements, and focus-margin collisions', () => {
+  it('moves a print to the nearest free spot when its slot is taken, never over reserved regions or other prints', () => {
     const out = layoutAlbumPrints(
       cards.slice(0, 3),
       { width: 800, height: 600 },
@@ -87,11 +87,43 @@ describe('layoutAlbumPrints', () => {
       { reservedRects: [{ left: 0, top: 0, width: 400, height: 600 }] },
     );
 
-    expect(out.placed).toHaveLength(1);
-    expect(out.unplaced).toHaveLength(2);
-    const rect = out.placed[0].rect;
-    expect(rect.left - 4).toBeGreaterThanOrEqual(400 + 8);
-    expect(rect.left + rect.width + 4).toBeLessThanOrEqual(800);
+    expect(out.placed.map(({ slug }) => slug)).toEqual(['qa-1', 'qa-2', 'qa-3']);
+    const bounds = out.placed.map(({ rect }) => ({
+      left: rect.left - 4,
+      top: rect.top - 4,
+      right: rect.left + rect.width + 4,
+      bottom: rect.top + rect.height + 4,
+    }));
+    for (const box of bounds) {
+      expect(box.left).toBeGreaterThanOrEqual(400 + 8);
+      expect(box.top).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(800);
+      expect(box.bottom).toBeLessThanOrEqual(600);
+    }
+    for (const [index, box] of bounds.entries())
+      for (const other of bounds.slice(index + 1))
+        expect(
+          box.left < other.right + 8 &&
+            box.right + 8 > other.left &&
+            box.top < other.bottom + 8 &&
+            box.bottom + 8 > other.top,
+        ).toBe(false);
+  });
+
+  it('stops at the first print that finds no room, so the chart always shows the first ones', () => {
+    const out = layoutAlbumPrints(
+      cards.slice(0, 3),
+      { width: 800, height: 600 },
+      [
+        { slug: 'qa-1', width: 160, height: 180 },
+        { slug: 'qa-2', width: 900, height: 180 },
+        { slug: 'qa-3', width: 160, height: 180 },
+      ],
+      composition,
+    );
+
+    expect(out.placed.map(({ slug }) => slug)).toEqual(['qa-1']);
+    expect(out.unplaced).toEqual(['qa-2', 'qa-3']);
   });
 
   it('fails closed when a reserved rectangle is invalid', () => {
@@ -144,6 +176,18 @@ describe('chartCards', () => {
 
   it('accepts a missing list', () => {
     expect(chartCards(null, siteComposition)).toEqual([]);
+  });
+
+  it('on compact screens shows only the first compactVisible albums', () => {
+    expect(slugs(chartCards(featuring(1, 2, 3, 5, 6), siteComposition, { compact: true }))).toEqual([
+      'a1',
+      'a2',
+      'a3',
+    ]);
+    expect(slugs(chartCards(albums, { ...siteComposition, compactVisible: 2 }, { compact: true }))).toEqual([
+      'a1',
+      'a2',
+    ]);
   });
 
   it('takes both limits from the composition settings', () => {

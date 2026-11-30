@@ -1,12 +1,24 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { albumComposition } from '../data/photography-layout.config.js';
 
 const css = readFileSync(resolve(process.cwd(), 'custom/photography/photo-atlas.css'), 'utf8');
 const albumCss = readFileSync(resolve(process.cwd(), 'custom/photography/album/album-overlay.css'), 'utf8');
 const dialogCss = readFileSync(resolve(process.cwd(), 'custom/ui/personal-dialog.css'), 'utf8');
 
 describe('PhotoAtlas responsive CSS guards', () => {
+  it('draws compact prints, cover and title only, on the screens the layout treats as compact', () => {
+    const start = css.indexOf(`@media ${albumComposition.compactQuery} {`);
+    expect(start).toBeGreaterThan(-1);
+    const block = css.slice(start, css.indexOf('\n}\n', start));
+    expect(block).toMatch(/--atlas-print-width:\s*8\.5rem/);
+    expect(block).toMatch(
+      /\.photo-atlas__album-description,\s*\.photo-atlas__album-cta[^}]*display:\s*none/s,
+    );
+    expect(block).toContain('.photo-atlas__layout-probes');
+  });
+
   it('keeps the chart at least one dynamic viewport high without sizing it from album prints', () => {
     expect(css).toMatch(
       /\.photo-atlas__chart\s*\{[^}]*display:\s*grid;[^}]*min-block-size:\s*100vh;[^}]*min-block-size:\s*100svh;[^}]*min-block-size:\s*100dvh/s,
