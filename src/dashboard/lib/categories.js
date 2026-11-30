@@ -82,3 +82,13 @@ export function featuredCount(albums) {
 export function categoriesEnabled() {
   return adminConfig.categories === true;
 }
+
+/**
+ * How many featured albums the site's pages show on phones, when it sets one
+ * (adminConfig.featuredOnPhones); null otherwise, and the dashboard says nothing.
+ * @returns {number|null}
+ */
+export function featuredOnPhones() {
+  const n = adminConfig.featuredOnPhones;
+  return Number.isInteger(n) && n > 0 ? n : null;
+}

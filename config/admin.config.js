@@ -6,4 +6,7 @@ export const adminConfig = {
   // the template's own pages do not show them yet; a custom page or theme that does
   // turns them on. See CUSTOMIZING.md.
   categories: false,
+  // A number: under "Featured", the dashboard says phones show only the first n featured
+  // albums. Set it when your pages do that; leave it out otherwise.
+  // featuredOnPhones: 3,
 };
