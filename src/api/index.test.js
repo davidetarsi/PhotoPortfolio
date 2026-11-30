@@ -64,6 +64,8 @@ describe('public API for custom/', () => {
           title: 'Sport',
           description: 'Gare',
           coverUrl: 'https://photos.example.com/sport/c.webp',
+          coverWidth: null,
+          coverHeight: null,
           category: null,
           featured: false,
         },

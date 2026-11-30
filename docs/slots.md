@@ -58,7 +58,7 @@ The page lifecycle owns each returned handle and calls `destroy()` once on a non
 - `ctx.data` — a **promise** of `{ site, albums, albumsError, r2PublicUrl, texts }`. It never rejects: a failed load arrives as `albums === null` with `albumsError` set.
   - `site` — `{ name, bio, heroUrl, links, texts }`, read from R2 with the build values as fallback. `heroUrl` is a full URL or `null`. `links` is an ordered array of `{ url, label? }` (`https://` or `mailto:` addresses); `linkLabel(link, texts)` from the public API gives the text to show. `site.texts` holds the page texts edited from the dashboard, by dotted key.
   - `texts` — the UI texts with the dashboard's edits applied: use these once the data has arrived.
-  - `albums` — an array of `{ slug, title, description, coverName }`, or `null` when the albums could not be loaded. `coverName` is the cover's file name or `null`; it is not a URL.
+  - `albums` — an array of `{ slug, title, description, coverName }`, or `null` when the albums could not be loaded. `coverName` is the cover's file name or `null`; it is not a URL. Albums published by the dashboard also carry `coverWidth` and `coverHeight`, the cover's size in pixels.
   - `albumsError` — the error code when `albums` is `null` (for example `'NETWORK'`), otherwise `null`.
   - `r2PublicUrl` — the public URL of the photo bucket.
 
@@ -117,7 +117,7 @@ import { albumsToCards } from '/src/api/index.js';
 
 | Export | Call | Returns |
 |---|---|---|
-| `albumsToCards` | `albumsToCards(albums, r2PublicUrl)` | an array of `{ slug, title, description, coverUrl, category, featured }`. `coverUrl` is the full URL of the cover, or `null` when the album has no cover or `r2PublicUrl` is missing; `category` is a category slug or `null`; `featured` is `true` or `false` |
+| `albumsToCards` | `albumsToCards(albums, r2PublicUrl)` | an array of `{ slug, title, description, coverUrl, coverWidth, coverHeight, category, featured }`. `coverUrl` is the full URL of the cover, or `null` when the album has no cover or `r2PublicUrl` is missing; `coverWidth` and `coverHeight` are the cover's size in pixels, or `null` when unknown (use them to give the image its shape before it loads); `category` is a category slug or `null`; `featured` is `true` or `false` |
 | `fetchAlbumCollection` | `fetchAlbumCollection()` | response envelope for `{ albums, categories }`: the album list and the categories, `[{ slug, title, marker }]` in their order (`marker` is 1–8, one per category; `[]` when there are none). In the dashboard's preview, the draft's |
 | `fetchAlbums` | `fetchAlbums()` | response envelope for the album list |
 | `fetchConfig` | `fetchConfig()` | response envelope for runtime config |
