@@ -100,3 +100,25 @@ describe('SeriesList filters', () => {
     expect(status.textContent).toBe('Sport: 1 serie');
   });
 });
+
+describe('SeriesList layout', () => {
+  it('lays the albums out like Keep, keeping their order in the list', () => {
+    const original = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      constructor(callback) {
+        this.callback = callback;
+      }
+      observe() {
+        this.callback([]);
+      }
+      disconnect() {}
+    };
+    try {
+      show();
+      expect(document.querySelector('.photo-atlas__catalog-list').hasAttribute('data-masonry')).toBe(true);
+      expect(printTitles()).toEqual(['Calcio', 'Islanda', 'Notturne']);
+    } finally {
+      globalThis.ResizeObserver = original;
+    }
+  });
+});
