@@ -538,11 +538,12 @@
   outline-offset: 3px;
 }
 .photo-atlas__catalog-list {
+  --catalog-row-gap: var(--personal-space-6);
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   /* Each album as tall as its cover, like prints laid on a table. */
   align-items: start;
-  gap: var(--personal-space-6);
+  gap: var(--catalog-row-gap) var(--personal-space-6);
   max-width: 76rem;
   margin: 0 auto;
   padding: 0;
@@ -562,12 +563,23 @@
 .photo-atlas__catalog-list .photo-atlas__cover {
   --cover-max-height: 125cqi;
 }
+/* Once useMasonryRows has measured them, each album spans as many thin rows as it is tall,
+   so the next one slides under whichever column ends first, as in Keep. */
+.photo-atlas__catalog-list[data-masonry] {
+  grid-auto-rows: 4px;
+  row-gap: 0;
+}
+.photo-atlas__catalog-list[data-masonry] li {
+  box-sizing: border-box;
+  padding-bottom: var(--catalog-row-gap);
+}
 
 /* Phones: two albums per row, so mostly vertical covers do not fill a screen each. */
 @media (max-width: 600px) {
   .photo-atlas__catalog-list {
+    --catalog-row-gap: var(--personal-space-4);
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--personal-space-4) var(--personal-space-3);
+    column-gap: var(--personal-space-3);
   }
 }
 

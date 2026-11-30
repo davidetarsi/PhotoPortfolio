@@ -1,8 +1,10 @@
+import { useRef } from 'react';
 import { ActionLink } from '../ui/ActionLink.jsx';
 import { StatusMessage } from '../ui/StatusMessage.jsx';
 import { AlbumPrint } from './AlbumPrint.jsx';
 import { CategoryFilters } from './catalog/CategoryFilters.jsx';
 import { useCategoryFilter } from './catalog/useCategoryFilter.js';
+import { useMasonryRows } from './catalog/useMasonryRows.js';
 import { personalTexts } from '../texts.it.js';
 
 const t = personalTexts.photography.catalog;
@@ -18,6 +20,8 @@ export function SeriesList({
 }) {
   const filter = useCategoryFilter(categories, cards ?? []);
   const categoryOf = card => categories.find(category => category.slug === card.category) ?? null;
+  const listRef = useRef(null);
+  useMasonryRows(listRef, filter.filteredCards.map(card => `${card.slug}:${card.coverUrl ?? ''}`).join('|'));
   return (
     <section className="photo-atlas__catalog" id="photo-albums" aria-labelledby="photo-albums-title">
       <header className="photo-atlas__catalog-heading">
@@ -65,7 +69,7 @@ export function SeriesList({
               </p>
             </>
           )}
-          <ul className="photo-atlas__catalog-list">
+          <ul className="photo-atlas__catalog-list" ref={listRef}>
             {filter.filteredCards.map(card => (
               <li key={`${card.slug}:${card.coverUrl ?? ''}`}>
                 <AlbumPrint

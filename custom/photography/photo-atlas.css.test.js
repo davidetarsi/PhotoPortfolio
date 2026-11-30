@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { albumComposition } from '../data/photography-layout.config.js';
+import { MASONRY_ROW } from './catalog/useMasonryRows.js';
 
 const css = readFileSync(resolve(process.cwd(), 'custom/photography/photo-atlas.css'), 'utf8');
 const albumCss = readFileSync(resolve(process.cwd(), 'custom/photography/album/album-overlay.css'), 'utf8');
@@ -47,6 +48,19 @@ describe('PhotoAtlas responsive CSS guards', () => {
     expect(start).toBeGreaterThan(-1);
     const block = css.slice(start, css.indexOf('\n}\n', start));
     expect(block).toMatch(/\.photo-atlas__catalog-list\s*\{[^}]*grid-template-columns:\s*repeat\(2,/s);
+  });
+
+  it('stacks the albums like Keep once their heights are measured, rows as thin as the hook expects', () => {
+    expect(css).toMatch(
+      new RegExp(
+        `\\.photo-atlas__catalog-list\\[data-masonry\\]\\s*\\{[^}]*grid-auto-rows:\\s*${MASONRY_ROW}px;[^}]*row-gap:\\s*0`,
+        's',
+      ),
+    );
+    // The vertical gap moves inside each album, so it counts in the measured height.
+    expect(css).toMatch(
+      /\.photo-atlas__catalog-list\[data-masonry\] li\s*\{[^}]*padding-bottom:\s*var\(--catalog-row-gap\)/s,
+    );
   });
 
   it('keeps the complete catalogue in normal page flow with one uncapped list', () => {
