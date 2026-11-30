@@ -30,6 +30,25 @@ describe('PhotoAtlas responsive CSS guards', () => {
     expect(css).toMatch(/\.photo-atlas__routes \.photo-atlas__marker\s*\{[^}]*position:\s*absolute/s);
   });
 
+  it('shows every cover whole: no fixed shape and no crop, only a height limit', () => {
+    const rules = [...css.matchAll(/([^{}]*\.photo-atlas__cover\s*)\{([^}]*)\}/g)];
+    expect(rules.length).toBeGreaterThan(0);
+    for (const [, , body] of rules) {
+      expect(body).not.toMatch(/aspect-ratio:\s*[\d.]/);
+      expect(body).not.toMatch(/object-fit:\s*cover/);
+    }
+    expect(css).toMatch(/\.photo-atlas__cover\s*\{[^}]*height:\s*auto;[^}]*max-height:/s);
+    // Known size: the box takes the photo's shape before the image arrives.
+    expect(css).toMatch(/\.photo-atlas__cover\[data-sized\]\s*\{[^}]*aspect-ratio:\s*var\(--cover-ratio\)/s);
+  });
+
+  it('lists the albums two by two on phones', () => {
+    const start = css.indexOf('@media (max-width: 600px) {');
+    expect(start).toBeGreaterThan(-1);
+    const block = css.slice(start, css.indexOf('\n}\n', start));
+    expect(block).toMatch(/\.photo-atlas__catalog-list\s*\{[^}]*grid-template-columns:\s*repeat\(2,/s);
+  });
+
   it('keeps the complete catalogue in normal page flow with one uncapped list', () => {
     expect(css).toMatch(/\.photo-atlas__catalog\s*\{[^}]*min-width:\s*0/s);
     expect(css).toMatch(

@@ -4,6 +4,20 @@ import { personalTexts } from '../texts.it.js';
 
 const t = personalTexts.photography.print;
 
+/**
+ * The cover's size, when the album knows it: the CSS gives the box the photo's shape
+ * before the image loads, so the prints on the chart do not move when covers arrive.
+ */
+function coverSize({ coverWidth, coverHeight }) {
+  if (!(coverWidth > 0 && coverHeight > 0)) return {};
+  return {
+    width: coverWidth,
+    height: coverHeight,
+    'data-sized': '',
+    style: { '--cover-ratio': coverWidth / coverHeight },
+  };
+}
+
 export function AlbumPrint({
   card,
   category = null,
@@ -33,6 +47,7 @@ export function AlbumPrint({
         <FallbackImage
           className="photo-atlas__cover"
           src={card.coverUrl}
+          {...coverSize(card)}
           alt={t.coverAlt(card.title, card.description)}
           loading="lazy"
           fallback={<span className="photo-atlas__cover-fallback">{t.coverMissing}</span>}

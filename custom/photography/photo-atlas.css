@@ -225,10 +225,21 @@
   font-size: var(--personal-font-size-body);
 }
 
+/* Covers are shown whole: the album's cover is already framed as the owner wants it.
+   The img carries the photo's size, so the print has its shape before the image loads;
+   tall photos are held to a height limit and stay centred on the paper. */
 .photo-atlas__cover {
+  --cover-max-height: calc(var(--atlas-print-width, 17rem) * 0.9);
   display: block;
-  width: 100%;
-  object-fit: cover;
+  justify-self: center;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: var(--cover-max-height);
+}
+.photo-atlas__cover[data-sized] {
+  width: min(100%, var(--cover-max-height) * var(--cover-ratio));
+  aspect-ratio: var(--cover-ratio);
 }
 
 .photo-atlas__routes {
@@ -283,9 +294,6 @@
   outline-offset: 4px;
 }
 
-.photo-atlas__cover {
-  aspect-ratio: 1.46;
-}
 .photo-atlas__cover-fallback {
   display: grid;
   min-height: 94px;
@@ -531,7 +539,9 @@
 }
 .photo-atlas__catalog-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  /* Each album as tall as its cover, like prints laid on a table. */
+  align-items: start;
   gap: var(--personal-space-6);
   max-width: 76rem;
   margin: 0 auto;
@@ -540,19 +550,25 @@
 }
 .photo-atlas__catalog-list li {
   min-width: 0;
+  container-type: inline-size;
 }
 .photo-atlas__catalog-list .photo-atlas__marker {
   width: 100%;
-}
-.photo-atlas__catalog-list .photo-atlas__print-link {
-  min-height: 100%;
 }
 .photo-atlas__catalog-list .photo-atlas__album-title,
 .photo-atlas__catalog-list .photo-atlas__album-description {
   overflow-wrap: anywhere;
 }
 .photo-atlas__catalog-list .photo-atlas__cover {
-  aspect-ratio: 1.65;
+  --cover-max-height: 125cqi;
+}
+
+/* Phones: two albums per row, so mostly vertical covers do not fill a screen each. */
+@media (max-width: 600px) {
+  .photo-atlas__catalog-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--personal-space-4) var(--personal-space-3);
+  }
 }
 
 .personal-dialog#photo-atlas-menu {
