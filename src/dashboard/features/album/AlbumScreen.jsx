@@ -63,7 +63,7 @@ export function AlbumScreen() {
     if (manifestError || !photos) return;
     if (isHero(name)) clearHero();
     setManifest(prev => prev.filter(photo => photo.name !== name));
-    if (album.coverName === name) updateAlbum({ coverName: null });
+    if (album.coverName === name) updateAlbum({ coverName: null, coverWidth: null, coverHeight: null });
     // A photo still waiting to be published is removed from the waiting area now; a
     // published one is removed from the site when the draft is published.
     request(`/api/admin/staging/${slug}/${encodeURIComponent(name)}`, { method: 'DELETE' }).catch(() => {});
@@ -139,7 +139,10 @@ export function AlbumScreen() {
             if (!manifestError) setManifest(prev => moveItem(prev, from, to));
           }}
           onCover={name => {
-            if (!manifestError) updateAlbum({ coverName: name });
+            // The size lets the public page give the cover its shape before it loads.
+            const cover = photos.find(photo => photo.name === name);
+            if (!manifestError && cover)
+              updateAlbum({ coverName: name, coverWidth: cover.width, coverHeight: cover.height });
           }}
           onDelete={name => {
             if (!manifestError) setDeletingPhoto(name);

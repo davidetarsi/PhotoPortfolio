@@ -162,6 +162,13 @@ export function validateAlbumsShape(data) {
     if (typeof a.description !== 'string') return fail(`description must be a string for "${a.slug}"`);
     if (a.coverName !== null && !isPhotoName(a.coverName))
       return fail(`coverName is invalid for "${a.slug}"`);
+    // Optional, written by the publication: both sides of the cover, in pixels.
+    const size = [a.coverWidth, a.coverHeight].filter(side => side !== undefined && side !== null);
+    if (
+      size.length &&
+      (size.length < 2 || !a.coverName || !size.every(side => Number.isInteger(side) && side > 0))
+    )
+      return fail(`cover size is invalid for "${a.slug}"`);
     if (a.category !== undefined && a.category !== null && !categories.slugs.has(a.category))
       return fail(`category of "${a.slug}" does not exist`);
     if (a.featured !== undefined && typeof a.featured !== 'boolean')

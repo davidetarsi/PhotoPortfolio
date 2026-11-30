@@ -45,8 +45,8 @@ export function AlbumComposition({
   const candidates = useMemo(() => chartCards(cards, albumComposition, { compact }), [cards, compact]);
   const candidateKey = candidates
     .map(
-      ({ slug, coverUrl, title, description, category }) =>
-        `${slug}\u001f${coverUrl ?? ''}\u001f${title}\u001f${description ?? ''}\u001f${category ?? ''}`,
+      ({ slug, coverUrl, coverWidth, coverHeight, title, description, category }) =>
+        `${slug}\u001f${coverUrl ?? ''}\u001f${coverWidth ?? ''}x${coverHeight ?? ''}\u001f${title}\u001f${description ?? ''}\u001f${category ?? ''}`,
     )
     .join('\u001e');
 
