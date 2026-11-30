@@ -70,6 +70,22 @@ function findDeletions(published, effective) {
 }
 
 /**
+ * The albums with the size of their cover, read from the manifest: the public page knows
+ * the cover's shape before the image loads, and the size always matches the photo.
+ * @returns {Array} New album objects; one without a cover in its album has no size.
+ */
+function withCoverSizes(effective) {
+  return effective.albums.map(({ coverWidth, coverHeight, ...album }) => {
+    const cover =
+      album.coverName &&
+      (effective.manifests.get(album.slug) ?? []).find(entry => entry.name === album.coverName);
+    if (!cover) return album;
+    const side = value => Math.max(1, Math.round(value));
+    return { ...album, coverWidth: side(cover.width), coverHeight: side(cover.height) };
+  });
+}
+
+/**
  * Runs one step of the publication.
  * @param {object} env - Worker env with BUCKET and PRIVATE_BUCKET.
  * @param {{photosPerStep?: number}} [options]
@@ -152,9 +168,12 @@ export async function publishStep(env, { photosPerStep = PHOTOS_PER_STEP } = {})
       await writeJson(env.BUCKET, PUBLISHED.manifest(album.slug), effective.manifests.get(album.slug) ?? []);
     }
   }
-  if (draft.albums) {
+  const albums = withCoverSizes(effective);
+  // Rewritten also when only a cover size is missing or out of date (a list published
+  // before sizes existed, a cover photo replaced).
+  if (draft.albums || JSON.stringify(albums) !== JSON.stringify(published.albums)) {
     // Without categories albums.json keeps its old shape, for forks that do not use them.
-    const { albums, categories } = effective;
+    const { categories } = effective;
     await writeJson(env.BUCKET, PUBLISHED.albums, categories.length ? { albums, categories } : { albums });
   }
   if (draft.site) await writeJson(env.BUCKET, PUBLISHED.site, effective.site);

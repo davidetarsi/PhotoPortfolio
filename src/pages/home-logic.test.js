@@ -72,10 +72,21 @@ describe('albumsToCards', () => {
         title: 'Sport',
         description: 'd',
         coverUrl: 'https://pub.r2.dev/sport/c.webp',
+        coverWidth: null,
+        coverHeight: null,
         category: null,
         featured: false,
       },
-      { slug: 'x', title: 'X', description: '', coverUrl: null, category: null, featured: false },
+      {
+        slug: 'x',
+        title: 'X',
+        description: '',
+        coverUrl: null,
+        coverWidth: null,
+        coverHeight: null,
+        category: null,
+        featured: false,
+      },
     ]);
   });
 
@@ -100,8 +111,34 @@ describe('albumsToCards', () => {
     expect(
       albumsToCards([{ slug: 'sport', title: 'Sport', description: 'd', coverName: 'c.webp' }], undefined),
     ).toEqual([
-      { slug: 'sport', title: 'Sport', description: 'd', coverUrl: null, category: null, featured: false },
+      {
+        slug: 'sport',
+        title: 'Sport',
+        description: 'd',
+        coverUrl: null,
+        coverWidth: null,
+        coverHeight: null,
+        category: null,
+        featured: false,
+      },
     ]);
+  });
+
+  it('carries the cover size, so the page knows the cover shape before it loads', () => {
+    const albums = [
+      {
+        slug: 'notte',
+        title: 'Notte',
+        description: '',
+        coverName: 'c.webp',
+        coverWidth: 1000,
+        coverHeight: 1500,
+      },
+    ];
+    expect(albumsToCards(albums, 'https://pub.r2.dev')[0]).toMatchObject({
+      coverWidth: 1000,
+      coverHeight: 1500,
+    });
   });
 });
 

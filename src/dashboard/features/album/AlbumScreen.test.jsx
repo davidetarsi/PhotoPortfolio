@@ -17,7 +17,14 @@ vi.mock('../../../../config/admin.config.js', () => ({
 const t = texts.admin.album;
 beforeAll(installDialogPolyfill);
 
-const NOTTE = { slug: 'notte', title: 'Notte', description: 'Cieli', coverName: 'b.webp' };
+const NOTTE = {
+  slug: 'notte',
+  title: 'Notte',
+  description: 'Cieli',
+  coverName: 'b.webp',
+  coverWidth: 4,
+  coverHeight: 3,
+};
 const DRAFT = {
   site: { name: 'D', bio: '', hero: null },
   albums: [NOTTE, { slug: 'viaggio', title: 'Viaggio', description: '', coverName: null }],
@@ -89,8 +96,12 @@ describe('open album', () => {
     });
   });
 
-  it('chooses the cover', async () => {
-    const fetchMock = worker();
+  it('chooses the cover and keeps its size', async () => {
+    const fetchMock = worker({
+      'GET /api/admin/draft/albums/notte/manifest': [
+        [photo('a.webp'), photo('b.webp'), { name: 'c.webp', width: 1000, height: 1500 }],
+      ],
+    });
     renderAt('/album/notte');
     fireEvent.click(
       await screen.findByRole('button', {
@@ -98,7 +109,11 @@ describe('open album', () => {
       }),
     );
     await act(() => queue.flush());
-    expect(lastPut(fetchMock, '/api/admin/draft/albums').albums[0].coverName).toBe('c.webp');
+    expect(lastPut(fetchMock, '/api/admin/draft/albums').albums[0]).toMatchObject({
+      coverName: 'c.webp',
+      coverWidth: 1000,
+      coverHeight: 1500,
+    });
   });
 
   it('reorders the photos with the arrows', async () => {
@@ -133,6 +148,12 @@ describe('open album', () => {
       'a.webp',
       'c.webp',
     ]);
+    // The cover's size goes with it: a size without a cover would not be saved.
+    expect(lastPut(fetchMock, '/api/admin/draft/albums').albums[0]).toMatchObject({
+      coverName: null,
+      coverWidth: null,
+      coverHeight: null,
+    });
     expect(lastPut(fetchMock, '/api/admin/draft/albums').albums[0].coverName).toBeNull();
     expect(
       fetchMock.mock.calls.some(
