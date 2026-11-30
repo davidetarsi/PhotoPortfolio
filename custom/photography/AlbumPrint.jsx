@@ -18,6 +18,13 @@ function coverSize({ coverWidth, coverHeight }) {
   };
 }
 
+// On the print too, so the paper narrows to the photo: the same margin on every side.
+function printShape(card, style) {
+  const { coverWidth, coverHeight } = card;
+  if (!(coverWidth > 0 && coverHeight > 0)) return { style };
+  return { 'data-cover-sized': '', style: { ...style, '--cover-ratio': coverWidth / coverHeight } };
+}
+
 export function AlbumPrint({
   card,
   category = null,
@@ -33,7 +40,7 @@ export function AlbumPrint({
       className="photo-atlas__marker photo-atlas__card"
       data-layout-probe={probe ? card.slug : undefined}
       data-atlas-print={probe ? undefined : card.slug}
-      style={style}
+      {...printShape(card, style)}
     >
       <a
         className="photo-atlas__print-link"

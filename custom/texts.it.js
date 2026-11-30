@@ -31,7 +31,7 @@ export const personalTexts = {
       printsLabel: 'Album fotografici sulla carta',
     },
     attribution: {
-      summary: 'Fonti e limiti',
+      summary: 'Fonti',
       stride: samples => `Stride raster: ${samples} campioni.`,
       note: 'Carta illustrata con geometria geografica. Gli album sono disposti per composizione visiva, non per luogo di scatto. Non per navigazione.',
       unavailable: 'La carta non è disponibile temporaneamente.',

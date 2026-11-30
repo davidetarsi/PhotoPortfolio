@@ -187,13 +187,31 @@ describe('PhotoAtlas', () => {
     );
   });
 
-  it('colloca il link al catalogo e le fonti nella stessa riga inferiore della carta', async () => {
+  it('colloca il link al catalogo e il Menu nella stessa riga inferiore della carta', async () => {
     const { el } = await render();
     const footer = el.querySelector('[data-atlas-footer]');
     expect(footer).not.toBeNull();
-    expect(footer.querySelector('[data-all-series]')).not.toBeNull();
-    expect(footer.querySelector('.photo-atlas__attribution summary')?.textContent).toBe('Fonti e limiti');
-    expect(el.querySelector('.photo-atlas__compass-controls [data-all-series]')).toBeNull();
+    expect(
+      [...footer.children].map(child => child.matches('[data-all-series], [data-compass-menu]')),
+    ).toEqual([true, true]);
+    expect(footer.firstElementChild.hasAttribute('data-all-series')).toBe(true);
+    expect(el.querySelector('.photo-atlas__chart .photo-atlas__attribution')).toBeNull();
+  });
+
+  it("mette le Fonti nel footer del sito, quando c'è", async () => {
+    const siteFooter = document.createElement('div');
+    siteFooter.id = 'site-footer';
+    siteFooter.innerHTML = '<footer class="site-footer"><span>© 2026</span></footer>';
+    document.body.append(siteFooter);
+    try {
+      const { el } = await render();
+      expect(el.querySelector('.photo-atlas__attribution')).toBeNull();
+      const sources = siteFooter.querySelector('.site-footer > .photo-atlas__attribution');
+      expect(sources.querySelector('summary').textContent).toBe('Fonti');
+      expect(sources.textContent).toContain('Non per navigazione');
+    } finally {
+      siteFooter.remove();
+    }
   });
   it('presents Menu and catalogue as unboxed accessible controls', async () => {
     const { el } = await render();
@@ -601,7 +619,7 @@ describe('PhotoAtlas', () => {
 
     expect(artwork?.getAttribute('aria-hidden')).toBe('true');
     expect(artwork?.getAttribute('focusable')).toBe('false');
-    expect(el.querySelector('.photo-atlas__attribution summary')?.textContent).toContain('Fonti e limiti');
+    expect(el.querySelector('.photo-atlas__attribution summary')?.textContent).toBe('Fonti');
     expect(el.querySelector('.photo-atlas__chart-heading')).not.toBeNull();
     expect(el.querySelector('.photo-atlas__compass-menu')).not.toBeNull();
   });

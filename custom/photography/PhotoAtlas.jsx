@@ -2,6 +2,7 @@ import './photo-atlas.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AtlasStage } from './geo/AtlasStage.jsx';
 import { CompassMenu } from './CompassMenu.jsx';
+import { AtlasSources } from './geo/AtlasSources.jsx';
 import { PersonalDialog } from '../ui/PersonalDialog.jsx';
 import { navigationItems } from '../navigation/personal-links.js';
 import { SeriesList } from './SeriesList.jsx';
@@ -132,13 +133,12 @@ export function PhotoAtlas({
       <section className="photo-atlas__chart" aria-labelledby="photo-atlas-title">
         <AtlasStage
           geometry={geometry}
-          geometryError={geometryError}
           stageElementRef={stageElementRef}
           labelExclusions={labelExclusions}
-          renderFooter={({ attribution }) => (
+          renderFooter={() => (
             <div className="photo-atlas__chart-footer" data-atlas-footer>
               <AllSeriesLink onNavigate={navigateToCatalogue} reserved />
-              {attribution}
+              <CompassMenu buttonRef={compassRef} expanded={overlayOpen} onOpen={openMenu} />
             </div>
           )}
           renderSeries={size => (
@@ -164,9 +164,6 @@ export function PhotoAtlas({
                 onSelect={openFromEvent}
                 dialogId="photo-atlas-album"
               />
-              <div className="photo-atlas__chart-decoration-space photo-atlas__compass-controls">
-                <CompassMenu buttonRef={compassRef} expanded={overlayOpen} onOpen={openMenu} />
-              </div>
             </>
           )}
         />
@@ -198,6 +195,7 @@ export function PhotoAtlas({
         onSelect={openFromEvent}
         dialogId="photo-atlas-album"
       />
+      <AtlasSources geometry={geometry} geometryError={geometryError} />
     </div>
   );
 }
