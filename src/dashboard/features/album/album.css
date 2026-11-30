@@ -271,6 +271,11 @@
   font: 0.75rem/1 var(--admin-font-mono);
   color: var(--admin-muted);
 }
+.dash-album-grouping__phones {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--admin-muted);
+}
 .dash-check {
   display: flex;
   align-items: center;

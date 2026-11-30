@@ -241,6 +241,7 @@ export const texts = {
       featuredLabel: 'In evidenza',
       featuredCount: '{n} di {max}',
       featuredFull: 'Al massimo {n} album in evidenza: prima togline uno.',
+      featuredOnPhones: "Sui telefoni si vedono i primi {n}, nell'ordine degli album.",
       gridView: 'Vista griglia',
       listView: 'Vista lista',
       sortBy: 'Ordina per:',

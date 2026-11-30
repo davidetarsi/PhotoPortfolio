@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { texts } from '../../../../config/texts.config.js';
 import { formatText } from '../../../shared/formatText.js';
 import { MAX_FEATURED_ALBUMS } from '../../../shared/content-rules.js';
+import { featuredOnPhones } from '../../lib/categories.js';
 
 const t = texts.admin.album;
 
@@ -16,7 +17,10 @@ export function AlbumGrouping({ album, categories, featuredTotal, onChange }) {
   const selectId = useId();
   const hintId = useId();
   const errorId = useId();
+  const phonesId = useId();
   const featured = album.featured === true;
+  const onPhones = featuredOnPhones();
+  const describedBy = [refused ? errorId : hintId, onPhones && phonesId].filter(Boolean).join(' ');
 
   return (
     <div className="dash-album-grouping">
@@ -41,7 +45,7 @@ export function AlbumGrouping({ album, categories, featuredTotal, onChange }) {
           <input
             type="checkbox"
             checked={featured}
-            aria-describedby={refused ? errorId : hintId}
+            aria-describedby={describedBy}
             onChange={event => {
               if (event.target.checked && featuredTotal >= MAX_FEATURED_ALBUMS) {
                 setRefused(true);
@@ -57,6 +61,11 @@ export function AlbumGrouping({ album, categories, featuredTotal, onChange }) {
           {formatText(t.featuredCount, { n: featuredTotal, max: MAX_FEATURED_ALBUMS })}
         </span>
       </div>
+      {onPhones && (
+        <p id={phonesId} className="dash-album-grouping__phones">
+          {formatText(t.featuredOnPhones, { n: onPhones })}
+        </p>
+      )}
       {refused && (
         <p id={errorId} className="dash-form__error" role="alert">
           {formatText(t.featuredFull, { n: MAX_FEATURED_ALBUMS })}

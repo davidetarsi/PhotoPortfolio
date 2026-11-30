@@ -254,6 +254,7 @@ Edit loading messages, errors, forms, nav, footer and the dashboard. Every visib
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `backgroundImageUrl` | URL of a photo already on R2, used as dashboard background. Empty = no background                                                                                                                              |
 | `categories`         | `true` adds album categories and featured albums to the dashboard. `false` by default: the template's pages do not show them yet, so turn it on when your custom pages or theme use them (see `docs/slots.md`) |
+| `featuredOnPhones`   | A number, optional: under "Featured" the dashboard says phones show only the first n featured albums. Set it when your pages do that                                                                           |
 
 ---
 
