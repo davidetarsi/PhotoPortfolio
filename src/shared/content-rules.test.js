@@ -256,3 +256,32 @@ describe('validateAlbumsShape — categories', () => {
     expect(validateAlbumsShape({ albums: featured(6) }).ok).toBe(false);
   });
 });
+
+describe('validateAlbumsShape — cover size', () => {
+  const album = { slug: 'notte', title: 'Notte', description: '', coverName: 'a.webp' };
+
+  it('accepts the cover size as two positive integers, or none', () => {
+    expect(validateAlbumsShape({ albums: [{ ...album, coverWidth: 1000, coverHeight: 1500 }] }).ok).toBe(
+      true,
+    );
+    expect(validateAlbumsShape({ albums: [{ ...album, coverWidth: null, coverHeight: null }] }).ok).toBe(
+      true,
+    );
+    expect(validateAlbumsShape({ albums: [album] }).ok).toBe(true);
+  });
+
+  it('rejects a size that is not a positive integer, half a size, or a size without a cover', () => {
+    for (const size of [
+      { coverWidth: 0, coverHeight: 10 },
+      { coverWidth: 10.5, coverHeight: 10 },
+      { coverWidth: '10', coverHeight: 10 },
+      { coverWidth: 10, coverHeight: -1 },
+      { coverWidth: 10 },
+      { coverHeight: 10, coverWidth: null },
+    ])
+      expect(validateAlbumsShape({ albums: [{ ...album, ...size }] }).ok).toBe(false);
+    expect(
+      validateAlbumsShape({ albums: [{ ...album, coverName: null, coverWidth: 10, coverHeight: 10 }] }).ok,
+    ).toBe(false);
+  });
+});

@@ -45,7 +45,7 @@ describe('publishStep', () => {
     expect(env.BUCKET.store.get('notte/c.webp').contentType).toBe('image/webp');
     expect(json(env.BUCKET, 'notte/manifest.json').map(p => p.name)).toEqual(['c.webp', 'a.webp']);
     expect(json(env.BUCKET, '_data/albums.json')).toEqual({
-      albums: [album('notte', { coverName: 'c.webp' })],
+      albums: [album('notte', { coverName: 'c.webp', coverWidth: 4, coverHeight: 3 })],
     });
     expect(json(env.BUCKET, '_site/site.json').bio).toBe('Nuova bio');
     // Cleanup: b.webp taken out, the whole "sport" album removed; a.webp stays.
@@ -69,6 +69,31 @@ describe('publishStep', () => {
       albums: [album('notte', { category: 'sport', featured: true }), album('sport')],
       categories,
     });
+  });
+
+  it('writes the cover size from the manifest, whatever the draft says', async () => {
+    const env = makeEnv({
+      'draft/albums.json': {
+        albums: [album('notte', { coverName: 'b.webp', coverWidth: 9, coverHeight: 9 }), album('sport')],
+      },
+      'draft/albums/notte/manifest.json': [photo('a.webp'), { name: 'b.webp', width: 1000, height: 1500 }],
+    });
+    expect((await publishStep(env)).done).toBe(true);
+    expect(json(env.BUCKET, '_data/albums.json').albums).toEqual([
+      album('notte', { coverName: 'b.webp', coverWidth: 1000, coverHeight: 1500 }),
+      album('sport'),
+    ]);
+  });
+
+  it('adds the cover size to an album list published before it existed, even if only photos changed', async () => {
+    const env = makeEnv({ 'draft/albums/sport/manifest.json': [photo('s.webp')] });
+    env.BUCKET.store.set('_data/albums.json', {
+      text: JSON.stringify({ albums: [album('notte', { coverName: 'a.webp' }), album('sport')] }),
+    });
+    expect((await publishStep(env)).done).toBe(true);
+    expect(json(env.BUCKET, '_data/albums.json').albums[0]).toEqual(
+      album('notte', { coverName: 'a.webp', coverWidth: 4, coverHeight: 3 }),
+    );
   });
 
   it('never deletes files that were not in a manifest', async () => {

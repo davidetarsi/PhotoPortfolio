@@ -54,7 +54,7 @@ export function resolveAlbums(albumsRes, buildAlbums) {
 /**
  * Transforms album objects into card data for display.
  * @param {Array} albums - Album objects with slug, title, description, coverName, and the
- *   optional category and featured.
+ *   optional coverWidth, coverHeight, category and featured.
  * @param {string|undefined|null} r2PublicUrl - Optional public R2 bucket URL.
  * @returns {Array} Card objects ready to render.
  */
@@ -64,6 +64,8 @@ export function albumsToCards(albums, r2PublicUrl) {
     title: a.title,
     description: a.description,
     coverUrl: a.coverName ? photoUrl(r2PublicUrl, a.slug, a.coverName) : null,
+    coverWidth: a.coverWidth ?? null,
+    coverHeight: a.coverHeight ?? null,
     category: a.category ?? null,
     featured: a.featured === true,
   }));
