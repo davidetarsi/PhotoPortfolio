@@ -7,9 +7,8 @@ import { routes } from '../../App.jsx';
 import { useSaveQueue } from '../../api/drafts.jsx';
 import { fakeWorker, installDialogPolyfill, makeQueryClient, Providers } from '../../test-utils.jsx';
 
-vi.mock('../../../../config/admin.config.js', () => ({
-  adminConfig: { backgroundImageUrl: '', categories: true },
-}));
+const adminConfig = vi.hoisted(() => ({ backgroundImageUrl: '', categories: true }));
+vi.mock('../../../../config/admin.config.js', () => ({ adminConfig }));
 
 const t = texts.admin.album;
 beforeAll(installDialogPolyfill);
@@ -88,6 +87,24 @@ describe('category and featured on an album', () => {
     expect(screen.queryByText(t.featuredHint ?? '\u0000')).toBeNull();
     fireEvent.click(toggle);
     await waitFor(() => expect(screen.getByText(formatText(t.featuredCount, { n: 2, max: 5 }))).toBeTruthy());
+  });
+
+  it('says how many featured albums phones show, when the site sets it', async () => {
+    adminConfig.featuredOnPhones = 3;
+    try {
+      renderAt('/album/calcio', [album('calcio')]);
+      const toggle = await screen.findByRole('checkbox', { name: t.featuredLabel });
+      const hint = screen.getByText(formatText(t.featuredOnPhones, { n: 3 }));
+      expect(toggle.getAttribute('aria-describedby').split(' ')).toContain(hint.id);
+    } finally {
+      delete adminConfig.featuredOnPhones;
+    }
+  });
+
+  it('says nothing about phones by default', async () => {
+    renderAt('/album/calcio', [album('calcio')]);
+    await screen.findByRole('checkbox', { name: t.featuredLabel });
+    expect(screen.queryByText(formatText(t.featuredOnPhones, { n: 3 }))).toBeNull();
   });
 
   it('refuses a sixth featured album and says why', async () => {

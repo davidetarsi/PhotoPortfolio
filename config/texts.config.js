@@ -245,6 +245,7 @@ export const texts = {
       featuredLabel: 'Featured',
       featuredCount: '{n} of {max}',
       featuredFull: 'At most {n} featured albums: turn one off first.',
+      featuredOnPhones: 'Phones show the first {n}, in album order.',
       gridView: 'Grid view',
       listView: 'List view',
       sortBy: 'Sort by:',
