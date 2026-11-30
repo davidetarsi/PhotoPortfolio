@@ -6,6 +6,9 @@ const offsets = [
   [0, -24],
 ];
 
+// When a slot is taken, a print tries the rest of the chart on this grid, nearest first.
+const SCAN_STEP = 12;
+
 const finitePositive = value => Number.isFinite(value) && value > 0;
 const finiteNonNegative = value => Number.isFinite(value) && value >= 0;
 
@@ -30,6 +33,18 @@ function expanded(rect, margin) {
 
 function overlapsWithGap(a, b, gap) {
   return a.left < b.right + gap && a.right + gap > b.left && a.top < b.bottom + gap && a.bottom + gap > b.top;
+}
+
+function candidateOffsets(slot, size, stageSize) {
+  const scan = [];
+  for (let top = 0; top + size.height <= stageSize.height; top += SCAN_STEP)
+    for (let left = 0; left + size.width <= stageSize.width; left += SCAN_STEP)
+      scan.push([
+        left + size.width / 2 - slot.x * stageSize.width,
+        top + size.height / 2 - slot.y * stageSize.height,
+      ]);
+  scan.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  return [...offsets, ...scan];
 }
 
 function validComposition(composition) {
@@ -80,12 +95,15 @@ export function layoutAlbumPrints(cards, stageSize, printRects, composition, { r
   const occupied = reservedRects.map(rect => expanded(rect, composition.focusMargin));
   const padding = composition.focusMargin;
 
-  safeCards.slice(0, composition.maxVisible).forEach((card, index) => {
+  // The first print with no room ends the run: the chart shows the first albums or none of
+  // the later ones, never a later album in place of an earlier one.
+  for (const [index, card] of safeCards.slice(0, composition.maxVisible).entries()) {
     const size = sizesBySlug.get(card.slug);
-    if (!validRect({ left: 0, top: 0, width: size?.width, height: size?.height })) return;
+    if (!validRect({ left: 0, top: 0, width: size?.width, height: size?.height })) break;
 
     const slot = composition.slots[index];
-    for (const [offsetX, offsetY] of offsets) {
+    let fitted = null;
+    for (const [offsetX, offsetY] of candidateOffsets(slot, size, stageSize)) {
       const rect = {
         left: slot.x * stageSize.width - size.width / 2 + offsetX,
         top: slot.y * stageSize.height - size.height / 2 + offsetY,
@@ -99,12 +117,13 @@ export function layoutAlbumPrints(cards, stageSize, printRects, composition, { r
         bounds.right <= stageSize.width &&
         bounds.bottom <= stageSize.height;
       if (!inside || occupied.some(other => overlapsWithGap(bounds, other, composition.gap))) continue;
-
-      placed.push({ slug: card.slug, rect });
-      occupied.push(bounds);
+      fitted = { rect, bounds };
       break;
     }
-  });
+    if (!fitted) break;
+    placed.push({ slug: card.slug, rect: fitted.rect });
+    occupied.push(fitted.bounds);
+  }
 
   const placedSlugs = new Set(placed.map(({ slug }) => slug));
   return {
@@ -116,11 +135,13 @@ export function layoutAlbumPrints(cards, stageSize, printRects, composition, { r
 /**
  * The albums the chart shows: the featured ones, in the order given, up to
  * composition.maxVisible; with none featured, the first composition.fallbackVisible.
+ * On compact screens neither goes past composition.compactVisible.
  */
-export function chartCards(cards, composition) {
+export function chartCards(cards, composition, { compact = false } = {}) {
   const list = Array.isArray(cards) ? cards : [];
   const featured = list.filter(card => card.featured === true);
+  const cap = compact && Number.isInteger(composition.compactVisible) ? composition.compactVisible : Infinity;
   return featured.length
-    ? featured.slice(0, composition.maxVisible)
-    : list.slice(0, composition.fallbackVisible);
+    ? featured.slice(0, Math.min(composition.maxVisible, cap))
+    : list.slice(0, Math.min(composition.fallbackVisible, cap));
 }

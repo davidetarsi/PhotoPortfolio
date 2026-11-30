@@ -1075,6 +1075,28 @@ export async function runPublicPagesQa({
           if (item.coverFallback.some(fallback => !fallback.visible))
             report.errors.push(`Cover fallback not visible: ${routeInfo.path} (${scenarioName})`);
         }
+        // Every screen, phone and 200% zoom included, shows at least three post-its on the chart.
+        const albumTotal = scenario.albumCount ?? 1;
+        if (
+          routeInfo.path === '/fotografia' &&
+          albumTotal >= 3 &&
+          !scenario.compositionMode &&
+          !scenario.apiMode &&
+          !scenario.manifestMode
+        ) {
+          item.chartPrints = await page
+            .waitForFunction(
+              () => document.querySelectorAll('.photo-atlas__routes [data-atlas-print]').length >= 3,
+              null,
+              { timeout: 3000 },
+            )
+            .then(() => 3)
+            .catch(() => page.locator('.photo-atlas__routes [data-atlas-print]').count());
+          if (item.chartPrints < 3)
+            report.errors.push(
+              `Chart shows ${item.chartPrints} of 3 post-its: ${routeInfo.path} at ${viewport.width}x${viewport.height} (${scenarioName})`,
+            );
+        }
         const expectedResourceUrls = new Set([
           ...report.blockedExternalRequests,
           ...report.interceptedExternalStylesheets,

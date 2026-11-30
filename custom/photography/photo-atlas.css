@@ -339,9 +339,21 @@
   width: 100%;
 }
 
-@media (max-width: 600px) {
+/* Narrow tablets and windows: full prints, a size smaller, so three still fit. */
+@media (max-width: 1023px) {
   .photo-atlas {
     --atlas-print-width: 12rem;
+  }
+}
+
+/* Compact prints: same query as albumComposition.compactQuery in photography-layout.config.js. */
+@media (max-width: 600px), (max-height: 560px), (max-width: 1023px) and (max-height: 760px) {
+  .photo-atlas {
+    --atlas-print-width: 8.5rem;
+  }
+  :is(.photo-atlas__routes, .photo-atlas__layout-probes)
+    :is(.photo-atlas__album-description, .photo-atlas__album-cta) {
+    display: none;
   }
 }
 
