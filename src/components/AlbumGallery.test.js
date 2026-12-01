@@ -3,6 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ slot: vi.fn(), emit: vi.fn() }));
 vi.mock('../core/custom-slots.js', () => ({ slot: mocks.slot }));
 vi.mock('../core/events.js', () => ({ emit: mocks.emit }));
+// Hearts off, whatever this site's config says: one test below passes them explicitly.
+vi.mock('../../config/site.config.js', async importOriginal => {
+  const actual = await importOriginal();
+  return { siteConfig: { ...actual.siteConfig, hearts: false } };
+});
 
 import { mountAlbumGallery } from './AlbumGallery.js';
 

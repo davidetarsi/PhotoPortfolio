@@ -19,6 +19,12 @@ vi.mock('../../config/admin.config.js', () => ({
   adminConfig: { backgroundImageUrl: '', categories: false },
 }));
 
+// And without hearts (features/hearts/hearts-nav.test.jsx covers the one with hearts).
+vi.mock('../../config/site.config.js', async importOriginal => {
+  const actual = await importOriginal();
+  return { siteConfig: { ...actual.siteConfig, hearts: false } };
+});
+
 vi.mock('./lib/encoder.js', () => ({
   makeProcessDeps: async () => ({
     decode: async () => ({ bitmap: {}, width: 4, height: 3 }),
