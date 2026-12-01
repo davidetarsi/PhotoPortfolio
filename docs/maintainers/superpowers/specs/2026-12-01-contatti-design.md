@@ -1,6 +1,6 @@
 # Pagina contatti a cartiglio — design breve
 
-Stato: in attesa dell'approvazione di Davide (01/12/2026).
+Stato: approvato da Davide il 02/12/2026, con il testo sotto il titolo scritto da lui.
 
 ## Perché
 
@@ -36,13 +36,13 @@ Le tre proposte sono nell'artifact "Contatti davidetarsi.com".
 - **B — Cartolina.** Più calda, ma regge poco sullo sfondo a circuito. Di questa proposta si tiene solo il tono dei testi.
 - **C — Foglio sopra la pagina.** Riporta naturalmente dove si era, ma non ha un indirizzo da condividere. La sua qualità principale, tornare esattamente lì, viene ottenuta in A con "Torna".
 
-## Testi proposti (da confermare con Davide)
+## Testi (approvati)
 
 | Dove | Testo |
 |---|---|
 | Intestazione del cartiglio | `Carta n. 02 · Scala 1:1` |
 | Titolo | Scrivimi |
-| Testo sotto il titolo | Hai visto le foto e ti è venuta un'idea? Raccontami il lavoro o la collaborazione che hai in mente: ti rispondo io, di persona. |
+| Testo sotto il titolo | Hai un'idea da propormi? Che sia un progetto, una collaborazione o una birra, ti risponderò il prima possibile (soprattutto se è per una birra). |
 | Etichette | Il tuo nome · La tua email · Di cosa si tratta · Il tuo messaggio |
 | Pulsante | Spedisci → |
 | Invio riuscito | Messaggio arrivato, grazie. Ti rispondo presto. |
