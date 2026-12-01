@@ -37,7 +37,7 @@ async function publishedNames(env, slug) {
  * Gives or takes away one heart: POST { album, photo, action: 'add' | 'remove' }.
  * @param {Request} request
  * @param {object} env - BUCKET (published albums), PRIVATE_BUCKET (hearts), HEARTS_RATE_LIMITER.
- * @param {{now?: () => number}} [deps]
+ * @param {{now?: () => number, wait?: (ms: number) => Promise<void>}} [deps]
  * @returns {Promise<Response>} { ok: true }, without the count.
  */
 export async function handleHeartsRequest(request, env, deps = {}) {
@@ -85,7 +85,7 @@ export async function handleHeartsRequest(request, env, deps = {}) {
   }
 
   const now = deps.now ?? Date.now;
-  const saved = await applyHeart(env.PRIVATE_BUCKET, album, photo, action, now());
+  const saved = await applyHeart(env.PRIVATE_BUCKET, album, photo, action, now(), { wait: deps.wait });
   if (!saved) return jsonResponse({ error: 'BUSY' }, 503);
   return jsonResponse({ ok: true });
 }

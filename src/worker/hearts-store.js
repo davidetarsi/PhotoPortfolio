@@ -6,6 +6,11 @@
 export const HEARTS_PREFIX = '_hearts/';
 
 const MAX_ATTEMPTS = 5;
+// R2 takes about one write per second to the same key and throws past it: wait a random
+// 300–1200 ms before trying again, so hearts arriving together do not collide again.
+const PAUSE_MIN_MS = 300;
+const PAUSE_SPREAD_MS = 900;
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 /**
  * The album's hearts after one heart is given or taken away. Pure: returns a new object.
@@ -36,26 +41,36 @@ export function nextHearts(doc, photo, action, now) {
  * @param {string} photo - A photo of that album.
  * @param {'add'|'remove'} action
  * @param {number} now - Milliseconds.
- * @returns {Promise<boolean>} false when every attempt found the file changed.
+ * @param {{wait?: (ms: number) => Promise<void>}} [deps] - The pause between attempts, for tests.
+ * @returns {Promise<boolean>} false when every attempt found the file changed or busy.
  */
-export async function applyHeart(bucket, album, photo, action, now) {
+export async function applyHeart(bucket, album, photo, action, now, { wait = pause } = {}) {
   const key = `${HEARTS_PREFIX}${album}.json`;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
-    const current = await bucket.get(key);
-    let doc = {};
-    if (current) {
-      try {
-        const parsed = await current.json();
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) doc = parsed;
-      } catch {
-        // A damaged file starts again from empty rather than blocking every heart.
-      }
+    if (attempt > 0) await wait(PAUSE_MIN_MS + Math.round(Math.random() * PAUSE_SPREAD_MS));
+    try {
+      if (await writeOnce(bucket, key, photo, action, now)) return true;
+    } catch {
+      // Too many writes to this file in the last second: the next attempt waits first.
     }
-    const written = await bucket.put(key, JSON.stringify(nextHearts(doc, photo, action, now)), {
-      httpMetadata: { contentType: 'application/json' },
-      onlyIf: current ? { etagMatches: current.etag } : { etagDoesNotMatch: '*' },
-    });
-    if (written) return true;
   }
   return false;
+}
+
+async function writeOnce(bucket, key, photo, action, now) {
+  const current = await bucket.get(key);
+  let doc = {};
+  if (current) {
+    try {
+      const parsed = await current.json();
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) doc = parsed;
+    } catch {
+      // A damaged file starts again from empty rather than blocking every heart.
+    }
+  }
+  const written = await bucket.put(key, JSON.stringify(nextHearts(doc, photo, action, now)), {
+    httpMetadata: { contentType: 'application/json' },
+    onlyIf: current ? { etagMatches: current.etag } : { etagDoesNotMatch: '*' },
+  });
+  return Boolean(written);
 }
