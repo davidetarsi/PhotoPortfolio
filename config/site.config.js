@@ -15,7 +15,7 @@ export const siteConfig = {
   ],
   // true: a heart button in the full-screen photo, and a Hearts screen in the dashboard.
   // The Worker also needs HEARTS_RATE_LIMITER in wrangler.json: see CUSTOMIZING.md.
-  hearts: false,
+  hearts: true,
   provider: 'r2',
   // Optional chaining: il file viene importato anche da vite.config.js (Node),
   // dove import.meta.env non esiste.
