@@ -10,6 +10,7 @@ describe('public API for custom/', () => {
     expect(Object.keys(api).sort()).toEqual([
       'PREVIEW_FIELDS',
       'albumsToCards',
+      'createContactForm',
       'fetchAlbumCollection',
       'fetchAlbums',
       'fetchConfig',

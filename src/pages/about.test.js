@@ -47,7 +47,8 @@ describe('about page lifecycle', () => {
     expect(mocks.mountChrome).toHaveBeenCalledWith(
       expect.objectContaining({ site: expect.objectContaining({ name: 'Runtime' }) }),
     );
-    expect(document.querySelector('#about-heading').textContent).toBe('About');
+    // This site's heading (config/texts.config.js): the page now redirects to /contatti.
+    expect(document.querySelector('#about-heading').textContent).toBe('Scrivimi');
     expect(document.querySelector('#about-form form')).not.toBeNull();
     const shell = readFileSync('about.html', 'utf8');
     expect(shell).toContain('<title>About — {{SITE_NAME}}</title>');
