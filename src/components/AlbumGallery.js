@@ -1,10 +1,15 @@
 import { emit } from '../core/events.js';
+import { siteConfig } from '../../config/site.config.js';
+import { createHeartsClient } from './hearts.js';
 
 function abortError() {
   return new DOMException('Album gallery mount aborted', 'AbortError');
 }
 
-/** Mount the existing photo-grid and lightbox slots as one disposable gallery. */
+/**
+ * Mount the existing photo-grid and lightbox slots as one disposable gallery.
+ * hearts defaults to the visitor's hearts when siteConfig.hearts is on, otherwise none.
+ */
 export async function mountAlbumGallery(
   container,
   {
@@ -15,6 +20,7 @@ export async function mountAlbumGallery(
     onViewerChange,
     onPhotoOpen,
     onPhotoClose,
+    hearts = siteConfig.hearts ? createHeartsClient() : null,
   } = {},
 ) {
   let gridHandle;
@@ -53,6 +59,7 @@ export async function mountAlbumGallery(
     assertActive();
     viewer = lightboxSlot.create(photos, {
       container: lightboxContainer,
+      hearts,
       onClose(index) {
         if (disposed || !viewerOpen) return;
         viewerOpen = false;

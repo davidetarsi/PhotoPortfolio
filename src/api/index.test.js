@@ -99,6 +99,7 @@ describe('public API for custom/', () => {
     ).toEqual([
       {
         name: 'lake.webp',
+        album: 'travel',
         width: 4,
         height: 3,
         gridUrl: 'https://photos.example.com/travel/lake.webp',

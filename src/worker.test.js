@@ -102,4 +102,10 @@ describe('routing', () => {
     expect(response.headers.get('Cache-Control')).toBe('no-store');
     expect(await response.text()).not.toContain('password');
   });
+
+  it('/api/hearts arriva al suo gestore, che senza limitatore non esiste', async () => {
+    const res = await get('/api/hearts');
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: 'NOT_FOUND' });
+  });
 });

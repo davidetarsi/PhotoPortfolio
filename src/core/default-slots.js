@@ -33,7 +33,7 @@ export const photoGrid = {
 };
 
 export const lightbox = {
-  create(photos, { onClose, container = document.body } = {}) {
-    return createLightbox(photos, { onClose, container });
+  create(photos, { onClose, container = document.body, hearts = null } = {}) {
+    return createLightbox(photos, { onClose, container, hearts });
   },
 };

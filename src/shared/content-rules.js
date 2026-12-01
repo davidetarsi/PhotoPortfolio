@@ -87,7 +87,7 @@ export function slugifyTitle(title) {
 const fail = error => ({ ok: false, error });
 const OK = { ok: true };
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
-const isPhotoName = v => typeof v === 'string' && PHOTO_NAME_RE.test(v);
+export const isPhotoName = v => typeof v === 'string' && PHOTO_NAME_RE.test(v);
 
 /**
  * Validates the structure of site metadata (name, bio, hero image, links, page texts).
