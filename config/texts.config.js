@@ -71,6 +71,7 @@ export const texts = {
       allAlbums: '← All albums',
       navAlbums: 'Albums',
       navMessages: 'Messages',
+      navHearts: 'Hearts',
       navSite: 'Site',
       navCategories: 'Categories',
       navLabel: 'Dashboard sections',
@@ -325,6 +326,15 @@ export const texts = {
       deleted: 'Message deleted.',
       reply: 'Reply',
       delete: 'Delete',
+    },
+    hearts: {
+      sectionTitle: 'Hearts',
+      loading: 'Loading hearts…',
+      empty: 'No hearts yet.',
+      loadError: 'Could not load the hearts.',
+      countOne: '1 heart',
+      count: '{n} hearts',
+      lastLiked: 'Last: {data}',
     },
   },
 };

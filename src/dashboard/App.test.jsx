@@ -264,4 +264,12 @@ describe('dashboard frame', () => {
     expect(router.state.location.pathname).toBe('/');
     expect(screen.queryByRole('link', { name: texts.admin.common.navCategories })).toBeNull();
   });
+
+  it('without hearts in the config there is no Hearts section, and its address shows the albums', async () => {
+    fakeWorker({ 'GET /api/admin/draft': DRAFT, 'GET /api/admin/draft/status': STATUS });
+    const { router } = renderDashboard('/hearts');
+    expect(await screen.findByRole('heading', { name: texts.admin.albums.sectionTitle })).toBeTruthy();
+    expect(router.state.location.pathname).toBe('/');
+    expect(screen.queryByRole('link', { name: texts.admin.common.navHearts })).toBeNull();
+  });
 });

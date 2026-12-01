@@ -67,6 +67,7 @@ export const texts = {
       allAlbums: '← Tutti gli album',
       navAlbums: 'Album',
       navMessages: 'Messaggi',
+      navHearts: 'Cuori',
       navSite: 'Sito',
       navCategories: 'Categorie',
       navLabel: 'Sezioni della dashboard',
@@ -321,6 +322,15 @@ export const texts = {
       deleted: 'Messaggio eliminato.',
       reply: 'Rispondi',
       delete: 'Elimina',
+    },
+    hearts: {
+      sectionTitle: 'Cuori',
+      loading: 'Caricamento dei cuori…',
+      empty: 'Ancora nessun cuore.',
+      loadError: 'Impossibile caricare i cuori.',
+      countOne: '1 cuore',
+      count: '{n} cuori',
+      lastLiked: 'Ultimo: {data}',
     },
   },
 };
