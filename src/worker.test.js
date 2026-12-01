@@ -14,12 +14,6 @@ const env = () => ({
 const get = path => worker.fetch(new Request(`https://x.dev${path}`), env());
 
 describe('routing', () => {
-  it('/about rimanda per sempre alla pagina contatti, anteprima compresa', async () => {
-    const res = await get('/about?preview=1');
-    expect(res.status).toBe(301);
-    expect(res.headers.get('Location')).toBe('https://x.dev/contatti?preview=1');
-  });
-
   it('/contatti serve la sua pagina, non un redirect', async () => {
     const res = await get('/contatti');
     expect(res.status).toBe(200);

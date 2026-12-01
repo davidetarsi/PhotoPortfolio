@@ -70,7 +70,8 @@ export async function mountContactPage({ root, win, referrer, texts, siteConfig,
   const back = element('a', { className: 'contact-back', attrs: { href: MAIN_PAGE } });
   back.append(element('span', { text: '←', attrs: { 'aria-hidden': 'true' } }), ` ${copy.back}`);
   back.addEventListener('click', event => {
-    if (backTarget({ referrer, origin: win.location.origin }).kind !== 'history') return;
+    const where = { referrer, origin: win.location.origin, historyLength: win.history.length };
+    if (backTarget(where).kind !== 'history') return;
     event.preventDefault();
     win.history.back();
   });

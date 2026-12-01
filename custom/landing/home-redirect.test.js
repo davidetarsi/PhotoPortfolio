@@ -9,5 +9,5 @@ it('sends the home to the photography chart with a temporary redirect', () => {
     .split('\n')
     .map(line => line.trim())
     .filter(line => line && !line.startsWith('#'));
-  expect(rules).toEqual(['/ /fotografia 302']);
+  expect(rules).toContain('/ /fotografia 302');
 });

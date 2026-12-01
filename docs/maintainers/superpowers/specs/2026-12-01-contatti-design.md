@@ -58,7 +58,7 @@ I testi degli errori restano quelli di oggi.
   - usa `history.back()` quando la pagina precedente è dello stesso sito, così il browser rimette anche il punto della pagina;
   - altrimenti è un link normale alla pagina principale.
   - La pagina principale è un solo valore nel codice, perché domani potrebbe essere la parte software.
-- **Il rimando da `/about`:** fatto nel Worker o nella configurazione, secondo quello che il template permette. `/about` resta escluso dalla sitemap e `/contatti` ci entra.
+- **Il rimando da `/about`:** in `public/_redirects` (302), perché `about.html` è un file statico servito prima del Worker. `/contatti` entra nella sitemap. `/about` ci resta, perché la lista base la scrive il template (`src/build/sitemapPaths.js`, come `/`): si toglie con una PR al template, insieme a `/`.
 - **Lo sfondo:** lo stesso fondo della carta, una porzione semplice, senza caricare tutta la geografia dell'atlante.
 
 ## Verifica

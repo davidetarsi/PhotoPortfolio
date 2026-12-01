@@ -19,10 +19,6 @@ async function dispatch(request, env) {
   if (pathname === '/api/contact') return handleContactRequest(request, env);
   if (pathname === '/sitemap.xml') return handleSitemapRequest(request, env);
 
-  // This site's contact page is /contatti: old links to the template's /about land there,
-  // the dashboard's preview included (its query travels along).
-  if (pathname === '/about') return Response.redirect(new URL(`/contatti${url.search}`, url), 301);
-
   const page = TEMPLATE_ROUTES.pages[pathname];
   if (page) return env.ASSETS.fetch(new URL(page, url));
   if (ALBUM_SLUG_RE.test(pathname)) return serveAlbumPage(env, url, pathname.slice(1));

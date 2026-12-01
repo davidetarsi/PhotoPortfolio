@@ -15,10 +15,10 @@ function fakeForm() {
   return form;
 }
 
-async function mount({ siteTexts = {}, referrer = '' } = {}) {
+async function mount({ siteTexts = {}, referrer = '', historyLength = 2 } = {}) {
   const root = document.createElement('main');
   document.body.replaceChildren(root);
-  const win = { history: { back: vi.fn() }, location: { origin: ORIGIN } };
+  const win = { history: { back: vi.fn(), length: historyLength }, location: { origin: ORIGIN } };
   const createForm = vi.fn(fakeForm);
   await mountContactPage({
     root,
@@ -102,6 +102,14 @@ describe('mountContactPage', () => {
     root.querySelector('a[href]').dispatchEvent(click);
     expect(win.history.back).toHaveBeenCalledOnce();
     expect(click.defaultPrevented).toBe(true);
+  });
+
+  it('follows the link in a new tab opened from the site', async () => {
+    const { root, win } = await mount({ referrer: `${ORIGIN}/fotografia`, historyLength: 1 });
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    root.querySelector('a[href]').dispatchEvent(click);
+    expect(win.history.back).not.toHaveBeenCalled();
+    expect(click.defaultPrevented).toBe(false);
   });
 
   it('follows the link when the page was opened directly', async () => {
