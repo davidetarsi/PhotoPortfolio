@@ -1,6 +1,6 @@
 # Cuori privati sulle foto
 
-Data: 01/12/2026. Stato: in attesa dell'approvazione di Davide.
+Data: 01/12/2026. Stato: approvato da Davide il 01/12/2026.
 Riguarda due repository: `PhotoPortfolioTemplate` (visualizzatore, worker, dashboard) e `PhotoPortfolio` (accensione sul sito).
 
 ## Perché
@@ -79,7 +79,7 @@ Davide vuole che chi guarda le foto possa reagire con un cuore, come su Instagra
 - Template: spento. `wrangler.example.json` non ha il limitatore, e la configurazione pubblica non ha il flag.
 - Sito di Davide:
   - un flag nella configurazione del sito accende il pulsante e la schermata della dashboard. Il nome esatto lo sceglie chi costruisce, seguendo `adminConfig.categories`;
-  - `HEARTS_RATE_LIMITER` va in `wrangler.json`, sia in produzione sia in `env.staging`, con namespace nuovi (1003 e 1004) e un limite di 30 richieste al minuto.
+  - `HEARTS_RATE_LIMITER` va in `wrangler.json`, sia in produzione sia in `env.staging`, con namespace nuovi (1003 e 1004) e un limite di 10 richieste al minuto (scelto da Davide).
 - `CUSTOMIZING.md` del template spiega come accenderlo.
 
 ### Dashboard
