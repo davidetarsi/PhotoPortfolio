@@ -22,6 +22,13 @@ export const personalTexts = {
     about: 'About',
   },
 
+  contact: {
+    sheet: 'Carta n. 02',
+    scale: 'Scala 1:1',
+    back: 'Torna alla carta',
+    author: (year, name) => `© ${year} ${name}`,
+  },
+
   photography: {
     atlas: {
       eyebrow: 'Atlante fotografico · Carta n. 01',

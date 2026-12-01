@@ -5,7 +5,9 @@ const origin = 'https://davidetarsi.com';
 
 describe('backTarget', () => {
   it('goes back when the visitor came from a page of the site', () => {
-    expect(backTarget({ referrer: `${origin}/fotografia?categoria=sport`, origin })).toEqual({ kind: 'history' });
+    expect(backTarget({ referrer: `${origin}/fotografia?categoria=sport`, origin })).toEqual({
+      kind: 'history',
+    });
   });
 
   it.each([

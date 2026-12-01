@@ -5,7 +5,16 @@ import { texts as it } from './texts.it.js';
 
 const texts = structuredClone(it);
 
-texts.about.heading = 'About';
+// The contact page (/contatti): a chart cartouche with the warm tone Davide chose.
+texts.about.heading = 'Scrivimi';
+texts.about.body =
+  "Hai un'idea da propormi? Che sia un progetto, una collaborazione o una birra, ti risponderò il prima possibile (soprattutto se è per una birra).";
+texts.about.form.namePlaceholder = 'Il tuo nome';
+texts.about.form.emailPlaceholder = 'La tua email';
+texts.about.form.subjectPlaceholder = 'Di cosa si tratta';
+texts.about.form.messagePlaceholder = 'Il tuo messaggio';
+texts.about.form.submitLabel = 'Spedisci';
+texts.about.form.successMessage = 'Messaggio arrivato, grazie. Ti rispondo presto.';
 texts.nav.aboutLabel = 'About';
 
 export { texts };
