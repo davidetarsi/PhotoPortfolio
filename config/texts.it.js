@@ -24,6 +24,8 @@ export const texts = {
     previous: 'Precedente',
     next: 'Successiva',
     openPhoto: 'Apri foto {nome}',
+    // The heart button in the full-screen photo, only when the site turns hearts on.
+    heart: 'Mi piace',
   },
   about: {
     heading: 'Contatti',

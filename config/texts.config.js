@@ -27,6 +27,8 @@ export const texts = {
     next: 'Next',
     // The label of each photo in the grid, which opens it full screen.
     openPhoto: 'Open photo {nome}',
+    // The heart button in the full-screen photo, only when the site turns hearts on.
+    heart: 'Like this photo',
   },
   about: {
     heading: 'Contact',

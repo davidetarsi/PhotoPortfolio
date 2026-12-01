@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createLightbox } from './Lightbox.js';
+import { texts } from '../../config/texts.config.js';
 
 const photos = [
   { name: '01.jpg', gridUrl: 'g1', fullUrl: 'https://example.com/f1.jpg' },
@@ -179,5 +180,116 @@ describe('createLightbox', () => {
     expect(document.querySelector('.lightbox')).toBeNull();
     add.mockRestore();
     remove.mockRestore();
+  });
+});
+
+describe('createLightbox hearts', () => {
+  const albumPhotos = photos.map(photo => ({ ...photo, album: 'sport' }));
+  let lb;
+  let hearts;
+  const heart = () => document.querySelector('.lightbox__heart');
+  const deferred = () => {
+    let resolve;
+    const promise = new Promise(r => (resolve = r));
+    return { promise, resolve };
+  };
+
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    // Like the real client: isLiked changes only once a heart is saved.
+    const liked = new Set(['sport/02.jpg']);
+    hearts = {
+      isLiked: vi.fn((album, name) => liked.has(`${album}/${name}`)),
+      toggle: vi.fn(async (album, name) => {
+        const key = `${album}/${name}`;
+        if (liked.has(key)) liked.delete(key);
+        else liked.add(key);
+        return liked.has(key);
+      }),
+    };
+  });
+  afterEach(() => {
+    lb?.destroy();
+    document.body.innerHTML = '';
+  });
+
+  it('has no heart when the site has hearts off', () => {
+    lb = createLightbox(albumPhotos);
+    lb.open(0);
+    expect(heart()).toBeNull();
+  });
+
+  it('shows whether this browser already gave the photo a heart', () => {
+    lb = createLightbox(albumPhotos, { hearts });
+    lb.open(1);
+    expect(heart().getAttribute('aria-pressed')).toBe('true');
+    expect(heart().getAttribute('aria-label')).toBe(texts.lightbox.heart);
+    lb.close();
+    lb.open(0);
+    expect(heart().getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('fills at once on a tap, and sends album and photo', async () => {
+    const answer = deferred();
+    const save = hearts.toggle;
+    hearts.toggle = vi.fn((...args) => answer.promise.then(() => save(...args)));
+    lb = createLightbox(albumPhotos, { hearts });
+    lb.open(0);
+    heart().click();
+    expect(heart().getAttribute('aria-pressed')).toBe('true');
+    expect(hearts.toggle).toHaveBeenCalledWith('sport', '01.jpg');
+    answer.resolve();
+    await vi.waitFor(() => expect(hearts.isLiked('sport', '01.jpg')).toBe(true));
+    await Promise.resolve();
+    expect(heart().getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('goes back when the heart could not be saved', async () => {
+    hearts.toggle = vi.fn(async () => false);
+    lb = createLightbox(albumPhotos, { hearts });
+    lb.open(0);
+    heart().click();
+    await vi.waitFor(() => expect(heart().getAttribute('aria-pressed')).toBe('false'));
+  });
+
+  it('does not let a late answer change the heart of the next photo', async () => {
+    const answer = deferred();
+    hearts.toggle = vi.fn(() => answer.promise);
+    lb = createLightbox(albumPhotos, { hearts });
+    lb.open(0);
+    heart().click();
+    document.querySelector('.lightbox__next').click();
+    expect(heart().getAttribute('aria-pressed')).toBe('true');
+    answer.resolve(false);
+    await answer.promise;
+    await Promise.resolve();
+    expect(heart().getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('follows the photo when moving to the next one', () => {
+    lb = createLightbox(albumPhotos, { hearts });
+    lb.open(0);
+    document.querySelector('.lightbox__next').click();
+    expect(heart().getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('neither closes the viewer nor changes photo', () => {
+    lb = createLightbox(albumPhotos, { hearts });
+    lb.open(0);
+    heart().click();
+    expect(document.querySelector('.lightbox--open')).not.toBeNull();
+    expect(document.querySelector('.lightbox__caption').textContent).toContain('01.jpg');
+  });
+
+  it('is part of the Tab loop', () => {
+    lb = createLightbox(albumPhotos, { hearts });
+    lb.open(0);
+    const buttons = [...document.querySelectorAll('.lightbox button')];
+    expect(buttons.at(-1)).toBe(heart());
+    heart().focus();
+    const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    document.querySelector('.lightbox').dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(document.querySelector('.lightbox__close'));
   });
 });

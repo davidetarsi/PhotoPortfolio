@@ -118,4 +118,15 @@ describe('mountAlbumGallery', () => {
     expect(viewer.open).not.toHaveBeenCalled();
     handle.destroy();
   });
+
+  it('passes the hearts to the viewer', async () => {
+    const hearts = { isLiked: vi.fn(), toggle: vi.fn() };
+    await mountAlbumGallery(container, { photos, texts: {}, hearts });
+    expect(viewerOptions.hearts).toBe(hearts);
+  });
+
+  it('gives the viewer no hearts while the site has them off', async () => {
+    await mountAlbumGallery(container, { photos, texts: {} });
+    expect(viewerOptions.hearts).toBeNull();
+  });
 });
