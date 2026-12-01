@@ -1,6 +1,7 @@
 import { handleDataRequest } from './worker/data-routes.js';
 import { handleAdminRequest } from './worker/admin-routes.js';
 import { handleContactRequest } from './worker/contact-routes.js';
+import { handleHeartsRequest } from './worker/hearts-routes.js';
 import { serveAlbumPage } from './worker/album-page.js';
 import { handleSitemapRequest } from './worker/sitemap.js';
 import { TEMPLATE_ROUTES } from './shared/content-rules.js';
@@ -23,6 +24,10 @@ export default {
 
     if (pathname === '/api/contact') {
       return handleContactRequest(request, env);
+    }
+
+    if (pathname === '/api/hearts') {
+      return handleHeartsRequest(request, env);
     }
 
     if (pathname === '/sitemap.xml') {
