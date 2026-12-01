@@ -60,8 +60,37 @@ describe('applyHeart', () => {
       puts += 1;
       return null;
     };
-    expect(await applyHeart(bucket, 'sport', 'a.webp', 'add', 100)).toBe(false);
+    expect(await applyHeart(bucket, 'sport', 'a.webp', 'add', 100, { wait: async () => {} })).toBe(false);
     expect(puts).toBe(5);
+  });
+
+  it('tries again, after a pause, when R2 refuses a second write to the same file within a second', async () => {
+    const bucket = makeFakeBucket();
+    const put = bucket.put.bind(bucket);
+    let thrown = false;
+    bucket.put = async (...args) => {
+      if (!thrown) {
+        thrown = true;
+        // R2 allows about one write per second to a key, and throws past it.
+        throw new Error('put: Reduce your rate of requests (10058)');
+      }
+      return put(...args);
+    };
+    const waits = [];
+    const wait = async ms => waits.push(ms);
+    expect(await applyHeart(bucket, 'sport', 'a.webp', 'add', 100, { wait })).toBe(true);
+    expect(await read(bucket)).toEqual({ 'a.webp': { count: 1, lastLikedAt: 100 } });
+    expect(waits).toHaveLength(1);
+    expect(waits[0]).toBeGreaterThanOrEqual(300);
+    expect(waits[0]).toBeLessThanOrEqual(1200);
+  });
+
+  it('pauses between attempts, not before the first one', async () => {
+    const bucket = makeFakeBucket();
+    bucket.put = async () => null;
+    const waits = [];
+    await applyHeart(bucket, 'sport', 'a.webp', 'add', 100, { wait: async ms => waits.push(ms) });
+    expect(waits).toHaveLength(4);
   });
 });
 

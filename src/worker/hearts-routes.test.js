@@ -31,7 +31,7 @@ const post = (env, body, { method = 'POST', headers = {}, deps } = {}) =>
       ...(method === 'POST' ? { body: typeof body === 'string' ? body : JSON.stringify(body) } : {}),
     }),
     env,
-    { now: () => NOW, ...deps },
+    { now: () => NOW, wait: async () => {}, ...deps },
   );
 
 const VALID = { album: 'sport', photo: 'a.webp', action: 'add' };
