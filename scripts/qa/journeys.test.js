@@ -96,7 +96,7 @@ class JourneyPage {
       return this.path === '/fotografia' && this.catalogue;
     if (selector.includes('#software-index-title')) return this.path === '/software';
     if (selector.includes('#software-project-title')) return this.path === '/software/packlog';
-    if (selector.includes('#about-heading')) return this.path === '/about';
+    if (selector.includes('#contact-heading')) return this.path === '/contatti';
     if (selector.includes('#photo-albums-title:focus')) return this.catalogueFocused;
     if (selector.includes('#photo-albums-title')) return this.path === '/fotografia' && this.catalogue;
     if (selector.includes('#photo-atlas-album[open]')) return this.albumOpen;
@@ -117,7 +117,7 @@ class JourneyPage {
     if (selector.includes('.personal-nav a[href="/fotografia"]')) return this.path === '/software';
     if (selector.includes('.personal-nav a[href="/fotografia"]')) return this.path === '/software';
     if (selector.includes('a[href="/software/packlog"]')) return this.path === '/software';
-    if (selector.includes('a[href="/about"]')) return this.path === '/software';
+    if (selector.includes('a[href="/contatti"]')) return this.path === '/software';
     if (selector.includes('a[href="/fotografia"]')) return this.path === '/software';
     if (selector.includes('dialog#photo-atlas-menu a[href="/software"]')) return this.menuOpen;
     if (selector === 'h1') return this.path === '/fotografia';
@@ -155,7 +155,7 @@ class JourneyLocator {
     else if (s.includes('.personal-nav a[href="/fotografia"]')) p.path = '/fotografia';
     else if (s.includes('a[href="/fotografia"]')) p.path = '/fotografia';
     else if (s.includes('data-project-card')) p.path = '/software/packlog';
-    else if (s.includes('a[href="/about"]')) p.path = '/about';
+    else if (s.includes('a[href="/contatti"]')) p.path = '/contatti';
     else if (s.includes('[data-all-series]')) {
       p.catalogue = true;
       p.catalogueFocused = p.catalogueFocus;
