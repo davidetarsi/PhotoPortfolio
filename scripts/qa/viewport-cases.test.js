@@ -18,7 +18,7 @@ describe('wide browser QA cases', () => {
         VISUAL_CASES.filter(item => item.route === '/fotografia' && item.state === state).map(viewport),
       ).toEqual(['320x568', '390x844', '768x1024', '1440x900', '3440x1440']);
     }
-    for (const route of ['/', '/software', '/about']) {
+    for (const route of ['/', '/software', '/contatti']) {
       expect(VISUAL_CASES.filter(item => item.route === route).map(viewport)).toEqual([
         '390x844',
         '768x1024',

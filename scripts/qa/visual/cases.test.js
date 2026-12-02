@@ -18,7 +18,7 @@ test('visual cases cover each requested route, state, and viewport exactly once'
       item => item.route === '/fotografia' && item.evidenceRoute === '/qa-photo-1',
     ),
   ).toBe(true);
-  for (const route of ['/', '/software', '/about']) {
+  for (const route of ['/', '/software', '/contatti']) {
     expect(VISUAL_CASES.filter(item => item.route === route).map(item => item.viewport.width)).toEqual([
       390, 768, 1440, 3440,
     ]);

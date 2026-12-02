@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { texts } from '../../config/texts.config.js';
-import { mountContactPage } from './contact-page.js';
+import { mountContactPage, startContactPage } from './contact-page.js';
 
 const ORIGIN = window.location.origin;
 
@@ -10,6 +10,7 @@ function fakeForm() {
   form.innerHTML = `
     <input name="name" placeholder="x"><input name="email" placeholder="x">
     <input name="subject" placeholder="x"><textarea name="message" placeholder="x"></textarea>
+    <div class="contact-form__turnstile"></div>
     <button class="contact-form__submit" type="submit">Spedisci</button>
     <p class="contact-form__feedback"></p>`;
   return form;
@@ -88,6 +89,11 @@ describe('mountContactPage', () => {
     expect(cell.querySelector('.contact-form__feedback')).not.toBeNull();
   });
 
+  it('keeps the anti-spam check in the send cell, so an invisible one leaves no empty cell', async () => {
+    const { root } = await mount();
+    expect(root.querySelector('.cartiglio__send .contact-form__turnstile')).not.toBeNull();
+  });
+
   it('has one link only, back to the chart', async () => {
     const { root } = await mount();
     const links = root.querySelectorAll('a[href]');
@@ -104,6 +110,20 @@ describe('mountContactPage', () => {
     expect(click.defaultPrevented).toBe(true);
   });
 
+  it.each([
+    ['cmd', { metaKey: true }],
+    ['ctrl', { ctrlKey: true }],
+    ['shift', { shiftKey: true }],
+    ['alt', { altKey: true }],
+    ['the middle button', { button: 1 }],
+  ])('leaves a click with %s to the browser, to open the chart elsewhere', async (_name, init) => {
+    const { root, win } = await mount({ referrer: `${ORIGIN}/fotografia` });
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, ...init });
+    root.querySelector('a[href]').dispatchEvent(click);
+    expect(win.history.back).not.toHaveBeenCalled();
+    expect(click.defaultPrevented).toBe(false);
+  });
+
   it('follows the link in a new tab opened from the site', async () => {
     const { root, win } = await mount({ referrer: `${ORIGIN}/fotografia`, historyLength: 1 });
     const click = new MouseEvent('click', { bubbles: true, cancelable: true });
@@ -118,5 +138,28 @@ describe('mountContactPage', () => {
     root.querySelector('a[href]').dispatchEvent(click);
     expect(win.history.back).not.toHaveBeenCalled();
     expect(click.defaultPrevented).toBe(false);
+  });
+});
+
+describe('startContactPage', () => {
+  it('tells the page is ready with the site once mounted', async () => {
+    const owner = { destroyed: false, ready: vi.fn() };
+    await startContactPage({ owner, mount: async () => ({ site: { name: 'Davide' } }) });
+    expect(owner.ready).toHaveBeenCalledWith({ site: { name: 'Davide' } });
+  });
+
+  it('still tells the page is ready when mounting fails, so the dashboard preview does not wait forever', async () => {
+    const owner = { destroyed: false, ready: vi.fn() };
+    const failure = new Error('broken');
+    await expect(startContactPage({ owner, mount: async () => Promise.reject(failure) })).rejects.toBe(
+      failure,
+    );
+    expect(owner.ready).toHaveBeenCalledWith({ site: null });
+  });
+
+  it('says nothing once the page is gone', async () => {
+    const owner = { destroyed: true, ready: vi.fn() };
+    await startContactPage({ owner, mount: async () => ({ site: {} }) });
+    expect(owner.ready).not.toHaveBeenCalled();
   });
 });

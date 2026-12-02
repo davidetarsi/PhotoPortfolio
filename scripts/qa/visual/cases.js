@@ -37,7 +37,7 @@ export const VISUAL_CASES = Object.freeze([
   ...[390, 768, 1440, 3440].map(width =>
     pageCase(
       `about-${width}x${width === 768 ? 1024 : width === 3440 ? 1440 : width === 390 ? 844 : 900}`,
-      '/about',
+      '/contatti',
       width,
       width === 768 ? 1024 : width === 3440 ? 1440 : width === 390 ? 844 : 900,
     ),
