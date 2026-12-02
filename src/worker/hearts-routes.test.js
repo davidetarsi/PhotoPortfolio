@@ -121,4 +121,15 @@ describe('listHearts', () => {
   it('is empty before the first heart', async () => {
     expect(await listHearts(makeEnv())).toEqual([]);
   });
+
+  it('keeps the count but drops a date that is not a date', async () => {
+    const env = makeEnv({
+      PRIVATE_BUCKET: makeFakeBucket({
+        '_hearts/sport.json': { 'a.webp': { count: 2, lastLikedAt: 'ieri' } },
+      }),
+    });
+    expect(await listHearts(env)).toEqual([
+      { album: 'sport', albumTitle: 'Sport', photo: 'a.webp', count: 2, lastLikedAt: null },
+    ]);
+  });
 });

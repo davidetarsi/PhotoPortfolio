@@ -51,6 +51,9 @@ export async function handleAdminRequest(request, env, deps = {}) {
   if (draft) return draft;
 
   if (pathname === '/api/admin/hearts' && request.method === 'GET') {
+    // Same switch as /api/hearts: without the limiter the site has no hearts.
+    if (typeof env.HEARTS_RATE_LIMITER?.limit !== 'function')
+      return jsonResponse({ error: 'NOT_FOUND' }, 404);
     if (!env.PRIVATE_BUCKET) return jsonResponse({ error: 'STORAGE_UNAVAILABLE' }, 500);
     return jsonResponse({ hearts: await listHearts(env) });
   }

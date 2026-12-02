@@ -47,6 +47,17 @@ describe('createHeartsClient', () => {
     expect(JSON.parse(storage.getItem('hearts:v1'))).toEqual([]);
   });
 
+  it('does not count the same heart twice from two open tabs', async () => {
+    const fetch = answering();
+    const storage = memoryStorage();
+    const firstTab = createHeartsClient({ fetch, storage });
+    const secondTab = createHeartsClient({ fetch, storage });
+    await firstTab.toggle('sport', 'a.webp');
+    expect(secondTab.isLiked('sport', 'a.webp')).toBe(true);
+    expect(await secondTab.toggle('sport', 'a.webp')).toBe(false);
+    expect(sent(fetch).action).toBe('remove');
+  });
+
   it('reads the hearts a previous visit saved', () => {
     const storage = memoryStorage();
     storage.setItem('hearts:v1', JSON.stringify(['sport/a.webp']));
