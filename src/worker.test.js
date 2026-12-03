@@ -14,8 +14,8 @@ const env = () => ({
 const get = path => worker.fetch(new Request(`https://x.dev${path}`), env());
 
 describe('routing', () => {
-  it('/about serve la sua pagina, non un redirect', async () => {
-    const res = await get('/about');
+  it('/contatti serve la sua pagina, non un redirect', async () => {
+    const res = await get('/contatti');
     expect(res.status).toBe(200);
   });
 
@@ -32,7 +32,7 @@ describe('routing', () => {
   });
 
   it('aggiunge header di sicurezza a HTML e JSON mantenendo cache e tipo contenuto', async () => {
-    const html = await get('/about');
+    const html = await get('/contatti');
     expect(html.headers.get('Content-Security-Policy')).toContain('https://photos.example');
     expect(html.headers.get('Content-Security-Policy')).toContain('https://challenges.cloudflare.com');
     expect(html.headers.get('Content-Type')).toBe('text/html');

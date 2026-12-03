@@ -123,7 +123,7 @@ describe('readProjectPageEntries', () => {
 
   it('expands known project slugs to static detail files and safely injects metadata', async () => {
     const pages = validateCustomPages(pageConfig, { fileExists: () => true });
-    expect(pages.map(page => page.path)).toEqual(['/fotografia', '/software', '/software/:slug']);
+    expect(pages.map(page => page.path)).toEqual(['/fotografia', '/software', '/contatti', '/software/:slug']);
     const collection = pages.find(page => page.path === '/software/:slug');
     expect(collection.entries).toBe(readProjectPageEntries);
     const indexFile = await writeIndex([

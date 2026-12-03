@@ -5,7 +5,7 @@ const wideViewports = [
 ];
 
 export function createWideCases(routes) {
-  const requestedRoutes = ['/', '/fotografia', '/software', '/about', '/qa-photo-1'];
+  const requestedRoutes = ['/', '/fotografia', '/software', '/contatti', '/qa-photo-1'];
   const routeByPath = new Map(routes.map(route => [route.path, route]));
   const missingRoutes = requestedRoutes.filter(route => !routeByPath.has(route));
   if (missingRoutes.length) throw new Error(`Wide QA routes are unavailable: ${missingRoutes.join(', ')}`);
@@ -28,7 +28,7 @@ const zoomViewports = [
 ];
 
 export function createZoomCases(routes) {
-  const requestedRoutes = ['/', '/fotografia', '/software', '/about', '/qa-photo-1'];
+  const requestedRoutes = ['/', '/fotografia', '/software', '/contatti', '/qa-photo-1'];
   const routeByPath = new Map(routes.map(route => [route.path, route]));
   const missingRoutes = requestedRoutes.filter(route => !routeByPath.has(route));
   if (missingRoutes.length) throw new Error(`Zoom QA routes are unavailable: ${missingRoutes.join(', ')}`);

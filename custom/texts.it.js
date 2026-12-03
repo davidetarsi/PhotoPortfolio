@@ -19,7 +19,14 @@ export const personalTexts = {
     brandFallback: 'Portfolio',
     software: 'Software',
     photography: 'Fotografia',
-    about: 'About',
+    contact: 'Contatti',
+  },
+
+  contact: {
+    sheet: 'Carta n. 02',
+    scale: 'Scala 1:1',
+    back: 'Torna alla carta',
+    author: (year, name) => `© ${year} ${name}`,
   },
 
   photography: {

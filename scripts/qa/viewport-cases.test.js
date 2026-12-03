@@ -6,7 +6,7 @@ const routes = [
   { path: '/', selector: 'h1' },
   { path: '/fotografia', selector: 'h1' },
   { path: '/software', selector: 'h1' },
-  { path: '/about', selector: 'h1' },
+  { path: '/contatti', selector: 'h1' },
   { path: '/qa-photo-1', selector: 'h1' },
 ];
 

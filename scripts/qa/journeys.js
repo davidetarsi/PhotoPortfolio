@@ -163,8 +163,8 @@ export async function runJourneys({ page, baseUrl, engine, scenario = {} }) {
         );
     });
     await step(steps, software, 'open-about', async () => {
-      await page.locator('a[href="/about"]').first().click({ timeout: ACTION_TIMEOUT });
-      await checkTitle('#about-heading');
+      await page.locator('a[href="/contatti"]').first().click({ timeout: ACTION_TIMEOUT });
+      await checkTitle('#contact-heading');
     });
   }
   if (scenario.flow !== 'photo-state' && scenario.flow !== 'global-only')

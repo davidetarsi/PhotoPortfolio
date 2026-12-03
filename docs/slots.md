@@ -118,6 +118,7 @@ import { albumsToCards } from '/src/api/index.js';
 | Export | Call | Returns |
 |---|---|---|
 | `albumsToCards` | `albumsToCards(albums, r2PublicUrl)` | an array of `{ slug, title, description, coverUrl, coverWidth, coverHeight, category, featured }`. `coverUrl` is the full URL of the cover, or `null` when the album has no cover or `r2PublicUrl` is missing; `coverWidth` and `coverHeight` are the cover's size in pixels, or `null` when unknown (use them to give the image its shape before it loads); `category` is a category slug or `null`; `featured` is `true` or `false` |
+| `createContactForm` | `createContactForm(siteConfig, texts)` | the contact form element of the template's `/about` page, ready to append: same fields, Turnstile and sending; a page can restyle it and add its own labels |
 | `fetchAlbumCollection` | `fetchAlbumCollection()` | response envelope for `{ albums, categories }`: the album list and the categories, `[{ slug, title, marker }]` in their order (`marker` is 1–8, one per category; `[]` when there are none). In the dashboard's preview, the draft's |
 | `fetchAlbums` | `fetchAlbums()` | response envelope for the album list |
 | `fetchConfig` | `fetchConfig()` | response envelope for runtime config |

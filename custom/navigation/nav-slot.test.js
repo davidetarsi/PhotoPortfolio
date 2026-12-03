@@ -21,11 +21,11 @@ describe('personal navigation slot', () => {
     expect(personalLinks.map(({ label, href }) => [label, href])).toEqual([
       ['Software', '/software'],
       ['Fotografia', '/fotografia'],
-      ['About', '/about'],
+      ['Contatti', '/contatti'],
     ]);
     expect(
       personalLinks.map(({ matches }) =>
-        ['/software/progetto', '/fotografia', '/about', '/album'].map(matches),
+        ['/software/progetto', '/fotografia', '/contatti', '/album'].map(matches),
       ),
     ).toEqual([
       [true, false, false, false],
@@ -47,11 +47,10 @@ describe('personal navigation slot', () => {
         ['<img src=x onerror=alert(1)>', '/'],
         ['Software', '/software'],
         ['Fotografia', '/fotografia'],
-        ['About', '/about'],
+        ['Contatti', '/contatti'],
       ],
     );
     expect(nav.querySelector('img')).toBeNull();
-    expect(container.innerHTML).not.toMatch(/\/contatti|\/contacts/);
   });
 
   it.each([
@@ -59,7 +58,7 @@ describe('personal navigation slot', () => {
     ['/software', 1],
     ['/software/esempio', 1],
     ['/fotografia', 2],
-    ['/about', 3],
+    ['/contatti', 3],
   ])('marks only the matching page current at %s', (pathname, currentIndex) => {
     const { nav } = mountAt(pathname);
     const current = [...nav.querySelectorAll('a[aria-current="page"]')];

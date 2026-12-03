@@ -1,0 +1,213 @@
+/* The contact page: the form drawn as the cartouche of a chart, on the chart's sea. */
+.contact-page {
+  --cartouche-ink: var(--personal-text);
+  --cartouche-paper: var(--personal-surface);
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: min(100%, 44rem);
+  align-content: center;
+  justify-content: center;
+  gap: var(--personal-space-4);
+  padding-block: var(--personal-space-12);
+  padding-inline: max(var(--personal-space-4), env(safe-area-inset-left, 0px))
+    max(var(--personal-space-4), env(safe-area-inset-right, 0px));
+  color: var(--personal-text);
+  font-family: var(--personal-font-body);
+  font-size: var(--personal-font-size-body);
+  line-height: var(--personal-line-height-body);
+  /* The graticule over the sea: the chart, without its geography. */
+  background:
+    repeating-linear-gradient(0deg, transparent 0 119px, var(--personal-chart-grid) 119px 120px),
+    repeating-linear-gradient(90deg, transparent 0 119px, var(--personal-chart-grid) 119px 120px),
+    radial-gradient(ellipse at 70% 75%, var(--personal-chart-sea-3), transparent 45%),
+    var(--personal-chart-sea-2);
+}
+
+.contact-back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--personal-space-2);
+  width: fit-content;
+  min-height: var(--personal-target);
+  padding: 0 var(--personal-space-4);
+  border: 1px solid var(--personal-border);
+  background: var(--cartouche-paper);
+  color: var(--cartouche-ink);
+  font: 500 0.85rem var(--personal-font-mono);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+/* The ruled cells: a 1px gap over ink draws the lines between the paper cells. */
+.cartiglio {
+  box-sizing: border-box;
+  display: grid;
+  gap: 1px;
+  border: 2px solid var(--cartouche-ink);
+  background: var(--cartouche-ink);
+  box-shadow: var(--personal-shadow-card);
+}
+
+.cartiglio > *,
+.cartiglio .contact-form__field,
+.cartiglio .contact-form__turnstile,
+.cartiglio__send {
+  margin: 0;
+  min-width: 0;
+  background: var(--cartouche-paper);
+  padding: var(--personal-space-3) var(--personal-space-4);
+}
+
+.cartiglio__title {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--personal-space-2) var(--personal-space-4);
+  align-items: end;
+}
+
+.cartiglio__heading {
+  margin: 0;
+  font-family: var(--personal-font-editorial);
+  font-size: clamp(2rem, 6vw, 2.6rem);
+  font-weight: 600;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.cartiglio__meta {
+  margin: 0;
+  display: grid;
+  justify-items: end;
+  font: 400 0.7rem/1.6 var(--personal-font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--personal-muted);
+}
+
+.cartiglio__body {
+  grid-column: 1 / -1;
+  margin: 0;
+  max-width: 38rem;
+  color: var(--personal-muted);
+}
+
+/* The form is not a cell itself: its fields are, inside the same ruled grid. */
+.cartiglio > .cartiglio__form {
+  padding: 0;
+  background: var(--cartouche-ink);
+}
+
+.cartiglio .contact-form__fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  max-width: none;
+}
+
+.cartiglio .contact-form__field:nth-child(n + 3),
+.cartiglio .contact-form__turnstile,
+.cartiglio__send {
+  grid-column: 1 / -1;
+}
+
+.cartiglio__label {
+  font: 500 0.7rem var(--personal-font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--personal-muted);
+}
+
+.cartiglio .contact-form__input,
+.cartiglio .contact-form__textarea {
+  box-sizing: border-box;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--personal-border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--cartouche-ink);
+  padding: var(--personal-space-2) 0;
+  font: 400 1rem var(--personal-font-body);
+}
+
+.cartiglio .contact-form__textarea {
+  min-height: 8rem;
+  border: 1px solid var(--personal-border);
+  padding: var(--personal-space-2);
+}
+
+.cartiglio .contact-form__input:focus-visible,
+.cartiglio .contact-form__textarea:focus-visible,
+.cartiglio .contact-form__submit:focus-visible,
+.contact-back:focus-visible {
+  outline: var(--personal-focus-width) solid var(--personal-focus);
+  outline-offset: var(--personal-focus-offset);
+}
+
+.cartiglio__send {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--personal-space-2) var(--personal-space-4);
+}
+
+.cartiglio .contact-form__submit {
+  min-height: var(--personal-target);
+  padding: 0 var(--personal-space-6);
+  border-radius: 0;
+  background: var(--cartouche-ink);
+  color: var(--cartouche-paper);
+  font: 500 0.95rem var(--personal-font-mono);
+}
+
+.cartiglio .contact-form__submit::after {
+  content: ' →';
+}
+
+.cartiglio .contact-form__feedback {
+  margin: 0;
+  min-height: 0;
+  color: var(--personal-accent);
+  font-family: var(--personal-font-mono);
+}
+
+.cartiglio .contact-form__error {
+  font-size: 0.8rem;
+}
+
+.cartiglio__foot {
+  font: 400 0.7rem var(--personal-font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--personal-muted);
+}
+
+@media (max-width: 40rem) {
+  .contact-page {
+    align-content: start;
+    padding-block: var(--personal-space-6);
+    background:
+      repeating-linear-gradient(0deg, transparent 0 119px, var(--personal-chart-grid) 119px 120px),
+      repeating-linear-gradient(90deg, transparent 0 119px, var(--personal-chart-grid) 119px 120px),
+      var(--personal-chart-sea-2);
+  }
+
+  .cartiglio__title,
+  .cartiglio .contact-form__fields {
+    grid-template-columns: 1fr;
+  }
+
+  .cartiglio__meta {
+    justify-items: start;
+    grid-row: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-page * {
+    transition: none !important;
+  }
+}

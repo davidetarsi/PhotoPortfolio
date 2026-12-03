@@ -30,7 +30,7 @@ const routes = [
   { path: '/software', selector: '#software-index-title', readySelector: '[data-project-card]' },
   { path: '/software/packlog', selector: '#software-project-title' },
   { path: '/software/photo-portfolio-template', selector: '#software-project-title' },
-  { path: '/about', selector: '#about-heading' },
+  { path: '/contatti', selector: '#contact-heading' },
   {
     path: '/qa-photo-1',
     selector: '#photo-atlas-album-title',
