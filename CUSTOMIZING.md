@@ -240,6 +240,21 @@ Limits to know:
 - If the site profile in R2 is missing or invalid, album pages use the album title alone, with no fallback to the bio or the hero photo.
 - If `heroImage` in `site.config.js` is empty, home and about have no preview image. An album with no cover has no preview image if the site profile has no hero photo.
 
+## Visit statistics (Cloudflare Web Analytics)
+
+Off by default. Cloudflare Web Analytics counts visits without cookies, so no consent banner is needed for it.
+
+1. In Cloudflare: **Analytics & Logs → Web Analytics → Add a site**, with the published address. Choose the JS snippet and copy only the token: the 32 characters after `"token":`.
+2. In `config/site.config.js`:
+
+   ```js
+   analytics: { cloudflareToken: '<the token>', hostname: 'example.com' },
+   ```
+
+3. Build and deploy. The build adds `static.cloudflareinsights.com` (the script) and `cloudflareinsights.com` (where visits are sent) to the CSP only when the token is set.
+
+What counts: the public pages on `hostname` only. Not the dashboard, not its preview, not a page shown inside a frame, and not staging, `workers.dev` or localhost. If you also turned on the automatic setup in Cloudflare, turn it off: with both, visits count twice.
+
 ---
 
 ## Quick reference `config/`
@@ -253,6 +268,7 @@ Limits to know:
 | `heroImage` | Hero photo — referential (album + filename, not URL)       | `{ album: 'weddings', name: 'hero.webp' }`                                                       |
 | `links`     | Links shown in the footer: social profiles, website, email | `[{ url: 'https://instagram.com/...' }, { url: 'mailto:me@example.com', label: 'Write to me' }]` |
 | `hearts`    | A heart button on photos and a Hearts screen; see above    | `false`                                                                                          |
+| `analytics` | Cloudflare Web Analytics, off while the token is empty     | `{ cloudflareToken: '<token>', hostname: 'example.com' }`                                        |
 
 ### `albums.config.js` (albums seed)
 

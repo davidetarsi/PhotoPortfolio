@@ -1,4 +1,5 @@
 import * as defaultBus from './events.js';
+import { startAnalytics } from './analytics.js';
 
 function report(error, context) {
   console.error(`${context} failed.`, error);
@@ -126,5 +127,11 @@ const startDefaultPage = createPageLifecycle({
 });
 
 export function startPage(page) {
+  // Every public page starts here, the dashboard never does: the beacon goes here.
+  try {
+    startAnalytics();
+  } catch (error) {
+    report(error, 'Cloudflare Web Analytics');
+  }
   return startDefaultPage(page);
 }
