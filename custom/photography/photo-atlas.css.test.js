@@ -43,6 +43,26 @@ describe('PhotoAtlas responsive CSS guards', () => {
     expect(css).toMatch(/\.photo-atlas__cover\[data-sized\]\s*\{[^}]*aspect-ratio:\s*var\(--cover-ratio\)/s);
   });
 
+  it('narrows a print with a known cover to the photo, on the chart and on the probes the layout measures', () => {
+    expect(css).toMatch(
+      /:is\(\.photo-atlas__routes,\s*\.photo-atlas__layout-probes\)\s*\.photo-atlas__marker\[data-cover-sized\]\s*\{[^}]*width:\s*calc\([^}]*var\(--cover-max-height\)\s*\*\s*var\(--cover-ratio\)[^}]*2 \* var\(--print-pad\)/s,
+    );
+    expect(css).toMatch(/\.photo-atlas__print-link\s*\{[^}]*padding:\s*var\(--print-pad\)/s);
+  });
+
+  it('lets each cover fill its column in the list, so its margin is the same on every side', () => {
+    expect(css).toMatch(
+      /\.photo-atlas__catalog-list \.photo-atlas__cover\[data-sized\]\s*\{[^}]*width:\s*100%;[^}]*max-height:\s*none/s,
+    );
+  });
+
+  it('keeps "Fonti" in the site footer a 44px target, without the personal tokens it cannot see there', () => {
+    const rules = [...css.matchAll(/\.site-footer [^{]*\{([^}]*)\}/g)].map(([, body]) => body);
+    expect(rules.length).toBeGreaterThan(0);
+    for (const body of rules) expect(body).not.toContain('--personal-');
+    expect(css).toMatch(/\.site-footer \.photo-atlas__attribution summary\s*\{[^}]*min-height:\s*2\.75rem/s);
+  });
+
   it('lists the albums two by two on phones', () => {
     const start = css.indexOf('@media (max-width: 600px) {');
     expect(start).toBeGreaterThan(-1);
@@ -74,9 +94,6 @@ describe('PhotoAtlas responsive CSS guards', () => {
 
   it('keeps the chart footer and menu dialog controls usable at short heights', () => {
     expect(css).toMatch(/\.photo-atlas__chart-footer\s*\{[^}]*grid-row:\s*4/s);
-    expect(css).toMatch(
-      /\.photo-atlas__chart-decoration-space\s*\{[^}]*grid-row:\s*3;[^}]*min-height:\s*4\.5rem/s,
-    );
     expect(css).toMatch(
       /\.personal-dialog#photo-atlas-menu\s*\{[^}]*max-height:\s*min\(85vh,\s*48rem\);[^}]*max-height:\s*min\(85dvh,\s*48rem\);[^}]*overflow-y:\s*auto/s,
     );

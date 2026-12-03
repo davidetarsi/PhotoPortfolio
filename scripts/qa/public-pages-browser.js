@@ -1245,7 +1245,7 @@ export async function runPublicPagesQa({
           photoQa.loadingMenuObserved = item.loadingStateObserved && scenario.apiMode === 'slow';
           item.photography = photoQa;
           if (scenarioName === 'photography-320x568') {
-            const details = page.locator('[data-atlas-footer] .photo-atlas__attribution');
+            const details = page.locator('#site-footer .photo-atlas__attribution');
             const before = await details.boundingBox();
             await details.locator('summary').click();
             const after = await details.boundingBox();

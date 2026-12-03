@@ -117,10 +117,11 @@ export async function inspectPhotographyGeography(page, { bounds, expectedSlugs 
     };
     const footer = boundsOf('[data-atlas-footer]');
     const catalogueLink = boundsOf('[data-atlas-footer] [data-all-series]');
-    const attribution = boundsOf('[data-atlas-footer] .photo-atlas__attribution summary');
-    const compass = boundsOf('.photo-atlas__compass-controls [data-compass-menu]');
-    const attributionOpen =
-      document.querySelector('[data-atlas-footer] .photo-atlas__attribution')?.open ?? null;
+    // The sources sit in the site footer, below the catalogue; the chart footer row holds
+    // the catalogue link and the Menu.
+    const attribution = boundsOf('#site-footer .photo-atlas__attribution summary');
+    const compass = boundsOf('[data-atlas-footer] [data-compass-menu]');
+    const attributionOpen = document.querySelector('#site-footer .photo-atlas__attribution')?.open ?? null;
     const catalogueSlugs = [...document.querySelectorAll('#photo-albums .photo-atlas__print-link[href^="/"]')]
       .map(el => el.getAttribute('href')?.slice(1))
       .filter(Boolean);
@@ -276,9 +277,14 @@ export async function inspectPhotographyGeography(page, { bounds, expectedSlugs 
       measured.catalogueLink.height >= 44 &&
       measured.attribution.height >= 44 &&
       measured.compass.height >= 44 &&
-      Math.abs(measured.catalogueLink.top - measured.attribution.top) < 2 &&
-      measured.catalogueLink.right <= measured.attribution.left + 1 &&
-      measured.compass.top < measured.footer.top &&
+      Math.abs(
+        measured.catalogueLink.top +
+          measured.catalogueLink.height / 2 -
+          (measured.compass.top + measured.compass.height / 2),
+      ) < 2 &&
+      measured.catalogueLink.right <= measured.compass.left + 1 &&
+      measured.compass.bottom <= measured.footer.bottom + 1 &&
+      measured.attribution.top >= measured.footer.bottom &&
       measured.attributionOpen === false,
     ),
     printCountWithinLimit: measured.prints.length <= maxVisible,

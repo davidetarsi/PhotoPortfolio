@@ -22,3 +22,20 @@ it('leaves the size to the image when the album does not know it', () => {
   expect(cover.hasAttribute('height')).toBe(false);
   expect(cover.hasAttribute('data-sized')).toBe(false);
 });
+
+it('gives the print the cover shape too, keeping its position, so the paper narrows to the photo', () => {
+  const { container } = render(
+    <AlbumPrint card={{ ...card, coverWidth: 1000, coverHeight: 1500 }} style={{ left: '12px' }} />,
+  );
+  const print = container.querySelector('.photo-atlas__marker');
+  expect(print.hasAttribute('data-cover-sized')).toBe(true);
+  expect(Number(print.style.getPropertyValue('--cover-ratio'))).toBeCloseTo(1000 / 1500);
+  expect(print.style.left).toBe('12px');
+});
+
+it('keeps the full print width when the cover size is unknown', () => {
+  const { container } = render(<AlbumPrint card={card} style={{ left: '12px' }} />);
+  const print = container.querySelector('.photo-atlas__marker');
+  expect(print.hasAttribute('data-cover-sized')).toBe(false);
+  expect(print.style.left).toBe('12px');
+});

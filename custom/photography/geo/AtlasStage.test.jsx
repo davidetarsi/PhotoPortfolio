@@ -80,7 +80,6 @@ it('espone lo stage e passa misure CSS reali al renderer senza inventare marker 
   expect(container.querySelector('[data-series-size="390x600"]')).not.toBeNull();
   expect(container.querySelector('.photo-atlas__route')).toBeNull();
   expect(container.querySelector('.photo-atlas__pin')).toBeNull();
-  expect(container.textContent).toContain('non per navigazione');
   expect(container.querySelectorAll('[data-depth-label]')).toHaveLength(1);
 });
 

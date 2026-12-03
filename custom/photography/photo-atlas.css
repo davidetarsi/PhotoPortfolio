@@ -229,7 +229,6 @@
    The img carries the photo's size, so the print has its shape before the image loads;
    tall photos are held to a height limit and stay centred on the paper. */
 .photo-atlas__cover {
-  --cover-max-height: calc(var(--atlas-print-width, 17rem) * 0.9);
   display: block;
   justify-self: center;
   width: auto;
@@ -257,8 +256,21 @@
   min-width: 0;
   pointer-events: auto;
 }
+/* A print with a known cover narrows to it, so the paper shows the same margin on every
+   side and the title lines up with the photo. Same rule on the probes the layout measures. */
+:is(.photo-atlas__routes, .photo-atlas__layout-probes) .photo-atlas__marker[data-cover-sized] {
+  width: calc(
+    min(
+        min(var(--atlas-print-width, 17rem), calc(100vw - 2rem)) - 2 * var(--print-pad) - 2px,
+        var(--cover-max-height) * var(--cover-ratio)
+      ) +
+      2 * var(--print-pad) + 2px
+  );
+}
 
 .photo-atlas__marker {
+  --print-pad: var(--personal-space-3);
+  --cover-max-height: calc(var(--atlas-print-width, 17rem) * 0.9);
   display: grid;
   box-sizing: border-box;
   min-width: 0;
@@ -283,7 +295,7 @@
   min-height: var(--personal-target);
   min-width: 0;
   gap: var(--personal-space-2);
-  padding: var(--personal-space-3);
+  padding: var(--print-pad);
   color: inherit;
   background: transparent;
   overflow-wrap: anywhere;
@@ -376,17 +388,6 @@
   text-underline-offset: 3px;
 }
 
-.photo-atlas__chart-decoration-space {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  grid-row: 3;
-  min-height: 4.5rem;
-  justify-content: flex-end;
-  align-items: center;
-  gap: var(--personal-space-3);
-  margin-top: var(--personal-space-3);
-}
 .photo-atlas__chart-footer {
   position: relative;
   z-index: 2;
@@ -402,12 +403,6 @@
 .photo-atlas__chart-footer > .photo-atlas__all-series {
   flex: 0 0 auto;
   padding-inline: 0;
-}
-.photo-atlas__chart-footer > .photo-atlas__attribution[open] {
-  flex: 1 0 100%;
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 100%;
 }
 .photo-atlas__compass-artwork {
   display: block;
@@ -455,9 +450,6 @@
 .photo-atlas__menu-links a:focus-visible {
   outline: 3px solid var(--personal-focus);
   outline-offset: 2px;
-}
-.photo-atlas__compass-controls {
-  flex-wrap: wrap;
 }
 .photo-atlas__all-series {
   display: inline-flex;
@@ -551,7 +543,6 @@
 }
 .photo-atlas__catalog-list li {
   min-width: 0;
-  container-type: inline-size;
 }
 .photo-atlas__catalog-list .photo-atlas__marker {
   width: 100%;
@@ -560,8 +551,11 @@
 .photo-atlas__catalog-list .photo-atlas__album-description {
   overflow-wrap: anywhere;
 }
-.photo-atlas__catalog-list .photo-atlas__cover {
-  --cover-max-height: 125cqi;
+/* In the list each cover fills its column: the masonry absorbs the tall ones. */
+.photo-atlas__catalog-list .photo-atlas__cover,
+.photo-atlas__catalog-list .photo-atlas__cover[data-sized] {
+  width: 100%;
+  max-height: none;
 }
 /* Once useMasonryRows has measured them, each album spans as many thin rows as it is tall,
    so the next one slides under whichever column ends first, as in Keep. */
@@ -656,8 +650,8 @@
   .photo-atlas__chart-heading h1 {
     font-size: clamp(1.65rem, 7vw, 2rem);
   }
-  .photo-atlas__print-link {
-    padding: var(--personal-space-2);
+  .photo-atlas__marker {
+    --print-pad: var(--personal-space-2);
   }
   .photo-atlas__album-title {
     font-size: var(--personal-font-size-body);
@@ -712,4 +706,31 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* "Fonti" in the site footer: a link like the others, the credits open below it.
+   The footer sits outside the personal theme, so it uses the footer's own spacing. */
+.site-footer .photo-atlas__attribution {
+  max-width: min(100%, 40rem);
+  margin: var(--space-sm) auto 0;
+  letter-spacing: normal;
+}
+.site-footer .photo-atlas__attribution summary {
+  min-height: 2.75rem;
+  justify-content: center;
+  font: inherit;
+  letter-spacing: 0.14em;
+  list-style: none;
+}
+.site-footer .photo-atlas__attribution summary::-webkit-details-marker {
+  display: none;
+}
+.site-footer .photo-atlas__attribution[open] {
+  padding: 0;
+  background: none;
+}
+.site-footer .photo-atlas__attribution p {
+  margin: var(--space-sm) auto 0;
+  font-size: inherit;
+  line-height: 1.6;
 }
