@@ -27,6 +27,7 @@ export function photosFromManifest(entries, slug, r2PublicUrl) {
   if (typeof r2PublicUrl !== 'string' || !r2PublicUrl.trim()) return [];
   return entries.map(({ name, width, height }) => ({
     name,
+    album: slug,
     width,
     height,
     gridUrl: photoUrl(r2PublicUrl, slug, name),

@@ -38,4 +38,10 @@ describe('routing', () => {
     const res = await get('/api/contact');
     expect(res.status).toBe(405);
   });
+
+  it('/api/hearts arriva al suo gestore, che senza limitatore non esiste', async () => {
+    const res = await get('/api/hearts');
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: 'NOT_FOUND' });
+  });
 });

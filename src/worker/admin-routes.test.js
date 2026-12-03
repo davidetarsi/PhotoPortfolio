@@ -29,6 +29,7 @@ const makeEnv = (initial = {}, messages = {}) => ({
   ASSETS: makeFakeAssets(),
   BUCKET: makeFakeBucket(initial),
   PRIVATE_BUCKET: makeFakeBucket(messages),
+  HEARTS_RATE_LIMITER: { limit: async () => ({ success: true }) },
 });
 const call = (env, method, path, body, headers = {}) =>
   handleAdminRequest(
@@ -216,5 +217,29 @@ describe('messaggi', () => {
       deps,
     );
     expect(res.status).toBe(401);
+  });
+});
+
+describe('GET /api/admin/hearts', () => {
+  it('lists the hearts of the published photos', async () => {
+    const env = makeEnv(
+      { '_data/albums.json': ALBUMS, 'sport/manifest.json': [{ name: 'a.webp', width: 3, height: 2 }] },
+      { '_hearts/sport.json': { 'a.webp': { count: 3, lastLikedAt: 42 } } },
+    );
+    const res = await call(env, 'GET', '/api/admin/hearts');
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      hearts: [{ album: 'sport', albumTitle: 'Sport', photo: 'a.webp', count: 3, lastLikedAt: 42 }],
+    });
+  });
+
+  it('is empty before the first heart', async () => {
+    const env = makeEnv({ '_data/albums.json': ALBUMS });
+    expect(await (await call(env, 'GET', '/api/admin/hearts')).json()).toEqual({ hearts: [] });
+  });
+
+  it('is not there when the site has hearts off', async () => {
+    const env = { ...makeEnv({ '_data/albums.json': ALBUMS }), HEARTS_RATE_LIMITER: undefined };
+    expect((await call(env, 'GET', '/api/admin/hearts')).status).toBe(404);
   });
 });

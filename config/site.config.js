@@ -13,6 +13,9 @@ export const siteConfig = {
     // { url: 'https://instagram.com/...' },
     // { url: 'mailto:me@example.com', label: 'Write to me' },
   ],
+  // true: a heart button in the full-screen photo, and a Hearts screen in the dashboard.
+  // The Worker also needs HEARTS_RATE_LIMITER in wrangler.json: see CUSTOMIZING.md.
+  hearts: false,
   // Cloudflare Web Analytics, off while cloudflareToken is empty. The token is the beacon
   // token from Cloudflare (Web Analytics → the site → JS snippet); hostname is the published
   // address, e.g. 'example.com': visits to staging or localhost are not counted.

@@ -10,6 +10,8 @@ import { AlbumsScreen } from './features/albums/AlbumsScreen.jsx';
 import { AlbumScreen } from './features/album/AlbumScreen.jsx';
 import { SiteScreen } from './features/site/SiteScreen.jsx';
 import { MessagesScreen } from './features/messages/MessagesScreen.jsx';
+import { HeartsScreen } from './features/hearts/HeartsScreen.jsx';
+import { siteConfig } from '../../config/site.config.js';
 import { CategoriesScreen } from './features/categories/CategoriesScreen.jsx';
 import { categoriesEnabled } from './lib/categories.js';
 import { UploadProvider } from './features/album/upload-context.jsx';
@@ -28,6 +30,7 @@ export const routes = [
       ...(categoriesEnabled() ? [{ path: 'categories', element: <CategoriesScreen /> }] : []),
       { path: 'site', element: <SiteScreen /> },
       { path: 'messages', element: <MessagesScreen /> },
+      ...(siteConfig.hearts ? [{ path: 'hearts', element: <HeartsScreen /> }] : []),
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
@@ -106,6 +109,7 @@ export function Shell() {
       : []),
     { to: '/site', icon: 'site', label: t.common.navSite },
     { to: '/messages', icon: 'messages', label: t.common.navMessages },
+    ...(siteConfig.hearts ? [{ to: '/hearts', icon: 'heart', label: t.common.navHearts }] : []),
   ];
   return (
     <UploadProvider>
