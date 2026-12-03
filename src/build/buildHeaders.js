@@ -4,7 +4,7 @@
  * produces the same CSP as using Terraform.
  *
  * @param {object} config - The wrangler.json configuration object.
- * @param {{allowPlaceholders?: boolean}} [options] - If allowPlaceholders is true,
+ * @param {{allowPlaceholders?: boolean, googleFonts?: boolean, cloudflareAnalytics?: boolean}} [options] - If allowPlaceholders is true,
  *   allows placeholder values in R2 origins. Use only for build verification:
  *   it produces a CSP that authorizes no R2 origin, making the site load no photos.
  *   Never use for a production deploy.
@@ -36,18 +36,23 @@ export function buildHeaders(config, options = {}) {
   const turnstile = config?.vars?.TURNSTILE_SITEKEY ? 'https://challenges.cloudflare.com' : '';
   const conTurnstile = direttiva => (turnstile ? `${direttiva} ${turnstile}` : direttiva);
 
+  // Cloudflare Web Analytics: the beacon script and where it sends the visit. Only when
+  // siteConfig.analytics has a token, like Turnstile.
+  const beaconScript = options.cloudflareAnalytics ? ' https://static.cloudflareinsights.com' : '';
+  const beaconReport = options.cloudflareAnalytics ? ' https://cloudflareinsights.com' : '';
+
   // 'wasm-unsafe-eval': Safari cannot encode WebP in a canvas, so the dashboard compresses
   // photos with a WebAssembly encoder, which CSP blocks without it. It allows compiling
   // WebAssembly only, not eval() of JavaScript.
   const csp = [
     "default-src 'self'",
-    conTurnstile("script-src 'self' 'wasm-unsafe-eval'"),
+    conTurnstile(`script-src 'self' 'wasm-unsafe-eval'${beaconScript}`),
     // Google origins only when theme/fonts.js loads fonts from Google: self-hosted
     // fonts keep visitors' requests on this site.
     options.googleFonts ? "style-src 'self' https://fonts.googleapis.com" : "style-src 'self'",
     options.googleFonts ? "font-src 'self' https://fonts.gstatic.com" : "font-src 'self'",
     `img-src 'self' data: ${lista}`,
-    conTurnstile(`connect-src 'self' ${lista}`),
+    conTurnstile(`connect-src 'self' ${lista}${beaconReport}`),
     "form-action 'self'",
     ...(turnstile ? [`frame-src ${turnstile}`] : []),
     // 'self': the dashboard shows the site in an iframe for its preview; no other site can.

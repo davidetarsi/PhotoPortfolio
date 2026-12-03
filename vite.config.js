@@ -108,6 +108,7 @@ const headersPlugin = () => ({
       source: buildHeaders(wranglerConfig, {
         allowPlaceholders: process.env.ALLOW_PLACEHOLDER_CSP === '1',
         googleFonts: Boolean(fonts.googleFontsUrl),
+        cloudflareAnalytics: Boolean(siteConfig.analytics?.cloudflareToken?.trim()),
       }),
     });
   },

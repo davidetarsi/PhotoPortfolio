@@ -13,6 +13,10 @@ export const siteConfig = {
     // { url: 'https://instagram.com/...' },
     // { url: 'mailto:me@example.com', label: 'Write to me' },
   ],
+  // Cloudflare Web Analytics, off while cloudflareToken is empty. The token is the beacon
+  // token from Cloudflare (Web Analytics → the site → JS snippet); hostname is the published
+  // address, e.g. 'example.com': visits to staging or localhost are not counted.
+  analytics: { cloudflareToken: '', hostname: '' },
   provider: 'r2',
   // Optional chaining: this file is imported by vite.config.js (Node environment)
   // where import.meta.env does not exist. Optional chaining prevents the error.
