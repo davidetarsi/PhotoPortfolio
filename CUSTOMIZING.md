@@ -128,6 +128,24 @@ Names, email addresses and whatever someone chose to write, sitting in your buck
 
 The **Messages** screen uses the authenticated Worker API and reads only from the private bucket. The previous direct-write dashboard routes have been removed; site and album changes now go through a private draft, with separate staging and publish steps. `/admin` and all `/admin/*` paths send anti-framing headers, so the dashboard cannot be embedded in an iframe.
 
+### Hearts on photos (off by default)
+
+Visitors can give a photo a heart from the full-screen view, and the dashboard's **Hearts** screen lists the photos with hearts: how many, and when the last one came. Visitors never see a count. Each browser remembers its own hearts; clearing site data lets someone give a heart again, so read the numbers as an indication, not a vote.
+
+To turn them on:
+
+1. `hearts: true` in `config/site.config.js`.
+2. A rate limiter named `HEARTS_RATE_LIMITER` in `wrangler.json`, and in `env.staging` if you have staging, with its own namespace. Without it `/api/hearts` does not exist, even with the flag on. Put it in `wrangler.example.json` too: `npm run infra:sync` rebuilds `wrangler.json` from it, and gives staging the namespace plus one.
+
+```json
+"ratelimits": [
+  { "name": "CONTACT_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+  { "name": "HEARTS_RATE_LIMITER", "namespace_id": "1003", "simple": { "limit": 10, "period": 60 } }
+]
+```
+
+Counts live in the private bucket, one file per album under `_hearts/`. Only photos of published albums are accepted.
+
 ### `wrangler.json`
 
 The template ships only `wrangler.example.json`. Your site has its own `wrangler.json` — written by `npm run infra:sync`, or copied from the example and filled in by hand — and you **commit it**. Not an oversight: Cloudflare's deploy reads Worker configuration from the repository, so a `wrangler.json` that stays on your computer means a failed deploy.
@@ -234,6 +252,7 @@ Limits to know:
 | `bio`       | Hero text and meta description                             | `'Wedding photographer in Milan.'`                                                               |
 | `heroImage` | Hero photo — referential (album + filename, not URL)       | `{ album: 'weddings', name: 'hero.webp' }`                                                       |
 | `links`     | Links shown in the footer: social profiles, website, email | `[{ url: 'https://instagram.com/...' }, { url: 'mailto:me@example.com', label: 'Write to me' }]` |
+| `hearts`    | A heart button on photos and a Hearts screen; see above    | `false`                                                                                          |
 
 ### `albums.config.js` (albums seed)
 

@@ -13,6 +13,9 @@ export const siteConfig = {
     // { url: 'https://instagram.com/...' },
     // { url: 'mailto:me@example.com', label: 'Write to me' },
   ],
+  // true: a heart button in the full-screen photo, and a Hearts screen in the dashboard.
+  // The Worker also needs HEARTS_RATE_LIMITER in wrangler.json: see CUSTOMIZING.md.
+  hearts: false,
   provider: 'r2',
   // Optional chaining: this file is imported by vite.config.js (Node environment)
   // where import.meta.env does not exist. Optional chaining prevents the error.

@@ -9,10 +9,12 @@ import { texts } from '../../config/texts.config.js';
 
 /**
  * Instantiates a lightbox with photo array.
- * @param {Array} photos - Array of photo objects with fullUrl, name.
+ * @param {Array} photos - Array of photo objects with fullUrl, name and, for hearts, album.
+ * @param {{onClose?: Function, container?: HTMLElement, hearts?: {isLiked: Function, toggle: Function}|null}} [options]
+ *   hearts: when given, a heart button the visitor taps to give or take away a heart.
  * @returns {object} Object with open(index, triggerEl), close(), and destroy() methods.
  */
-export function createLightbox(photos, { onClose, container = document.body } = {}) {
+export function createLightbox(photos, { onClose, container = document.body, hearts = null } = {}) {
   const el = document.createElement('div');
   el.className = 'lightbox';
   el.setAttribute('role', 'dialog');
@@ -26,6 +28,16 @@ export function createLightbox(photos, { onClose, container = document.body } = 
     <button class="lightbox__next" aria-label="${texts.lightbox.next}">›</button>
     <div class="lightbox__caption"></div>
   `;
+  if (hearts) {
+    el.insertAdjacentHTML(
+      'beforeend',
+      html`<button class="lightbox__heart" type="button" aria-pressed="false" aria-label="${texts.lightbox.heart}">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+          <path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" />
+        </svg>
+      </button>`,
+    );
+  }
   container.appendChild(el);
 
   let current = 0;
@@ -35,11 +47,22 @@ export function createLightbox(photos, { onClose, container = document.body } = 
   const closeBtn = el.querySelector('.lightbox__close');
   const prevBtn = el.querySelector('.lightbox__prev');
   const nextBtn = el.querySelector('.lightbox__next');
+  const heartBtn = el.querySelector('.lightbox__heart');
+  // The state each photo shows while its answer is on the way; filled in on the first tap.
+  const pending = new Map();
+
+  function showHeart() {
+    if (!heartBtn) return;
+    const photo = photos[current];
+    const liked = pending.has(current) ? pending.get(current) : hearts.isLiked(photo.album, photo.name);
+    heartBtn.setAttribute('aria-pressed', String(liked));
+  }
 
   function update() {
     imgEl.src = photos[current].fullUrl;
     imgEl.alt = photos[current].name;
     capEl.textContent = `${photos[current].name} · ${current + 1}/${photos.length}`;
+    showHeart();
   }
 
   function open(index, triggerEl) {
@@ -77,6 +100,21 @@ export function createLightbox(photos, { onClose, container = document.body } = 
   }
 
   closeBtn.addEventListener('click', close);
+  heartBtn?.addEventListener('click', e => {
+    e.stopPropagation();
+    const index = current;
+    if (pending.has(index)) return;
+    const photo = photos[index];
+    // Fills at once; the answer only matters if the heart could not be saved.
+    pending.set(index, heartBtn.getAttribute('aria-pressed') !== 'true');
+    showHeart();
+    Promise.resolve(hearts.toggle(photo.album, photo.name))
+      .catch(() => undefined)
+      .finally(() => {
+        pending.delete(index);
+        if (current === index) showHeart();
+      });
+  });
   prevBtn.addEventListener('click', e => {
     e.stopPropagation();
     step(-1);

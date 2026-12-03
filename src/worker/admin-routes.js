@@ -6,6 +6,7 @@
 import { jsonResponse } from './http.js';
 import { verifyAccessJwt } from './access-jwt.js';
 import { handleDraftRequest } from './draft-routes.js';
+import { listHearts } from './hearts-routes.js';
 
 const MESSAGE_ID_RE = /^[A-Za-z0-9-]+$/;
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -48,6 +49,11 @@ export async function handleAdminRequest(request, env, deps = {}) {
 
   const draft = await handleDraftRequest(request, env, pathname);
   if (draft) return draft;
+
+  if (pathname === '/api/admin/hearts' && request.method === 'GET') {
+    if (!env.PRIVATE_BUCKET) return jsonResponse({ error: 'STORAGE_UNAVAILABLE' }, 500);
+    return jsonResponse({ hearts: await listHearts(env) });
+  }
 
   const isMessageRoute = pathname === '/api/admin/messages' || pathname.startsWith('/api/admin/messages/');
   // Messages live only in the private bucket: never read the public photo bucket for them.

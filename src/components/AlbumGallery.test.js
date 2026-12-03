@@ -3,6 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ slot: vi.fn(), emit: vi.fn() }));
 vi.mock('../core/custom-slots.js', () => ({ slot: mocks.slot }));
 vi.mock('../core/events.js', () => ({ emit: mocks.emit }));
+// Hearts off, whatever this site's config says: one test below passes them explicitly.
+vi.mock('../../config/site.config.js', async importOriginal => {
+  const actual = await importOriginal();
+  return { siteConfig: { ...actual.siteConfig, hearts: false } };
+});
 
 import { mountAlbumGallery } from './AlbumGallery.js';
 
@@ -117,5 +122,16 @@ describe('mountAlbumGallery', () => {
     gridContext.onPhotoClick(0, document.createElement('figure'));
     expect(viewer.open).not.toHaveBeenCalled();
     handle.destroy();
+  });
+
+  it('passes the hearts to the viewer', async () => {
+    const hearts = { isLiked: vi.fn(), toggle: vi.fn() };
+    await mountAlbumGallery(container, { photos, texts: {}, hearts });
+    expect(viewerOptions.hearts).toBe(hearts);
+  });
+
+  it('gives the viewer no hearts while the site has them off', async () => {
+    await mountAlbumGallery(container, { photos, texts: {} });
+    expect(viewerOptions.hearts).toBeNull();
   });
 });

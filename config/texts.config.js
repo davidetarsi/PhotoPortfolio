@@ -27,6 +27,8 @@ export const texts = {
     next: 'Next',
     // The label of each photo in the grid, which opens it full screen.
     openPhoto: 'Open photo {nome}',
+    // The heart button in the full-screen photo, only when the site turns hearts on.
+    heart: 'Like this photo',
   },
   about: {
     heading: 'Contact',
@@ -69,6 +71,7 @@ export const texts = {
       allAlbums: '← All albums',
       navAlbums: 'Albums',
       navMessages: 'Messages',
+      navHearts: 'Hearts',
       navSite: 'Site',
       navCategories: 'Categories',
       navLabel: 'Dashboard sections',
@@ -323,6 +326,15 @@ export const texts = {
       deleted: 'Message deleted.',
       reply: 'Reply',
       delete: 'Delete',
+    },
+    hearts: {
+      sectionTitle: 'Hearts',
+      loading: 'Loading hearts…',
+      empty: 'No hearts yet.',
+      loadError: 'Could not load the hearts.',
+      countOne: '1 heart',
+      count: '{n} hearts',
+      lastLiked: 'Last: {data}',
     },
   },
 };
