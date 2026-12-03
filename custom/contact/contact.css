@@ -53,7 +53,6 @@
 
 .cartiglio > *,
 .cartiglio .contact-form__field,
-.cartiglio .contact-form__turnstile,
 .cartiglio__send {
   margin: 0;
   min-width: 0;
@@ -108,7 +107,6 @@
 }
 
 .cartiglio .contact-form__field:nth-child(n + 3),
-.cartiglio .contact-form__turnstile,
 .cartiglio__send {
   grid-column: 1 / -1;
 }
@@ -152,6 +150,15 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--personal-space-2) var(--personal-space-4);
+}
+
+.cartiglio .contact-form__turnstile:empty {
+  display: none;
+}
+
+/* A visible check takes its own line above the button. */
+.cartiglio .contact-form__turnstile {
+  flex-basis: 100%;
 }
 
 .cartiglio .contact-form__submit {

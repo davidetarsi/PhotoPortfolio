@@ -20,7 +20,7 @@ const ROUTES = [
   { path: '/fotografia', selector: 'h1' },
   { path: '/software', selector: '#software-index-title' },
   { path: '/software/packlog', selector: '#software-project-title' },
-  { path: '/about', selector: '#about-heading' },
+  { path: '/contatti', selector: '#contact-heading' },
 ];
 const VIEWPORTS = [
   { width: 390, height: 844 },
@@ -36,6 +36,7 @@ const SAFE_SOURCE_IDS = [
   'site-nav',
   'site-footer',
   'about-heading',
+  'contact-heading',
   'album-title',
   'software-index-title',
   'software-project-title',

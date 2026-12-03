@@ -43,8 +43,11 @@ function sendCell(form) {
   const cell = element('div', { className: 'cartiglio__send' });
   const submit = form.querySelector('.contact-form__submit');
   const feedback = form.querySelector('.contact-form__feedback');
+  // The anti-spam check too: when Cloudflare keeps it invisible, it leaves no empty cell.
+  const turnstile = form.querySelector('.contact-form__turnstile');
   if (!submit) return;
   submit.replaceWith(cell);
+  if (turnstile) cell.append(turnstile);
   cell.append(submit);
   if (feedback) cell.append(feedback);
 }
@@ -70,6 +73,8 @@ export async function mountContactPage({ root, win, referrer, texts, siteConfig,
   const back = element('a', { className: 'contact-back', attrs: { href: MAIN_PAGE } });
   back.append(element('span', { text: '←', attrs: { 'aria-hidden': 'true' } }), ` ${copy.back}`);
   back.addEventListener('click', event => {
+    // cmd, ctrl, shift or the middle button open the chart elsewhere: the browser does that.
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const where = { referrer, origin: win.location.origin, historyLength: win.history.length };
     if (backTarget(where).kind !== 'history') return;
     event.preventDefault();
@@ -111,4 +116,18 @@ export async function mountContactPage({ root, win, referrer, texts, siteConfig,
   sheet.append(title, form, foot);
   root.replaceChildren(back, sheet);
   return { site };
+}
+
+/**
+ * Mounts the page and then tells it is ready, even when mounting failed: the dashboard
+ * preview waits for that signal. The failure still surfaces, after the signal.
+ * @param {{owner: {destroyed: boolean, ready: Function}, mount: () => Promise<{site: object}>}} deps
+ */
+export async function startContactPage({ owner, mount }) {
+  let site = null;
+  try {
+    ({ site } = await mount());
+  } finally {
+    if (!owner.destroyed) owner.ready({ site });
+  }
 }
