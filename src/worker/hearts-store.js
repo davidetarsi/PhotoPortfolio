@@ -61,13 +61,20 @@ async function writeOnce(bucket, key, photo, action, now) {
   const current = await bucket.get(key);
   let doc = {};
   if (current) {
+    const text = await current.text();
     try {
-      const parsed = await current.json();
+      const parsed = JSON.parse(text);
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) doc = parsed;
+      else throw new Error('not an object');
     } catch {
-      // A damaged file starts again from empty rather than blocking every heart.
+      // A damaged file is kept aside, then starts again from empty rather than blocking every heart.
+      await bucket.put(key.replace(/\.json$/, `.damaged-${now}.json`), text, {
+        httpMetadata: { contentType: 'application/json' },
+      });
     }
   }
+  // Nothing to take away: the file stays as it is.
+  if (action === 'remove' && !doc[photo]) return true;
   const written = await bucket.put(key, JSON.stringify(nextHearts(doc, photo, action, now)), {
     httpMetadata: { contentType: 'application/json' },
     onlyIf: current ? { etagMatches: current.etag } : { etagDoesNotMatch: '*' },

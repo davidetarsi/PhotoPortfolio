@@ -51,4 +51,12 @@ describe('HeartsScreen', () => {
     const date = new Date(HEARTS[0].lastLikedAt).toLocaleDateString(siteConfig.language ?? 'it-IT');
     expect(rows[0].textContent).toContain(formatText(t.lastLiked, { data: date }));
   });
+
+  it('shows the count without a date when the date is missing', async () => {
+    fakeWorker({ 'GET /api/admin/hearts': { hearts: [{ ...HEARTS[0], lastLikedAt: null }] } });
+    renderScreen();
+    const [row] = await screen.findAllByRole('listitem');
+    expect(row.textContent).toContain(formatText(t.count, { n: 3 }));
+    expect(row.querySelector('time')).toBeNull();
+  });
 });

@@ -29,6 +29,7 @@ const makeEnv = (initial = {}, messages = {}) => ({
   ASSETS: makeFakeAssets(),
   BUCKET: makeFakeBucket(initial),
   PRIVATE_BUCKET: makeFakeBucket(messages),
+  HEARTS_RATE_LIMITER: { limit: async () => ({ success: true }) },
 });
 const call = (env, method, path, body, headers = {}) =>
   handleAdminRequest(
@@ -298,5 +299,10 @@ describe('GET /api/admin/hearts', () => {
   it('is empty before the first heart', async () => {
     const env = makeEnv({ '_data/albums.json': ALBUMS });
     expect(await (await call(env, 'GET', '/api/admin/hearts')).json()).toEqual({ hearts: [] });
+  });
+
+  it('is not there when the site has hearts off', async () => {
+    const env = { ...makeEnv({ '_data/albums.json': ALBUMS }), HEARTS_RATE_LIMITER: undefined };
+    expect((await call(env, 'GET', '/api/admin/hearts')).status).toBe(404);
   });
 });
