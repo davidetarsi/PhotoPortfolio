@@ -24,6 +24,10 @@
   bottom: var(--space-md);
   left: 50%;
   transform: translateX(-50%);
+  /* Room for the heart on either side, so a long name on a phone ends in … instead of under it. */
+  max-width: calc(100% - 2 * (2.75rem + 2 * var(--space-md)));
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono);
   font-size: 0.65rem;

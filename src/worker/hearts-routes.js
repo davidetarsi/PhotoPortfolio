@@ -94,7 +94,7 @@ export async function handleHeartsRequest(request, env, deps = {}) {
  * Every published photo with at least one heart, most loved first, then the latest heart.
  * Photos no longer published are left out; their counts stay in the files.
  * @param {object} env - BUCKET and PRIVATE_BUCKET.
- * @returns {Promise<Array<{album: string, albumTitle: string, photo: string, count: number, lastLikedAt: number}>>}
+ * @returns {Promise<Array<{album: string, albumTitle: string, photo: string, count: number, lastLikedAt: number|null}>>}
  */
 export async function listHearts(env) {
   const albums = new Map((await publishedAlbums(env)).map(a => [a.slug, a.title]));
@@ -120,9 +120,10 @@ export async function listHearts(env) {
         albumTitle: albums.get(album),
         photo,
         count: entry.count,
-        lastLikedAt: entry.lastLikedAt,
+        // A date that is not a number would break the dashboard: the count stays, the date goes.
+        lastLikedAt: Number.isFinite(entry.lastLikedAt) ? entry.lastLikedAt : null,
       });
     }
   }
-  return hearts.sort((a, b) => b.count - a.count || b.lastLikedAt - a.lastLikedAt);
+  return hearts.sort((a, b) => b.count - a.count || (b.lastLikedAt ?? 0) - (a.lastLikedAt ?? 0));
 }

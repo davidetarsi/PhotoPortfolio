@@ -13,12 +13,14 @@ function safeLocalStorage() {
   }
 }
 
+/** The hearts saved in this browser, or null when the storage cannot be read. */
 function load(storage) {
   try {
-    const saved = JSON.parse(storage?.getItem(STORAGE_KEY) ?? '[]');
+    if (!storage) return null;
+    const saved = JSON.parse(storage.getItem(STORAGE_KEY) ?? '[]');
     return new Set(Array.isArray(saved) ? saved.filter(item => typeof item === 'string') : []);
   } catch {
-    return new Set();
+    return null;
   }
 }
 
@@ -28,12 +30,20 @@ function load(storage) {
  *   toggle resolves with the final state and never rejects: on failure the heart stays as it was.
  */
 export function createHeartsClient({ fetch = globalThis.fetch, storage = safeLocalStorage() } = {}) {
-  const liked = load(storage);
+  let liked = load(storage) ?? new Set();
   const id = (album, photo) => `${album}/${photo}`;
+  // Another tab may have given or taken a heart since: read again before answering.
+  const refresh = () => {
+    liked = load(storage) ?? liked;
+  };
 
   return {
-    isLiked: (album, photo) => liked.has(id(album, photo)),
+    isLiked(album, photo) {
+      refresh();
+      return liked.has(id(album, photo));
+    },
     async toggle(album, photo) {
+      refresh();
       const key = id(album, photo);
       const wasLiked = liked.has(key);
       try {

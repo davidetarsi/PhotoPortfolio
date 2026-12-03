@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createLightbox } from './Lightbox.js';
 import { texts } from '../../config/texts.config.js';
 
@@ -252,6 +254,18 @@ describe('createLightbox hearts', () => {
     await vi.waitFor(() => expect(heart().getAttribute('aria-pressed')).toBe('false'));
   });
 
+  it('can be tapped again after a heart client that throws at once', async () => {
+    hearts.toggle = vi.fn(() => {
+      throw new Error('broken client');
+    });
+    lb = createLightbox(albumPhotos, { hearts });
+    lb.open(0);
+    heart().click();
+    await vi.waitFor(() => expect(heart().getAttribute('aria-pressed')).toBe('false'));
+    heart().click();
+    expect(hearts.toggle).toHaveBeenCalledTimes(2);
+  });
+
   it('does not let a late answer change the heart of the next photo', async () => {
     const answer = deferred();
     hearts.toggle = vi.fn(() => answer.promise);
@@ -291,5 +305,17 @@ describe('createLightbox hearts', () => {
     document.querySelector('.lightbox').dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(document.querySelector('.lightbox__close'));
+  });
+});
+
+describe('lightbox styles', () => {
+  const css = readFileSync(resolve(process.cwd(), 'src/styles/lightbox.css'), 'utf8');
+  const rule = selector => css.match(new RegExp(`\\${selector}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+
+  it('keeps a long caption clear of the heart, cut short instead of running under it', () => {
+    const caption = rule('.lightbox__caption');
+    expect(caption).toMatch(/max-width:\s*calc\(100% - 2 \* \(2\.75rem \+ 2 \* var\(--space-md\)\)\)/);
+    expect(caption).toMatch(/overflow:\s*hidden/);
+    expect(caption).toMatch(/text-overflow:\s*ellipsis/);
   });
 });

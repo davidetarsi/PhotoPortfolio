@@ -50,11 +50,13 @@ export function HeartsScreen() {
                 <p className="dash-heart__count">
                   {entry.count === 1 ? t.countOne : formatText(t.count, { n: entry.count })}
                 </p>
-                <time className="dash-heart__date" dateTime={new Date(entry.lastLikedAt).toISOString()}>
-                  {formatText(t.lastLiked, {
-                    data: new Date(entry.lastLikedAt).toLocaleDateString(siteConfig.language ?? 'it-IT'),
-                  })}
-                </time>
+                {entry.lastLikedAt !== null && (
+                  <time className="dash-heart__date" dateTime={new Date(entry.lastLikedAt).toISOString()}>
+                    {formatText(t.lastLiked, {
+                      data: new Date(entry.lastLikedAt).toLocaleDateString(siteConfig.language ?? 'it-IT'),
+                    })}
+                  </time>
+                )}
               </div>
             </li>
           ))}
