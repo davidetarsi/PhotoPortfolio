@@ -1,6 +1,7 @@
 import { handleDataRequest } from './worker/data-routes.js';
 import { handleAdminRequest } from './worker/admin-routes.js';
 import { handleContactRequest } from './worker/contact-routes.js';
+import { handleHeartsRequest } from './worker/hearts-routes.js';
 import { serveAlbumPage } from './worker/album-page.js';
 import { handleSitemapRequest } from './worker/sitemap.js';
 import { TEMPLATE_ROUTES } from './shared/content-rules.js';
@@ -17,6 +18,7 @@ async function dispatch(request, env) {
   if (pathname.startsWith('/api/data/')) return handleDataRequest(request, env);
   if (pathname.startsWith('/api/admin/')) return handleAdminRequest(request, env);
   if (pathname === '/api/contact') return handleContactRequest(request, env);
+  if (pathname === '/api/hearts') return handleHeartsRequest(request, env);
   if (pathname === '/sitemap.xml') return handleSitemapRequest(request, env);
 
   const page = TEMPLATE_ROUTES.pages[pathname];

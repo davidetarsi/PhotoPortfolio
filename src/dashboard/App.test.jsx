@@ -19,6 +19,12 @@ vi.mock('../../config/admin.config.js', () => ({
   adminConfig: { backgroundImageUrl: '', categories: false },
 }));
 
+// And without hearts (features/hearts/hearts-nav.test.jsx covers the one with hearts).
+vi.mock('../../config/site.config.js', async importOriginal => {
+  const actual = await importOriginal();
+  return { siteConfig: { ...actual.siteConfig, hearts: false } };
+});
+
 vi.mock('./lib/encoder.js', () => ({
   makeProcessDeps: async () => ({
     decode: async () => ({ bitmap: {}, width: 4, height: 3 }),
@@ -263,5 +269,13 @@ describe('dashboard frame', () => {
     expect(await screen.findByRole('heading', { name: texts.admin.albums.sectionTitle })).toBeTruthy();
     expect(router.state.location.pathname).toBe('/');
     expect(screen.queryByRole('link', { name: texts.admin.common.navCategories })).toBeNull();
+  });
+
+  it('without hearts in the config there is no Hearts section, and its address shows the albums', async () => {
+    fakeWorker({ 'GET /api/admin/draft': DRAFT, 'GET /api/admin/draft/status': STATUS });
+    const { router } = renderDashboard('/hearts');
+    expect(await screen.findByRole('heading', { name: texts.admin.albums.sectionTitle })).toBeTruthy();
+    expect(router.state.location.pathname).toBe('/');
+    expect(screen.queryByRole('link', { name: texts.admin.common.navHearts })).toBeNull();
   });
 });

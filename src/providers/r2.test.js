@@ -22,6 +22,7 @@ describe('photosFromManifest', () => {
     expect(photos).toEqual([
       {
         name: 'a.webp',
+        album: 'sport',
         width: 10,
         height: 20,
         gridUrl: 'https://pub.r2.dev/sport/a.webp',

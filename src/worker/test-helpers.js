@@ -2,14 +2,20 @@
 
 /**
  * Creates a fake R2 bucket implementation for testing.
- * Mimics R2 get, put, delete, and paginated list operations.
+ * Mimics R2 get, put (with onlyIf on the etag), delete, and paginated list operations.
  * @param {Object} [initial] - Initial key-value pairs.
  * @returns {Object} Fake bucket with store, get, put, delete, list methods.
  */
 export function makeFakeBucket(initial = {}) {
-  const store = new Map(); // key → { text, contentType }
+  const store = new Map(); // key → { text, contentType, etag }
+  let version = 0;
+  const nextEtag = () => `v${++version}`;
   for (const [k, v] of Object.entries(initial)) {
-    store.set(k, { text: typeof v === 'string' ? v : JSON.stringify(v), contentType: 'application/json' });
+    store.set(k, {
+      text: typeof v === 'string' ? v : JSON.stringify(v),
+      contentType: 'application/json',
+      etag: nextEtag(),
+    });
   }
   const toText = async value => {
     if (typeof value === 'string') return value;
@@ -28,10 +34,18 @@ export function makeFakeBucket(initial = {}) {
         json: async () => JSON.parse(rec.text),
         body: new Response(rec.text).body,
         httpMetadata: { contentType: rec.contentType },
+        etag: rec.etag,
       };
     },
+    // Like R2: a write whose onlyIf does not hold changes nothing and returns null.
     async put(key, value, opts = {}) {
-      store.set(key, { text: await toText(value), contentType: opts.httpMetadata?.contentType });
+      const current = store.get(key);
+      const { etagMatches, etagDoesNotMatch } = opts.onlyIf ?? {};
+      if (etagMatches !== undefined && current?.etag !== etagMatches) return null;
+      if (etagDoesNotMatch === '*' && current) return null;
+      const etag = nextEtag();
+      store.set(key, { text: await toText(value), contentType: opts.httpMetadata?.contentType, etag });
+      return { key, etag };
     },
     async delete(keys) {
       for (const k of Array.isArray(keys) ? keys : [keys]) store.delete(k);

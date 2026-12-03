@@ -66,4 +66,24 @@ describe('personal site seed configuration', () => {
     expect(serialized).not.toContain('TURNSTILE_SECRET');
     expect(serialized).not.toContain('CONTACT_NOTIFY_URL');
   });
+
+  it('turns hearts on, at most 10 a minute from one address, in production and staging', () => {
+    const example = JSON.parse(
+      readFileSync(new URL('../wrangler.example.json', new URL(import.meta.url)), 'utf8'),
+    );
+    const hearts = list => list?.find(limit => limit.name === 'HEARTS_RATE_LIMITER');
+    expect(siteConfig.hearts).toBe(true);
+    expect(hearts(wrangler.ratelimits)).toEqual({
+      name: 'HEARTS_RATE_LIMITER',
+      namespace_id: '1003',
+      simple: { limit: 10, period: 60 },
+    });
+    expect(hearts(wrangler.env.staging.ratelimits)).toEqual({
+      name: 'HEARTS_RATE_LIMITER',
+      namespace_id: '1004',
+      simple: { limit: 10, period: 60 },
+    });
+    // npm run infra:sync rebuilds wrangler.json from the example: the limiter must be there too.
+    expect(hearts(example.ratelimits)).toEqual(hearts(wrangler.ratelimits));
+  });
 });
