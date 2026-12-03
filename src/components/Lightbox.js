@@ -108,7 +108,8 @@ export function createLightbox(photos, { onClose, container = document.body, hea
     // Fills at once; the answer only matters if the heart could not be saved.
     pending.set(index, heartBtn.getAttribute('aria-pressed') !== 'true');
     showHeart();
-    Promise.resolve(hearts.toggle(photo.album, photo.name))
+    // Called inside the promise, so a client that throws at once cannot leave the heart stuck.
+    new Promise(resolve => resolve(hearts.toggle(photo.album, photo.name)))
       .catch(() => undefined)
       .finally(() => {
         pending.delete(index);

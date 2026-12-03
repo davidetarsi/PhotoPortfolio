@@ -94,6 +94,35 @@ describe('applyHeart', () => {
   });
 });
 
+describe('applyHeart on files it cannot use', () => {
+  it('keeps a damaged file aside before starting again from empty', async () => {
+    const bucket = makeFakeBucket({ [key]: '{not json' });
+    expect(await applyHeart(bucket, 'sport', 'a.webp', 'add', 100)).toBe(true);
+    expect(bucket.store.get(`${HEARTS_PREFIX}sport.damaged-100.json`).text).toBe('{not json');
+    expect(await read(bucket)).toEqual({ 'a.webp': { count: 1, lastLikedAt: 100 } });
+  });
+
+  it('does not write when there is no heart to take away', async () => {
+    const bucket = makeFakeBucket({ [key]: { 'b.webp': { count: 1, lastLikedAt: 50 } } });
+    const { etag } = bucket.store.get(key);
+    let puts = 0;
+    const put = bucket.put.bind(bucket);
+    bucket.put = async (...args) => {
+      puts += 1;
+      return put(...args);
+    };
+    expect(await applyHeart(bucket, 'sport', 'a.webp', 'remove', 100)).toBe(true);
+    expect(puts).toBe(0);
+    expect(bucket.store.get(key).etag).toBe(etag);
+  });
+
+  it('does not create the album file to take a heart away', async () => {
+    const bucket = makeFakeBucket();
+    expect(await applyHeart(bucket, 'sport', 'a.webp', 'remove', 100)).toBe(true);
+    expect(bucket.store.has(key)).toBe(false);
+  });
+});
+
 describe('makeFakeBucket conditional writes', () => {
   it('refuses a write against an old etag', async () => {
     const bucket = makeFakeBucket({ [key]: '{}' });
