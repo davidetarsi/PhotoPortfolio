@@ -132,4 +132,14 @@ describe('buildHeaders', () => {
     );
     expect(h).toContain('Content-Security-Policy');
   });
+
+  it('apre la CSP a Cloudflare Web Analytics solo quando è accesa', () => {
+    const csp = headers => headers.split('\n').find(r => r.includes('Content-Security-Policy'));
+    const spenta = csp(buildHeaders(CONFIG));
+    expect(spenta).not.toContain('cloudflareinsights.com');
+    const accesa = csp(buildHeaders(CONFIG, { cloudflareAnalytics: true }));
+    expect(accesa).toMatch(/script-src[^;]* https:\/\/static\.cloudflareinsights\.com/);
+    expect(accesa).toMatch(/connect-src[^;]* https:\/\/cloudflareinsights\.com/);
+    expect(accesa).not.toMatch(/img-src[^;]*cloudflareinsights/);
+  });
 });
