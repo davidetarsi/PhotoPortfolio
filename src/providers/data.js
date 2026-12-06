@@ -3,7 +3,13 @@
  * Every function returns a result object, never throws. Callers decide asymmetric
  * fallback behavior for each case (e.g., use build config if fetch fails).
  */
-import { validateSiteShape, validateAlbumsShape, validateManifestShape, validateConfigShape } from '../shared/content-rules.js';
+import {
+  validateSiteShape,
+  validateAlbumsShape,
+  validateManifestShape,
+  validateConfigShape,
+} from '../shared/content-rules.js';
+import { isPreview, startPreviewBridge } from '../core/preview-mode.js';
 
 /**
  * Fetches and validates JSON from a URL.
@@ -30,12 +36,54 @@ async function fetchValidated(url, validate) {
   return { ok: true, data };
 }
 
+// Preview mode (`?preview=1`, the dashboard's iframe): every page — template or custom/ —
+// reads its data through this module, so this is where the draft replaces the published
+// data. The draft routes are behind Cloudflare Access: without the dashboard's sign-in
+// they fail, and the preview bridge says the preview is unavailable.
+const PREVIEW = isPreview();
+let draftRequest;
+const fetchDraft = () => {
+  draftRequest ??= fetchValidated('/api/admin/draft', data =>
+    data && typeof data === 'object' && Array.isArray(data.albums) ? { ok: true } : { ok: false },
+  );
+  return draftRequest;
+};
+if (PREVIEW) startPreviewBridge({ draft: fetchDraft });
+
+/** Where preview photos come from: the draft's waiting photos first, then the public ones. */
+export const PREVIEW_PHOTO_BASE = '/api/admin/preview/photo';
+
 /**
- * Fetches site metadata (name, bio, hero, social).
+ * Fetches site metadata (name, bio, hero, links, texts).
  * @returns {Promise<{ok: true, data: object} | {ok: false, error: string}>} Site data or error.
  */
-export function fetchSite() {
-  return fetchValidated('/api/data/site', validateSiteShape);
+export async function fetchSite() {
+  if (!PREVIEW) return fetchValidated('/api/data/site', validateSiteShape);
+  const res = await fetchDraft();
+  if (!res.ok) return res;
+  if (res.data.site === null) return { ok: false, error: 'NOT_FOUND' };
+  return validateSiteShape(res.data.site).ok
+    ? { ok: true, data: res.data.site }
+    : { ok: false, error: 'MALFORMED' };
+}
+
+/**
+ * Fetches the albums with their categories (albums.json; the draft in preview mode).
+ * @returns {Promise<{ok: true, data: {albums: Array, categories: Array}} | {ok: false, error: string}>}
+ */
+export async function fetchAlbumCollection() {
+  if (PREVIEW) {
+    const res = await fetchDraft();
+    if (!res.ok) return res;
+    const collection = { albums: res.data.albums, categories: res.data.categories ?? [] };
+    return validateAlbumsShape(collection).ok
+      ? { ok: true, data: collection }
+      : { ok: false, error: 'MALFORMED' };
+  }
+  const res = await fetchValidated('/api/data/albums', validateAlbumsShape);
+  return res.ok
+    ? { ok: true, data: { albums: res.data.albums, categories: res.data.categories ?? [] } }
+    : res;
 }
 
 /**
@@ -43,7 +91,7 @@ export function fetchSite() {
  * @returns {Promise<{ok: true, data: Array} | {ok: false, error: string}>} Albums array or error.
  */
 export async function fetchAlbums() {
-  const res = await fetchValidated('/api/data/albums', validateAlbumsShape);
+  const res = await fetchAlbumCollection();
   return res.ok ? { ok: true, data: res.data.albums } : res;
 }
 
@@ -53,13 +101,20 @@ export async function fetchAlbums() {
  * @returns {Promise<{ok: true, data: Array} | {ok: false, error: string}>} Photo array or error.
  */
 export function fetchManifest(slug) {
-  return fetchValidated(`/api/data/albums/${slug}/manifest`, validateManifestShape);
+  const base = PREVIEW ? '/api/admin/draft/albums' : '/api/data/albums';
+  return fetchValidated(`${base}/${slug}/manifest`, validateManifestShape);
 }
 
 /**
- * Fetches runtime configuration (R2 URL, Turnstile sitekey).
+ * Fetches runtime configuration (R2 URL, Turnstile sitekey). In preview mode photos are
+ * served by the Worker, so that photos not yet published show too.
  * @returns {Promise<{ok: true, data: object} | {ok: false, error: string}>} Config or error.
  */
-export function fetchConfig() {
-  return fetchValidated('/api/data/config', validateConfigShape);
+export async function fetchConfig() {
+  const res = await fetchValidated('/api/data/config', validateConfigShape);
+  if (!PREVIEW || !res.ok) return res;
+  return {
+    ok: true,
+    data: { ...res.data, r2PublicUrl: `${globalThis.location.origin}${PREVIEW_PHOTO_BASE}` },
+  };
 }

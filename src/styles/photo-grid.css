@@ -24,7 +24,20 @@
   overflow: hidden;
   border-radius: var(--radius-md);
   background: var(--color-surface);
+}
+
+.photo-grid__open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
   cursor: pointer;
+}
+
+/* The figure clips its corners, so the ring sits inside the photo. */
+.photo-grid__open:focus-visible {
+  outline-offset: -3px;
 }
 
 .photo-grid__item img {
@@ -42,7 +55,9 @@
 @media (hover: hover) {
   .photo-grid__item:hover img {
     transform: scale(1.02);
-    transition: opacity 0.5s ease, transform 0.3s ease;
+    transition:
+      opacity 0.5s ease,
+      transform 0.3s ease;
   }
 }
 
@@ -67,6 +82,59 @@
   }
 }
 
+.photo-grid__item:focus-within .photo-grid__caption {
+  opacity: 1;
+}
+
+/* Only with siteConfig.hearts on: always in view, outlined before the heart, filled after.
+   A disc behind it keeps it readable on any photo; the button itself is the 44px target. */
+.photo-grid__heart {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-on-overlay);
+  cursor: pointer;
+}
+
+.photo-grid__heart::before {
+  content: '';
+  position: absolute;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--color-overlay-button);
+}
+
+.photo-grid__heart svg {
+  position: relative;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.photo-grid__heart[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+
+.photo-grid__heart:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -4px;
+  border-radius: 50%;
+}
+
+/* The name that shows on hover stays clear of the heart. */
+.photo-grid__item:has(.photo-grid__heart) .photo-grid__caption {
+  padding-right: 3rem;
+}
+
 .photo-grid__skeleton {
   break-inside: avoid;
   margin: 0 0 var(--grid-gap);
@@ -82,13 +150,21 @@
 }
 
 @keyframes photo-grid-shimmer {
-  to { background-position: -200% 0; }
+  to {
+    background-position: -200% 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .photo-grid__skeleton { animation: none; }
-  .photo-grid__item img { transition: none; }
-  .photo-grid__item:hover img { transform: none; }
+  .photo-grid__skeleton {
+    animation: none;
+  }
+  .photo-grid__item img {
+    transition: none;
+  }
+  .photo-grid__item:hover img {
+    transform: none;
+  }
 }
 
 .photo-grid__error {

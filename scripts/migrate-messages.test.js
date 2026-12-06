@@ -5,10 +5,18 @@ function memoryBucket(initial = {}, { corruptPut = false } = {}) {
   const store = new Map(Object.entries(initial));
   return {
     store,
-    async list(prefix) { return [...store.keys()].filter(key => key.startsWith(prefix)); },
-    async get(key) { return store.has(key) ? { body: store.get(key), contentType: 'application/json' } : null; },
-    async put(key, body) { store.set(key, corruptPut ? `${body}x` : body); },
-    async delete(key) { store.delete(key); },
+    async list(prefix) {
+      return [...store.keys()].filter(key => key.startsWith(prefix));
+    },
+    async get(key) {
+      return store.has(key) ? { body: store.get(key), contentType: 'application/json' } : null;
+    },
+    async put(key, body) {
+      store.set(key, corruptPut ? `${body}x` : body);
+    },
+    async delete(key) {
+      store.delete(key);
+    },
   };
 }
 
@@ -34,7 +42,10 @@ describe('migrateMessages', () => {
     const target = memoryBucket();
     const report = await migrateMessages({ source, target, copy: true });
     expect(report).toMatchObject({ found: 2, copied: 2, verified: 2, deleted: 0 });
-    expect([...target.store.keys()].sort()).toEqual(['_messages/2026-01-01-aaaaaa.json', '_messages/2026-01-02-bbbbbb.json']);
+    expect([...target.store.keys()].sort()).toEqual([
+      '_messages/2026-01-01-aaaaaa.json',
+      '_messages/2026-01-02-bbbbbb.json',
+    ]);
     expect(source.store.size).toBe(4);
   });
 
@@ -57,7 +68,8 @@ describe('migrateMessages', () => {
   });
 
   it('refuses --delete-source without --copy', async () => {
-    await expect(migrateMessages({ source: memoryBucket(), target: memoryBucket(), deleteSource: true }))
-      .rejects.toThrow('--delete-source requires --copy');
+    await expect(
+      migrateMessages({ source: memoryBucket(), target: memoryBucket(), deleteSource: true }),
+    ).rejects.toThrow('--delete-source requires --copy');
   });
 });

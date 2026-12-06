@@ -12,6 +12,6 @@
  * @returns {Promise<Array<{name: string, gridUrl: string, fullUrl: string}>>}
  * @throws {Error} If the provider is unreachable or the album doesn't exist.
  */
-export async function listPhotos(albumRef, ...providerArgs) {
+export async function listPhotos(_albumRef, ..._providerArgs) {
   throw new Error('listPhotos() non implementato — usa un provider concreto (es. r2.js)');
 }

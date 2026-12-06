@@ -26,8 +26,7 @@ describe('createAlbumCard', () => {
 
   it('renders cover image when provided', () => {
     const el = createAlbumCard(album);
-    expect(el.querySelector('.album-card__img').getAttribute('src'))
-      .toBe('https://example.com/cover.jpg');
+    expect(el.querySelector('.album-card__img').getAttribute('src')).toBe('https://example.com/cover.jpg');
   });
 
   it('renders description when provided', () => {

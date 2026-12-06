@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "skips": [
+    {
+      "file": "scripts/projects-preview.integration.test.js",
+      "fullName": "projects draft preview isolation HTTP preview (explicit opt-in; not a browser visual check) binds port 0 to an ephemeral loopback port and closes it",
+      "reason": "Opt-in integration preview; this deterministic unit run does not start the preview server."
+    },
+    {
+      "file": "scripts/projects-preview.integration.test.js",
+      "fullName": "projects draft preview isolation HTTP preview (explicit opt-in; not a browser visual check) serves both projects, their covers, noindex headers and unknown-resource 404s",
+      "reason": "Opt-in integration preview; this deterministic unit run does not start the preview server."
+    },
+    {
+      "file": "src/core/custom-slots.test.js",
+      "fullName": "custom slots wiring resolves the template landing when custom/ is absent",
+      "reason": "This fallback-specific case is skipped when a custom slot is present; the separate custom-slot contract test runs in that configuration."
+    }
+  ]
+}

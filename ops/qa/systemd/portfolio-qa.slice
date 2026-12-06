@@ -1,0 +1,8 @@
+[Unit]
+Description=Aggregate resource limits for Portfolio QA controller and workers
+
+[Slice]
+CPUQuota=200%
+MemoryHigh=2G
+MemoryMax=3G
+TasksMax=256

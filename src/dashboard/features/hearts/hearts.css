@@ -1,0 +1,38 @@
+.dash-hearts__list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dash-heart {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+  min-width: 0;
+  padding: 0.6rem;
+  border: 1px solid var(--admin-line);
+  border-radius: 0.75rem;
+  background: var(--admin-surface);
+}
+.dash-heart__photo {
+  flex: 0 0 auto;
+  width: 4.5rem;
+  height: 4.5rem;
+  object-fit: cover;
+  border-radius: 0.4rem;
+}
+.dash-heart__text {
+  min-width: 0;
+}
+.dash-heart__album,
+.dash-heart__count {
+  margin: 0;
+}
+.dash-heart__count {
+  font-weight: 600;
+}
+.dash-heart__date {
+  color: var(--admin-muted);
+  font: 0.75rem/1.3 var(--admin-font-mono);
+}

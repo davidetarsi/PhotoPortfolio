@@ -26,7 +26,15 @@ describe('validateContactShape', () => {
   });
 
   it('rifiuta un email senza forma di email', () => {
-    for (const email of ['mario', 'mario@', '@esempio.it', 'mario esempio.it', 'a"b@esempio.it', 'a<b@esempio.it', 'a@es>empio.it']) {
+    for (const email of [
+      'mario',
+      'mario@',
+      '@esempio.it',
+      'mario esempio.it',
+      'a"b@esempio.it',
+      'a<b@esempio.it',
+      'a@es>empio.it',
+    ]) {
       expect(validateContactShape({ ...valido, email }).ok).toBe(false);
     }
   });
@@ -61,18 +69,28 @@ describe('contactFieldErrors', () => {
   });
 
   it.each(['mario', 'mario@gmail', '@gmail.com', 'mario@.com', 'ma rio@gmail.com', 'mario@gmail.'])(
-    'rejects %s as an invalid email, like the Worker', email => {
+    'rejects %s as an invalid email, like the Worker',
+    email => {
       expect(contactFieldErrors({ ...valid, email })).toEqual({ email: 'invalidEmail' });
       expect(validateContactShape({ ...valid, email }).ok).toBe(false);
-    });
+    },
+  );
 
   it('reports empty and blank required fields', () => {
-    expect(contactFieldErrors({ name: ' ', email: '', message: '' }))
-      .toEqual({ name: 'required', email: 'required', message: 'required' });
+    expect(contactFieldErrors({ name: ' ', email: '', message: '' })).toEqual({
+      name: 'required',
+      email: 'required',
+      message: 'required',
+    });
   });
 
   it('reports fields over the limits', () => {
-    expect(contactFieldErrors({ ...valid, message: 'a'.repeat(LIMITS.message + 1), subject: 'a'.repeat(LIMITS.subject + 1) }))
-      .toEqual({ message: 'tooLong', subject: 'tooLong' });
+    expect(
+      contactFieldErrors({
+        ...valid,
+        message: 'a'.repeat(LIMITS.message + 1),
+        subject: 'a'.repeat(LIMITS.subject + 1),
+      }),
+    ).toEqual({ message: 'tooLong', subject: 'tooLong' });
   });
 });

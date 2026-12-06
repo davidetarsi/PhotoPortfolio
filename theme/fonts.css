@@ -1,0 +1,8 @@
+/* Self-hosted web fonts (see theme/fonts.js). Vite copies the woff2 files into the build.
+   Change the weights here and the families in theme/tokens.css together. */
+@import '@fontsource/sora/300.css';
+@import '@fontsource/sora/400.css';
+@import '@fontsource/sora/600.css';
+@import '@fontsource-variable/fraunces/opsz.css';
+@import '@fontsource-variable/fraunces/opsz-italic.css';
+@import '@fontsource/ibm-plex-mono/400.css';

@@ -10,8 +10,8 @@
 # select "Copy account ID".
 account_id = "paste-your-cloudflare-account-id"
 
-# Base name for resources created by Terraform. It becomes the production R2
-# bucket name.
+# Base name for resources created by Terraform. It becomes the public production
+# photo bucket name; Terraform also creates a private bucket with the -private suffix.
 # Use the exact existing bucket prefix when importing live infrastructure.
 # For a disposable test, choose a unique name such as
 # "photo-portfolio-template-smoke-20260922".
@@ -27,7 +27,9 @@ access_team_domain = "your-team.cloudflareaccess.com"
 # zone you control; no DNS record is required for that test.
 prod_hostname = "portfolio.example.com"
 
-# Staging is optional and disabled by default. If an existing installation
+# Staging is optional and disabled by default. false creates two production buckets
+# (photo and private); true creates four buckets total (production and staging
+# photo/private pairs). If an existing installation
 # already has staging resources, set this to true BEFORE the first plan after
 # upgrading, or Terraform will propose destroying them.
 enable_staging = false

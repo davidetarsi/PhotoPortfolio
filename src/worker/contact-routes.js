@@ -5,8 +5,8 @@
  */
 import { jsonResponse } from './http.js';
 import { validateContactShape } from '../shared/contact-rules.js';
-import { buildMessage, messageKey } from '../utils/buildMessage.js';
-import { notifyBody } from '../utils/notifyBody.js';
+import { buildMessage, messageKey } from './lib/buildMessage.js';
+import { notifyBody } from './lib/notifyBody.js';
 import { verifyTurnstile } from './turnstile.js';
 import { readBoundedBody } from './bounded-body.js';
 
@@ -18,6 +18,10 @@ class NotificationHttpError extends Error {
     super('notification endpoint rejected the request');
     this.status = status;
   }
+}
+
+function isConfigured(value) {
+  return typeof value === 'string' && value.trim() !== '';
 }
 
 function randSuffix() {
@@ -45,10 +49,19 @@ async function inviaNotifica(env, messaggio, adminUrl) {
 export async function handleContactRequest(request, env, deps = {}) {
   if (request.method !== 'POST') return jsonResponse({ error: 'METHOD_NOT_ALLOWED' }, 405);
 
+  // Fail closed: a form that refuses is noticed at once, one that accepts everything is not.
+  // Turnstile is optional unless TURNSTILE_REQUIRED is "true", but never half configured:
+  // a sitekey without its secret would draw the widget and verify nothing.
   const limiter = env.CONTACT_RATE_LIMITER;
-  if (typeof env.TURNSTILE_SECRET !== 'string' || !env.TURNSTILE_SECRET.trim() ||
-      typeof env.TURNSTILE_SITEKEY !== 'string' || !env.TURNSTILE_SITEKEY.trim() ||
-      typeof limiter?.limit !== 'function') {
+  const hasSecret = isConfigured(env.TURNSTILE_SECRET);
+  const hasSitekey = isConfigured(env.TURNSTILE_SITEKEY);
+  const turnstileRequired = env.TURNSTILE_REQUIRED === 'true';
+  if (
+    (hasSitekey && !hasSecret) ||
+    (turnstileRequired && !(hasSecret && hasSitekey)) ||
+    typeof limiter?.limit !== 'function'
+  ) {
+    console.error('contact: Turnstile or CONTACT_RATE_LIMITER is not configured; refusing submissions.');
     return jsonResponse({ error: 'PROTECTION_UNAVAILABLE' }, 503);
   }
 
@@ -71,9 +84,9 @@ export async function handleContactRequest(request, env, deps = {}) {
   const now = deps.now ?? Date.now;
   const rand = deps.rand ?? randSuffix;
   const notify = deps.notify ?? inviaNotifica;
-  const verify = deps.verify ?? ((token, options) => verifyTurnstile(
-    token, env.TURNSTILE_SECRET, deps.fetch ?? fetch, options,
-  ));
+  const verify =
+    deps.verify ??
+    ((token, options) => verifyTurnstile(token, env.TURNSTILE_SECRET, deps.fetch ?? fetch, options));
 
   if (!/^application\/json(?:\s*;|\s*$)/i.test(request.headers.get('Content-Type') ?? '')) {
     return jsonResponse({ error: 'UNSUPPORTED_MEDIA_TYPE' }, 415);
@@ -101,31 +114,39 @@ export async function handleContactRequest(request, env, deps = {}) {
   const esito = validateContactShape(data);
   if (!esito.ok) return jsonResponse({ error: 'INVALID', detail: esito.error }, 400);
 
-  const token = data?.['cf-turnstile-response'];
-  if (typeof token !== 'string' || token.trim().length === 0 || token.length > 2048) {
-    return jsonResponse({ error: 'CHALLENGE_FAILED' }, 403);
-  }
-  const url = new URL(request.url);
-  let verified = false;
-  try {
-    verified = await verify(token, {
-      required: true,
-      expectedHostname: url.hostname,
-      expectedAction: 'contact',
-    });
-  } catch {
-    verified = false;
-  }
-  if (!verified) {
-    return jsonResponse({ error: 'CHALLENGE_FAILED' }, 403);
+  // With a secret, every submission must carry a token Cloudflare confirms for this
+  // hostname and the "contact" action. Without one, the honeypot and the rate limit remain.
+  if (hasSecret) {
+    const token = data?.['cf-turnstile-response'];
+    if (typeof token !== 'string' || token.trim().length === 0 || token.length > 2048) {
+      return jsonResponse({ error: 'CHALLENGE_FAILED' }, 403);
+    }
+    const url = new URL(request.url);
+    let verified = false;
+    try {
+      verified = await verify(token, {
+        required: true,
+        expectedHostname: url.hostname,
+        expectedAction: 'contact',
+      });
+    } catch {
+      verified = false;
+    }
+    if (!verified) {
+      return jsonResponse({ error: 'CHALLENGE_FAILED' }, 403);
+    }
   }
 
   // Call now() exactly once: calling it twice produces different timestamps
   // for the key and the message content. Tests with frozen time would never catch this.
+  // Messages are personal data: only the private bucket, never the public photo bucket.
+  if (!env.PRIVATE_BUCKET) {
+    console.error('contact: PRIVATE_BUCKET binding is missing; refusing submissions.');
+    return jsonResponse({ error: 'STORAGE_UNAVAILABLE' }, 500);
+  }
   const ts = now();
   const messaggio = buildMessage(data, ts);
   try {
-    if (!env.PRIVATE_BUCKET) throw new Error('private message binding missing');
     await env.PRIVATE_BUCKET.put(messageKey(ts, rand()), JSON.stringify(messaggio), {
       httpMetadata: { contentType: 'application/json' },
     });
@@ -139,8 +160,10 @@ export async function handleContactRequest(request, env, deps = {}) {
     const adminUrl = new URL('/admin', request.url).href;
     await notify(env, messaggio, adminUrl);
   } catch (err) {
-    console.error('notification failed:',
-      err instanceof NotificationHttpError ? `HTTP ${err.status}` : 'request error');
+    console.error(
+      'notification failed:',
+      err instanceof NotificationHttpError ? `HTTP ${err.status}` : 'request error',
+    );
   }
 
   return jsonResponse({ ok: true });

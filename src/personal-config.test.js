@@ -6,16 +6,14 @@ import { albums } from '../config/albums.config.js';
 import { siteConfig } from '../config/site.config.js';
 import { texts } from '../config/texts.config.js';
 
-const wrangler = JSON.parse(
-  readFileSync(new URL('../wrangler.json', new URL(import.meta.url)), 'utf8'),
-);
+const wrangler = JSON.parse(readFileSync(new URL('../wrangler.json', new URL(import.meta.url)), 'utf8'));
 
 describe('personal site seed configuration', () => {
   it('keeps the personal identity and the new hero shape', () => {
     expect(siteConfig.name).toBe('Davide Tarsi');
     expect(siteConfig.bio).toBe('Fotografo sportivo e di viaggio.');
     expect(siteConfig.language).toBe('it');
-    expect(siteConfig.social).toEqual(expect.any(Object));
+    expect(siteConfig.links).toEqual(expect.any(Array));
     expect(siteConfig).toHaveProperty('provider', 'r2');
     expect(siteConfig).toHaveProperty('r2PublicUrl');
     expect(siteConfig.heroImage).toEqual({ album: 'sport', name: '4x5-crop-7302.webp' });
@@ -56,6 +54,12 @@ describe('personal site seed configuration', () => {
     expect(adminConfig.backgroundImageUrl).toBeTruthy();
   });
 
+  it('gives the production Worker its public address, for the sitemap and the album canonical URLs', () => {
+    expect(wrangler.vars.PUBLIC_SITE_ORIGIN).toBe('https://davidetarsi.com');
+    // Staging sits behind Cloudflare Access: no sitemap to offer, and no canonical of its own.
+    expect(wrangler.env.staging.vars.PUBLIC_SITE_ORIGIN).toBeUndefined();
+  });
+
   it('configures one public Turnstile sitekey without committing secrets', () => {
     const production = wrangler.vars.TURNSTILE_SITEKEY;
     const staging = wrangler.env.staging.vars.TURNSTILE_SITEKEY;
@@ -67,5 +71,25 @@ describe('personal site seed configuration', () => {
     const serialized = JSON.stringify(wrangler);
     expect(serialized).not.toContain('TURNSTILE_SECRET');
     expect(serialized).not.toContain('CONTACT_NOTIFY_URL');
+  });
+
+  it('turns hearts on, at most 10 a minute from one address, in production and staging', () => {
+    const example = JSON.parse(
+      readFileSync(new URL('../wrangler.example.json', new URL(import.meta.url)), 'utf8'),
+    );
+    const hearts = list => list?.find(limit => limit.name === 'HEARTS_RATE_LIMITER');
+    expect(siteConfig.hearts).toBe(true);
+    expect(hearts(wrangler.ratelimits)).toEqual({
+      name: 'HEARTS_RATE_LIMITER',
+      namespace_id: '1003',
+      simple: { limit: 10, period: 60 },
+    });
+    expect(hearts(wrangler.env.staging.ratelimits)).toEqual({
+      name: 'HEARTS_RATE_LIMITER',
+      namespace_id: '1004',
+      simple: { limit: 10, period: 60 },
+    });
+    // npm run infra:sync rebuilds wrangler.json from the example: the limiter must be there too.
+    expect(hearts(example.ratelimits)).toEqual(hearts(wrangler.ratelimits));
   });
 });

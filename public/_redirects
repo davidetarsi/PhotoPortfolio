@@ -1,0 +1,8 @@
+# Until the Software part is ready, the home opens the photography chart.
+# 302: temporary, so search engines keep "/" for the final home.
+/ /fotografia 302
+
+# The contact page is /contatti. about.html is still built by the template, and the static
+# files are served before the Worker runs, so the move lives here, not in the Worker.
+# 302: temporary, like the home's, while the site's sections may still change.
+/about /contatti 302

@@ -14,6 +14,7 @@ You need:
 
 - **Active Cloudflare account** with dashboard access and permissions to create R2 buckets, public domains, and Access applications (Zero Trust).
 - **Production domain** (optional on first deploy, required before going live). In our example we use a custom domain like `portfolio.example`, already an active Cloudflare zone. If you don't have one, for initial testing you can use the `workers.dev` domain provided by Cloudflare (read-only, with rate limiting).
+- **HTTPS on every subdomain, if you use the bare domain.** The site sends `Strict-Transport-Security` with `includeSubDomains`: once a browser has visited `mario.com`, it refuses plain HTTP on every `*.mario.com` for a year. If some subdomain still serves HTTP, put the portfolio on a subdomain such as `portfolio.mario.com` instead.
 - **Zone ID** of the custom domain, if you use it for photos. Find it in Cloudflare dashboard → select the domain → copy Zone ID from the right sidebar.
 
 ## 2. Cloudflare API Token
@@ -76,7 +77,7 @@ cp terraform.tfvars.example terraform.tfvars
 | `custom_photo_domain` | Optional production hostname for R2 images | Choose a subdomain such as `img.example.com`; leave empty during initial setup |
 | `photo_domain_zone_id` | Zone ID for `custom_photo_domain` | Domain Overview → API section → Zone ID. [Official guide](https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/#copy-your-zone-id) |
 | `keep_managed_domain` | Keep `true` until the custom image domain is verified | Set `false` only after completing [section 8](#8-custom-domain-for-photos) |
-| `enable_turnstile` | Create spam protection for the contact form | Keep `true` unless accepting honeypot-only protection |
+| `enable_turnstile` | Create the required contact-form widget | Keep `true`; `false` is only for infrastructure-only smoke tests and does not make the personal form usable |
 
 For a real deployment, hostnames and existing bucket names must describe the real environment. For a smoke test, use a unique `project_name` and two unused subdomains so no live hostname or bucket can overlap.
 
@@ -104,7 +105,9 @@ npm run infra:sync
 ALLOW_PLACEHOLDER_CSP=1 npm run build
 ```
 
-`infra:sync` writes account-specific values into the repository's tracked `wrangler.json`. In a real fork, review and commit that file. In the public template's smoke test, never commit the generated values; restore the placeholder version after verification.
+`infra:sync` writes account-specific values into `wrangler.json`. In a real fork, review and commit that file. The public template does not track `wrangler.json`: in its smoke test, delete the generated file after verification.
+
+`npm run setup` runs the same steps in one go — `terraform init`, `terraform apply` (it shows the plan and asks for confirmation), and writing `wrangler.json` — after checking that Terraform, `CLOUDFLARE_API_TOKEN` and `infra/terraform.tfvars` are in place. After the first deploy, `npm run setup:secrets` passes the Turnstile secret key from Terraform to the Worker through a pipe, without writing it to a file. Both commands, and `infra:sync`, drop sensitive outputs before writing anything.
 
 ### 3.4 Existing infrastructure is an import, not a new apply
 
@@ -114,21 +117,26 @@ If buckets, Access applications or public domains already exist, `terraform.tfva
 
 This path validates the Terraform code against the real Cloudflare API without touching a live portfolio.
 
-> **Live validation status:** the full lifecycle below was verified on 22 September 2026 with Terraform 1.16.3 and Cloudflare provider 5.13.0. It created all eight expected resources, converged to `No changes`, generated `wrangler.json`, passed the production build, destroyed the six directly removable resources, and left no smoke resources in the Cloudflare dashboard. The two `r2.dev` managed-domain wrappers required the documented manual disable and state-removal steps.
+> **Historical validation (22 September 2026):** that run covered the previous baseline,
+> which had two photo buckets and eight resources. It converged to `No changes`, generated
+> `wrangler.json`, passed the build, destroyed six directly removable resources and left
+> no smoke resources; the two `r2.dev` wrappers needed manual disable and state removal.
+> It does **not** verify the current R0 lifecycle. R0 adds two private message buckets;
+> this updated ten-resource lifecycle has not been run against Cloudflare live.
 
 1. Use a unique name such as `photo-portfolio-template-smoke-YYYYMMDD`.
 2. Set `enable_staging = true` and use two unused subdomains from a zone you control for `prod_hostname` and `staging_hostname`. Do not create DNS records and do not use the live hostname.
 3. Leave `custom_photo_domain` and `photo_domain_zone_id` empty; keep `keep_managed_domain` and `enable_turnstile` true.
 4. Run `terraform fmt -check`, `terraform validate`, then inspect `terraform plan`.
 
-The expected first plan contains exactly:
+With staging enabled, the current R0 first plan is expected to contain exactly:
 
-- two R2 buckets;
+- four R2 buckets: production/staging photo buckets and separate private message buckets;
 - two R2 managed `r2.dev` domains;
 - one reusable Access policy;
 - two Access applications;
 - one Turnstile widget;
-- `8 to add, 0 to change, 0 to destroy`.
+- `10 to add, 0 to change, 0 to destroy`.
 
 After `terraform apply`, immediately run a second `terraform plan`; it must report `No changes`. Then generate `outputs.json`, run `npm run infra:sync`, inspect `wrangler.json`, and verify the build.
 
@@ -136,16 +144,16 @@ After `terraform apply`, immediately run a second `terraform plan`; it must repo
 
 Provider v5 warns that `cloudflare_r2_managed_domain` cannot be destroyed through Terraform. Before `terraform destroy`:
 
-1. Cloudflare dashboard → R2 → each smoke bucket → Settings → Public access: disable its `r2.dev` development URL.
+1. Cloudflare dashboard → R2 → each of the two smoke **photo** buckets → Settings → Public access: disable its `r2.dev` development URL. Do not configure or disable public access for either private messages bucket.
 2. Remove only the two non-destroyable wrappers from local state:
 
    ```bash
    terraform state rm cloudflare_r2_managed_domain.prod 'cloudflare_r2_managed_domain.staging[0]'
    ```
 
-3. Run `terraform destroy` and verify that its plan contains only resources whose names use the smoke prefix.
+3. Run `terraform destroy`; after removing the two wrappers from state, verify its plan contains only the eight directly removable resources whose names use the smoke prefix, including both empty private message buckets.
 4. Confirm in R2, Zero Trust → Access → Applications, Access policies, and Turnstile that no resource with the smoke prefix remains.
-5. Restore the public template's placeholder `wrangler.json`; never commit smoke account values.
+5. Delete the generated `wrangler.json`; the public template does not track it, so smoke account values can never be committed.
 6. Delete the generated `infra/outputs.json`. Remove or replace the smoke-test values in `infra/terraform.tfvars`; leaving them there makes the next `terraform plan` propose recreating the disposable infrastructure.
 7. Remove the API token from the current shell with `unset CLOUDFLARE_API_TOKEN` when the Terraform session is finished.
 
@@ -163,6 +171,7 @@ See [the staging guide](staging.md) for the optional environment and its two-ste
 2. Name: `{project_name}` (e.g. `mario-portfolio`)
 3. Replica region: no (optional, only for geographic redundancy)
 4. Create
+5. Create a second bucket named `{project_name}-private` (e.g. `mario-portfolio-private`) for contact messages, the dashboard draft and photos waiting to be published. **Do not enable public access on it**: only the Worker reads it, through the `PRIVATE_BUCKET` binding.
 
 ### R2 managed domains (r2.dev)
 
@@ -181,8 +190,8 @@ If using a real domain (not `workers.dev`), Cloudflare Access can scope to speci
 3. Name: e.g. `mario-portfolio admin (prod)`
 4. **Add public hostname:**
    - Domain: your domain (e.g. `mario.com`)
-   - Path: `admin`
-   - Repeat to add `/api/admin`
+   - Add paths `admin`, `admin/`, `admin.html`, and `admin/*` for the React dashboard.
+   - Add path `api/admin/*` for its authenticated API.
 5. Access policies → **Create new policy**:
    - Name: `Just me`
    - Decision: **Allow**
@@ -190,6 +199,8 @@ If using a real domain (not `workers.dev`), Cloudflare Access can scope to speci
 6. Identity providers: leave **One-time PIN** (default, needs no setup)
 7. Save and create application
 8. Copy the **Audience (AUD) Tag** value from the application page
+
+The Worker also validates Cloudflare Access JWTs on every `/api/admin/*` request. The dashboard's `/admin`, `/admin/`, `/admin.html` and `/admin/*` responses send `frame-ancestors 'none'` and `X-Frame-Options: DENY`; do not embed the admin UI in another page. Access path patterns are specific: add the dashboard and API entries above so child paths are covered ([Cloudflare path matching](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/app-paths/)). The previous direct-write dashboard routes have been removed. The React dashboard uses authenticated draft, staging, preview, publish, and Messages routes under `/api/admin/`.
 
 For the optional second environment on `workers.dev`, Access protects the entire subdomain; see the [staging guide](staging.md).
 
@@ -201,7 +212,11 @@ Find it at: Cloudflare dashboard → **Zero Trust → Settings → Custom domain
 
 ### Turnstile widget
 
-On the Terraform path this widget is created for you. Here you create it by hand — or you skip it, and the form still works: section 9 explains what you give up.
+This widget is required by the personal contact form. Terraform creates it when
+`enable_turnstile = true`; on the manual path create it here. Skipping it or setting
+`enable_turnstile = false` is only suitable for an infrastructure-only smoke test: the
+personal form fails closed with `503 PROTECTION_UNAVAILABLE` until its Site Key and remote
+secret are configured.
 
 1. Cloudflare dashboard → **Turnstile → Add widget**
 2. Name: e.g. `mario-portfolio contact form`
@@ -230,17 +245,15 @@ when an immediate production rollout is intentional.
 `versions secret put` attaches the value to a new Worker version without promoting it, so
 it is not active in production until that version is promoted. Before serving traffic,
 verify that every version intended for staging or production contains the
-`TURNSTILE_SECRET` binding. A missing binding fails **open**, not closed:
-`verifyTurnstile` reads an absent secret as "Turnstile isn't in use here" and accepts
-every submission. With the sitekey present but no secret on the target version, the
-widget is drawn on the page but nothing validates behind it. Nothing in the UI tells
-you. The [staging guide](staging.md) explains the same Worker's version-preview secret
-model.
+`TURNSTILE_SECRET` binding. With the sitekey present but no secret on the target
+version, the Worker refuses every contact submission with `503 PROTECTION_UNAVAILABLE`
+and logs why, so the form shows its error message until the secret is set. The
+[staging guide](staging.md) explains the same Worker's version-preview secret model.
 
 ## 6. Git integration — Connect repository
 
 Connect the repository to Cloudflare's Git integration and set `main` as the production
-branch. Use `npm test && npm run build` as the build command and `dist` as the output
+branch. Name the Worker exactly as the `name` in `wrangler.json` (Cloudflare suggests the repository name). Use `npm test && npm run build` as the build command and `dist` as the output
 directory. The production Worker deploys on pushes to `main`. For a second deployment,
 see the [staging guide](staging.md).
 
@@ -367,15 +380,22 @@ Once DNS propagates (a few minutes), follow these steps **in exact order**: the 
 
 ## 9. Contact form: notifications and spam protection
 
-The contact form writes straight to your R2 bucket through the Worker — no third-party service, no extra account. Messages are read in the `/admin` dashboard, next to the albums.
+The contact form sends messages to the Worker, which stores them only in the private R2 bucket — no third-party service, no extra account. Read, reply to, and delete them from the dashboard's **Messages** screen. Its authenticated Messages API reads only the private bucket, never the public photo bucket.
 
-Two things are optional, and both are configured with **secrets, not `vars`**.
+Site, album, and photo edits in `/admin` are saved to a private draft and become public only when you choose **Publish**. Publication can be resumed after an interruption; it updates R2 data and does not deploy code. **Discard changes** removes the draft and staged photos, unless a publication has already started writing public data. Two windows can be used sequentially: each upload batch rereads saved photo names when it starts. Do not run batches or make edits in both windows simultaneously; concurrent changes are not coordinated.
+
+Notifications are optional. Turnstile Site Key + remote secret and a
+`CONTACT_RATE_LIMITER` binding are required for contact writes; a missing protection
+setting returns `503 PROTECTION_UNAVAILABLE`. A missing `PRIVATE_BUCKET` or failed R2
+write returns `503 STORAGE_ERROR` and never falls back to the photo bucket.
+Only `TURNSTILE_SECRET` and `CONTACT_NOTIFY_URL` are secrets; `TURNSTILE_SITEKEY` and
+rate-limit declarations are non-secret configuration.
 
 > ⚠️ **`wrangler.json` is committed to the repository.** A notification URL can contain a token — a Telegram bot URL certainly does. Putting one in `wrangler.json` publishes it on GitHub. Use `npx wrangler versions secret put` while preparing, which stores the value with Cloudflare and never writes it to a file; the ordinary `npx wrangler secret put` deploys immediately.
 
 ### Notification when a message arrives
 
-Without this, messages still arrive and are still readable in the dashboard — you just have to go and look. With it, you get a push.
+Without this, messages are still stored privately and readable in the dashboard — you just have to go and look. With it, the Worker attempts a push. A successful form response confirms that R2 stored the message, **not** that the notification arrived.
 
 ```bash
 npx wrangler versions secret put CONTACT_NOTIFY_URL
@@ -384,29 +404,27 @@ npx wrangler versions secret put CONTACT_NOTIFY_URL
 Run the secret command on the top-level Worker without `--env staging`: secrets do not
 belong to a separate Worker created from the Wrangler environment name.
 
-The Worker sends a `POST` to that URL. Any service that accepts one works; here are three.
+The current Worker sends plain text as the body of a `POST` to that URL. Only an endpoint that accepts that exact payload format is compatible with `CONTACT_NOTIFY_URL`; accepting a `POST` alone is not enough. HTTP 4xx/5xx responses and network errors are recorded in Worker logs as `notification failed: HTTP <status>` or `notification failed: request error`, without the URL or message content. The contact form still reports success because the message has already been saved in R2.
 
-**ntfy.sh — no account, nothing to sign up for**
+**ntfy.sh — compatible payload, but not a reliable default from Cloudflare Workers**
 
-Pick a topic name, install the [ntfy app](https://ntfy.sh/), subscribe to the topic. Your URL is `https://ntfy.sh/your-topic-name`.
+Pick a topic name, install the [ntfy app](https://ntfy.sh/), subscribe to the topic. Your URL is `https://ntfy.sh/your-topic-name`. The hosted service [rate-limits publishers](https://docs.ntfy.sh/publish/#limitations). A [reported Cloudflare Workers case](https://github.com/binwiederhier/ntfy/issues/1726) describes HTTP 429 at low personal volume, potentially due to shared outbound IPs; that mechanism has not been confirmed for this template. A successful `curl` from your laptop does **not** prove that the Worker can publish. Do not assume a different topic will fix a 429.
 
 > Public ntfy topics are readable by **anyone who guesses the name**. Use something long and random — `portfolio-msg-7f3a9c2b1e`, not `portfolio`. The notification deliberately contains only the sender's name and a link, never the message itself, precisely because this channel may not be private.
 
-**Telegram — a bot you talk to**
+**Telegram, Discord and Slack are not configured by this URL alone**
 
-Create a bot with [@BotFather](https://t.me/botfather), get its token, then get your chat id by messaging the bot and opening `https://api.telegram.org/bot<TOKEN>/getUpdates`. Your URL:
+The current plain-text POST is not a ready-to-use integration with these services. Telegram's [`sendMessage`](https://core.telegram.org/bots/api#sendmessage) requires `chat_id` and a non-empty `text` parameter; a raw POST body is not that parameter. [Discord webhooks](https://docs.discord.com/developers/resources/webhook#execute-webhook) require a supported content field; [Slack incoming webhooks](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/) require a JSON payload. Implement and test a provider-specific adapter before using one of these services. Do not paste a bot token or webhook URL into `wrangler.json`.
 
-```
-https://api.telegram.org/bot<TOKEN>/sendMessage?chat_id=<CHAT_ID>&text=
-```
+**Required end-to-end check before relying on notifications**
 
-**Discord or Slack — one webhook**
+After setting the secret and uploading a staging version, submit a neutral canary through the **staging form**. Confirm separately that it appears in `/admin` and that the notification arrives in the subscribed app. If it does not, inspect the staging Worker's logs for `notification failed:`. HTTP 429 means the provider rejected the request as rate-limited; `request error` means the request failed before a usable HTTP response. Neither result is repaired by another successful local `curl`. Repeat the canary on production only after staging passes. Keep checking `/admin` while notifications are unverified.
 
-Server Settings → Integrations → Webhooks (Discord), or an incoming webhook app (Slack). Copy the URL as-is.
+### Turnstile and rate limiting, required for contact writes
 
-### Turnstile, the spam protection
-
-`/api/contact` is the only route on the site that writes without authentication. The honeypot catches naive bots; Turnstile catches the rest.
+`/api/contact` is the only route on the site that writes without authentication. The
+honeypot reduces noise; Turnstile validates a token tied to the request hostname and the
+`contact` action. Rate limiting runs before the request body is read or sent to Siteverify.
 
 Terraform creates it (`enable_turnstile = true`, the default); on the manual path you create it yourself, following the Turnstile subsection of section 5. Either way it produces two values that go to **two different places**:
 
@@ -432,26 +450,34 @@ the reviewed version preview.
 A deliberately separate Wrangler Worker must manage its own secrets; that setup is
 outside the verified workflow.
 
-> ⚠️ **Set both, or neither.** A half-configuration breaks in one of two opposite ways.
-> With the sitekey but no secret, Turnstile fails **open**: the widget is drawn and
-> nothing validates behind it. With the secret but no sitekey, it fails **closed**: the
-> client never draws the widget, so it never sends a token, and the Worker rejects every
-> submission with `CHALLENGE_FAILED` — the form dies for everyone. Leaving out both is a
-> legitimate configuration; the form works and the honeypot still catches naive bots.
+> ⚠️ **Set both, or neither.** A half-configuration stops the form, in one of two ways.
+> With the sitekey but no secret, the Worker refuses every submission with
+> `PROTECTION_UNAVAILABLE`: otherwise it would draw the widget and verify nothing.
+> With the secret but no sitekey, the client never draws the widget, never sends a
+> token, and the Worker rejects every submission with `CHALLENGE_FAILED`. Either way the
+> form fails for everyone until both are set. Leaving out both is a legitimate
+> configuration; the form works and the honeypot still catches naive bots.
 
 Visitors see nothing: the widget is configured `interaction-only`, so it only appears when Cloudflare suspects something. There is no way to restyle it — it lives in an iframe — which is why it is configured to stay out of sight instead.
 
-**If you turn Turnstile off**, the form keeps working and the honeypot keeps catching the simplest bots. But there is no rate limiting: someone determined could fill your bucket with junk messages. Know that you are accepting it.
+The example config declares 20 calls per 60 seconds per IP/route and Cloudflare location.
+The rate counter is approximate and per-location, not a global quota. Shared public IPs
+can cause collateral blocking; only `CF-Connecting-IP` is used, with a shared conservative
+key when that header is absent. IPs are not written to R2 or logs. The example namespace
+IDs `1001` (production) and `1002` (staging) come from Cloudflare documentation examples;
+choose/verify actual IDs as a rollout decision.
+
+**Rate limiting, with or without Turnstile.** The free plan includes one rate limiting rule. Cloudflare dashboard → your domain → **Security → WAF → Rate limiting rules → Create rule**: match *URI Path* equals `/api/contact` and *Request Method* equals `POST`, count per IP, a low limit such as 3 requests per 10 seconds, action **Block**. It applies only on your own domain, not on the `workers.dev` address.
 
 ---
 
 ## Manual path flow summary
 
-1. Create the production R2 bucket and its r2.dev managed domain from the dashboard.
+1. Create the production R2 bucket and its r2.dev managed domain from the dashboard, plus the private `{project_name}-private` bucket without public access.
 2. Create the production Access application (`/admin` + `/api/admin/*`) with Allow policy for your email.
 3. Copy team domain + AUD from the dashboard.
 4. (Optional) Create the Turnstile widget and set `TURNSTILE_SECRET` for production.
-5. Populate `wrangler.json` manually (copy `wrangler.example.json`, fill bucket name, public R2 URL, team domain, AUD, Turnstile sitekey).
+5. Populate `wrangler.json` manually (copy `wrangler.example.json`, fill both bucket names (photos and messages), public R2 URL, team domain, AUD, Turnstile sitekey).
 6. Connect the repository to Cloudflare and set `main` as the production branch.
 7. Push to trigger the first production deploy.
 8. If using Terraform later, import existing production resources with `terraform import`.

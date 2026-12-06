@@ -11,7 +11,11 @@ const MANIFEST = [{ name: 'a.webp', width: 10, height: 20 }];
 function makeEnv() {
   return {
     ASSETS: makeFakeAssets(),
-    BUCKET: makeFakeBucket({ '_site/site.json': SITE, '_data/albums.json': ALBUMS, 'sport/manifest.json': MANIFEST }),
+    BUCKET: makeFakeBucket({
+      '_site/site.json': SITE,
+      '_data/albums.json': ALBUMS,
+      'sport/manifest.json': MANIFEST,
+    }),
   };
 }
 const get = (env, path) => worker.fetch(new Request(`https://x.dev${path}`), env);
@@ -50,12 +54,18 @@ describe('GET /api/data/config', () => {
     env.TURNSTILE_SITEKEY = 'sitekey-123';
     let bucketTouched = false;
     const originalGet = env.BUCKET.get.bind(env.BUCKET);
-    env.BUCKET.get = async (...args) => { bucketTouched = true; return originalGet(...args); };
+    env.BUCKET.get = async (...args) => {
+      bucketTouched = true;
+      return originalGet(...args);
+    };
 
     const res = await get(env, '/api/data/config');
     expect(res.status).toBe(200);
     expect(res.headers.get('Cache-Control')).toBe('no-store');
-    expect(await res.json()).toEqual({ r2PublicUrl: 'https://pub-xxxx.r2.dev', turnstileSitekey: 'sitekey-123' });
+    expect(await res.json()).toEqual({
+      r2PublicUrl: 'https://pub-xxxx.r2.dev',
+      turnstileSitekey: 'sitekey-123',
+    });
     expect(bucketTouched).toBe(false);
   });
 
@@ -79,6 +89,8 @@ describe('routing worker', () => {
     const env = makeEnv();
     const res = await get(env, '/admin');
     expect(await res.text()).toBe('ASSET:/admin.html');
+    expect(await (await get(env, '/admin/')).text()).toBe('ASSET:/admin.html');
+    expect(await (await get(env, '/admin.html')).text()).toBe('ASSET:/admin.html');
   });
 
   it('slug album continua a servire album.html; statiche invariate', async () => {

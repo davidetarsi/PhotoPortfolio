@@ -19,12 +19,14 @@
   --color-overlay: rgba(0, 0, 0, 0.75);
   --color-overlay-soft: rgba(0, 0, 0, 0.65);
   --color-overlay-button: rgba(0, 0, 0, 0.6);
+  /* What sits on --color-overlay-button, such as the heart on the album grid. */
+  --color-on-overlay: #ffffff;
   --color-lightbox-backdrop: rgba(10, 9, 8, 0.96);
 
   /* Typography — Stile 1 Cinematic */
-  --font-body: 'Sora', sans-serif;
-  --font-heading: 'Fraunces', serif;
-  --font-mono: 'IBM Plex Mono', monospace;
+  --font-body: 'Sora', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Fraunces Variable', 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 
   /* Spacing scale */
   --space-xs: 0.25rem;

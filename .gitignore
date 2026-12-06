@@ -12,7 +12,13 @@ dist
 dist-ssr
 *.local
 .env
+.env.*
+!.env.example
+# Wrangler's local secrets (wrangler dev): never in git.
+.dev.vars
+.dev.vars.*
 mockups/*
+/public/generated/software/
 
 # Editor directories and files
 .vscode/*

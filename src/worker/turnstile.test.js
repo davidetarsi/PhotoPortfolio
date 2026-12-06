@@ -24,7 +24,9 @@ describe('verifyTurnstile', () => {
   });
 
   it('blocca se la chiamata a Cloudflare fallisce', async () => {
-    const rotto = async () => { throw new Error('rete'); };
+    const rotto = async () => {
+      throw new Error('rete');
+    };
     expect(await verifyTurnstile('tok', 'sec', rotto)).toBe(false);
   });
 
@@ -34,18 +36,35 @@ describe('verifyTurnstile', () => {
   });
 
   it('richiede hostname e action attesi in modalita obbligatoria', async () => {
-    const fetchImpl = async () => new Response(JSON.stringify({
-      success: true, hostname: 'portfolio.example', action: 'contact',
-    }));
-    expect(await verifyTurnstile('tok', 'sec', fetchImpl, {
-      required: true, expectedHostname: 'portfolio.example', expectedAction: 'contact',
-    })).toBe(true);
-    expect(await verifyTurnstile('tok', 'sec', fetchImpl, {
-      required: true, expectedHostname: 'other.example', expectedAction: 'contact',
-    })).toBe(false);
-    expect(await verifyTurnstile('tok', 'sec', fetchImpl, {
-      required: true, expectedHostname: 'portfolio.example', expectedAction: 'other',
-    })).toBe(false);
+    const fetchImpl = async () =>
+      new Response(
+        JSON.stringify({
+          success: true,
+          hostname: 'portfolio.example',
+          action: 'contact',
+        }),
+      );
+    expect(
+      await verifyTurnstile('tok', 'sec', fetchImpl, {
+        required: true,
+        expectedHostname: 'portfolio.example',
+        expectedAction: 'contact',
+      }),
+    ).toBe(true);
+    expect(
+      await verifyTurnstile('tok', 'sec', fetchImpl, {
+        required: true,
+        expectedHostname: 'other.example',
+        expectedAction: 'contact',
+      }),
+    ).toBe(false);
+    expect(
+      await verifyTurnstile('tok', 'sec', fetchImpl, {
+        required: true,
+        expectedHostname: 'portfolio.example',
+        expectedAction: 'other',
+      }),
+    ).toBe(false);
   });
 
   it('non considera valida una risposta non 2xx o un token oltre limite', async () => {

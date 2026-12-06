@@ -6,7 +6,11 @@
 //                                                  → as above, then deletes the public copies,
 //                                                    only if every copy was verified
 import {
-  S3Client, ListObjectsV2Command, GetObjectCommand, PutObjectCommand, DeleteObjectCommand,
+  S3Client,
+  ListObjectsV2Command,
+  GetObjectCommand,
+  PutObjectCommand,
+  DeleteObjectCommand,
 } from '@aws-sdk/client-s3';
 import { fileURLToPath } from 'url';
 
@@ -20,7 +24,13 @@ export const MESSAGES_PREFIX = '_messages/';
  *   `source` and `target` expose list(prefix), get(key), put(key, body, contentType), delete(key).
  * @returns {Promise<{found: number, copied: number, verified: number, deleted: number, failed: string[]}>}
  */
-export async function migrateMessages({ source, target, copy = false, deleteSource = false, log = () => {} }) {
+export async function migrateMessages({
+  source,
+  target,
+  copy = false,
+  deleteSource = false,
+  log = () => {},
+}) {
   if (deleteSource && !copy) throw new Error('--delete-source requires --copy');
   const keys = await source.list(MESSAGES_PREFIX);
   const report = { found: keys.length, copied: 0, verified: 0, deleted: 0, failed: [] };
@@ -58,7 +68,9 @@ function s3Adapter(s3, bucket) {
       const keys = [];
       let token;
       do {
-        const page = await s3.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: token }));
+        const page = await s3.send(
+          new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: token }),
+        );
         for (const object of page.Contents ?? []) keys.push(object.Key);
         token = page.IsTruncated ? page.NextContinuationToken : undefined;
       } while (token);
@@ -73,17 +85,32 @@ function s3Adapter(s3, bucket) {
         throw error;
       }
     },
-    put: (key, body, contentType) => s3.send(new PutObjectCommand({
-      Bucket: bucket, Key: key, Body: body, ContentType: contentType ?? 'application/json',
-    })),
+    put: (key, body, contentType) =>
+      s3.send(
+        new PutObjectCommand({
+          Bucket: bucket,
+          Key: key,
+          Body: body,
+          ContentType: contentType ?? 'application/json',
+        }),
+      ),
     delete: key => s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: key })),
   };
 }
 
 async function main() {
-  const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME, R2_PRIVATE_BUCKET_NAME } = process.env;
-  if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET_NAME || !R2_PRIVATE_BUCKET_NAME) {
-    console.error('Missing R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME or R2_PRIVATE_BUCKET_NAME in .env');
+  const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME, R2_PRIVATE_BUCKET_NAME } =
+    process.env;
+  if (
+    !R2_ACCOUNT_ID ||
+    !R2_ACCESS_KEY_ID ||
+    !R2_SECRET_ACCESS_KEY ||
+    !R2_BUCKET_NAME ||
+    !R2_PRIVATE_BUCKET_NAME
+  ) {
+    console.error(
+      'Missing R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME or R2_PRIVATE_BUCKET_NAME in .env',
+    );
     process.exit(1);
   }
   if (R2_BUCKET_NAME === R2_PRIVATE_BUCKET_NAME) {

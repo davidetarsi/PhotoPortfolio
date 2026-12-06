@@ -42,6 +42,6 @@ export async function handleDataRequest(request, env) {
   const obj = await env.BUCKET.get(key);
   if (!obj) return jsonResponse({ error: 'NOT_FOUND' }, 404);
   return new Response(await obj.text(), {
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' },
   });
 }

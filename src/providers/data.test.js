@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { fetchSite, fetchAlbums, fetchManifest, fetchConfig } from './data.js';
+import { fetchSite, fetchAlbums, fetchAlbumCollection, fetchManifest, fetchConfig } from './data.js';
 
 const SITE = { name: 'Davide', bio: '', hero: null, social: {} };
 const ALBUMS = { albums: [{ slug: 'sport', title: 'Sport', description: '', coverName: null }] };
@@ -16,7 +16,9 @@ describe('fetchSite', () => {
     expect(global.fetch).toHaveBeenCalledWith('/api/data/site');
   });
   it('rete giù → NETWORK; 404 → NOT_FOUND; 500 → UNKNOWN', async () => {
-    mockFetch(async () => { throw new TypeError('net'); });
+    mockFetch(async () => {
+      throw new TypeError('net');
+    });
     expect((await fetchSite()).error).toBe('NETWORK');
     mockFetch(async () => jsonRes({ error: 'x' }, 404));
     expect((await fetchSite()).error).toBe('NOT_FOUND');
@@ -31,8 +33,23 @@ describe('fetchSite', () => {
   });
 });
 
+describe('fetchAlbumCollection', () => {
+  it('returns albums and categories', async () => {
+    const categories = [{ slug: 'sport', title: 'Sport', marker: 1 }];
+    mockFetch(async () => jsonRes({ ...ALBUMS, categories }));
+    expect(await fetchAlbumCollection()).toEqual({ ok: true, data: { albums: ALBUMS.albums, categories } });
+  });
+  it('an albums.json without categories gives none', async () => {
+    mockFetch(async () => jsonRes(ALBUMS));
+    expect(await fetchAlbumCollection()).toEqual({
+      ok: true,
+      data: { albums: ALBUMS.albums, categories: [] },
+    });
+  });
+});
+
 describe('fetchAlbums', () => {
-  it('estrae direttamente l\'array albums', async () => {
+  it("estrae direttamente l'array albums", async () => {
     mockFetch(async () => jsonRes(ALBUMS));
     expect(await fetchAlbums()).toEqual({ ok: true, data: ALBUMS.albums });
   });
@@ -68,7 +85,9 @@ describe('fetchConfig', () => {
     expect((await fetchConfig()).error).toBe('MALFORMED');
   });
   it('rete giù → NETWORK', async () => {
-    mockFetch(async () => { throw new TypeError('net'); });
+    mockFetch(async () => {
+      throw new TypeError('net');
+    });
     expect((await fetchConfig()).error).toBe('NETWORK');
   });
 });
