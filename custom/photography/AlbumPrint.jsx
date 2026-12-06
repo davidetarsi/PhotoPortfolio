@@ -71,7 +71,8 @@ export function AlbumPrint({
           {...coverSize(card)}
           onLoad={card.coverWidth > 0 && card.coverHeight > 0 ? undefined : onCoverLoad}
           alt={t.coverAlt(card.title, card.description)}
-          loading="lazy"
+          // The probe sits off screen, where a lazy image never loads and so is never measured.
+          loading={probe ? 'eager' : 'lazy'}
           fallback={<span className="photo-atlas__cover-fallback">{t.coverMissing}</span>}
         />
         {category && (

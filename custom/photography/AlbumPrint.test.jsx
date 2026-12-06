@@ -51,3 +51,11 @@ it('narrows the print to the cover once it loads, for albums saved before their 
   expect(Number(print.style.getPropertyValue('--cover-ratio'))).toBeCloseTo(1000 / 1500);
   expect(print.style.left).toBe('12px');
 });
+
+it('loads the probe cover right away, so the layout can measure it even though the probe is off screen', () => {
+  const probe = render(<AlbumPrint card={card} probe />).container.querySelector('.photo-atlas__cover');
+  expect(probe.getAttribute('loading')).toBe('eager');
+  cleanup();
+  const print = render(<AlbumPrint card={card} />).container.querySelector('.photo-atlas__cover');
+  expect(print.getAttribute('loading')).toBe('lazy');
+});
