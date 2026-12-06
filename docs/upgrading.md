@@ -66,6 +66,10 @@ git push origin main
 
 ## When an update changes behaviour
 
+### Share images for your own single pages
+
+A single page in `custom/pages.config.js` can now declare `image` (see `docs/pages.md`). Nothing changes for pages without it. A page that declares it gets that `og:image` in the build instead of the one in its HTML.
+
 ### Existing staging users: preserve it before planning
 
 Staging is now opt-in. If your current Terraform state already contains a staging
