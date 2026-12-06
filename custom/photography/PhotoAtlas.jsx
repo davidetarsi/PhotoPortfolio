@@ -16,8 +16,13 @@ import { useAtlasGeometry } from './geo/useAtlasGeometry.js';
 import { useReservedRects } from './geo/useReservedRects.js';
 import { MENU_CLOSE_MS, MENU_EDGE, foldAt, menuMotion } from './menu/paper-fold.js';
 import { personalTexts } from '../texts.it.js';
+import { tornOutline } from './paper/torn.js';
 
 const atlasTexts = personalTexts.photography.atlas;
+
+/** The title block's tear, lighter than the prints' (approved on the drafts, 06/12/2026). */
+export const CARTOUCHE_SEED = 311;
+const CARTOUCHE_EDGE = tornOutline(CARTOUCHE_SEED, 0.4);
 
 // The link down to the catalogue, on the chart and in the menu. `reserved` keeps the
 // print layout off it on the chart.
@@ -186,6 +191,11 @@ export function PhotoAtlas({
             <>
               <div className="photo-atlas__intro">
                 <div className="photo-atlas__chart-heading" data-atlas-reserved="intro">
+                  <span
+                    className="photo-atlas__paper"
+                    aria-hidden="true"
+                    style={{ clipPath: CARTOUCHE_EDGE }}
+                  />
                   <p className="photo-atlas__eyebrow">{atlasTexts.eyebrow}</p>
                   <h1 id="photo-atlas-title">
                     <a className="photo-atlas__brand" href="/">

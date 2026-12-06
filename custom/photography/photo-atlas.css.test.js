@@ -156,3 +156,17 @@ describe('torn paper prints on the chart', () => {
     expect(css).toMatch(/\.photo-atlas__catalog-list\s*\.photo-atlas__sheet\s*\{[^}]*rotate:\s*none/s);
   });
 });
+
+describe('title block and compass rose', () => {
+  it('draws the compass bigger than the old 4.25rem', () => {
+    expect(css).toMatch(
+      /\.photo-atlas__compass-artwork\s*\{[^}]*width:\s*clamp\(\s*5\.5rem,[^)]*,\s*8rem\)/s,
+    );
+  });
+
+  it('gives the title block no box border: the paper edge is its border', () => {
+    const rule = css.match(/\.photo-atlas__chart-heading\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).not.toMatch(/border:\s*1px/);
+    expect(rule).toMatch(/filter:\s*drop-shadow\(/);
+  });
+});

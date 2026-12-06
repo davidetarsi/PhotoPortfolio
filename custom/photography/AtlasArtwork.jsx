@@ -126,15 +126,49 @@ export function AtlasArtwork({ geometry, viewport, labelExclusions = EMPTY_EXCLU
   );
 }
 
+// The compass rose of the chart, which is also the menu button: eight points, each with a
+// light and a dark half, a ring graduated in 64 ticks and the north above it.
+const ROSE_TICKS = Array.from({ length: 64 }, (_, index) => {
+  const angle = (index / 64) * Math.PI * 2;
+  const inner = index % 8 === 0 ? 36 : 39;
+  const point = radius => [Math.cos(angle) * radius, Math.sin(angle) * radius].map(v => v.toFixed(2));
+  return { from: point(inner), to: point(42) };
+});
+const ROSE_POINTS = Array.from({ length: 8 }, (_, index) => {
+  const angle = (index / 8) * Math.PI * 2 - Math.PI / 2;
+  const length = index % 2 ? 20 : 34;
+  const at = (radius, turn) =>
+    [Math.cos(angle + turn) * radius, Math.sin(angle + turn) * radius].map(v => v.toFixed(2));
+  const tip = at(length, 0);
+  return { tip, left: at(4.5, -Math.PI / 2), right: at(4.5, Math.PI / 2), major: index % 2 === 0 };
+});
+
 export function CompassArtwork() {
   return (
-    <svg className="photo-atlas__compass-artwork" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-      <g className="photo-atlas__compass-rose" transform="translate(50 50)">
-        <circle className="photo-atlas__compass-ring" r="46" />
-        <circle className="photo-atlas__compass-inner" r="34" />
-        <path className="photo-atlas__compass-cardinal" d="M0-30 7 0 0 30-7 0z" />
-        <path className="photo-atlas__compass-cross" d="M-28 0h56M0-28v56" />
-        <circle className="photo-atlas__compass-center" r="4" />
+    <svg className="photo-atlas__compass-artwork" viewBox="0 0 100 108" aria-hidden="true" focusable="false">
+      <text className="photo-atlas__compass-north" x="50" y="10" textAnchor="middle">
+        N
+      </text>
+      <g className="photo-atlas__compass-rose" transform="translate(50 58)">
+        <circle className="photo-atlas__compass-ring" r="45" />
+        <circle className="photo-atlas__compass-inner" r="42" />
+        {ROSE_TICKS.map(({ from, to }, index) => (
+          <line
+            key={index}
+            className="photo-atlas__compass-tick"
+            x1={from[0]}
+            y1={from[1]}
+            x2={to[0]}
+            y2={to[1]}
+          />
+        ))}
+        {ROSE_POINTS.map(({ tip, left, right, major }, index) => (
+          <g key={index} className="photo-atlas__compass-point" data-major={major ? '' : undefined}>
+            <path className="photo-atlas__compass-point-light" d={`M0 0L${left}L${tip}Z`} />
+            <path className="photo-atlas__compass-point-dark" d={`M0 0L${right}L${tip}Z`} />
+          </g>
+        ))}
+        <circle className="photo-atlas__compass-center" r="2.5" />
       </g>
     </svg>
   );
