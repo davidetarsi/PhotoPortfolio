@@ -17,6 +17,7 @@
   --personal-font-body: var(--font-body);
   --personal-font-mono: var(--font-mono);
   --personal-font-editorial: var(--font-heading);
+  --personal-font-hand: 'Caveat', 'Bradley Hand', 'Segoe Print', cursive;
   --personal-font-size-body: 16px;
   --personal-line-height-body: 1.5;
   --personal-font-size-caption: 12px;

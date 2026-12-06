@@ -1,3 +1,5 @@
+import '@fontsource/caveat/500.css';
+import '@fontsource/caveat/700.css';
 import './photo-atlas.css';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AtlasStage } from './geo/AtlasStage.jsx';
