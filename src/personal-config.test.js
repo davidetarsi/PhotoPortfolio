@@ -54,6 +54,12 @@ describe('personal site seed configuration', () => {
     expect(adminConfig.backgroundImageUrl).toBeTruthy();
   });
 
+  it('gives the production Worker its public address, for the sitemap and the album canonical URLs', () => {
+    expect(wrangler.vars.PUBLIC_SITE_ORIGIN).toBe('https://davidetarsi.com');
+    // Staging sits behind Cloudflare Access: no sitemap to offer, and no canonical of its own.
+    expect(wrangler.env.staging.vars.PUBLIC_SITE_ORIGIN).toBeUndefined();
+  });
+
   it('configures one public Turnstile sitekey without committing secrets', () => {
     const production = wrangler.vars.TURNSTILE_SITEKEY;
     const staging = wrangler.env.staging.vars.TURNSTILE_SITEKEY;
