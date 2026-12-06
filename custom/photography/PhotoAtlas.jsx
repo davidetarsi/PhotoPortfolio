@@ -1,5 +1,5 @@
 import './photo-atlas.css';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AtlasStage } from './geo/AtlasStage.jsx';
 import { CompassMenu } from './CompassMenu.jsx';
 import { AtlasSources } from './geo/AtlasSources.jsx';
@@ -12,6 +12,7 @@ import { useAlbumNavigation } from './album/useAlbumNavigation.js';
 import { sameRects } from './geo/rects.js';
 import { useAtlasGeometry } from './geo/useAtlasGeometry.js';
 import { useReservedRects } from './geo/useReservedRects.js';
+import { MENU_CLOSE_MS, MENU_EDGE, foldAt, menuMotion } from './menu/paper-fold.js';
 import { personalTexts } from '../texts.it.js';
 
 const atlasTexts = personalTexts.photography.atlas;
@@ -33,13 +34,51 @@ function AllSeriesLink({ onNavigate, reserved = false }) {
   );
 }
 
-// The compass menu: the site's sections and the way down to the catalogue.
+// The compass menu: the site's sections and the way down to the catalogue, on a sheet of
+// chart paper. The title and the first two links fold over the rest; the sheet unfolds as it
+// rises, and folds back before it closes (paper-fold.js, photo-atlas.css).
 function AtlasMenu({ onClose, compassRef, onNavigateCatalogue }) {
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef(null);
+
+  useLayoutEffect(() => {
+    const dialog = document.getElementById('photo-atlas-menu');
+    if (!dialog) return undefined;
+    const header = dialog.querySelector('.personal-dialog__header');
+    header.style.clipPath = MENU_EDGE;
+    const links = [...dialog.querySelectorAll('.photo-atlas__menu-links a')];
+    const allSeries = dialog.querySelector('[data-all-series]');
+    const fold = () => foldAt([header, ...links, allSeries].filter(Boolean), Math.min(2, links.length));
+    fold();
+    // Fonts and widths change the heights: the crease moves with them.
+    let active = true;
+    document.fonts?.ready?.then(() => active && fold());
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(fold) : null;
+    observer?.observe(dialog);
+    return () => {
+      active = false;
+      observer?.disconnect();
+    };
+  }, []);
+
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+
+  const requestClose = useCallback(() => {
+    if (!menuMotion()) {
+      onClose();
+      return;
+    }
+    setClosing(true);
+    document.getElementById('photo-atlas-menu')?.setAttribute('data-closing', '');
+    clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(onClose, MENU_CLOSE_MS);
+  }, [onClose]);
+
   return (
     <PersonalDialog
       id="photo-atlas-menu"
       title={atlasTexts.menu}
-      onClose={onClose}
+      onClose={closing ? undefined : requestClose}
       returnFocusTo={compassRef.current}
       fallbackFocusRef={compassRef}
     >

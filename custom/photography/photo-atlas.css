@@ -583,7 +583,16 @@
   --atlas-ink: var(--personal-text);
   --atlas-line: var(--personal-border);
   --atlas-accent: var(--personal-accent);
-  width: min(100%, 72rem);
+  /* Menu a carta (Davide, 06/12/2026): a sheet of chart paper with a torn top edge
+     (paper-fold.js) and one fold across the middle. --menu-pace sets the whole timing. */
+  --menu-pace: 1.3;
+  --menu-paper: var(--personal-surface);
+  --menu-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.36 0 0 0 0 0.2 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)'/%3E%3C/svg%3E");
+  --menu-fold-dark: rgb(92 70 32 / 26%);
+  --menu-fold-light: rgb(255 255 255 / 70%);
+  --menu-shade: rgb(60 45 20 / 38%);
+  --menu-gutter: clamp(var(--personal-space-4), 4vw, var(--personal-space-8));
+  width: min(100%, 40rem);
   max-width: none;
   max-height: min(85vh, 48rem);
   max-height: min(85dvh, 48rem);
@@ -591,19 +600,44 @@
   padding: 0;
   overflow-y: auto;
   overflow-wrap: anywhere;
-  border-bottom: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  /* The shadow follows the torn edge, so the sheet lifts off the chart like real paper. */
+  filter: drop-shadow(0 -2px 1.5px rgb(60 45 20 / 22%)) drop-shadow(0 -10px 18px rgb(37 50 56 / 20%));
+  animation: menu-rise calc(0.4s * var(--menu-pace)) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* Closing: the top half folds back first, then the sheet goes down (MENU_CLOSE_MS). */
+.personal-dialog#photo-atlas-menu[data-closing] {
+  animation: menu-drop calc(0.32s * var(--menu-pace)) cubic-bezier(0.55, 0, 0.75, 0.3)
+    calc(0.14s * var(--menu-pace)) both;
 }
 .personal-dialog#photo-atlas-menu .personal-dialog__surface {
   padding: 0;
+  background: transparent;
+}
+.personal-dialog#photo-atlas-menu .personal-dialog__content {
+  margin: 0;
+  padding: 0;
+}
+.personal-dialog#photo-atlas-menu .photo-atlas__menu-links {
+  gap: 0;
+}
+
+/* The pieces of the sheet: they touch, so the paper is whole; the dialog itself is clear. */
+#photo-atlas-menu .personal-dialog__header,
+#photo-atlas-menu .photo-atlas__menu-links a,
+#photo-atlas-menu .photo-atlas__all-series {
+  position: relative;
+  box-sizing: border-box;
+  background-color: var(--menu-paper);
+  background-image: var(--menu-grain);
 }
 .personal-dialog#photo-atlas-menu .personal-dialog__header {
-  position: sticky;
-  z-index: 1;
-  top: 0;
   min-height: 64px;
-  padding: var(--personal-space-3) clamp(var(--personal-space-4), 4vw, var(--personal-space-8));
+  /* Room above the title for the torn edge. */
+  padding: calc(var(--personal-space-3) + 14px) var(--menu-gutter) var(--personal-space-3);
   border-bottom: 1px solid var(--personal-border);
-  background: var(--personal-bg);
 }
 .personal-dialog#photo-atlas-menu .personal-dialog__header h2 {
   flex: 1 1 auto;
@@ -614,10 +648,124 @@
   flex: 0 0 auto;
   white-space: nowrap;
 }
-.personal-dialog#photo-atlas-menu .personal-dialog__content {
-  margin: 0;
-  padding: var(--personal-space-4) clamp(var(--personal-space-4), 4vw, var(--personal-space-8))
-    var(--personal-space-8);
+/* The links read as the legend of the chart: editorial type, dashed rules, no underline. */
+#photo-atlas-menu .photo-atlas__menu-links a {
+  padding: var(--personal-space-2) var(--menu-gutter);
+  border-bottom: 1px dashed var(--personal-chart-label-border, var(--personal-border));
+  font: 500 1.15rem/1.2 var(--personal-font-editorial);
+  text-decoration: none;
+}
+#photo-atlas-menu .photo-atlas__menu-links a[aria-current='page'] {
+  color: var(--personal-accent);
+}
+#photo-atlas-menu .photo-atlas__all-series {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  padding: var(--personal-space-3) var(--menu-gutter)
+    calc(var(--personal-space-6) + env(safe-area-inset-bottom, 0px));
+}
+
+/* Above the crease: every piece turns around the same line, the crease (foldAt). It starts
+   folded down and in shadow, comes up slow off the crease, swings a little past flat and settles. */
+#photo-atlas-menu [data-fold='flap'] {
+  transform-origin: 50% var(--fold-origin, 100%);
+  animation: menu-unfold calc(0.62s * var(--menu-pace)) calc(0.05s * var(--menu-pace)) both;
+}
+#photo-atlas-menu [data-fold='flap']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--menu-shade);
+  opacity: 0;
+  animation: menu-light calc(0.62s * var(--menu-pace)) calc(0.05s * var(--menu-pace)) both;
+}
+#photo-atlas-menu[data-closing] [data-fold='flap'] {
+  animation: menu-refold calc(0.26s * var(--menu-pace)) cubic-bezier(0.5, 0, 0.8, 0.5) both;
+}
+#photo-atlas-menu[data-closing] [data-fold='flap']::after {
+  animation: menu-dim calc(0.26s * var(--menu-pace)) ease-in both;
+}
+/* The crease, drawn in the paper: a valley in shadow above the line, the lit edge below it. */
+#photo-atlas-menu [data-fold='flap']:has(+ [data-fold='crease']) {
+  background-image:
+    linear-gradient(180deg, transparent 55%, rgb(92 70 32 / 7%) 92%, var(--menu-fold-dark)), var(--menu-grain);
+}
+#photo-atlas-menu [data-fold='crease'] {
+  background-image:
+    linear-gradient(180deg, var(--menu-fold-light) 0 1px, transparent 1px),
+    linear-gradient(180deg, rgb(92 70 32 / 12%), transparent 26px), var(--menu-grain);
+}
+
+@keyframes menu-rise {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes menu-drop {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateY(105%);
+  }
+}
+@keyframes menu-unfold {
+  from {
+    transform: perspective(700px) rotateX(-150deg);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.7, 0.6);
+  }
+  38% {
+    transform: perspective(700px) rotateX(-62deg);
+    animation-timing-function: cubic-bezier(0.2, 0.55, 0.35, 1);
+  }
+  72% {
+    transform: perspective(700px) rotateX(3.5deg);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  87% {
+    transform: perspective(700px) rotateX(-1.2deg);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  to {
+    transform: perspective(700px) rotateX(0deg);
+  }
+}
+@keyframes menu-light {
+  from {
+    opacity: 1;
+    animation-timing-function: linear;
+  }
+  38% {
+    opacity: 0.7;
+    animation-timing-function: ease-out;
+  }
+  72% {
+    opacity: 0.04;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes menu-refold {
+  from {
+    transform: perspective(700px) rotateX(0deg);
+  }
+  to {
+    transform: perspective(700px) rotateX(-125deg);
+  }
+}
+@keyframes menu-dim {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.9;
+  }
 }
 
 .photo-atlas__message {
@@ -679,6 +827,12 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  /* The sheet is simply there, flat: no rise, no fold, and it closes at once (menuMotion). */
+  .personal-dialog#photo-atlas-menu,
+  #photo-atlas-menu [data-fold='flap'],
+  #photo-atlas-menu [data-fold='flap']::after {
+    animation: none;
   }
 }
 

@@ -100,6 +100,26 @@ describe('PhotoAtlas responsive CSS guards', () => {
     expect(css).toMatch(/\.photo-atlas__print-link:focus-visible\s*\{[^}]*outline:\s*3px/s);
   });
 
+  it('draws the compass menu as a sheet of paper that unfolds along its crease', () => {
+    const menu = css.match(/\.personal-dialog#photo-atlas-menu\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(menu).toMatch(/background:\s*transparent/);
+    expect(menu).toMatch(/filter:\s*drop-shadow\(/);
+    expect(menu).toMatch(/animation:\s*menu-rise/);
+    expect(css).toMatch(
+      /#photo-atlas-menu \[data-fold='flap'\]\s*\{[^}]*transform-origin:\s*50% var\(--fold-origin/s,
+    );
+    expect(css).toMatch(/#photo-atlas-menu \[data-fold='flap'\]\s*\{[^}]*animation:\s*menu-unfold/s);
+    expect(css).toMatch(
+      /#photo-atlas-menu\[data-closing\] \[data-fold='flap'\]\s*\{[^}]*animation:\s*menu-refold/s,
+    );
+    expect(css).toMatch(/@keyframes menu-unfold/);
+  });
+
+  it('opens and closes the menu without movement for whoever asked for less motion', () => {
+    const reduced = css.slice(css.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
+    expect(reduced).toMatch(/#photo-atlas-menu[^{]*\{[^}]*animation:\s*none/s);
+  });
+
   it('keeps the album X icon-only, unboxed, at least 44px, and visibly focused', () => {
     // The size is the touch-target token, which the design-system test pins at 44px.
     expect(dialogCss).toMatch(
