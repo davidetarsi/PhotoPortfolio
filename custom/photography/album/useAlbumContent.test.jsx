@@ -61,6 +61,14 @@ function deferred() {
 }
 
 describe('useAlbumContent', () => {
+  it('knows the album from the catalogue while its photos are on the way', async () => {
+    const manifest = deferred();
+    await act(async () => root.render(<Probe slug="qa-b" loadManifest={() => manifest.promise} />));
+    expect(readState()).toMatchObject({ status: 'loading', album: { slug: 'qa-b', title: 'Album B' } });
+    await act(async () => manifest.resolve({ ok: true, data: [photo] }));
+    expect(readState()).toMatchObject({ status: 'ready', album: { title: 'Album B' } });
+  });
+
   it('attende la risoluzione degli album prima di convertire un manifest rapido in not-found', async () => {
     const loadManifest = vi.fn().mockResolvedValue({ ok: true, data: [photo] });
     await act(async () =>

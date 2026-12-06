@@ -3,6 +3,12 @@ import { fetchManifest, photosFromManifest, resolveAlbumPage } from '/src/api/in
 
 const initialState = { status: 'loading', album: null, photos: [], error: null };
 
+/** The album as the catalogue knows it: the overlay shows its title before the photos arrive. */
+function catalogueAlbum(albumSource, slug) {
+  if (!albumSource?.ok || !Array.isArray(albumSource.data)) return null;
+  return albumSource.data.find(album => album.slug === slug) ?? null;
+}
+
 export function useAlbumContent({
   slug,
   albumSource,
@@ -22,7 +28,7 @@ export function useAlbumContent({
     }
     const current = ++generation.current;
     let active = true;
-    setState(initialState);
+    setState({ ...initialState, album: catalogueAlbum(albumSource, slug) });
     Promise.resolve()
       .then(() => loadManifest(slug))
       .then(manifestResult => {
