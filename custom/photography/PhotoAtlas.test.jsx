@@ -307,6 +307,43 @@ describe('PhotoAtlas', () => {
     expect(document.activeElement).toBe(compass);
   });
 
+  it('draws the menu as a folded sheet: torn top edge, title and first two links above the crease', async () => {
+    const { el } = await render();
+    await act(async () => el.querySelector('[data-compass-menu]').click());
+    const dialog = document.querySelector('dialog#photo-atlas-menu[open]');
+    const header = dialog.querySelector('.personal-dialog__header');
+    const links = [...dialog.querySelectorAll('nav a')];
+    expect(header.style.clipPath).toMatch(/^polygon\(/);
+    expect([header, ...links].map(piece => piece.dataset.fold)).toEqual(['flap', 'flap', 'flap', 'crease']);
+    expect(dialog.querySelector('[data-all-series]').dataset.fold).toBe('base');
+    expect(links[0].style.getPropertyValue('--fold-origin')).toMatch(/px$/);
+  });
+
+  it('folds the menu back before closing it, where the system allows motion', async () => {
+    const matchMedia = window.matchMedia;
+    window.matchMedia = query => ({
+      matches: false,
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    });
+    try {
+      const { el } = await render();
+      const compass = el.querySelector('[data-compass-menu]');
+      await act(async () => compass.click());
+      const dialog = document.querySelector('dialog#photo-atlas-menu[open]');
+      await act(async () => dialog.dispatchEvent(new Event('cancel', { cancelable: true })));
+      expect(document.querySelector('dialog#photo-atlas-menu[open]')).not.toBeNull();
+      expect(dialog.hasAttribute('data-closing')).toBe(true);
+      await vi.waitFor(() => expect(document.querySelector('dialog#photo-atlas-menu')).toBeNull(), {
+        timeout: 2000,
+      });
+      expect(document.activeElement).toBe(compass);
+    } finally {
+      window.matchMedia = matchMedia;
+    }
+  });
+
   it.each(['map', 'catalogue'])(
     'apre l’album diretto da %s con URL canonico e torna al trigger',
     async source => {
