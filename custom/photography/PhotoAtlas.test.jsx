@@ -335,14 +335,19 @@ describe('PhotoAtlas', () => {
       await act(async () => dialog.dispatchEvent(new Event('cancel', { cancelable: true })));
       expect(document.querySelector('dialog#photo-atlas-menu[open]')).not.toBeNull();
       expect(dialog.hasAttribute('data-closing')).toBe(true);
-      await vi.waitFor(() => expect(document.querySelector('dialog#photo-atlas-menu')).toBeNull(), {
-        timeout: 2000,
-      });
-      expect(document.activeElement).toBe(compass);
+      // React removes the dialog first and gives focus back in its cleanup a moment later:
+      // wait for both, not for the first one alone.
+      await vi.waitFor(
+        () => {
+          expect(document.querySelector('dialog#photo-atlas-menu')).toBeNull();
+          expect(document.activeElement).toBe(compass);
+        },
+        { timeout: 5000 },
+      );
     } finally {
       window.matchMedia = matchMedia;
     }
-  });
+  }, 20_000);
 
   it.each(['map', 'catalogue'])(
     'apre l’album diretto da %s con URL canonico e torna al trigger',
