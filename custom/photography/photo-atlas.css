@@ -261,6 +261,44 @@
   aspect-ratio: var(--cover-ratio);
 }
 
+/* Marks drawn by hand on the chart (chart/ChartMarks.jsx): under the title block and the
+   prints, which come later in the stage with the same z-index. */
+.photo-atlas__marks {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.photo-atlas__rhumbs line {
+  stroke: var(--personal-chart-ink);
+  stroke-opacity: 0.16;
+  stroke-width: 0.6;
+}
+.photo-atlas__rhumbs line[data-major] {
+  stroke-opacity: 0.24;
+  stroke-width: 0.9;
+}
+.photo-atlas__route path {
+  fill: none;
+  stroke: var(--personal-chart-pencil);
+  stroke-linecap: round;
+  stroke-width: 2.2;
+}
+.photo-atlas__route path[data-route] {
+  stroke-dasharray: 9 7;
+  stroke-opacity: 0.85;
+}
+.photo-atlas__route-dot {
+  fill: var(--personal-chart-pencil);
+}
+.photo-atlas__route text {
+  fill: var(--personal-chart-pencil);
+  font: 700 22px/1 var(--personal-font-hand);
+}
+
 .photo-atlas__routes {
   position: absolute;
   inset: 0;

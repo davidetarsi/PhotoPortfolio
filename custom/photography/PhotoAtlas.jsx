@@ -9,6 +9,7 @@ import { PersonalDialog } from '../ui/PersonalDialog.jsx';
 import { navigationItems } from '../navigation/personal-links.js';
 import { SeriesList } from './SeriesList.jsx';
 import { AlbumComposition } from './composition/AlbumComposition.jsx';
+import { ChartMarks } from './chart/ChartMarks.jsx';
 import { AlbumOverlay } from './album/AlbumOverlay.jsx';
 import { useAlbumNavigation } from './album/useAlbumNavigation.js';
 import { sameRects } from './geo/rects.js';
@@ -189,6 +190,7 @@ export function PhotoAtlas({
           )}
           renderSeries={size => (
             <>
+              <ChartMarks stageSize={size} placedRects={placedRects} reservedRects={reservedRects} />
               <div className="photo-atlas__intro">
                 <div className="photo-atlas__chart-heading" data-atlas-reserved="intro">
                   <span
