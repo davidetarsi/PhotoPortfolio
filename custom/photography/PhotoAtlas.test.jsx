@@ -357,8 +357,10 @@ describe('PhotoAtlas', () => {
 
     const open = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
     await act(async () => link.dispatchEvent(open));
-    await vi.waitFor(() =>
-      expect(document.querySelector('#photo-atlas-album .photo-grid__item')).not.toBeNull(),
+    // The grid and the lightbox load as separate modules: on a busy machine that alone can pass 1 s.
+    await vi.waitFor(
+      () => expect(document.querySelector('#photo-atlas-album .photo-grid__item')).not.toBeNull(),
+      { timeout: 10_000 },
     );
     const trigger = document.querySelector('#photo-atlas-album .photo-grid__open');
     await act(async () => trigger.click());
@@ -373,7 +375,7 @@ describe('PhotoAtlas', () => {
     document.querySelector('#photo-atlas-album').dispatchEvent(new Event('cancel', { cancelable: true }));
     await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album')).toBeNull());
     await vi.waitFor(() => expect(window.location.pathname).toBe('/fotografia'));
-  });
+  }, 20_000);
 
   it('riapre B dal catalogo dopo aver chiuso A e conserva Back/Forward in-app', async () => {
     const push = vi.spyOn(window.history, 'pushState');
@@ -514,10 +516,22 @@ describe('PhotoAtlas', () => {
     link.focus();
     const previousFocus = document.activeElement;
     const click = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true, button: 0 });
+    // Last in line, after the site's own handlers: note whether they left the click native, then
+    // stop jsdom's own jump to #photo-albums, which lands a moment later and only sometimes in time
+    // for the hash check below. The check is about our code, not about jsdom.
+    let leftNative = null;
+    const lastListener = event => {
+      leftNative = !event.defaultPrevented;
+      event.preventDefault();
+    };
+    window.addEventListener('click', lastListener);
+    try {
+      await act(async () => link.dispatchEvent(click));
+    } finally {
+      window.removeEventListener('click', lastListener);
+    }
 
-    await act(async () => link.dispatchEvent(click));
-
-    expect(click.defaultPrevented).toBe(false);
+    expect(leftNative).toBe(true);
     expect(window.location.hash).toBe('');
     expect(document.activeElement).toBe(previousFocus);
   });
