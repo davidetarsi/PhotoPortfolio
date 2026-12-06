@@ -63,6 +63,30 @@ describe('ChartMarks', () => {
     expect(container.querySelector('[data-route]').getAttribute('d')).not.toBe(before);
   });
 
+  it('draws the scale in nautical miles under the title block', () => {
+    const intro = { id: 'intro', left: 16, top: 16, width: 400, height: 130 };
+    const { container } = render(
+      <ChartMarks stageSize={stageSize} placedRects={[]} reservedRects={[intro]} perMile={10} />,
+    );
+    const bar = container.querySelector('[data-scale-bar]');
+    expect(bar.getAttribute('transform')).toBe('translate(20 162)');
+    expect(bar.querySelectorAll('rect')).toHaveLength(5);
+    expect(bar.textContent).toContain('10 miglia');
+  });
+
+  it('draws no scale without the title block or a usable length', () => {
+    const intro = { id: 'intro', left: 16, top: 16, width: 400, height: 130 };
+    const none = render(
+      <ChartMarks stageSize={stageSize} placedRects={[]} reservedRects={[]} perMile={10} />,
+    );
+    expect(none.container.querySelector('[data-scale-bar]')).toBeNull();
+    cleanup();
+    const tiny = render(
+      <ChartMarks stageSize={stageSize} placedRects={[]} reservedRects={[intro]} perMile={0} />,
+    );
+    expect(tiny.container.querySelector('[data-scale-bar]')).toBeNull();
+  });
+
   it('stays out of assistive tech and draws nothing on an empty stage', () => {
     const { container, rerender } = render(
       <ChartMarks stageSize={stageSize} placedRects={[]} reservedRects={[]} />,

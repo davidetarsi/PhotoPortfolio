@@ -115,3 +115,24 @@ it('non inventa linee in un raster costante e rifiuta soglie non valide', () => 
   expect(() => buildBathymetryLayers({ grid, frame, thresholds: [-1] })).toThrow();
   expect(() => buildBathymetryLayers({ grid, frame, thresholds: [Infinity] })).toThrow();
 });
+
+it('scrive le profondità arrotondate solo sull’acqua valida, a passo fisso', () => {
+  const grid = plane([-10.6, 5, -50, -10, null, -50.4, -0.3, -30, -50]);
+  const isLand = longitude => longitude === 14;
+  const out = buildBathymetryLayers({ grid, frame, thresholds: [20], isLand, soundingStride: 1 });
+  expect(out.soundings.map(item => item.depth)).toEqual([11, 10, 30]);
+  for (const item of out.soundings) {
+    expect(Number.isFinite(item.x) && Number.isFinite(item.y)).toBe(true);
+    expect(Number.isInteger(item.depth)).toBe(true);
+  }
+});
+
+it('sfalsa di mezzo passo le righe alterne delle profondità', () => {
+  const grid = plane(Array(9).fill(-25));
+  const out = buildBathymetryLayers({ grid, frame, thresholds: [20], soundingStride: 2 });
+  const columns = out.soundings.map(item => Math.round(item.x));
+  // Riga 0: colonne 0 e 2; riga 2: colonna 1.
+  expect(out.soundings).toHaveLength(3);
+  expect(columns[2]).toBeGreaterThan(columns[0]);
+  expect(columns[2]).toBeLessThan(columns[1]);
+});

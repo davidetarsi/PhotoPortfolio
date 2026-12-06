@@ -1,4 +1,5 @@
 import { rhumbLines, routePath, routePoints } from './route.js';
+import { scaleBar } from './scale.js';
 
 /** Radius of the hand-drawn circle around each route point, in px. */
 const CIRCLE = 15;
@@ -23,15 +24,18 @@ function roseCenter(button) {
  *   stageSize: {width: number, height: number},
  *   placedRects: Array<{slug: string, left: number, top: number, width: number, height: number}>,
  *   reservedRects: Array<{id?: string, left: number, top: number, width: number, height: number}>,
- * }} props
+ *   perMile?: number,
+ * }} props - `perMile`: screen pixels for one nautical mile, for the scale under the title.
  */
-export function ChartMarks({ stageSize, placedRects, reservedRects }) {
+export function ChartMarks({ stageSize, placedRects, reservedRects, perMile = 0 }) {
   const { width, height } = stageSize ?? {};
   if (!(width > 0 && height > 0)) return null;
   const center = roseCenter(reservedRects.find(rect => rect.id === 'compass'));
   const rhumbs = center ? rhumbLines(center, stageSize) : [];
   const points = routePoints(placedRects, stageSize);
   const route = routePath(points, stageSize);
+  const intro = reservedRects.find(rect => rect.id === 'intro');
+  const scale = intro ? scaleBar(perMile) : null;
   return (
     <svg
       className="photo-atlas__marks"
@@ -52,6 +56,30 @@ export function ChartMarks({ stageSize, placedRects, reservedRects }) {
           />
         ))}
       </g>
+      {scale && (
+        <g
+          className="photo-atlas__scale"
+          data-scale-bar
+          transform={`translate(${intro.left + 4} ${intro.top + intro.height + 16})`}
+        >
+          {[0, 1, 2, 3, 4].map(step => (
+            <rect
+              key={step}
+              data-filled={step % 2 ? undefined : ''}
+              x={(scale.width / 5) * step}
+              y="0"
+              width={scale.width / 5}
+              height="5"
+            />
+          ))}
+          <text x="0" y="18">
+            0
+          </text>
+          <text x={scale.width} y="18" textAnchor="end">
+            {`${scale.miles} miglia`}
+          </text>
+        </g>
+      )}
       <g className="photo-atlas__route">
         {route && <path data-route d={route} />}
         {points.map((point, index) => (

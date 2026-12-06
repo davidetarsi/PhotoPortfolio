@@ -10,6 +10,8 @@ import { navigationItems } from '../navigation/personal-links.js';
 import { SeriesList } from './SeriesList.jsx';
 import { AlbumComposition } from './composition/AlbumComposition.jsx';
 import { ChartMarks } from './chart/ChartMarks.jsx';
+import { pixelsPerNauticalMile } from './chart/scale.js';
+import { atlasMapViewConfig } from '../data/atlas-map.config.js';
 import { AlbumOverlay } from './album/AlbumOverlay.jsx';
 import { useAlbumNavigation } from './album/useAlbumNavigation.js';
 import { sameRects } from './geo/rects.js';
@@ -188,9 +190,18 @@ export function PhotoAtlas({
               <CompassMenu buttonRef={compassRef} expanded={overlayOpen} onOpen={openMenu} />
             </div>
           )}
-          renderSeries={size => (
+          renderSeries={(size, viewport) => (
             <>
-              <ChartMarks stageSize={size} placedRects={placedRects} reservedRects={reservedRects} />
+              <ChartMarks
+                stageSize={size}
+                placedRects={placedRects}
+                reservedRects={reservedRects}
+                perMile={
+                  geometry && viewport
+                    ? pixelsPerNauticalMile(geometry.frame, viewport, atlasMapViewConfig.focus[1])
+                    : 0
+                }
+              />
               <div className="photo-atlas__intro">
                 <div className="photo-atlas__chart-heading" data-atlas-reserved="intro">
                   <span

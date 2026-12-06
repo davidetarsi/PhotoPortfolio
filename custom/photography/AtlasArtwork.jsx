@@ -1,7 +1,34 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { overlaps } from './geo/rects.js';
+import { projectPosition } from './geo/projection.js';
+import { chartMarks } from '../data/chart-marks.config.js';
 
 const EMPTY_EXCLUSIONS = Object.freeze([]);
+const round = value => Math.round(value * 10) / 10;
+
+// The signs of a printed chart, drawn around their point at screen size.
+function ChartSign({ kind }) {
+  if (kind === 'lighthouse')
+    return (
+      <>
+        <path className="photo-atlas__sign-flare" d="M0 0q16-15 34-9q-13 11-34 9z" />
+        <path
+          className="photo-atlas__sign-ink"
+          d="M0-7V7M-6.7-2.2 6.7 2.2M-4.1 5.7 4.1-5.7M-6.7 2.2 6.7-2.2M-4.1-5.7 4.1 5.7"
+        />
+        <circle className="photo-atlas__sign-dot" r="2.2" />
+      </>
+    );
+  if (kind === 'anchorage')
+    return (
+      <path
+        className="photo-atlas__sign-accent"
+        d="M0-8a2.2 2.2 0 1 1 0 .1M0-5.8V8M-4-3.5H4M-7 3q2 5 7 5t7-5"
+      />
+    );
+  if (kind === 'wreck') return <path className="photo-atlas__sign-ink" d="M-12 0H12M-6-5V5M0-6V6M6-5V5" />;
+  return <path className="photo-atlas__sign-ink" d="M-4.5 0H4.5M0-4.5V4.5" />;
+}
 
 export function AtlasArtwork({ geometry, viewport, labelExclusions = EMPTY_EXCLUSIONS }) {
   const uniqueId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -17,7 +44,8 @@ export function AtlasArtwork({ geometry, viewport, labelExclusions = EMPTY_EXCLU
       const stage = svgRef.current?.closest('[data-atlas-stage]');
       const stageRect = stage?.getBoundingClientRect();
       if (!stageRect) return;
-      const labels = [...stage.querySelectorAll('[data-depth-label]')];
+      // Depth labels, depths in the sea and chart signs give way to prints and reserved areas.
+      const labels = [...stage.querySelectorAll('[data-depth-label], [data-sounding], [data-chart-mark]')];
       const next = labels.map(label => {
         const rect = label.getBoundingClientRect();
         const local = {
@@ -55,6 +83,12 @@ export function AtlasArtwork({ geometry, viewport, labelExclusions = EMPTY_EXCLU
   if (!geometry || !viewport) return null;
   const { width, height, scale, offsetX, offsetY } = viewport;
   const transform = `translate(${offsetX} ${offsetY}) scale(${scale})`;
+  // Written and drawn at screen size, so they read the same on a phone and a wide screen.
+  const depthLabelCount = geometry.depthLabels.length;
+  const soundings = geometry.soundings ?? [];
+  const marks = chartMarks
+    .map(mark => ({ kind: mark.kind, ...projectPosition(mark.at, geometry.frame) }))
+    .filter(mark => Number.isFinite(mark.x) && Number.isFinite(mark.y));
 
   return (
     <svg
@@ -121,6 +155,31 @@ export function AtlasArtwork({ geometry, viewport, labelExclusions = EMPTY_EXCLU
             </text>
           ))}
         </g>
+      </g>
+      <g className="photo-atlas__soundings">
+        {soundings.map((sounding, index) => (
+          <text
+            data-sounding
+            key={`sounding-${index}`}
+            x={round(offsetX + sounding.x * scale)}
+            y={round(offsetY + sounding.y * scale)}
+            visibility={hiddenLabels[depthLabelCount + index] ? 'hidden' : undefined}
+          >
+            {sounding.depth}
+          </text>
+        ))}
+      </g>
+      <g className="photo-atlas__signs">
+        {marks.map((mark, index) => (
+          <g
+            data-chart-mark={mark.kind}
+            key={`mark-${index}`}
+            transform={`translate(${round(offsetX + mark.x * scale)} ${round(offsetY + mark.y * scale)})`}
+            visibility={hiddenLabels[depthLabelCount + soundings.length + index] ? 'hidden' : undefined}
+          >
+            <ChartSign kind={mark.kind} />
+          </g>
+        ))}
       </g>
     </svg>
   );

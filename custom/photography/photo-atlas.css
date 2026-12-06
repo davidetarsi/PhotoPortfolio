@@ -113,6 +113,42 @@
   fill: var(--personal-chart-grid-label);
   font: 400 10px var(--personal-font-mono);
 }
+.photo-atlas__soundings text {
+  fill: var(--personal-chart-depth-label);
+  fill-opacity: 0.62;
+  font: italic 400 11px var(--personal-font-editorial);
+}
+.photo-atlas__sign-ink {
+  fill: none;
+  stroke: var(--personal-chart-ink);
+  stroke-linecap: round;
+  stroke-width: 1.4;
+}
+.photo-atlas__sign-accent {
+  fill: none;
+  stroke: var(--personal-marker-4);
+  stroke-linecap: round;
+  stroke-width: 1.5;
+}
+.photo-atlas__sign-flare {
+  fill: var(--personal-marker-4);
+  fill-opacity: 0.5;
+}
+.photo-atlas__sign-dot {
+  fill: var(--personal-chart-ink);
+}
+.photo-atlas__scale rect {
+  fill: var(--personal-chart-paper);
+  stroke: var(--personal-chart-ink);
+  stroke-width: 0.8;
+}
+.photo-atlas__scale rect[data-filled] {
+  fill: var(--personal-chart-ink);
+}
+.photo-atlas__scale text {
+  fill: var(--personal-chart-ink);
+  font: 400 10px var(--personal-font-mono);
+}
 .photo-atlas__depth-labels text {
   fill: var(--personal-chart-depth-label);
   font: 500 11px var(--personal-font-mono);
@@ -689,6 +725,10 @@
 
 /* Phones: two albums per row, so mostly vertical covers do not fill a screen each. */
 @media (max-width: 600px) {
+  /* A phone shows the whole sea at a smaller scale: half the depths are enough. */
+  .photo-atlas__soundings text:nth-child(2n) {
+    display: none;
+  }
   .photo-atlas__catalog-list {
     --catalog-row-gap: var(--personal-space-4);
     grid-template-columns: repeat(2, minmax(0, 1fr));
