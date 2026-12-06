@@ -130,6 +130,12 @@ describe('mountAlbumGallery', () => {
     expect(viewerOptions.hearts).toBe(hearts);
   });
 
+  it('gives the grid the same hearts as the viewer, so both show the same heart', async () => {
+    const hearts = { isLiked: vi.fn(), toggle: vi.fn() };
+    await mountAlbumGallery(container, { photos, texts: {}, hearts });
+    expect(gridContext.hearts).toBe(hearts);
+  });
+
   it('gives the viewer no hearts while the site has them off', async () => {
     await mountAlbumGallery(container, { photos, texts: {} });
     expect(viewerOptions.hearts).toBeNull();

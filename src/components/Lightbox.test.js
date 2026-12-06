@@ -185,6 +185,20 @@ describe('createLightbox', () => {
   });
 });
 
+describe('createLightbox caption', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('shows where the photo is in the album, without its file name', () => {
+    const lb = createLightbox(photos);
+    lb.open(1);
+    expect(document.querySelector('.lightbox__caption').textContent).toBe('2/3');
+    expect(document.querySelector('.lightbox__img').alt).toBe('02.jpg');
+    lb.destroy();
+  });
+});
+
 describe('createLightbox hearts', () => {
   const albumPhotos = photos.map(photo => ({ ...photo, album: 'sport' }));
   let lb;
@@ -292,7 +306,7 @@ describe('createLightbox hearts', () => {
     lb.open(0);
     heart().click();
     expect(document.querySelector('.lightbox--open')).not.toBeNull();
-    expect(document.querySelector('.lightbox__caption').textContent).toContain('01.jpg');
+    expect(document.querySelector('.lightbox__caption').textContent).toBe('1/3');
   });
 
   it('is part of the Tab loop', () => {

@@ -26,6 +26,8 @@ export const texts = {
     openPhoto: 'Apri foto {nome}',
     // The heart button in the full-screen photo, only when the site turns hearts on.
     heart: 'Mi piace',
+    // The same heart on each photo of the album grid.
+    heartPhoto: 'Mi piace la foto {nome}',
   },
   about: {
     heading: 'Contatti',

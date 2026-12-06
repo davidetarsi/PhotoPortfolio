@@ -113,6 +113,13 @@ An album whose slug is taken by a template route or by the first segment of a cu
 
 A page that `public/_redirects` sends elsewhere is left out too (2026-12-06): for example `/ /photos 302` removes `/` from the sitemap. Rewrites (status 200) and rules with `*` or `:placeholder` stay as they are.
 
+### Hearts on the album grid, and the lightbox caption (2026-12-06)
+
+- With `siteConfig.hearts` on, every photo of the album grid has a heart too, always visible. The `photoGrid` slot context gains `hearts` (see [slots](slots.md#photogrid)); a custom grid that ignores it keeps working, without hearts.
+- The hearts client gains `subscribe(listener)`: the grid follows hearts given in the lightbox.
+- The lightbox caption shows only the position, for example `6/17`, no longer the file name. The image `alt` still carries it.
+- New token `--color-on-overlay` in `theme/tokens.css`: the color of what sits on `--color-overlay-button`.
+
 ### Album categories and featured albums (2026-11-29)
 
 - `albums.json` can hold `categories` (`[{ slug, title, marker }]`, at most 8) and, per album, `category` (a category slug or `null`) and `featured` (at most 5 albums). All three are optional: an `albums.json` without them stays valid, and one without categories is published in its old shape.
