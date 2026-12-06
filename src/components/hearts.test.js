@@ -90,4 +90,23 @@ describe('createHeartsClient', () => {
     storage.setItem('hearts:v1', '{"x":1}');
     expect(createHeartsClient({ fetch: answering(), storage }).isLiked('x', '1')).toBe(false);
   });
+
+  it('tells its listeners when a heart is saved, so every view of the photo follows', async () => {
+    const hearts = createHeartsClient({ fetch: answering(), storage: memoryStorage() });
+    const heard = [];
+    const stop = hearts.subscribe(change => heard.push(change));
+    await hearts.toggle('sport', 'a.webp');
+    expect(heard).toEqual([{ album: 'sport', photo: 'a.webp', liked: true }]);
+    stop();
+    await hearts.toggle('sport', 'a.webp');
+    expect(heard).toHaveLength(1);
+  });
+
+  it('tells nobody when the heart could not be saved', async () => {
+    const hearts = createHeartsClient({ fetch: answering(503), storage: memoryStorage() });
+    const heard = [];
+    hearts.subscribe(change => heard.push(change));
+    await hearts.toggle('sport', 'a.webp');
+    expect(heard).toEqual([]);
+  });
 });

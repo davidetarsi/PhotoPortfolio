@@ -51,6 +51,21 @@ describe('template default slot adapters', () => {
     expect(container.childElementCount).toBe(0);
   });
 
+  it('puts the hearts on the grid and stops following them on destroy', () => {
+    const container = document.createElement('div');
+    const stop = vi.fn();
+    const hearts = { isLiked: () => false, toggle: vi.fn(), subscribe: vi.fn(() => stop) };
+    const handle = defaults.photoGrid.mount(container, {
+      photos: [{ name: 'lake.jpg', album: 'sport', gridUrl: '/lake.webp', width: 4, height: 3 }],
+      texts,
+      onPhotoClick: vi.fn(),
+      hearts,
+    });
+    expect(container.querySelector('.photo-grid__heart')).not.toBeNull();
+    handle.destroy();
+    expect(stop).toHaveBeenCalledOnce();
+  });
+
   it('creates the default lightbox with the onClose callback', () => {
     const onClose = vi.fn();
     const lightbox = defaults.lightbox.create([{ name: 'lake.jpg', fullUrl: '/lake.webp' }], { onClose });
