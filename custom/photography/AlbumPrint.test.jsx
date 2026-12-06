@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { AlbumPrint } from './AlbumPrint.jsx';
 
 afterEach(cleanup);
@@ -37,5 +37,17 @@ it('keeps the full print width when the cover size is unknown', () => {
   const { container } = render(<AlbumPrint card={card} style={{ left: '12px' }} />);
   const print = container.querySelector('.photo-atlas__marker');
   expect(print.hasAttribute('data-cover-sized')).toBe(false);
+  expect(print.style.left).toBe('12px');
+});
+
+it('narrows the print to the cover once it loads, for albums saved before their cover size', () => {
+  const { container } = render(<AlbumPrint card={card} style={{ left: '12px' }} />);
+  const cover = container.querySelector('.photo-atlas__cover');
+  Object.defineProperty(cover, 'naturalWidth', { value: 1000 });
+  Object.defineProperty(cover, 'naturalHeight', { value: 1500 });
+  fireEvent.load(cover);
+  const print = container.querySelector('.photo-atlas__marker');
+  expect(print.hasAttribute('data-cover-sized')).toBe(true);
+  expect(Number(print.style.getPropertyValue('--cover-ratio'))).toBeCloseTo(1000 / 1500);
   expect(print.style.left).toBe('12px');
 });

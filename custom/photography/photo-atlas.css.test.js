@@ -20,12 +20,15 @@ describe('PhotoAtlas responsive CSS guards', () => {
     expect(block).toContain('.photo-atlas__layout-probes');
   });
 
-  it('keeps the chart at least one dynamic viewport high without sizing it from album prints', () => {
+  it('keeps the chart one small viewport high, so it does not grow and shrink with the phone address bar', () => {
+    const rule = selector => css.match(new RegExp(`\\${selector}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+    for (const selector of ['.photo-atlas__chart', '.photo-atlas__chart-stage']) {
+      expect(rule(selector)).toMatch(/min-block-size:\s*100vh;[^}]*min-block-size:\s*100svh;/s);
+      expect(rule(selector)).not.toContain('dvh');
+    }
+    expect(css).toMatch(/\.photo-atlas__chart\s*\{[^}]*display:\s*grid;/s);
     expect(css).toMatch(
-      /\.photo-atlas__chart\s*\{[^}]*display:\s*grid;[^}]*min-block-size:\s*100vh;[^}]*min-block-size:\s*100svh;[^}]*min-block-size:\s*100dvh/s,
-    );
-    expect(css).toMatch(
-      /\.photo-atlas__chart-stage\s*\{[^}]*grid-template-rows:\s*auto minmax\(0,\s*1fr\) auto auto;[^}]*min-block-size:\s*100dvh/s,
+      /\.photo-atlas__chart-stage\s*\{[^}]*grid-template-rows:\s*auto minmax\(0,\s*1fr\) auto auto;/s,
     );
     expect(css).toMatch(/\.photo-atlas__routes\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0/s);
     expect(css).toMatch(/\.photo-atlas__routes \.photo-atlas__marker\s*\{[^}]*position:\s*absolute/s);

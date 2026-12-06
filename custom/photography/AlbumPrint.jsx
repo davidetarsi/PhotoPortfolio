@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { FallbackImage } from '../ui/FallbackImage.jsx';
 import { CategoryMark } from './CategoryMark.jsx';
 import { personalTexts } from '../texts.it.js';
@@ -25,6 +26,12 @@ function printShape(card, style) {
   return { 'data-cover-sized': '', style: { ...style, '--cover-ratio': coverWidth / coverHeight } };
 }
 
+/** The cover's size: the album's, or else the one the image had once it loaded. */
+function knownSize(card, loaded) {
+  if (card.coverWidth > 0 && card.coverHeight > 0) return card;
+  return loaded ?? card;
+}
+
 export function AlbumPrint({
   card,
   category = null,
@@ -35,12 +42,19 @@ export function AlbumPrint({
   onSelect,
   dialogId = 'photo-atlas-album',
 }) {
+  // Albums saved before the cover size was published: measure the cover when it arrives.
+  const [loaded, setLoaded] = useState(null);
+  const onCoverLoad = event => {
+    const { naturalWidth, naturalHeight } = event.currentTarget;
+    if (naturalWidth > 0 && naturalHeight > 0)
+      setLoaded({ coverWidth: naturalWidth, coverHeight: naturalHeight });
+  };
   return (
     <article
       className="photo-atlas__marker photo-atlas__card"
       data-layout-probe={probe ? card.slug : undefined}
       data-atlas-print={probe ? undefined : card.slug}
-      {...printShape(card, style)}
+      {...printShape(knownSize(card, loaded), style)}
     >
       <a
         className="photo-atlas__print-link"
@@ -55,6 +69,7 @@ export function AlbumPrint({
           className="photo-atlas__cover"
           src={card.coverUrl}
           {...coverSize(card)}
+          onLoad={card.coverWidth > 0 && card.coverHeight > 0 ? undefined : onCoverLoad}
           alt={t.coverAlt(card.title, card.description)}
           loading="lazy"
           fallback={<span className="photo-atlas__cover-fallback">{t.coverMissing}</span>}

@@ -20,8 +20,9 @@
   isolation: isolate;
   min-width: 0;
   min-block-size: 100vh;
+  /* The small viewport: the height with the phone address bar shown. The dynamic unit
+     follows the bar while it hides on scroll, and the chart would grow and shrink with it. */
   min-block-size: 100svh;
-  min-block-size: 100dvh;
   margin: 0;
   padding: 0;
   background: transparent;
@@ -37,8 +38,9 @@
   grid-template-rows: auto minmax(0, 1fr) auto auto;
   min-width: 0;
   min-block-size: 100vh;
+  /* The small viewport: the height with the phone address bar shown. The dynamic unit
+     follows the bar while it hides on scroll, and the chart would grow and shrink with it. */
   min-block-size: 100svh;
-  min-block-size: 100dvh;
   padding: max(clamp(var(--personal-space-4), 3vw, var(--personal-space-8)), env(safe-area-inset-top, 0px))
     max(clamp(var(--personal-space-4), 3vw, var(--personal-space-8)), env(safe-area-inset-right, 0px))
     max(clamp(var(--personal-space-4), 3vw, var(--personal-space-8)), env(safe-area-inset-bottom, 0px))
