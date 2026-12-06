@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { CARTOUCHE_SEED, PhotoAtlas } from './PhotoAtlas.jsx';
-import { tornOutline } from './paper/torn.js';
+import { PhotoAtlas } from './PhotoAtlas.jsx';
+import { CARTOUCHE_SEED, tornOutline } from './paper/torn.js';
 import { createAtlasFrame } from './geo/projection.js';
 
 const api = vi.hoisted(() => ({ fetchManifest: vi.fn() }));

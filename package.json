@@ -9,7 +9,7 @@
   "scripts": {
     "predev": "npm run content:build",
     "dev": "vite",
-    "prebuild": "npm run content:build && npm run atlas:check",
+    "prebuild": "npm run content:build && npm run atlas:check && npm run og:check",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run --passWithNoTests",
@@ -37,7 +37,9 @@
     "content:build": "node scripts/build-projects.js",
     "lint": "eslint . && stylelint \"**/*.css\"",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "og:build": "node scripts/og/share-image.js",
+    "og:check": "node scripts/og/share-image.js --check"
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "^3.1083.0",

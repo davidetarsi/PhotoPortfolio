@@ -7,6 +7,9 @@
 const MAX_INSET = 2.6;
 const MAX_TILT = 3;
 
+/** The title block's tear, lighter than the prints' (approved on the drafts, 06/12/2026). */
+export const CARTOUCHE_SEED = 311;
+
 // Park–Miller, as in menu/paper-fold.js: small, and the same in every browser.
 function random(seed) {
   let state = seed % 2147483647 || 1;
