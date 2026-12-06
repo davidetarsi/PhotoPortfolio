@@ -289,6 +289,66 @@
   box-shadow: var(--personal-shadow-print-lg);
 }
 
+/* On the chart a print is a torn sheet held by tape: the print box the layout measures
+   stays square and still, the sheet inside it leans and carries the shadow. The tear
+   clips only the paper behind the link, so the focus ring stays whole. */
+.photo-atlas__sheet {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  height: 100%;
+  rotate: var(--print-tilt, 0deg);
+  filter: drop-shadow(1px 4px 4px var(--personal-chart-paper-shadow));
+  transition: filter 0.18s ease;
+}
+.photo-atlas__paper {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: var(--personal-chart-paper)
+    repeating-linear-gradient(0deg, transparent 0 7px, var(--personal-chart-paper-line) 7px 8px);
+  pointer-events: none;
+}
+.photo-atlas__sheet > .photo-atlas__print-link {
+  position: relative;
+  z-index: 1;
+}
+.photo-atlas__tape {
+  position: absolute;
+  z-index: 2;
+  top: -0.55rem;
+  left: 50%;
+  width: clamp(2.6rem, 40%, 5.5rem);
+  height: 1.1rem;
+  background: var(--personal-chart-tape);
+  clip-path: polygon(3% 0, 97% 4%, 100% 30%, 96% 55%, 100% 100%, 2% 96%, 0 62%, 4% 35%);
+  pointer-events: none;
+  translate: -50% 0;
+  rotate: -4deg;
+}
+:is(.photo-atlas__routes, .photo-atlas__layout-probes) .photo-atlas__marker {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.photo-atlas__routes .photo-atlas__marker:hover {
+  box-shadow: none;
+}
+.photo-atlas__routes .photo-atlas__marker:hover .photo-atlas__sheet {
+  filter: drop-shadow(2px 7px 7px var(--personal-chart-paper-shadow));
+}
+:is(.photo-atlas__routes, .photo-atlas__layout-probes) .photo-atlas__album-title {
+  color: var(--personal-chart-ink);
+  font: 700 1.5rem/1.05 var(--personal-font-hand);
+}
+.photo-atlas__catalog-list :is(.photo-atlas__tape, .photo-atlas__paper) {
+  display: none;
+}
+.photo-atlas__catalog-list .photo-atlas__sheet {
+  rotate: none;
+  filter: none;
+}
+
 .photo-atlas__print-link {
   display: grid;
   box-sizing: border-box;
@@ -325,6 +385,7 @@
 
 .photo-atlas__album-title {
   font: 500 1.1rem/1.2 var(--personal-font-editorial);
+  overflow-wrap: anywhere;
 }
 .photo-atlas__card .photo-category-mark {
   color: var(--personal-muted);
@@ -805,6 +866,9 @@
   }
   .photo-atlas__album-title {
     font-size: var(--personal-font-size-body);
+  }
+  :is(.photo-atlas__routes, .photo-atlas__layout-probes) .photo-atlas__album-title {
+    font-size: 1.2rem;
   }
   .photo-atlas__all-series {
     flex: 1 1 auto;

@@ -134,3 +134,25 @@ describe('PhotoAtlas responsive CSS guards', () => {
     );
   });
 });
+
+describe('torn paper prints on the chart', () => {
+  it('writes album titles by hand and lets long titles wrap inside the sheet', () => {
+    expect(css).toMatch(
+      /:is\(\.photo-atlas__routes,\s*\.photo-atlas__layout-probes\)\s*\.photo-atlas__album-title\s*\{[^}]*font:[^}]*var\(--personal-font-hand\)/s,
+    );
+    expect(css).toMatch(/\.photo-atlas__album-title\s*\{[^}]*overflow-wrap:\s*anywhere/s);
+  });
+
+  it('tilts the sheet and shades it, so the torn edge keeps its shadow', () => {
+    expect(css).toMatch(/\.photo-atlas__sheet\s*\{[^}]*rotate:\s*var\(--print-tilt/s);
+    expect(css).toMatch(/\.photo-atlas__sheet\s*\{[^}]*filter:\s*drop-shadow\(/s);
+    expect(css).toMatch(/\.photo-atlas__paper\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0/s);
+  });
+
+  it('keeps the catalogue cards flat: no tilt, no tape, no torn edge', () => {
+    expect(css).toMatch(
+      /\.photo-atlas__catalog-list\s*:is\(\.photo-atlas__tape,\s*\.photo-atlas__paper\)\s*\{[^}]*display:\s*none/s,
+    );
+    expect(css).toMatch(/\.photo-atlas__catalog-list\s*\.photo-atlas__sheet\s*\{[^}]*rotate:\s*none/s);
+  });
+});
