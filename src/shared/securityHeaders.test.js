@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { applySecurityHeaders, buildSecurityHeaders } from './securityHeaders.js';
 
 describe('buildSecurityHeaders', () => {
@@ -22,6 +22,30 @@ describe('buildSecurityHeaders', () => {
     const google = buildSecurityHeaders({ googleFonts: true })['Content-Security-Policy'];
     expect(google).toContain("style-src 'self' https://fonts.googleapis.com");
     expect(google).toContain("font-src 'self' https://fonts.gstatic.com");
+  });
+
+  it('opens the CSP to Cloudflare Web Analytics only when it is on', () => {
+    const off = buildSecurityHeaders({ cloudflareAnalytics: false })['Content-Security-Policy'];
+    expect(off).not.toContain('cloudflareinsights.com');
+    const on = buildSecurityHeaders({ cloudflareAnalytics: true })['Content-Security-Policy'];
+    expect(on).toMatch(/script-src[^;]* https:\/\/static\.cloudflareinsights\.com/);
+    expect(on).toMatch(/connect-src[^;]* https:\/\/cloudflareinsights\.com/);
+  });
+
+  it('follows siteConfig.analytics by default, also for the pages the Worker serves', async () => {
+    vi.resetModules();
+    vi.doMock('../../config/site.config.js', async importOriginal => {
+      const { siteConfig } = await importOriginal();
+      return {
+        siteConfig: { ...siteConfig, analytics: { cloudflareToken: 'a'.repeat(32), hostname: 'x.com' } },
+      };
+    });
+    const fresh = await import('./securityHeaders.js');
+    vi.doUnmock('../../config/site.config.js');
+    const csp = fresh
+      .applySecurityHeaders(new Response('x'), {}, '/sport')
+      .headers.get('Content-Security-Policy');
+    expect(csp).toContain('https://static.cloudflareinsights.com');
   });
 
   it('lets the site frame its own pages for the dashboard preview, never the dashboard', () => {
