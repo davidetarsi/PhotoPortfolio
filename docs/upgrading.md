@@ -130,6 +130,8 @@ Opt-in, nothing changes until you set it: `PUBLIC_SITE_ORIGIN`, the public HTTPS
 
 An album whose slug is taken by a template route or by the first segment of a custom page is left out of the sitemap.
 
+A page that `public/_redirects` sends elsewhere is left out too (2026-12-06): for example `/ /photos 302` removes `/` from the sitemap. Rewrites (status 200) and rules with `*` or `:placeholder` stay as they are.
+
 ### Album categories and featured albums (2026-11-29)
 
 - `albums.json` can hold `categories` (`[{ slug, title, marker }]`, at most 8) and, per album, `category` (a category slug or `null`) and `featured` (at most 5 albums). All three are optional: an `albums.json` without them stays valid, and one without categories is published in its old shape.
