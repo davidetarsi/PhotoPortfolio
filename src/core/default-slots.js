@@ -27,8 +27,17 @@ export const footer = {
 };
 
 export const photoGrid = {
-  mount(container, { photos, onPhotoClick }) {
-    return mountWithCleanup(container, () => renderGrid(container, photos, onPhotoClick));
+  mount(container, { photos, onPhotoClick, hearts = null }) {
+    let stop;
+    const handle = mountWithCleanup(container, () => {
+      stop = renderGrid(container, photos, onPhotoClick, { hearts });
+    });
+    return {
+      destroy() {
+        stop?.();
+        handle.destroy();
+      },
+    };
   },
 };
 

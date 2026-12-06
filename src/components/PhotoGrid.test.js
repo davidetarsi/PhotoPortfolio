@@ -1,4 +1,6 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { texts } from '../../config/texts.config.js';
 import { formatText } from '../shared/formatText.js';
 import { renderSkeletons, renderGrid, aspectRatio } from './PhotoGrid.js';
@@ -141,5 +143,99 @@ describe('renderGrid', () => {
     container.innerHTML = '<p>old</p>';
     renderGrid(container, photos, () => {});
     expect(container.querySelector('p')).toBeNull();
+  });
+});
+
+describe('renderGrid hearts', () => {
+  let container;
+  let hearts;
+  let listeners;
+  const albumPhotos = photos.map(photo => ({ ...photo, album: 'sport' }));
+  const heartOf = index =>
+    container.querySelectorAll('.photo-grid__item')[index].querySelector('.photo-grid__heart');
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.replaceChildren(container);
+    // Like the real client: isLiked changes once a heart is saved, then listeners hear it.
+    const liked = new Set(['sport/02.jpg']);
+    listeners = new Set();
+    hearts = {
+      isLiked: vi.fn((album, name) => liked.has(`${album}/${name}`)),
+      toggle: vi.fn(async (album, name) => {
+        const key = `${album}/${name}`;
+        if (liked.has(key)) liked.delete(key);
+        else liked.add(key);
+        for (const listener of listeners) listener({ album, photo: name, liked: liked.has(key) });
+        return liked.has(key);
+      }),
+      subscribe: vi.fn(listener => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      }),
+    };
+  });
+
+  it('has no heart when the site has hearts off', () => {
+    renderGrid(container, albumPhotos, () => {});
+    expect(container.querySelector('.photo-grid__heart')).toBeNull();
+  });
+
+  it('shows on every photo whether this browser gave it a heart', () => {
+    renderGrid(container, albumPhotos, () => {}, { hearts });
+    expect(heartOf(0).getAttribute('aria-pressed')).toBe('false');
+    expect(heartOf(1).getAttribute('aria-pressed')).toBe('true');
+    expect(heartOf(0).getAttribute('aria-label')).toBe(
+      formatText(texts.lightbox.heartPhoto, { nome: '01.jpg' }),
+    );
+  });
+
+  it('fills at once on a tap, without opening the photo', async () => {
+    const onPhotoClick = vi.fn();
+    renderGrid(container, albumPhotos, onPhotoClick, { hearts });
+    heartOf(0).click();
+    expect(heartOf(0).getAttribute('aria-pressed')).toBe('true');
+    expect(hearts.toggle).toHaveBeenCalledWith('sport', '01.jpg');
+    expect(onPhotoClick).not.toHaveBeenCalled();
+  });
+
+  it('goes back when the heart could not be saved', async () => {
+    hearts.toggle = vi.fn(async () => false);
+    renderGrid(container, albumPhotos, () => {}, { hearts });
+    heartOf(0).click();
+    await vi.waitFor(() => expect(heartOf(0).getAttribute('aria-pressed')).toBe('false'));
+  });
+
+  it('follows a heart given in the full-screen photo', async () => {
+    renderGrid(container, albumPhotos, () => {}, { hearts });
+    await hearts.toggle('sport', '01.jpg');
+    expect(heartOf(0).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('stops listening once the grid goes', () => {
+    const stop = renderGrid(container, albumPhotos, () => {}, { hearts });
+    stop();
+    expect(listeners.size).toBe(0);
+  });
+});
+
+describe('grid heart styles', () => {
+  const css = readFileSync(resolve(process.cwd(), 'src/styles/photo-grid.css'), 'utf8');
+  const rule = selector =>
+    css.match(new RegExp(`${selector.replace(/[.[\]'=]/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+
+  it('keeps the heart always in view in a corner of the photo, with a full tap target', () => {
+    const heart = rule('.photo-grid__heart');
+    expect(heart).toMatch(/position:\s*absolute/);
+    expect(heart).toMatch(/right:/);
+    expect(heart).toMatch(/bottom:/);
+    expect(heart).toMatch(/min-width:\s*2\.75rem/);
+    expect(heart).toMatch(/min-height:\s*2\.75rem/);
+    expect(heart).not.toMatch(/opacity:\s*0\b/);
+  });
+
+  it('shows an outline before the heart and a filled heart after', () => {
+    expect(rule('.photo-grid__heart svg')).toMatch(/fill:\s*none/);
+    expect(rule(".photo-grid__heart[aria-pressed='true'] svg")).toMatch(/fill:\s*currentColor/);
   });
 });

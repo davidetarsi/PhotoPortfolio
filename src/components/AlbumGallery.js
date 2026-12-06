@@ -77,6 +77,7 @@ export async function mountAlbumGallery(
     const mountedGrid = await gridSlot.mount(container, {
       photos,
       texts,
+      hearts,
       onPhotoClick(index, triggerEl) {
         if (disposed || !Number.isInteger(index) || index < 0 || index >= photos.length) return;
         viewer.open(index, triggerEl);

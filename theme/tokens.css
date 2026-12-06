@@ -19,6 +19,8 @@
   --color-overlay: rgba(0, 0, 0, 0.75);
   --color-overlay-soft: rgba(0, 0, 0, 0.65);
   --color-overlay-button: rgba(0, 0, 0, 0.6);
+  /* What sits on --color-overlay-button, such as the heart on the album grid. */
+  --color-on-overlay: #ffffff;
   --color-lightbox-backdrop: rgba(10, 9, 8, 0.96);
 
   /* Typography — Stile 1 Cinematic */

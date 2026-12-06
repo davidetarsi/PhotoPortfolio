@@ -72,7 +72,7 @@ Both receive `{ site, texts }`. `site` is the resolved site content above; `text
 
 ### `photoGrid`
 
-Receives `{ photos, texts, onPhotoClick }`. `photos` contains manifest entries enriched with image URLs. Call `onPhotoClick(index, triggerElement)` to open the template lightbox. The shared gallery mount emits `photo:open` and `photo:close` once; direct consumers mounting slots themselves own that event behavior. Return an optional destroy handle.
+Receives `{ photos, texts, onPhotoClick, hearts }`. `photos` contains manifest entries enriched with image URLs. `hearts` is `null` unless the site turns hearts on; then it is the same client the lightbox gets (`isLiked`, `toggle`, `subscribe`), so a heart given in one shows in the other. A custom grid may ignore it. Call `onPhotoClick(index, triggerElement)` to open the template lightbox. The shared gallery mount emits `photo:open` and `photo:close` once; direct consumers mounting slots themselves own that event behavior. Return an optional destroy handle.
 
 ### `lightbox`
 
