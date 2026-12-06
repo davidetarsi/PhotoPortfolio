@@ -111,6 +111,8 @@ Opt-in, nothing changes until you set it: `PUBLIC_SITE_ORIGIN`, the public HTTPS
 
 An album whose slug is taken by a template route or by the first segment of a custom page is left out of the sitemap.
 
+A page that `public/_redirects` sends elsewhere is left out too (2026-12-06): for example `/ /photos 302` removes `/` from the sitemap. Rewrites (status 200) and rules with `*` or `:placeholder` stay as they are.
+
 ### Hearts on the album grid, and the lightbox caption (2026-12-06)
 
 - With `siteConfig.hearts` on, every photo of the album grid has a heart too, always visible. The `photoGrid` slot context gains `hearts` (see [slots](slots.md#photogrid)); a custom grid that ignores it keeps working, without hearts.
