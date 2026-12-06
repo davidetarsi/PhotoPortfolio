@@ -308,6 +308,7 @@ describe('writeProjectArtifacts', () => {
 });
 
 describe('project content build CLI', () => {
+  // Runs the real build script twice in a child process: seconds on a busy machine.
   it('builds a valid fixture and fails an invalid fixture without replacing prior output', async () => {
     const fixtureRoot = await makeContentDir();
     const contentDir = path.join(fixtureRoot, 'content', 'projects');
@@ -333,5 +334,5 @@ describe('project content build CLI', () => {
     expect(error?.status).toBe(1);
     expect(String(error?.stderr)).toMatch(/packlog\.md.*repositoryUrl/);
     expect(await readFile(path.join(outputDir, 'projects-index.json'), 'utf8')).toBe(previousIndex);
-  });
+  }, 60_000);
 });

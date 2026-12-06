@@ -42,6 +42,7 @@ afterEach(async () => {
 });
 
 describe('projects draft preview isolation', () => {
+  // Runs the real project build in a child process: seconds on a busy machine.
   it('keeps draft JSON and covers out of M5 output even while the preview catalog is loaded', async () => {
     const root = await makeFixtureRoot();
     const draftDir = path.join(root, 'docs', 'drafts', 'software-projects');
@@ -66,8 +67,9 @@ describe('projects draft preview isolation', () => {
     );
     expect(await readFile(path.join(draftDir, 'preview.json'), 'utf8')).toContain('photo-portfolio-template');
     expect([...catalog.resources.keys()]).toContain('/generated/software/projects/packlog.json');
-  });
+  }, 60_000);
 
+  // A real production Vite build: well past the default 5 s on a busy machine.
   it('does not include draft data, routes, or covers in a real production Vite build', async () => {
     const outputRoot = await makeFixtureRoot();
     const outputDir = path.join(outputRoot, 'build-output');
@@ -102,7 +104,7 @@ describe('projects draft preview isolation', () => {
     ]) {
       expect(fullOutput).not.toContain(draftMarker);
     }
-  });
+  }, 60_000);
 
   it('exposes projects:preview through npm without invoking the normal prebuild pipeline', () => {
     let error;

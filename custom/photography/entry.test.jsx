@@ -124,7 +124,9 @@ describe('photography entry', () => {
           expect(document.querySelector('.photo-atlas__brand')?.textContent).toBe('Davide Tarsi');
           expect(document.querySelector('#photo-albums [role="status"]')).not.toBeNull();
         },
-        { timeout: 1000 },
+        // The import of entry.jsx counts in this wait: on a busy machine it alone can pass 1 s.
+        // The site request stays pending until the finally below, so waiting longer changes nothing.
+        { timeout: 10_000 },
       );
     } finally {
       resolveSite({ ok: false, error: 'NOT_FOUND' });
@@ -133,7 +135,7 @@ describe('photography entry', () => {
       });
     }
     expect(initialText).toMatch(/caricamento/i);
-  });
+  }, 20_000);
 
   it('mounts the atlas and footer chrome, then cleans up on a real leave', async () => {
     await act(async () => {
