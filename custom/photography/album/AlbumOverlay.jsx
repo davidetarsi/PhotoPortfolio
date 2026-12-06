@@ -6,6 +6,8 @@ import './album-overlay.css';
 import { personalTexts } from '../../texts.it.js';
 
 const t = personalTexts.photography.album;
+// Shapes of the placeholders while the photos load: a mix, like a real album.
+const SKELETON_RATIOS = ['4 / 5', '3 / 2', '2 / 3', '4 / 3', '3 / 4', '16 / 9'];
 
 export function AlbumOverlay({
   slug,
@@ -56,12 +58,20 @@ export function AlbumOverlay({
           {content.album?.description && (
             <p className="album-overlay__description">{content.album.description}</p>
           )}
-          {content.status !== 'ready' && (
-            <section
-              className="album-overlay__status"
-              role={content.status === 'loading' ? 'status' : 'group'}
-              aria-label={t.status[content.status]}
-            >
+          {content.status === 'loading' && (
+            <>
+              <p className="album-overlay__announce" role="status">
+                {t.status.loading}
+              </p>
+              <div className="album-overlay__skeletons" aria-hidden="true">
+                {SKELETON_RATIOS.map((ratio, index) => (
+                  <div key={index} className="album-overlay__skeleton" style={{ aspectRatio: ratio }} />
+                ))}
+              </div>
+            </>
+          )}
+          {content.status !== 'ready' && content.status !== 'loading' && (
+            <section className="album-overlay__status" role="group" aria-label={t.status[content.status]}>
               <p>{t.status[content.status]}</p>
               {content.status === 'error' && (
                 <button type="button" data-retry onClick={content.retry}>

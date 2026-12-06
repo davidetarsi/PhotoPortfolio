@@ -123,4 +123,22 @@ describe('AlbumOverlay', () => {
     expect(document.title).toBe('Davide Tarsi');
     root = createRoot(host);
   });
+
+  it('opens on the album at once: its title and photo-shaped placeholders while the photos load', async () => {
+    mocks.useAlbumContent.mockReturnValue({
+      status: 'loading',
+      album: { slug: 'qa-a', title: 'Album A', description: 'Neve' },
+      photos: [],
+      retry: vi.fn(),
+    });
+    await render();
+    const dialog = document.querySelector('dialog#photo-atlas-album');
+    expect(dialog.querySelector('h2, h1')?.textContent).toContain('Album A');
+    expect(dialog.querySelectorAll('.album-overlay__skeleton').length).toBeGreaterThan(0);
+    expect(dialog.querySelector('.album-overlay__skeletons').getAttribute('aria-hidden')).toBe('true');
+    // The words stay for screen readers only, without a visible loading page.
+    const status = dialog.querySelector('[role="status"]');
+    expect(status.textContent).toBe('Caricamento delle fotografie…');
+    expect(status.classList.contains('album-overlay__announce')).toBe(true);
+  });
 });
