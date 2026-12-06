@@ -6,6 +6,7 @@
 import '../styles/lightbox.css';
 import { html } from '../shared/html.js';
 import { texts } from '../../config/texts.config.js';
+import { HEART_PATH } from './hearts.js';
 
 /**
  * Instantiates a lightbox with photo array.
@@ -33,7 +34,7 @@ export function createLightbox(photos, { onClose, container = document.body, hea
       'beforeend',
       html`<button class="lightbox__heart" type="button" aria-pressed="false" aria-label="${texts.lightbox.heart}">
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
-          <path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" />
+          <path d="${HEART_PATH}" />
         </svg>
       </button>`,
     );
@@ -61,7 +62,8 @@ export function createLightbox(photos, { onClose, container = document.body, hea
   function update() {
     imgEl.src = photos[current].fullUrl;
     imgEl.alt = photos[current].name;
-    capEl.textContent = `${photos[current].name} · ${current + 1}/${photos.length}`;
+    // Where the photo is in the album: the file name says nothing to a visitor.
+    capEl.textContent = `${current + 1}/${photos.length}`;
     showHeart();
   }
 

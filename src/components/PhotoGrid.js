@@ -1,6 +1,7 @@
 import '../styles/photo-grid.css';
 import { texts } from '../../config/texts.config.js';
 import { formatText } from '../shared/formatText.js';
+import { heartIcon } from './hearts.js';
 
 const MAX_SKELETONS = 12;
 
@@ -61,9 +62,13 @@ export function renderSkeletons(container, count = MAX_SKELETONS) {
  * Each photo opens from a real button, so keyboards and screen readers get it for free; the
  * button carries the name, so the image inside stays alt="".
  * @param {Function} onPhotoClick - Callback(index, button): the button gets focus back on close.
+ * @param {{hearts?: {isLiked: Function, toggle: Function, subscribe?: Function}|null}} [options]
+ *   hearts: when given, a heart on every photo, next to the button that opens it, never inside.
+ * @returns {() => void} Stops following the hearts; the grid itself goes with the container.
  */
-export function renderGrid(container, photos, onPhotoClick) {
+export function renderGrid(container, photos, onPhotoClick, { hearts = null } = {}) {
   container.innerHTML = '';
+  const heartButtons = new Map();
   photos.forEach((photo, i) => {
     const fig = document.createElement('figure');
     fig.className = 'photo-grid__item';
@@ -91,6 +96,39 @@ export function renderGrid(container, photos, onPhotoClick) {
 
     button.append(img);
     fig.append(button, cap);
+    if (hearts) {
+      const heart = gridHeart(hearts, photo);
+      heartButtons.set(`${photo.album}/${photo.name}`, heart);
+      fig.append(heart);
+    }
     container.appendChild(fig);
   });
+  // A heart given in the full-screen photo shows here too.
+  const stop = hearts?.subscribe?.(({ album, photo, liked }) => {
+    const heart = heartButtons.get(`${album}/${photo}`);
+    if (heart && !heart.dataset.pending) heart.setAttribute('aria-pressed', String(liked));
+  });
+  return () => stop?.();
+}
+
+/** One photo's heart: fills at once on a tap, and goes back if it could not be saved. */
+function gridHeart(hearts, photo) {
+  const heart = document.createElement('button');
+  heart.type = 'button';
+  heart.className = 'photo-grid__heart';
+  heart.setAttribute('aria-label', formatText(texts.lightbox.heartPhoto, { nome: photo.name }));
+  heart.setAttribute('aria-pressed', String(hearts.isLiked(photo.album, photo.name)));
+  heart.append(heartIcon(document, 20));
+  heart.addEventListener('click', () => {
+    if (heart.dataset.pending) return;
+    heart.dataset.pending = 'true';
+    heart.setAttribute('aria-pressed', String(heart.getAttribute('aria-pressed') !== 'true'));
+    new Promise(resolve => resolve(hearts.toggle(photo.album, photo.name)))
+      .catch(() => undefined)
+      .finally(() => {
+        delete heart.dataset.pending;
+        heart.setAttribute('aria-pressed', String(hearts.isLiked(photo.album, photo.name)));
+      });
+  });
+  return heart;
 }

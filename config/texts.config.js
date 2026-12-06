@@ -29,6 +29,8 @@ export const texts = {
     openPhoto: 'Open photo {nome}',
     // The heart button in the full-screen photo, only when the site turns hearts on.
     heart: 'Like this photo',
+    // The same heart on each photo of the album grid.
+    heartPhoto: 'Like photo {nome}',
   },
   about: {
     heading: 'Contact',
