@@ -59,8 +59,30 @@ export function createLightbox(photos, { onClose, container = document.body, hea
     heartBtn.setAttribute('aria-pressed', String(liked));
   }
 
+  // The photo stays hidden (data-loading) until it is loaded and decoded, then fades in whole
+  // (lightbox.css): never painted in strips. Only the photo asked last may clear the mark.
+  let loadingSrc = '';
+  function showLoaded() {
+    imgEl.removeAttribute('data-loading');
+    loadingSrc = '';
+  }
+  imgEl.addEventListener('load', () => {
+    const expected = loadingSrc;
+    if (!expected || (imgEl.currentSrc || imgEl.src) !== expected) return;
+    const decoded = typeof imgEl.decode === 'function' ? imgEl.decode() : Promise.resolve();
+    decoded
+      .catch(() => {})
+      .then(() => {
+        if (loadingSrc === expected) showLoaded();
+      });
+  });
+
   function update() {
+    loadingSrc = photos[current].fullUrl;
+    imgEl.setAttribute('data-loading', '');
     imgEl.src = photos[current].fullUrl;
+    // Already in the cache: no fade.
+    if (imgEl.complete && imgEl.naturalWidth > 0) showLoaded();
     imgEl.alt = photos[current].name;
     // Where the photo is in the album: the file name says nothing to a visitor.
     capEl.textContent = `${current + 1}/${photos.length}`;
@@ -80,6 +102,7 @@ export function createLightbox(photos, { onClose, container = document.body, hea
     const wasOpen = el.classList.contains('lightbox--open');
     el.classList.remove('lightbox--open');
     el.setAttribute('aria-hidden', 'true');
+    showLoaded();
     imgEl.src = '';
     if (wasOpen) onClose?.(current);
     if (_triggerEl) {
