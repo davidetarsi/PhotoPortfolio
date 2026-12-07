@@ -23,7 +23,7 @@ const site = { name: 'Davide Tarsi' };
 describe('ShareCard', () => {
   it('frames the chart at 1200 × 630 with the title block, the big rose and the one-curve route', () => {
     const { container } = render(
-      <ShareCard geometry={geometry} site={site} eyebrow="Atlante fotografico · Carta n. 01" />,
+      <ShareCard geometry={geometry} site={site} eyebrow="Foglio di rotta · Carta n. 01" />,
     );
     const card = container.querySelector('[data-share-card]');
     expect(card.style.width).toBe('1200px');
@@ -35,7 +35,7 @@ describe('ShareCard', () => {
     expect(container.querySelectorAll('[data-share-route-end]')).toHaveLength(2);
     expect(container.querySelector('.photo-atlas__compass-artwork')).not.toBeNull();
     const cartouche = container.querySelector('[data-share-cartouche]');
-    expect(cartouche.textContent).toContain('Atlante fotografico · Carta n. 01');
+    expect(cartouche.textContent).toContain('Foglio di rotta · Carta n. 01');
     expect(cartouche.textContent).toContain('Davide Tarsi');
     // No bio: it changes from the dashboard, and the shared link shows it under the image.
     expect(cartouche.querySelector('.share-card__bio')).toBeNull();

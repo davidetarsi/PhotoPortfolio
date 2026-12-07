@@ -188,6 +188,18 @@ describe('PhotoAtlas', () => {
     );
   });
 
+  it('credits an invented chart: no raster stride, no real places', async () => {
+    const invented = {
+      ...geometry,
+      attribution: { land: 'Isole inventate.', bathymetry: 'Profondità inventate.', stride: 0 },
+    };
+    const { el } = await render({ geometry: invented });
+    const credits = el.querySelector('.photo-atlas__attribution').textContent;
+    expect(credits).toContain('Isole inventate.');
+    expect(credits).not.toContain('Stride');
+    expect(credits).toContain('non sono luoghi reali');
+  });
+
   it('colloca il link al catalogo e il Menu nella stessa riga inferiore della carta', async () => {
     const { el } = await render();
     const footer = el.querySelector('[data-atlas-footer]');

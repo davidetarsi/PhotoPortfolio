@@ -14,8 +14,8 @@ export function AtlasSources({ geometry, geometryError = false }) {
       {geometry ? (
         <>
           <p>
-            {geometry.attribution.land} {geometry.attribution.bathymetry}{' '}
-            {t.stride(geometry.attribution.stride)}
+            {geometry.attribution.land} {geometry.attribution.bathymetry}
+            {geometry.attribution.stride > 0 && ` ${t.stride(geometry.attribution.stride)}`}
           </p>
           <p>{t.note}</p>
         </>

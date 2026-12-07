@@ -18,7 +18,8 @@ describe('share image signature', () => {
   it('covers the chart, the share card and the title words', () => {
     expect(SHARE_INPUT_FILES).toEqual(
       expect.arrayContaining([
-        'custom/photography/geo/generated/atlas-geometry.json',
+        'custom/photography/geo/generated/open-sea.json',
+        'custom/photography/geo/generated/islands.json',
         'custom/photography/og/ShareCard.jsx',
         'custom/photography/og/share-card.css',
         'custom/photography/AtlasArtwork.jsx',
@@ -35,7 +36,7 @@ describe('share image signature', () => {
     expect(inputsHash(await shareInputs(root, values))).toBe(base);
     expect(inputsHash(await shareInputs(root, { ...values, name: 'Altro' }))).not.toBe(base);
     expect(inputsHash(await shareInputs(root, { ...values, bio: 'Altra bio' }))).toBe(base);
-    await writeFile(join(root, 'custom/photography/geo/generated/atlas-geometry.json'), 'carta nuova');
+    await writeFile(join(root, 'custom/photography/geo/generated/open-sea.json'), 'carta nuova');
     expect(inputsHash(await shareInputs(root, values))).not.toBe(base);
   });
 });

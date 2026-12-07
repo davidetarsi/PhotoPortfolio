@@ -31,7 +31,7 @@ export const personalTexts = {
 
   photography: {
     atlas: {
-      eyebrow: 'Atlante fotografico · Carta n. 01',
+      eyebrow: 'Foglio di rotta · Carta n. 01',
       allSeries: 'Tutte le serie ↓',
       allSeriesLabel: 'Tutte le serie, vai al catalogo',
       menu: 'Menu',
@@ -44,7 +44,7 @@ export const personalTexts = {
     attribution: {
       summary: 'Fonti',
       stride: samples => `Stride raster: ${samples} campioni.`,
-      note: 'Carta illustrata con geometria geografica. Gli album sono disposti per composizione visiva, non per luogo di scatto. Non per navigazione.',
+      note: 'Carta inventata: le isole e le posizioni degli album non sono luoghi reali. Non per navigazione.',
       unavailable: 'La carta non è disponibile temporaneamente.',
       loading: 'Caricamento delle fonti geografiche locali.',
     },

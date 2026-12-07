@@ -162,5 +162,7 @@ it('keeps the chart where it was when the data reaches further than the framed a
 
 it('rejects fitBounds that are not valid bounds', () => {
   const frame = createAtlasFrame([11.5, 41.5, 16, 46]);
-  expect(() => fitAtlasViewport({ width: 100, height: 100 }, frame, { fitBounds: [1, 2] })).toThrow(TypeError);
+  expect(() => fitAtlasViewport({ width: 100, height: 100 }, frame, { fitBounds: [1, 2] })).toThrow(
+    TypeError,
+  );
 });

@@ -91,12 +91,12 @@ it('writes the depths in the sea, hidden from assistive tech with the rest of th
   expect(host.querySelector('svg').getAttribute('aria-hidden')).toBe('true');
 });
 
-it('draws the chart marks: lighthouse, anchorage, rocks and wreck', async () => {
+it('draws the open-sea chart marks: rocks and wreck', async () => {
   const host = await renderArtwork(baseGeometry());
   const kinds = [...host.querySelectorAll('[data-chart-mark]')].map(mark =>
     mark.getAttribute('data-chart-mark'),
   );
-  expect(new Set(kinds)).toEqual(new Set(['lighthouse', 'anchorage', 'rock', 'wreck']));
+  expect(new Set(kinds)).toEqual(new Set(['rock', 'wreck']));
 });
 
 it('hides a depth that falls under a print', async () => {
