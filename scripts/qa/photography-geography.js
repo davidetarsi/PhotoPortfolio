@@ -197,7 +197,7 @@ export async function inspectPhotographyGeography(page, { bounds, expectedSlugs 
   );
   const atlasJson = JSON.parse(
     await readFile(
-      new URL('../../custom/photography/geo/generated/atlas-geometry.json', import.meta.url),
+      new URL('../../custom/photography/geo/generated/open-sea.json', import.meta.url),
       'utf8',
     ),
   );
@@ -227,7 +227,7 @@ export async function inspectPhotographyGeography(page, { bounds, expectedSlugs 
       )
     : null;
   const raw = await readFile(
-    new URL('../../custom/photography/geo/generated/atlas-geometry.json', import.meta.url),
+    new URL('../../custom/photography/geo/generated/open-sea.json', import.meta.url),
   );
   const sourceHashes = atlasJson.sourceHashes ?? {};
   const svgStageAlignmentErrorPx =

@@ -1,22 +1,21 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { buildOpenSea } from './build-open-sea.js';
+import { buildOpenSea, chartGrid } from './build-open-sea.js';
 import { isAtlasGeometry } from '../../custom/photography/geo/schema.js';
+import { atlasMapConfig } from '../../custom/data/atlas-map.config.js';
 
-const chart = JSON.parse(
-  readFileSync(
-    new URL('../../custom/photography/geo/generated/atlas-geometry.json', import.meta.url),
-    'utf8',
-  ),
+const saved = JSON.parse(
+  readFileSync(new URL('../../custom/photography/geo/generated/open-sea.json', import.meta.url), 'utf8'),
 );
+const chart = chartGrid(atlasMapConfig);
 const sea = buildOpenSea(chart);
 
 describe('open sea', () => {
-  it('is a chart the page can draw, on the same frame and grid as before', () => {
+  it('is a chart the page can draw, on the frame and grid of the old chart, from the config alone', () => {
     expect(isAtlasGeometry(sea)).toBe(true);
-    expect(sea.frame).toEqual(chart.frame);
-    expect(sea.gridPaths).toEqual(chart.gridPaths);
+    expect(chart.frame).toEqual(saved.frame);
+    expect(chart.gridPaths).toEqual(saved.gridPaths);
   });
 
   it('has no land, no coast, no depth bands and no coordinates', () => {

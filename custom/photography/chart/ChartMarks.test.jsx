@@ -30,13 +30,24 @@ describe('ChartMarks', () => {
   });
 
   it('draws each album on its island and the free islands, under the route', () => {
-    const rects = ['a', 'b'].map((slug, i) => print(slug, 100 + i * 400, 300));
+    // Clear of the free islands: on the first island's spot and up in the top right corner.
+    const rects = [print('a', 165, 404), print('b', 1000, 40)];
     const { container } = render(<ChartMarks stageSize={stageSize} placedRects={rects} reservedRects={[]} />);
     const islandsEls = [...container.querySelectorAll('[data-island]')];
     expect(islandsEls).toHaveLength(5);
     expect(islandsEls.filter(el => el.hasAttribute('data-free'))).toHaveLength(3);
     const route = container.querySelector('[data-route]');
     expect(islandsEls[0].compareDocumentPosition(route) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('keeps the islands off the title block', () => {
+    const intro = { id: 'intro', left: 0, top: 0, width: stageSize.width, height: stageSize.height * 0.5 };
+    const { container } = render(
+      <ChartMarks stageSize={stageSize} placedRects={[]} reservedRects={[intro]} />,
+    );
+    const numbers = [...container.querySelectorAll('[data-island]')].map(el => el.dataset.island);
+    expect(numbers).not.toContain('2');
+    expect(numbers).not.toContain('4');
   });
 
   it('gives the route a pencil to be drawn with', () => {

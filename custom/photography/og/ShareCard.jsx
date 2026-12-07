@@ -13,11 +13,13 @@ export const SHARE_ROUTE = 'M565,455 C745,440 605,50 895,34';
 // Two free islands where the route starts and ends, as on the chart: the first island and the
 // fifth, long and low, under the rose's halo.
 const SHARE_ISLANDS = [
-  { shape: islandsData.islands[0], at: [565, 455], width: 150 },
-  { shape: islandsData.islands[4], at: [895, 34], width: 150 },
-].map(({ shape, at: [x, y], width }) => ({
+  { number: 1, shape: islandsData.islands[0], at: [565, 455], width: 150 },
+  { number: 5, shape: islandsData.islands[4], at: [895, 34], width: 150 },
+].map(({ number, shape, at: [x, y], width }) => ({
+  number,
   shape,
   free: true,
+  scale: 1,
   rect: { left: x - width / 2, top: y - width * 0.25, width, height: width * 1.4 },
 }));
 // The rose: ring of radius 227 centred at (960, 353); CompassArtwork draws it at radius 45
