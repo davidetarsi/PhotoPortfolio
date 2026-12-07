@@ -53,6 +53,8 @@
   --personal-chart-tape: rgb(236 222 170 / 80%);
   --personal-chart-pencil: #a2271b;
   --personal-chart-ink: #4a3b2c;
+  /* The mask the pencil route is drawn through (chart/ChartMarks.jsx): white shows the route. */
+  --personal-chart-mask: #fff;
   /* Category marks (custom/photography/CategoryMark.jsx): the colours of chart signs,
      each at least 3:1 on the sea, the land and the catalogue. */
   --personal-marker-1: #b3261e;

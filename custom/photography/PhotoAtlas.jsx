@@ -48,6 +48,26 @@ function AllSeriesLink({ onNavigate, reserved = false }) {
 // The compass menu: the site's sections and the way down to the catalogue, on a sheet of
 // chart paper. The title and the first two links fold over the rest; the sheet unfolds as it
 // rises, and folds back before it closes (paper-fold.js, photo-atlas.css).
+/** How long the entrance of the chart lasts (photo-atlas.css), with some margin, in ms. */
+const ENTRANCE_MS = 3000;
+
+/**
+ * The entrance of the chart, "the chart being marked": true from the moment the chart first
+ * shows until its sequence is over, once per page load and only where the system allows motion.
+ * @param {boolean} revealed
+ * @returns {boolean}
+ */
+function useEntrance(revealed) {
+  const [phase, setPhase] = useState('waiting');
+  if (revealed && phase === 'waiting') setPhase(menuMotion() ? 'playing' : 'done');
+  useEffect(() => {
+    if (phase !== 'playing') return undefined;
+    const timer = setTimeout(() => setPhase('done'), ENTRANCE_MS);
+    return () => clearTimeout(timer);
+  }, [phase]);
+  return phase === 'playing';
+}
+
 /** Whether the page's fonts are in; true where the browser cannot tell (tests). */
 function useFontsReady() {
   const [ready, setReady] = useState(() => !document.fonts?.ready);
@@ -140,6 +160,7 @@ export function PhotoAtlas({
   const revealed = useFirstReveal(
     !loading && Boolean(geometry || geometryError) && fontsReady && printSizesKnown,
   );
+  const entrance = useEntrance(revealed);
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [placedRects, setPlacedRects] = useState([]);
   const stageElementRef = useRef(null);
@@ -206,6 +227,7 @@ export function PhotoAtlas({
       className="photo-atlas personal-theme"
       data-personal-theme="photography"
       data-revealed={revealed ? '' : undefined}
+      data-entrance={entrance ? '' : undefined}
     >
       <section className="photo-atlas__chart" aria-labelledby="photo-atlas-title">
         <AtlasStage

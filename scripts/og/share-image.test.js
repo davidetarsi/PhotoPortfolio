@@ -23,6 +23,8 @@ describe('share image signature', () => {
         'custom/photography/og/share-card.css',
         'custom/photography/AtlasArtwork.jsx',
         'custom/photography/paper/torn.js',
+        // The chart's own styles: the share card is drawn with them (share-entry.jsx).
+        'custom/photography/photo-atlas.css',
       ]),
     );
   });

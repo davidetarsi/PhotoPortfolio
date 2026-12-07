@@ -29,6 +29,8 @@ export function ShareCard({ geometry, site, eyebrow, fontsReady = false }) {
     <div
       className="photo-atlas personal-theme share-card"
       data-personal-theme="photography"
+      // A still picture: shown at once, never hidden like the page while it loads.
+      data-revealed=""
       data-share-card
       data-no-depths
       data-share-ready={geometry && fontsReady ? '' : undefined}

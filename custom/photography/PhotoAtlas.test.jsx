@@ -635,6 +635,42 @@ describe('PhotoAtlas', () => {
     });
   });
 
+  describe('entrance of the chart', () => {
+    let matchMedia;
+    beforeEach(() => {
+      matchMedia = window.matchMedia;
+      vi.spyOn(performance, 'now').mockReturnValue(0);
+    });
+    afterEach(() => {
+      window.matchMedia = matchMedia;
+      vi.useRealTimers();
+    });
+    const motion = reduce => {
+      window.matchMedia = query => ({
+        matches: reduce && query.includes('reduce'),
+        media: query,
+        addEventListener() {},
+        removeEventListener() {},
+      });
+    };
+    const entrance = el => el.querySelector('.photo-atlas').hasAttribute('data-entrance');
+
+    it('plays once when the chart first shows, then leaves the chart as it is', async () => {
+      motion(false);
+      vi.useFakeTimers();
+      const { el } = await render();
+      expect(entrance(el)).toBe(true);
+      await act(async () => vi.advanceTimersByTime(3000));
+      expect(entrance(el)).toBe(false);
+    });
+
+    it('does not play with reduced motion', async () => {
+      motion(true);
+      const { el } = await render();
+      expect(entrance(el)).toBe(false);
+    });
+  });
+
   it('keeps every album in the catalogue when the stage cannot fit a print', async () => {
     stageSize = { width: 100, height: 80 };
     const { el } = await render();

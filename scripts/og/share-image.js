@@ -26,6 +26,7 @@ export const SHARE_INPUT_FILES = Object.freeze([
   'custom/photography/og/share-card.css',
   'custom/photography/og/share-entry.jsx',
   'custom/photography/AtlasArtwork.jsx',
+  'custom/photography/photo-atlas.css',
   'custom/photography/paper/torn.js',
   'custom/design-system/themes.css',
 ]);

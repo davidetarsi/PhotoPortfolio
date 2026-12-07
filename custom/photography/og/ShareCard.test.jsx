@@ -28,6 +28,8 @@ describe('ShareCard', () => {
     const card = container.querySelector('[data-share-card]');
     expect(card.style.width).toBe('1200px');
     expect(card.style.height).toBe('630px');
+    // A still picture: never hidden like the page while it loads (photo-atlas.css).
+    expect(card.hasAttribute('data-revealed')).toBe(true);
     expect(SHARE_ROUTE).toBe('M565,455 C745,440 605,50 895,34');
     expect(container.querySelector('[data-share-route]').getAttribute('d')).toBe(SHARE_ROUTE);
     expect(container.querySelectorAll('[data-share-route-end]')).toHaveLength(2);
