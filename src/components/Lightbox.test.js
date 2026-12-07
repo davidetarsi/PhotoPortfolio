@@ -20,6 +20,38 @@ describe('createLightbox', () => {
     document.body.innerHTML = '';
   });
 
+  describe('photo fading in whole', () => {
+    const img = () => document.querySelector('.lightbox__img');
+    const load = async () => {
+      img().dispatchEvent(new Event('load'));
+      await Promise.resolve();
+      await Promise.resolve();
+    };
+
+    it('hides the photo until it is loaded, then shows it', async () => {
+      lb.open(0);
+      expect(img().hasAttribute('data-loading')).toBe(true);
+      await load();
+      expect(img().hasAttribute('data-loading')).toBe(false);
+    });
+
+    it('keeps the next photo hidden when the previous one finishes loading late', async () => {
+      lb.open(0);
+      document.querySelector('.lightbox__next').click();
+      expect(img().getAttribute('src')).toBe('https://example.com/f2.jpg');
+      // The load of f1 arrives after the switch: the element now holds f2, still on its way.
+      Object.defineProperty(img(), 'currentSrc', { configurable: true, value: 'https://example.com/f1.jpg' });
+      await load();
+      expect(img().hasAttribute('data-loading')).toBe(true);
+    });
+
+    it('clears the mark when it closes', () => {
+      lb.open(0);
+      lb.close();
+      expect(img().hasAttribute('data-loading')).toBe(false);
+    });
+  });
+
   it('appends a .lightbox element to body', () => {
     expect(document.querySelector('.lightbox')).not.toBeNull();
   });
