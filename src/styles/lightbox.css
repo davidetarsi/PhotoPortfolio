@@ -17,6 +17,19 @@
   max-height: 88vh;
   object-fit: contain;
   border-radius: var(--radius-sm);
+  transition: opacity 0.3s ease;
+}
+
+/* Hidden until the photo is loaded and decoded (Lightbox.js): it fades in whole. */
+.lightbox__img[data-loading] {
+  opacity: 0;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lightbox__img {
+    transition: none;
+  }
 }
 
 .lightbox__caption {
