@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "acquiredAt": "2026-10-07T15:09:36.290Z",
+  "acquiredAt": "2026-12-07T10:02:09.252Z",
   "files": [
     {
       "fileName": "ne_10m_land.geojson.gz",
@@ -36,9 +36,9 @@
     },
     {
       "fileName": "emodnet-dtm-2024.csv.gz",
-      "url": "https://erddap.emodnet.eu/erddap/griddap/bathymetry_dtm_2024.csv?elevation[(41.9916666667):8:(45.0083333333)][(11.4916666667):8:(16.0083333333)]",
-      "sha256": "b6af0789c38cc17fb656be347613c7e3614d349c49c18ee5823f6a2eb04fb1ae",
-      "bytes": 8454646,
+      "url": "https://erddap.emodnet.eu/erddap/griddap/bathymetry_dtm_2024.csv?elevation[(41.4906250000):9:(46.0093750000)][(11.4906250000):9:(16.0093750000)]",
+      "sha256": "d4defc41d5f2b991777444428508b78387a8af870a7658ee0e91ee0df7b15902",
+      "bytes": 9956138,
       "dataset": "EMODnet Digital Bathymetry DTM 2024, elevation",
       "version": "DTM 2024",
       "licenseUrl": "https://emodnet.ec.europa.eu/en/terms-use-emodnet-online-services-data-and-data-products",
@@ -48,64 +48,64 @@
       "fileName": "bathymetry-grid.json.gz",
       "dataset": "EMODnet Digital Bathymetry DTM 2024, normalized grid",
       "version": "DTM 2024",
-      "url": "https://erddap.emodnet.eu/erddap/griddap/bathymetry_dtm_2024.csv?elevation[(41.9916666667):8:(45.0083333333)][(11.4916666667):8:(16.0083333333)]",
-      "sha256": "d2c57e592b18e30964eb996814d462ad0fc6a5bb53ec99b990cac42154c118f8",
-      "bytes": 1295456,
-      "csvSha256": "b6af0789c38cc17fb656be347613c7e3614d349c49c18ee5823f6a2eb04fb1ae",
+      "url": "https://erddap.emodnet.eu/erddap/griddap/bathymetry_dtm_2024.csv?elevation[(41.4906250000):9:(46.0093750000)][(11.4906250000):9:(16.0093750000)]",
+      "sha256": "e75ca5e8c61307a9440b8b9eb1b21e11a7781ee6715ea7430efe11fba5bb4e4f",
+      "bytes": 1462995,
+      "csvSha256": "d4defc41d5f2b991777444428508b78387a8af870a7658ee0e91ee0df7b15902",
       "metadataSha256": "2696c288a7b55b3c9ea55d9a686e87e5fa3a3d6ae3dd321bce40b761a38df848",
       "licenseUrl": "https://emodnet.ec.europa.eu/en/terms-use-emodnet-online-services-data-and-data-products",
       "attribution": "This data product was created by EMODnet and is owned by the EU and licensed under CC BY 4.0.",
-      "stride": 8,
+      "stride": 9,
       "sourceResolutionDegrees": {
         "latitude": 0.0010416666666657431,
         "longitude": 0.001041666666666261
       },
       "effectiveResolution": {
-        "latitudeDegrees": 0.008333333333325754,
-        "longitudeDegrees": 0.008333333333339965,
+        "latitudeDegrees": 0.009374999999991473,
+        "longitudeDegrees": 0.00937500000000746,
         "approximateMetersAtMeanLatitude": {
-          "northSouth": 927,
-          "eastWest": 672,
-          "meanLatitudeDegrees": 43.49635417
+          "northSouth": 1042,
+          "eastWest": 753,
+          "meanLatitudeDegrees": 43.75052083
         }
       },
       "datum": "LAT",
       "units": "m",
-      "columns": 542,
-      "rows": 362,
-      "sampleCount": 196204
+      "columns": 483,
+      "rows": 483,
+      "sampleCount": 233289
     }
   ],
   "bathymetry": {
     "fileName": "bathymetry-grid.json.gz",
     "dataset": "EMODnet Digital Bathymetry DTM 2024, normalized grid",
     "version": "DTM 2024",
-    "url": "https://erddap.emodnet.eu/erddap/griddap/bathymetry_dtm_2024.csv?elevation[(41.9916666667):8:(45.0083333333)][(11.4916666667):8:(16.0083333333)]",
-    "sha256": "d2c57e592b18e30964eb996814d462ad0fc6a5bb53ec99b990cac42154c118f8",
-    "bytes": 1295456,
-    "csvSha256": "b6af0789c38cc17fb656be347613c7e3614d349c49c18ee5823f6a2eb04fb1ae",
+    "url": "https://erddap.emodnet.eu/erddap/griddap/bathymetry_dtm_2024.csv?elevation[(41.4906250000):9:(46.0093750000)][(11.4906250000):9:(16.0093750000)]",
+    "sha256": "e75ca5e8c61307a9440b8b9eb1b21e11a7781ee6715ea7430efe11fba5bb4e4f",
+    "bytes": 1462995,
+    "csvSha256": "d4defc41d5f2b991777444428508b78387a8af870a7658ee0e91ee0df7b15902",
     "metadataSha256": "2696c288a7b55b3c9ea55d9a686e87e5fa3a3d6ae3dd321bce40b761a38df848",
     "licenseUrl": "https://emodnet.ec.europa.eu/en/terms-use-emodnet-online-services-data-and-data-products",
     "attribution": "This data product was created by EMODnet and is owned by the EU and licensed under CC BY 4.0.",
-    "stride": 8,
+    "stride": 9,
     "sourceResolutionDegrees": {
       "latitude": 0.0010416666666657431,
       "longitude": 0.001041666666666261
     },
     "effectiveResolution": {
-      "latitudeDegrees": 0.008333333333325754,
-      "longitudeDegrees": 0.008333333333339965,
+      "latitudeDegrees": 0.009374999999991473,
+      "longitudeDegrees": 0.00937500000000746,
       "approximateMetersAtMeanLatitude": {
-        "northSouth": 927,
-        "eastWest": 672,
-        "meanLatitudeDegrees": 43.49635417
+        "northSouth": 1042,
+        "eastWest": 753,
+        "meanLatitudeDegrees": 43.75052083
       }
     },
     "datum": "LAT",
     "units": "m",
-    "columns": 542,
-    "rows": 362,
-    "sampleCount": 196204
+    "columns": 483,
+    "rows": 483,
+    "sampleCount": 233289
   },
   "notes": [
     "EMODnet elevation is relative to Lowest Astronomical Tide (LAT); negative values indicate below-datum bathymetry.",

@@ -77,6 +77,25 @@ it('conserva tutti gli input precedenti se un download del batch fallisce', asyn
   }
 });
 
+it('sostituisce gli input anche quando la cartella è scritta con la barra finale', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'atlas-fetch-test-'));
+  const destination = join(root, 'data');
+  await import('node:fs/promises').then(({ mkdir }) => mkdir(destination));
+  await writeFile(join(destination, 'previous.json'), 'previous data');
+  try {
+    await downloadFilesAtomically({
+      targetDirectory: `${destination}/`,
+      replace: true,
+      fetchImpl: vi.fn().mockResolvedValueOnce(new Response('new source')),
+      files: [{ url: 'https://example.invalid/a', fileName: 'a.txt' }],
+    });
+    await expect(readdir(destination)).resolves.toEqual(['a.txt']);
+    await expect(readdir(root)).resolves.toEqual(['data']);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 it('rifiuta input esistenti senza replace prima di fare richieste', async () => {
   const root = await mkdtemp(join(tmpdir(), 'atlas-fetch-test-'));
   const destination = join(root, 'data');
@@ -160,7 +179,7 @@ it('deriva query e risoluzione effettiva dai metadati e dalle coordinate CSV', a
   const featureCollection = JSON.stringify({ type: 'FeatureCollection', features: [] });
   const metadata = emodnetMetadata();
   const csv =
-    'latitude,longitude,elevation\ndegrees_north,degrees_east,m\n41.992187499977156,11.492187499990207,-10\n41.992187499977156,11.500520833323547,-20\n42.00052083331049,11.492187499990207,-30\n42.00052083331049,11.500520833323547,NaN\n';
+    'latitude,longitude,elevation\ndegrees_north,degrees_east,m\n41.490625,11.490625,-10\n41.490625,11.5,-20\n41.5,11.490625,-30\n41.5,11.5,NaN\n';
   const fetchImpl = vi
     .fn()
     .mockResolvedValueOnce(new Response(featureCollection))
@@ -174,11 +193,12 @@ it('deriva query e risoluzione effettiva dai metadati e dalle coordinate CSV', a
       now: () => new Date('2026-10-07T00:00:00Z'),
     });
     expect(String(fetchImpl.mock.calls[3][0])).toContain(
-      'elevation[(41.9916666667):8:(45.0083333333)][(11.4916666667):8:(16.0083333333)]',
+      // The chart's bounds (atlas-map.config.js): stride 9 keeps the query under 250 000 points.
+      'elevation[(41.4906250000):9:(46.0093750000)][(11.4906250000):9:(16.0093750000)]',
     );
     const manifest = JSON.parse(await readFile(join(root, 'data', 'source.json'), 'utf8'));
-    expect(manifest.bathymetry.effectiveResolution.latitudeDegrees).toBeCloseTo(1 / 120, 8);
-    expect(manifest.bathymetry.effectiveResolution.longitudeDegrees).toBeCloseTo(1 / 120, 8);
+    expect(manifest.bathymetry.effectiveResolution.latitudeDegrees).toBeCloseTo(9 / 960, 8);
+    expect(manifest.bathymetry.effectiveResolution.longitudeDegrees).toBeCloseTo(9 / 960, 8);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
