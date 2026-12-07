@@ -3,6 +3,7 @@ import { handleAdminRequest } from './worker/admin-routes.js';
 import { handleContactRequest } from './worker/contact-routes.js';
 import { handleHeartsRequest } from './worker/hearts-routes.js';
 import { serveAlbumPage } from './worker/album-page.js';
+import { servePageWithLiveHead } from './worker/page-heads.js';
 import { handleSitemapRequest } from './worker/sitemap.js';
 import { TEMPLATE_ROUTES } from './shared/content-rules.js';
 
@@ -37,6 +38,11 @@ export default {
     const page = TEMPLATE_ROUTES.pages[pathname];
     if (page) {
       return env.ASSETS.fetch(new URL(page, url));
+    }
+
+    const customPage = await servePageWithLiveHead(env, url, pathname);
+    if (customPage) {
+      return customPage;
     }
 
     if (ALBUM_SLUG_RE.test(pathname)) {

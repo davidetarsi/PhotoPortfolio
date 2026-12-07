@@ -58,7 +58,8 @@ describe('album pages', () => {
     expect(response.status).toBe(503);
     expect(response.headers.get('Cache-Control')).toBe('no-store');
     expect(await response.text()).not.toContain('localhost');
-    expect(assets.calls).toEqual([]);
+    // Only the list of pages with a live head (page-heads.json): never the album page.
+    expect(assets.calls).toEqual(['/page-heads.json']);
   });
 
   it('unknown album with valid albums.json → 404 with the same page, no-cache', async () => {
