@@ -188,6 +188,18 @@ describe('PhotoAtlas', () => {
     );
   });
 
+  it('credits an invented chart: no raster stride, no real places', async () => {
+    const invented = {
+      ...geometry,
+      attribution: { land: 'Isole inventate.', bathymetry: 'Profondità inventate.', stride: 0 },
+    };
+    const { el } = await render({ geometry: invented });
+    const credits = el.querySelector('.photo-atlas__attribution').textContent;
+    expect(credits).toContain('Isole inventate.');
+    expect(credits).not.toContain('Stride');
+    expect(credits).toContain('non sono luoghi reali');
+  });
+
   it('colloca il link al catalogo e il Menu nella stessa riga inferiore della carta', async () => {
     const { el } = await render();
     const footer = el.querySelector('[data-atlas-footer]');
@@ -669,6 +681,31 @@ describe('PhotoAtlas', () => {
       const { el } = await render();
       expect(entrance(el)).toBe(false);
     });
+  });
+
+  it('draws the five islands of the chart: albums on the first ones, the others free', async () => {
+    const { el } = await render();
+    const islandsEls = [...el.querySelectorAll('[data-island]')];
+    expect(islandsEls).toHaveLength(5);
+    const placed = el.querySelectorAll('.photo-atlas__routes [data-atlas-print]').length;
+    expect(islandsEls.filter(island => !island.hasAttribute('data-free'))).toHaveLength(placed);
+  });
+
+  it('on a phone draws three islands and the free islet', async () => {
+    const matchMedia = window.matchMedia;
+    window.matchMedia = query => ({
+      matches: true,
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    });
+    try {
+      stageSize = { width: 390, height: 844 };
+      const { el } = await render();
+      expect(el.querySelectorAll('[data-island]')).toHaveLength(4);
+    } finally {
+      window.matchMedia = matchMedia;
+    }
   });
 
   it('keeps every album in the catalogue when the stage cannot fit a print', async () => {

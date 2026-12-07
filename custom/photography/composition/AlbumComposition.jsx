@@ -13,7 +13,7 @@ const samePlacements = (left, right) =>
 
 // Phones, landscape phones and 200% zoom: matched in JS so the chart caps the prints, and in
 // CSS so they shrink (see compactQuery).
-function useCompactScreen(query) {
+export function useCompactScreen(query) {
   const [compact, setCompact] = useState(() => window.matchMedia?.(query).matches ?? false);
   useEffect(() => {
     const media = window.matchMedia?.(query);
@@ -79,8 +79,8 @@ export function AlbumComposition({
   }, [candidateKey, measure, stageSize?.width, stageSize?.height]);
 
   const layout = useMemo(
-    () => layoutAlbumPrints(candidates, stageSize, printRects, albumComposition, { reservedRects }),
-    [candidates, stageSize?.width, stageSize?.height, printRects, reservedRects],
+    () => layoutAlbumPrints(candidates, stageSize, printRects, albumComposition, { reservedRects, compact }),
+    [candidates, stageSize?.width, stageSize?.height, printRects, reservedRects, compact],
   );
 
   useEffect(() => {

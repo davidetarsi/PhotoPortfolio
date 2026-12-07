@@ -2,21 +2,18 @@ import { useId } from 'react';
 import { rhumbLines, routePath, routePoints } from './route.js';
 import { scaleBar, scaleBarBox } from './scale.js';
 import { personalTexts } from '../../texts.it.js';
+import { Islands } from './Islands.jsx';
+import { islandPlacements } from './islands.js';
 
-/** Radius of the hand-drawn circle around each route point, in px. */
-const CIRCLE = 15;
-/** Entrance (photo-atlas.css): the pencil starts at 1.45 s and takes 1.1 s; each circle is drawn
- *  a little before the pencil reaches its album. */
+/** The number of each stop is written left of the tape, this far from the print's middle, in px. */
+const NUMBER_OFFSET = 40;
+/** Entrance (photo-atlas.css): the pencil starts at 1.45 s and takes 1.1 s; each stop's number
+ *  appears a little before the pencil reaches its island. */
 const FIRST_CIRCLE_AT = 1.35;
 const ROUTE_DRAW = 1.1;
 const round2 = value => Math.round(value * 100) / 100;
 const drawAt = (index, count) =>
   `${round2(FIRST_CIRCLE_AT + (count > 1 ? (index / (count - 1)) * ROUTE_DRAW : 0))}s`;
-
-// A circle drawn in one stroke that does not quite close.
-function handCircle({ x, y }) {
-  return `M${x - CIRCLE} ${y + 2}a${CIRCLE} ${CIRCLE * 0.9} 0 1 1 ${CIRCLE * 0.35} ${CIRCLE * 0.72}`;
-}
 
 // The centre of the rose in the menu button: the rose (viewBox 100 × 108, ring centred at
 // 50, 58) sits on the button's left and sets its height (AtlasArtwork.jsx, CompassArtwork).
@@ -26,23 +23,26 @@ function roseCenter(button) {
 }
 
 /**
- * Marks drawn by hand on the chart, under the prints and the title block: the rhumb lines
- * leaving the compass rose, and the red pencil route through the featured albums, each
- * album's point circled and numbered in the order the prints are laid out.
+ * Marks drawn on the chart, under the prints and the title block: the rhumb lines leaving the
+ * compass rose, the islands the albums are taped on (and the free ones), and the red pencil
+ * route from island to island, each stop numbered by its tape in the order of the prints.
  * @param {{
  *   stageSize: {width: number, height: number},
  *   placedRects: Array<{slug: string, left: number, top: number, width: number, height: number}>,
  *   reservedRects: Array<{id?: string, left: number, top: number, width: number, height: number}>,
  *   perMile?: number,
- * }} props - `perMile`: screen pixels for one nautical mile, for the scale under the title.
+ *   compact?: boolean,
+ * }} props - `perMile`: screen pixels for one nautical mile, for the scale under the title;
+ *   `compact`: phones and small screens, with their own island spots and the free islet.
  */
-export function ChartMarks({ stageSize, placedRects, reservedRects, perMile = 0 }) {
+export function ChartMarks({ stageSize, placedRects, reservedRects, perMile = 0, compact = false }) {
   const penId = `route-pen-${useId().replace(/:/g, '')}`;
   const { width, height } = stageSize ?? {};
   if (!(width > 0 && height > 0)) return null;
   const center = roseCenter(reservedRects.find(rect => rect.id === 'compass'));
   const rhumbs = center ? rhumbLines(center, stageSize) : [];
-  const points = routePoints(placedRects, stageSize);
+  const placements = islandPlacements(placedRects, stageSize, { compact });
+  const points = routePoints(placedRects);
   const route = routePath(points, stageSize);
   const intro = reservedRects.find(rect => rect.id === 'intro');
   const scale = intro ? scaleBar(perMile) : null;
@@ -67,6 +67,7 @@ export function ChartMarks({ stageSize, placedRects, reservedRects, perMile = 0 
           />
         ))}
       </g>
+      <Islands placements={placements} />
       {scale && (
         <g
           className="photo-atlas__scale"
@@ -104,13 +105,11 @@ export function ChartMarks({ stageSize, placedRects, reservedRects, perMile = 0 
         )}
         {points.map((point, index) => (
           <g key={index} data-route-mark style={{ '--draw-at': drawAt(index, points.length) }}>
-            <path data-route-circle d={handCircle(point)} pathLength="1" />
-            <circle className="photo-atlas__route-dot" cx={point.x} cy={point.y} r="3" />
             <text
               data-route-number
-              x={point.numberLeft ? point.x - CIRCLE - 6 : point.x + CIRCLE + 6}
-              y={point.y + 7}
-              textAnchor={point.numberLeft ? 'end' : undefined}
+              x={point.x - NUMBER_OFFSET}
+              y={placedRects[index].top - 8}
+              textAnchor="end"
             >
               {index + 1}
             </text>

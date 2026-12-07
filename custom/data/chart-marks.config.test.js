@@ -4,10 +4,10 @@ import { chartMarks } from './chart-marks.config.js';
 import { createAtlasFrame, fitAtlasViewport, projectPosition } from '../photography/geo/projection.js';
 
 describe('chart marks', () => {
-  it('has a lighthouse, an anchorage, some rocks and a wreck', () => {
+  it('has only open-sea marks: some rocks and a wreck, no lighthouse or anchorage', () => {
     const kinds = chartMarks.map(mark => mark.kind);
-    expect(kinds).toContain('lighthouse');
-    expect(kinds).toContain('anchorage');
+    expect(kinds).not.toContain('lighthouse');
+    expect(kinds).not.toContain('anchorage');
     expect(kinds.filter(kind => kind === 'rock').length).toBeGreaterThanOrEqual(2);
     expect(kinds).toContain('wreck');
   });
