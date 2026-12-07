@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { rhumbLines, routePath, routePoints } from './route.js';
-import { scaleBar, scaleBarBox } from './scale.js';
+import { scaleBar, scaleBarBox, withScaleBar } from './scale.js';
 import { personalTexts } from '../../texts.it.js';
 import { Islands } from './Islands.jsx';
 import { islandPlacements } from './islands.js';
@@ -41,7 +41,10 @@ export function ChartMarks({ stageSize, placedRects, reservedRects, perMile = 0,
   if (!(width > 0 && height > 0)) return null;
   const center = roseCenter(reservedRects.find(rect => rect.id === 'compass'));
   const rhumbs = center ? rhumbLines(center, stageSize) : [];
-  const placements = islandPlacements(placedRects, stageSize, { compact });
+  const placements = islandPlacements(placedRects, stageSize, {
+    compact,
+    reservedRects: withScaleBar(reservedRects),
+  });
   const points = routePoints(placedRects);
   const route = routePath(points, stageSize);
   const intro = reservedRects.find(rect => rect.id === 'intro');
