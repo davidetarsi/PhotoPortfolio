@@ -1,6 +1,7 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { adminConfig } from '../config/admin.config.js';
 import { albums } from '../config/albums.config.js';
 import { siteConfig } from '../config/site.config.js';
@@ -94,13 +95,46 @@ describe('personal site seed configuration', () => {
     expect(hearts(example.ratelimits)).toEqual(hearts(wrangler.ratelimits));
   });
 
+  it('gives the share image a path on the site when the build does not know the site', async () => {
+    vi.stubEnv('PUBLIC_SITE_ORIGIN', '');
+    vi.resetModules();
+    try {
+      const { default: pages } = await import('../custom/pages.config.js');
+      const image = pages.find(entry => entry.path === '/fotografia').image;
+      expect(image).toMatch(/^\/og\/carta-nautica\.jpg\?v=[0-9a-f]{10}$/);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  });
+
+  it('gives the share image its full address, version included, when the build knows the site', async () => {
+    vi.stubEnv('PUBLIC_SITE_ORIGIN', 'https://davidetarsi.com');
+    vi.resetModules();
+    try {
+      const { default: pages } = await import('../custom/pages.config.js');
+      const image = pages.find(entry => entry.path === '/fotografia').image;
+      expect(image).toMatch(/^https:\/\/davidetarsi\.com\/og\/carta-nautica\.jpg\?v=[0-9a-f]{10}$/);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  });
+
   it('shares /fotografia and /contatti with the chart image and the name and bio from the dashboard', () => {
     const example = JSON.parse(
       readFileSync(new URL('../wrangler.example.json', new URL(import.meta.url)), 'utf8'),
     );
     for (const path of ['/fotografia', '/contatti']) {
       const page = customPages.find(entry => entry.path === path);
-      expect(page.image).toBe('/og/carta-nautica.jpg');
+      // Versioned by its bytes: Telegram and WhatsApp keep images by URL, so a new picture
+      // needs a new address to be fetched again.
+      const version = createHash('sha256')
+        .update(readFileSync(new URL('../public/og/carta-nautica.jpg', new URL(import.meta.url))))
+        .digest('hex')
+        .slice(0, 10);
+      // A full address when the build knows the site (Cloudflare sets PUBLIC_SITE_ORIGIN).
+      expect(page.image.endsWith(`/og/carta-nautica.jpg?v=${version}`)).toBe(true);
       // The build writes the image: no second og:image from the HTML.
       const html = readFileSync(new URL(`../${page.html}`, new URL(import.meta.url)), 'utf8');
       expect(html).not.toContain('og:image');
