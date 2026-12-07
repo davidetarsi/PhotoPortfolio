@@ -73,3 +73,21 @@ Lo skeleton shimmer resta solo dove ci sono tante foto uguali in fila (la vista 
 
 - Davide ripubblica gli album dalla dashboard, così ogni copertina salva le sue misure e gli album
   non aspettano la foto per sapere che forma hanno.
+
+## Aggiunta del 07/12: l'entrata "la carta che viene segnata"
+
+Davide ha visto il primo tempo dal vivo: la carta arriva in una dissolvenza troppo breve e il
+resto "tutto insieme di scatto". Ha scelto, dopo un video di prova, una sequenza che parte quando
+la carta è pronta (tempi da quel momento):
+
+- carta: dissolvenza 0,6 s;
+- cartiglio: si posa (scende di 12 px e si raddrizza) da 0,35 s, 0,6 s; la scala in miglia da 0,8 s;
+- album: si posano uno dopo l'altro da 0,75 s, ogni 0,15 s, 0,6 s ciascuno (scendono di 14 px e
+  ruotano di 3° fino alla loro inclinazione);
+- rotta: si disegna da 1,45 s in 1,1 s; ogni cerchio si traccia (0,45 s) quando la matita arriva al
+  suo album, il numero 0,3 s dopo;
+- rosa e "Tutte le serie": dissolvenza 0,7 s da 2,1 s;
+- copertine: dissolvenza 0,5 s all'arrivo della foto.
+
+Solo alla prima apertura della pagina; niente con movimento ridotto. Un album che arriva dopo si
+posa con la stessa animazione, senza ritardo.
