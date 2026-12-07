@@ -7,6 +7,8 @@
 | single | `{ path: '/archive', html: 'custom/pages/archive.html' }` | `dist/archive.html` | `/archive` |
 | collection | `{ path: '/projects/:slug', html: 'custom/pages/project.html', entries }` | `dist/projects/<slug>.html`, one per entry | `/projects/<slug>` |
 
+A single page can also set `image`, the picture shown when its link is shared: `{ path: '/archive', html: 'custom/pages/archive.html', image: '/og/archive.jpg' }`. Use a path on your site (a file under `public/`) or an `https://` URL. With `PUBLIC_SITE_ORIGIN` set, the build writes it as an absolute `og:image` in place of the one in the HTML; without it, a site path stays relative. Collections take no `image`: each entry has its own.
+
 `entries` is an array, or a function (also async) returning one, of `{ slug, title, description?, image? }`. It runs at build time in Node: read your content from the repo, for example a JSON file under `custom/content/`.
 
 ## Paths

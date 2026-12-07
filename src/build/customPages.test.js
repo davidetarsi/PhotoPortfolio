@@ -119,6 +119,27 @@ describe('validateCustomPages', () => {
     );
   });
 
+  it('keeps the share image of a single page', () => {
+    const [page] = validate([
+      { path: '/archive', html: 'custom/pages/archive.html', image: '/og/archive.jpg' },
+    ]);
+    expect(page.image).toBe('/og/archive.jpg');
+  });
+
+  it('rejects a share image that is not a site path or an https URL', () => {
+    for (const image of [3, '', '  ', 'og/a.jpg', 'http://example.com/a.jpg', '//cdn.example/a.jpg']) {
+      expect(() => validate([{ path: '/a', html: 'custom/pages/a.html', image }])).toThrow(
+        /"\/a": image must be a site path or an https URL/,
+      );
+    }
+  });
+
+  it('rejects a share image on a collection, whose entries carry their own', () => {
+    expect(() =>
+      validate([{ path: '/p/:slug', html: 'custom/pages/p.html', entries: [], image: '/x.jpg' }]),
+    ).toThrow(/only single pages take image/);
+  });
+
   it('rejects a two-segment single page under a collection prefix', () => {
     expect(() =>
       validate([
