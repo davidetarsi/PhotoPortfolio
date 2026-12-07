@@ -6,13 +6,24 @@ export const albumComposition = Object.freeze({
   // only the first compactVisible appear. photo-atlas.css repeats this query.
   compactQuery: '(max-width: 600px), (max-height: 560px), (max-width: 1023px) and (max-height: 760px)',
   compactVisible: 3,
+  // Where each album's island is (design "isole degli album", 07/12/2026): the centre of the
+  // print on island N, as a share of the chart. The layout moves a print off its spot only
+  // when the title block, the scale, the rose or another print is there.
   slots: Object.freeze([
-    Object.freeze({ x: 0.22, y: 0.35 }),
-    Object.freeze({ x: 0.72, y: 0.22 }),
-    Object.freeze({ x: 0.62, y: 0.72 }),
-    Object.freeze({ x: 0.4, y: 0.6 }),
-    Object.freeze({ x: 0.85, y: 0.5 }),
+    Object.freeze({ x: 0.2, y: 0.63 }),
+    Object.freeze({ x: 0.39, y: 0.36 }),
+    Object.freeze({ x: 0.57, y: 0.7 }),
+    Object.freeze({ x: 0.74, y: 0.34 }),
+    Object.freeze({ x: 0.9, y: 0.64 }),
   ]),
+  // Phones and other compact screens: three islands, the first higher and the third lower
+  // for some air, and a small free islet.
+  compactSlots: Object.freeze([
+    Object.freeze({ x: 0.29, y: 0.48 }),
+    Object.freeze({ x: 0.72, y: 0.41 }),
+    Object.freeze({ x: 0.62, y: 0.79 }),
+  ]),
+  isletSlot: Object.freeze({ x: 0.2, y: 0.88 }),
   gap: 8,
   focusMargin: 4,
 });

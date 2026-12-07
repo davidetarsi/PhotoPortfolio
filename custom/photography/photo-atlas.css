@@ -1,4 +1,6 @@
 .photo-atlas {
+  /* The prints follow the chart's width, so the five islands fit (design "isole degli album"). */
+  --atlas-print-width: clamp(10rem, 15vw, 17rem);
   --atlas-paper: var(--personal-bg);
   --atlas-paper-light: var(--personal-surface);
   --atlas-ink: var(--personal-text);

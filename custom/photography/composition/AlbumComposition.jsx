@@ -79,8 +79,8 @@ export function AlbumComposition({
   }, [candidateKey, measure, stageSize?.width, stageSize?.height]);
 
   const layout = useMemo(
-    () => layoutAlbumPrints(candidates, stageSize, printRects, albumComposition, { reservedRects }),
-    [candidates, stageSize?.width, stageSize?.height, printRects, reservedRects],
+    () => layoutAlbumPrints(candidates, stageSize, printRects, albumComposition, { reservedRects, compact }),
+    [candidates, stageSize?.width, stageSize?.height, printRects, reservedRects, compact],
   );
 
   useEffect(() => {
