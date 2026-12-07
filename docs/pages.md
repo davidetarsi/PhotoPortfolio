@@ -49,6 +49,21 @@ If `custom/theme.css` exists, it is linked on your pages too.
 
 They are static files: Cloudflare serves them before the Worker runs, so the Worker needs no change. `/archive/` and `/archive.html` redirect to `/archive`.
 
+## Name and bio from the dashboard
+
+`{{SITE_NAME}}` and `{{SITE_BIO}}` are filled at build time from `config/site.config.js`. For a single page you can make the head follow the name and bio saved from the dashboard instead, so a shared link shows them as soon as they are published:
+
+1. Write them in the head as usual: `<title>`, `<meta name="description">`, `og:title`, `og:description`. Each of these that uses `{{SITE_NAME}}` or `{{SITE_BIO}}`, and no other placeholder, is listed by the build in `dist/page-heads.json`.
+2. In `wrangler.json`, let the Worker see the page before Cloudflare serves it:
+
+   ```json
+   "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/archive"] }
+   ```
+
+The Worker then rewrites those texts on every visit, with the name and bio of `site.json`. Without a valid `site.json` the page is served as built. A page not listed in `run_worker_first` stays static and keeps the build's texts. The share image (`image`) and the body of the page do not change: the page's own script reads the live data as before.
+
+Each listed page costs one Worker request and one R2 read per visit.
+
 ## Albums and pages
 
 The dashboard refuses to create an album whose slug is the first segment of one of your pages. An album created by hand in `albums.json` with such a slug is shadowed: the page wins.

@@ -15,6 +15,7 @@ import { isExpectedBuildWarning } from './src/build/buildWarnings.js';
 import { injectPublicPageSeo } from './src/build/publicPageSeo.js';
 import { validatePublicSiteOrigin } from './src/shared/public-site-origin.js';
 import { sitemapPathsPlugin } from './src/build/sitemapPaths.js';
+import { pageHeadsPlugin } from './src/build/pageHeads.js';
 import { wranglerConfigPath } from './src/build/wranglerConfigPath.js';
 import { createFontsPlugin } from './src/build/fontsPlugin.js';
 import { createAdminThemePlugin } from './src/build/adminTheme.js';
@@ -124,6 +125,7 @@ export default defineConfig({
     ...createCustomThemePlugins({ root: __dirname, publicPages: customPages.map(page => page.html) }),
     customPagesPlugin(customPages, { publicSiteOrigin }),
     sitemapPathsPlugin(customPages),
+    pageHeadsPlugin(customPages, { root: __dirname }),
     headersPlugin(),
   ],
   test: {
