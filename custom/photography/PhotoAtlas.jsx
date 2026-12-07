@@ -17,7 +17,7 @@ import { useAlbumNavigation } from './album/useAlbumNavigation.js';
 import { sameRects } from './geo/rects.js';
 import { useAtlasGeometry } from './geo/useAtlasGeometry.js';
 import { useReservedRects } from './geo/useReservedRects.js';
-import { MENU_CLOSE_MS, MENU_EDGE, foldAt, menuMotion } from './menu/paper-fold.js';
+import { MENU_CLOSE_MS, MENU_EDGE, foldAt, menuMotion, middleCrease } from './menu/paper-fold.js';
 import { personalTexts } from '../texts.it.js';
 import { CARTOUCHE_SEED, tornOutline } from './paper/torn.js';
 
@@ -45,7 +45,7 @@ function AllSeriesLink({ onNavigate, reserved = false }) {
 // The compass menu: the site's sections and the way down to the catalogue, on a sheet of
 // chart paper. The title and the first two links fold over the rest; the sheet unfolds as it
 // rises, and folds back before it closes (paper-fold.js, photo-atlas.css).
-function AtlasMenu({ onClose, compassRef, onNavigateCatalogue }) {
+function AtlasMenu({ onClose, compassRef }) {
   const [closing, setClosing] = useState(false);
   const closeTimer = useRef(null);
 
@@ -55,8 +55,8 @@ function AtlasMenu({ onClose, compassRef, onNavigateCatalogue }) {
     const header = dialog.querySelector('.personal-dialog__header');
     header.style.clipPath = MENU_EDGE;
     const links = [...dialog.querySelectorAll('.photo-atlas__menu-links a')];
-    const allSeries = dialog.querySelector('[data-all-series]');
-    const fold = () => foldAt([header, ...links, allSeries].filter(Boolean), Math.min(2, links.length));
+    const pieces = [header, ...links];
+    const fold = () => foldAt(pieces, middleCrease(pieces));
     fold();
     // Fonts and widths change the heights: the crease moves with them.
     let active = true;
@@ -97,7 +97,6 @@ function AtlasMenu({ onClose, compassRef, onNavigateCatalogue }) {
           </a>
         ))}
       </nav>
-      <AllSeriesLink onNavigate={onNavigateCatalogue} />
     </PersonalDialog>
   );
 }
@@ -173,7 +172,6 @@ export function PhotoAtlas({
       event.altKey
     )
       return;
-    if (event.currentTarget.closest('dialog')) setOverlayOpen(false);
     window.setTimeout(focusCatalogueHeading, 0);
   }
 
@@ -233,9 +231,7 @@ export function PhotoAtlas({
         />
       </section>
 
-      {overlayOpen && (
-        <AtlasMenu onClose={closeMenu} compassRef={compassRef} onNavigateCatalogue={navigateToCatalogue} />
-      )}
+      {overlayOpen && <AtlasMenu onClose={closeMenu} compassRef={compassRef} />}
 
       {selectedSlug && (
         <AlbumOverlay

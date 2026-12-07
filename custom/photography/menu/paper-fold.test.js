@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MENU_EDGE, foldAt, menuMotion, tornEdge } from './paper-fold.js';
+import { MENU_EDGE, foldAt, menuMotion, middleCrease, tornEdge } from './paper-fold.js';
 
 describe('tornEdge', () => {
   it('draws the same torn edge for the same seed, so the menu looks the same every time', () => {
@@ -47,6 +47,30 @@ describe('foldAt', () => {
     ]);
     expect(pieces[3].dataset.fold).toBe('crease');
     expect(pieces[4].dataset.fold).toBe('base');
+  });
+});
+
+describe('middleCrease', () => {
+  const piece = (top, height) => {
+    const el = document.createElement('div');
+    Object.defineProperty(el, 'offsetTop', { value: top });
+    Object.defineProperty(el, 'offsetHeight', { value: height });
+    return el;
+  };
+
+  it('folds the sheet at the join between pieces closest to its middle', () => {
+    // Title 80, three links of 44, the last one taller with the bottom margin: 0–272, middle 136.
+    const pieces = [piece(0, 80), piece(80, 44), piece(124, 44), piece(168, 104)];
+    expect(middleCrease(pieces)).toBe(1);
+  });
+
+  it('always leaves a piece under the crease', () => {
+    expect(middleCrease([piece(0, 20), piece(20, 300)])).toBe(0);
+    expect(middleCrease([piece(0, 300), piece(300, 20)])).toBe(0);
+  });
+
+  it('has no crease with fewer than two pieces', () => {
+    expect(middleCrease([piece(0, 80)])).toBe(-1);
   });
 });
 

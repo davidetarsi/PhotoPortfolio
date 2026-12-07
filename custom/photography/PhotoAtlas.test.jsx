@@ -308,16 +308,17 @@ describe('PhotoAtlas', () => {
     expect(document.activeElement).toBe(compass);
   });
 
-  it('draws the menu as a folded sheet: torn top edge, title and first two links above the crease', async () => {
+  it('draws the menu as a folded sheet: torn top edge, folded near its middle, without the catalogue link', async () => {
     const { el } = await render();
     await act(async () => el.querySelector('[data-compass-menu]').click());
     const dialog = document.querySelector('dialog#photo-atlas-menu[open]');
     const header = dialog.querySelector('.personal-dialog__header');
     const links = [...dialog.querySelectorAll('nav a')];
     expect(header.style.clipPath).toMatch(/^polygon\(/);
-    expect([header, ...links].map(piece => piece.dataset.fold)).toEqual(['flap', 'flap', 'flap', 'crease']);
-    expect(dialog.querySelector('[data-all-series]').dataset.fold).toBe('base');
-    expect(links[0].style.getPropertyValue('--fold-origin')).toMatch(/px$/);
+    // jsdom has no layout: every piece measures 0, so the crease falls after the title.
+    expect([header, ...links].map(piece => piece.dataset.fold)).toEqual(['flap', 'crease', 'base', 'base']);
+    expect(dialog.querySelector('[data-all-series]')).toBeNull();
+    expect(header.style.getPropertyValue('--fold-origin')).toMatch(/px$/);
   });
 
   it('folds the menu back before closing it, where the system allows motion', async () => {
@@ -623,24 +624,6 @@ describe('PhotoAtlas', () => {
       'Le serie fotografiche non sono ancora disponibili.',
     );
     expect(empty.el.querySelector('.photo-atlas__routes a')).toBeNull();
-  });
-
-  it('closes the compass dialog before moving focus to the catalogue heading', async () => {
-    const { el } = await render();
-    await act(async () => el.querySelector('[data-compass-menu]').click());
-    const menuDialog = document.querySelector('dialog[open]');
-    const catalogueLink = menuDialog.querySelector('[data-all-series]');
-    const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
-    await act(async () => {
-      catalogueLink.dispatchEvent(click);
-      await new Promise(resolve => window.setTimeout(resolve, 0));
-    });
-
-    expect(click.defaultPrevented).toBe(false);
-    expect(catalogueLink.getAttribute('href')).toBe('#photo-albums');
-    expect(document.querySelector('dialog[open]')).toBeNull();
-    expect(window.location.hash).toBe('#photo-albums');
-    expect(document.activeElement).toBe(el.querySelector('[id="photo-albums"] h2'));
   });
 
   it('resets a map print when its cover URL changes, including A→B→A', async () => {
