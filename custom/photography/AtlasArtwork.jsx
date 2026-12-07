@@ -2,8 +2,10 @@ import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { overlaps } from './geo/rects.js';
 import { projectPosition } from './geo/projection.js';
 import { chartMarks } from '../data/chart-marks.config.js';
+import { personalTexts } from '../texts.it.js';
 
 const EMPTY_EXCLUSIONS = Object.freeze([]);
+
 const round = value => Math.round(value * 10) / 10;
 
 // The signs of a printed chart, drawn around their point at screen size.
@@ -206,7 +208,7 @@ export function CompassArtwork() {
   return (
     <svg className="photo-atlas__compass-artwork" viewBox="0 0 100 108" aria-hidden="true" focusable="false">
       <text className="photo-atlas__compass-north" x="50" y="10" textAnchor="middle">
-        N
+        {personalTexts.photography.atlas.north}
       </text>
       <g className="photo-atlas__compass-rose" transform="translate(50 58)">
         <circle className="photo-atlas__compass-ring" r="45" />
