@@ -23,7 +23,7 @@ export const albumComposition = Object.freeze({
     Object.freeze({ x: 0.72, y: 0.41 }),
     Object.freeze({ x: 0.62, y: 0.79 }),
   ]),
-  isletSlot: Object.freeze({ x: 0.2, y: 0.88 }),
+  isletSlot: Object.freeze({ x: 0.88, y: 0.62 }),
   gap: 8,
   focusMargin: 4,
 });

@@ -224,7 +224,7 @@ describe('island spots', () => {
       [0.72, 0.41],
       [0.62, 0.79],
     ]);
-    expect(siteComposition.isletSlot).toEqual({ x: 0.2, y: 0.88 });
+    expect(siteComposition.isletSlot).toEqual({ x: 0.88, y: 0.62 });
     const small = cards.map(({ slug }) => ({ slug, width: 120, height: 150 }));
     const { placed } = layoutAlbumPrints(cards.slice(0, 3), phone, small, siteComposition, { compact: true });
     placed.forEach(({ rect }, index) => {
