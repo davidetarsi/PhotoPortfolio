@@ -147,3 +147,19 @@ it('omette le label che collidono con rettangoli CSS esclusi e non le riposizion
   expect(label.getAttribute('x')).toBe('30');
   vi.restoreAllMocks();
 });
+
+it('asks a function for the areas to keep labels out of, with the stage size (the islands move with it)', async () => {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function getBoundingClientRect() {
+    if (this.matches?.('[data-depth-label]'))
+      return { left: 10, top: 10, right: 60, bottom: 30, width: 50, height: 20 };
+    return { left: 0, top: 0, right: 390, bottom: 600, width: 390, height: 600 };
+  });
+  const exclusions = vi.fn(size => (size.width > 0 ? [{ left: 0, top: 0, width: 100, height: 100 }] : []));
+  const { container } = await mount(
+    <AtlasStage geometry={geometry} renderSeries={() => null} labelExclusions={exclusions} />,
+  );
+  await act(async () => observers.at(-1).trigger(390, 600));
+  expect(exclusions).toHaveBeenLastCalledWith({ width: 390, height: 600 });
+  expect(container.querySelector('[data-depth-label]').getAttribute('visibility')).toBe('hidden');
+  vi.restoreAllMocks();
+});

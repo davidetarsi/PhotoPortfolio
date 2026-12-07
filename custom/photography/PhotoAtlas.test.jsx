@@ -683,6 +683,31 @@ describe('PhotoAtlas', () => {
     });
   });
 
+  it('draws the five islands of the chart: albums on the first ones, the others free', async () => {
+    const { el } = await render();
+    const islandsEls = [...el.querySelectorAll('[data-island]')];
+    expect(islandsEls).toHaveLength(5);
+    const placed = el.querySelectorAll('.photo-atlas__routes [data-atlas-print]').length;
+    expect(islandsEls.filter(island => !island.hasAttribute('data-free'))).toHaveLength(placed);
+  });
+
+  it('on a phone draws three islands and the free islet', async () => {
+    const matchMedia = window.matchMedia;
+    window.matchMedia = query => ({
+      matches: true,
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    });
+    try {
+      stageSize = { width: 390, height: 844 };
+      const { el } = await render();
+      expect(el.querySelectorAll('[data-island]')).toHaveLength(4);
+    } finally {
+      window.matchMedia = matchMedia;
+    }
+  });
+
   it('keeps every album in the catalogue when the stage cannot fit a print', async () => {
     stageSize = { width: 100, height: 80 };
     const { el } = await render();

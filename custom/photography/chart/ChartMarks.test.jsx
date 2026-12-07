@@ -10,55 +10,51 @@ const print = (slug, left, top) => ({ slug, left, top, width: 150, height: 200 }
 const compass = { id: 'compass', left: 1080, top: 680, width: 200, height: 108 };
 
 describe('ChartMarks', () => {
-  it('chains five albums with hand circles numbered 1 to 5', () => {
+  it('chains five albums from island to island, numbered 1 to 5 near the tape, without circles', () => {
     const rects = ['a', 'b', 'c', 'd', 'e'].map((slug, i) => print(slug, 100 + i * 200, 100));
     const { container } = render(
       <ChartMarks stageSize={stageSize} placedRects={rects} reservedRects={[compass]} />,
     );
     expect(container.querySelector('[data-route]').getAttribute('d').match(/C/g)).toHaveLength(4);
-    expect([...container.querySelectorAll('[data-route-number]')].map(n => n.textContent)).toEqual([
-      '1',
-      '2',
-      '3',
-      '4',
-      '5',
-    ]);
-    expect(container.querySelectorAll('[data-route-circle]')).toHaveLength(5);
+    expect(container.querySelectorAll('[data-route-circle]')).toHaveLength(0);
+    const numbers = [...container.querySelectorAll('[data-route-number]')];
+    expect(numbers.map(n => n.textContent)).toEqual(['1', '2', '3', '4', '5']);
+    // Left of the tape, just above the print.
+    expect(Number(numbers[0].getAttribute('x'))).toBeLessThan(100 + 75);
+    expect(Number(numbers[0].getAttribute('y'))).toBeLessThan(100);
+    expect(
+      [...container.querySelectorAll('[data-route-mark]')].map(mark =>
+        mark.style.getPropertyValue('--draw-at'),
+      ),
+    ).toEqual(['1.35s', '1.63s', '1.9s', '2.18s', '2.45s']);
   });
 
-  it('writes the number on the left of a point set on the left of its print', () => {
-    const { container } = render(
-      <ChartMarks stageSize={stageSize} placedRects={[print('a', 500, 600)]} reservedRects={[]} />,
-    );
-    const number = container.querySelector('[data-route-number]');
-    expect(number.getAttribute('text-anchor')).toBe('end');
-    expect(Number(number.getAttribute('x'))).toBeLessThan(474);
+  it('draws each album on its island and the free islands, under the route', () => {
+    const rects = ['a', 'b'].map((slug, i) => print(slug, 100 + i * 400, 300));
+    const { container } = render(<ChartMarks stageSize={stageSize} placedRects={rects} reservedRects={[]} />);
+    const islandsEls = [...container.querySelectorAll('[data-island]')];
+    expect(islandsEls).toHaveLength(5);
+    expect(islandsEls.filter(el => el.hasAttribute('data-free'))).toHaveLength(3);
+    const route = container.querySelector('[data-route]');
+    expect(islandsEls[0].compareDocumentPosition(route) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('gives the route a pencil to be drawn with, and times each circle on its album', () => {
+  it('gives the route a pencil to be drawn with', () => {
     const rects = ['a', 'b', 'c'].map((slug, i) => print(slug, 100 + i * 300, 100));
     const { container } = render(<ChartMarks stageSize={stageSize} placedRects={rects} reservedRects={[]} />);
     const route = container.querySelector('[data-route]');
     const maskId = route.getAttribute('mask').match(/^url\(#(.+)\)$/)[1];
     const pen = container.querySelector(`mask[id="${maskId}"] [data-route-pen]`);
     expect(pen.getAttribute('d')).toBe(route.getAttribute('d'));
-    // Normalised length: the drawing takes the same time whatever the route is, even if it moves.
     expect(pen.getAttribute('pathLength')).toBe('1');
-    const circles = [...container.querySelectorAll('[data-route-circle]')];
-    expect(circles.map(circle => circle.getAttribute('pathLength'))).toEqual(['1', '1', '1']);
-    expect(
-      [...container.querySelectorAll('[data-route-mark]')].map(mark =>
-        mark.style.getPropertyValue('--draw-at'),
-      ),
-    ).toEqual(['1.35s', '1.9s', '2.45s']);
   });
 
-  it('marks one album with a circle and no line', () => {
+  it('marks one album with its number and no line', () => {
     const { container } = render(
-      <ChartMarks stageSize={stageSize} placedRects={[print('a', 100, 100)]} reservedRects={[]} />,
+      <ChartMarks stageSize={stageSize} placedRects={[print('a', 300, 200)]} reservedRects={[]} />,
     );
     expect(container.querySelector('[data-route]')).toBeNull();
-    expect(container.querySelectorAll('[data-route-circle]')).toHaveLength(1);
+    expect(container.querySelectorAll('[data-route-number]')).toHaveLength(1);
   });
 
   it('draws no route without albums, but keeps the rhumb lines of the rose', () => {

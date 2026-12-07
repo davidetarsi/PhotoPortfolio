@@ -10,6 +10,8 @@ import { navigationItems } from '../navigation/personal-links.js';
 import { SeriesList } from './SeriesList.jsx';
 import { AlbumComposition } from './composition/AlbumComposition.jsx';
 import { ChartMarks } from './chart/ChartMarks.jsx';
+import { islandBounds } from './chart/islands.js';
+import { useCompactScreen } from './composition/AlbumComposition.jsx';
 import { useFirstReveal } from './useFirstReveal.js';
 import { chartCards } from './composition/album-layout.js';
 import { albumComposition } from '../data/photography-layout.config.js';
@@ -193,7 +195,17 @@ export function PhotoAtlas({
 
   // The scale bar under the title block: prints and depths keep away from it too.
   const occupiedRects = useMemo(() => withScaleBar(reservedRects), [reservedRects]);
-  const labelExclusions = useMemo(() => [...occupiedRects, ...placedRects], [occupiedRects, placedRects]);
+  const compact = useCompactScreen(albumComposition.compactQuery);
+  // The depths keep out of the title block, the scale, the prints and every island; the free
+  // islands move with the stage, so this is a function of its size.
+  const labelExclusions = useCallback(
+    size => [
+      ...occupiedRects,
+      ...placedRects,
+      ...(size.width > 0 ? islandBounds(placedRects, size, { compact }) : []),
+    ],
+    [occupiedRects, placedRects, compact],
+  );
   const handlePlacementChange = useCallback(
     rects =>
       setPlacedRects(previous =>
@@ -246,6 +258,7 @@ export function PhotoAtlas({
                 stageSize={size}
                 placedRects={placedRects}
                 reservedRects={reservedRects}
+                compact={compact}
                 perMile={
                   geometry && viewport
                     ? pixelsPerNauticalMile(geometry.frame, viewport, atlasMapViewConfig.focus[1])

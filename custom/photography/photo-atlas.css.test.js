@@ -175,3 +175,12 @@ it('sizes the prints on the chart with the chart, so the five islands fit on sma
   const base = css.match(/(^|\n)\.photo-atlas \{[^}]*\}/)[0];
   expect(base).toContain('--atlas-print-width: clamp(10rem, 15vw, 17rem);');
 });
+
+it('draws the islands in style A, with the chart tokens, and no more pencil circles', () => {
+  expect(css).toMatch(
+    /\.photo-atlas__island-land \{[^}]*fill: var\(--personal-chart-land\);[^}]*stroke: var\(--personal-chart-coast\);/,
+  );
+  expect(css).toMatch(/\.photo-atlas__island-shallow \{[^}]*stroke: var\(--personal-chart-sea-1\);/);
+  expect(css).not.toContain('data-route-circle');
+  expect(css).not.toContain('photo-atlas__route-dot');
+});
