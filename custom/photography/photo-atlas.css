@@ -11,6 +11,11 @@
   background: var(--atlas-paper);
   font: var(--personal-font-size-body)/var(--personal-line-height-body) var(--personal-font-body);
   overflow-wrap: anywhere;
+  transition: opacity 0.6s ease-out;
+}
+/* First time of the loading (useFirstReveal.js): the chart shows in one go on the page's ground. */
+.photo-atlas:not([data-revealed]) {
+  opacity: 0;
 }
 
 .photo-atlas__chart {
@@ -296,6 +301,17 @@
   width: min(100%, var(--cover-max-height) * var(--cover-ratio));
   aspect-ratio: var(--cover-ratio);
 }
+/* Second time of the loading (FallbackImage reveal): the sheet's paper until the photo is
+   whole, then a fade; a photo from the cache shows at once. */
+.photo-atlas__cover[data-reveal] {
+  transition: opacity 0.5s ease;
+}
+.photo-atlas__cover[data-reveal='pending'] {
+  opacity: 0;
+}
+.photo-atlas__cover[data-reveal-instant] {
+  transition: none;
+}
 
 /* Marks drawn by hand on the chart (chart/ChartMarks.jsx): under the title block and the
    prints, which come later in the stage with the same z-index. */
@@ -326,6 +342,15 @@
 .photo-atlas__route path[data-route] {
   stroke-dasharray: 9 7;
   stroke-opacity: 0.85;
+}
+.photo-atlas__route [data-route-pen] {
+  fill: none;
+  stroke: var(--personal-chart-mask);
+  stroke-width: 12;
+  stroke-dasharray: 1;
+}
+.photo-atlas__route [data-route-circle] {
+  stroke-dasharray: 1;
 }
 .photo-atlas__route-dot {
   fill: var(--personal-chart-pencil);
@@ -747,9 +772,9 @@
   --menu-pace: 1.3;
   --menu-paper: var(--personal-surface);
   --menu-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.36 0 0 0 0 0.2 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)'/%3E%3C/svg%3E");
-  --menu-fold-dark: rgb(92 70 32 / 26%);
-  --menu-fold-light: rgb(255 255 255 / 70%);
-  --menu-shade: rgb(60 45 20 / 38%);
+  --menu-fold-dark: var(--personal-menu-fold-dark);
+  --menu-fold-light: var(--personal-menu-fold-light);
+  --menu-shade: var(--personal-menu-shade);
   --menu-gutter: clamp(var(--personal-space-4), 4vw, var(--personal-space-8));
   width: min(100%, 40rem);
   max-width: none;
@@ -763,7 +788,8 @@
   background: transparent;
   box-shadow: none;
   /* The shadow follows the torn edge, so the sheet lifts off the chart like real paper. */
-  filter: drop-shadow(0 -2px 1.5px rgb(60 45 20 / 22%)) drop-shadow(0 -10px 18px rgb(37 50 56 / 20%));
+  filter: drop-shadow(0 -2px 1.5px var(--personal-menu-lift-near))
+    drop-shadow(0 -10px 18px var(--personal-menu-lift-far));
   animation: menu-rise calc(0.4s * var(--menu-pace)) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 /* Closing: the top half folds back first, then the sheet goes down (MENU_CLOSE_MS). */
@@ -785,8 +811,7 @@
 
 /* The pieces of the sheet: they touch, so the paper is whole; the dialog itself is clear. */
 #photo-atlas-menu .personal-dialog__header,
-#photo-atlas-menu .photo-atlas__menu-links a,
-#photo-atlas-menu .photo-atlas__all-series {
+#photo-atlas-menu .photo-atlas__menu-links a {
   position: relative;
   box-sizing: border-box;
   background-color: var(--menu-paper);
@@ -817,12 +842,10 @@
 #photo-atlas-menu .photo-atlas__menu-links a[aria-current='page'] {
   color: var(--personal-accent);
 }
-#photo-atlas-menu .photo-atlas__all-series {
-  display: flex;
-  width: 100%;
-  justify-content: flex-start;
-  padding: var(--personal-space-3) var(--menu-gutter)
-    calc(var(--personal-space-6) + env(safe-area-inset-bottom, 0px));
+/* The last link closes the sheet: a wider margin, clear of the phone's bottom edge. */
+#photo-atlas-menu .photo-atlas__menu-links a:last-child {
+  padding-bottom: calc(var(--personal-space-6) + env(safe-area-inset-bottom, 0px));
+  border-bottom: 0;
 }
 
 /* Above the crease: every piece turns around the same line, the crease (foldAt). It starts
@@ -849,12 +872,13 @@
 /* The crease, drawn in the paper: a valley in shadow above the line, the lit edge below it. */
 #photo-atlas-menu [data-fold='flap']:has(+ [data-fold='crease']) {
   background-image:
-    linear-gradient(180deg, transparent 55%, rgb(92 70 32 / 7%) 92%, var(--menu-fold-dark)), var(--menu-grain);
+    linear-gradient(180deg, transparent 55%, var(--personal-menu-fold-soft) 92%, var(--menu-fold-dark)),
+    var(--menu-grain);
 }
 #photo-atlas-menu [data-fold='crease'] {
   background-image:
     linear-gradient(180deg, var(--menu-fold-light) 0 1px, transparent 1px),
-    linear-gradient(180deg, rgb(92 70 32 / 12%), transparent 26px), var(--menu-grain);
+    linear-gradient(180deg, var(--personal-menu-fold-edge), transparent 26px), var(--menu-grain);
 }
 
 @keyframes menu-rise {
@@ -972,6 +996,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .photo-atlas,
+  .photo-atlas__cover[data-reveal] {
+    transition: none;
+  }
   .photo-atlas *,
   .photo-atlas *::before,
   .photo-atlas *::after {
@@ -1049,4 +1077,93 @@
   margin: var(--space-sm) auto 0;
   font-size: inherit;
   line-height: 1.6;
+}
+
+/* Entrance, "the chart being marked" (PhotoAtlas useEntrance, design 07/12/2026). Times from the
+   moment the chart shows: the title block and the prints are laid down, the pencil draws the
+   route and circles each album as it reaches it, the rose comes last. A print that arrives later
+   is laid down at once. */
+@keyframes photo-atlas-lay {
+  from {
+    opacity: 0;
+    translate: 0 -14px;
+    rotate: calc(var(--print-tilt, 0deg) - 3deg);
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    rotate: var(--print-tilt, 0deg);
+  }
+}
+@keyframes photo-atlas-lay-flat {
+  from {
+    opacity: 0;
+    translate: 0 -12px;
+    rotate: -1.2deg;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    rotate: 0deg;
+  }
+}
+@keyframes photo-atlas-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes photo-atlas-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .photo-atlas[data-revealed] .photo-atlas__routes .photo-atlas__sheet {
+    animation: photo-atlas-lay 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .photo-atlas[data-entrance] .photo-atlas__intro {
+    animation: photo-atlas-lay-flat 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.35s backwards;
+  }
+  .photo-atlas[data-entrance] .photo-atlas__scale {
+    animation: photo-atlas-appear 0.5s ease 0.8s backwards;
+  }
+  .photo-atlas[data-entrance] .photo-atlas__routes > :nth-child(1) .photo-atlas__sheet {
+    animation-delay: 0.75s;
+  }
+  .photo-atlas[data-entrance] .photo-atlas__routes > :nth-child(2) .photo-atlas__sheet {
+    animation-delay: 0.9s;
+  }
+  .photo-atlas[data-entrance] .photo-atlas__routes > :nth-child(3) .photo-atlas__sheet {
+    animation-delay: 1.05s;
+  }
+  .photo-atlas[data-entrance] .photo-atlas__routes > :nth-child(4) .photo-atlas__sheet {
+    animation-delay: 1.2s;
+  }
+  .photo-atlas[data-entrance] .photo-atlas__routes > :nth-child(n + 5) .photo-atlas__sheet {
+    animation-delay: 1.35s;
+  }
+  .photo-atlas[data-entrance] [data-route-pen] {
+    animation: photo-atlas-draw 1.1s cubic-bezier(0.45, 0, 0.3, 1) 1.45s backwards;
+  }
+  .photo-atlas[data-entrance] [data-route-circle] {
+    animation: photo-atlas-draw 0.45s ease-out var(--draw-at, 1.35s) backwards;
+  }
+  .photo-atlas[data-entrance] .photo-atlas__route-dot {
+    animation: photo-atlas-appear 0.35s ease var(--draw-at, 1.35s) backwards;
+  }
+  .photo-atlas[data-entrance] [data-route-number] {
+    animation: photo-atlas-appear 0.35s ease calc(var(--draw-at, 1.35s) + 0.3s) backwards;
+  }
+  .photo-atlas[data-entrance] .photo-atlas__chart-footer {
+    animation: photo-atlas-appear 0.7s ease 2.1s backwards;
+  }
 }

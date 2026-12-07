@@ -132,3 +132,35 @@ it('rifiuta zoom e focus non validi senza alterare il comportamento fit storico'
     expect(() => fitAtlasViewport(viewport, frame, options)).toThrow(TypeError);
   }
 });
+
+it('keeps the chart where it was when the data reaches further than the framed area (fitBounds)', () => {
+  const framed = createAtlasFrame([11.5, 42, 16, 45]);
+  const wider = createAtlasFrame([11.5, 41.5, 16, 46]);
+  const view = { zoom: 2, focus: [13.9, 43.82] };
+  const onScreen = (fit, frame, position) => {
+    const point = projectPosition(position, frame);
+    return [fit.offsetX + point.x * fit.scale, fit.offsetY + point.y * fit.scale];
+  };
+  for (const size of [
+    { width: 390, height: 844 },
+    { width: 1440, height: 900 },
+  ]) {
+    const before = fitAtlasViewport(size, framed, view);
+    const after = fitAtlasViewport(size, wider, { ...view, fitBounds: [11.5, 42, 16, 45] });
+    expect(after.scale).toBeCloseTo(before.scale, 9);
+    for (const position of [
+      [13.51, 43.62],
+      [15, 44.5],
+    ]) {
+      const [x0, y0] = onScreen(before, framed, position);
+      const [x1, y1] = onScreen(after, wider, position);
+      expect(x1).toBeCloseTo(x0, 6);
+      expect(y1).toBeCloseTo(y0, 6);
+    }
+  }
+});
+
+it('rejects fitBounds that are not valid bounds', () => {
+  const frame = createAtlasFrame([11.5, 41.5, 16, 46]);
+  expect(() => fitAtlasViewport({ width: 100, height: 100 }, frame, { fitBounds: [1, 2] })).toThrow(TypeError);
+});

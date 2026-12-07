@@ -21,7 +21,7 @@ const ROSE = { left: 960 - 50 * ROSE_SCALE, top: 353 - 58 * ROSE_SCALE, width: 1
  * The picture shown when a link to the site is shared: the chart of the site, as a wide
  * screen frames it, with the title block on the left, a big compass rose on the right and
  * the pencil route. No album, link, menu or depth. Rendered once by scripts/og/share-image.js.
- * @param {{geometry: object|null, site: {name: string, bio: string}, eyebrow: string, fontsReady?: boolean}} props
+ * @param {{geometry: object|null, site: {name: string}, eyebrow: string, fontsReady?: boolean}} props
  */
 export function ShareCard({ geometry, site, eyebrow, fontsReady = false }) {
   const viewport = geometry ? fitAtlasViewport(SHARE_SIZE, geometry.frame, atlasMapViewConfig) : null;
@@ -29,6 +29,8 @@ export function ShareCard({ geometry, site, eyebrow, fontsReady = false }) {
     <div
       className="photo-atlas personal-theme share-card"
       data-personal-theme="photography"
+      // A still picture: shown at once, never hidden like the page while it loads.
+      data-revealed=""
       data-share-card
       data-no-depths
       data-share-ready={geometry && fontsReady ? '' : undefined}
@@ -58,8 +60,6 @@ export function ShareCard({ geometry, site, eyebrow, fontsReady = false }) {
         />
         <p className="share-card__eyebrow">{eyebrow}</p>
         <p className="share-card__name">{site.name}</p>
-        <p className="share-card__bio">{site.bio}</p>
-        <p className="share-card__url">davidetarsi.com</p>
       </div>
     </div>
   );

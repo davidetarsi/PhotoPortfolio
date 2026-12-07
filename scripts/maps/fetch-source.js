@@ -1,9 +1,12 @@
 import { createHash } from 'node:crypto';
 import { access, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { parseBathymetryCsv, validateBathymetryGrid } from './bathymetry-source.js';
 import { MAX_DECOMPRESSED_BYTES } from './source-provenance.js';
+import { atlasMapConfig } from '../../custom/data/atlas-map.config.js';
+
+const [WEST, SOUTH, EAST, NORTH] = atlasMapConfig.bounds;
 
 const NATURAL_EARTH_REVISION = '9380cca83db5f9aef52d5e762765100745f84b27';
 const NATURAL_EARTH_LICENSE = 'https://www.naturalearthdata.com/about/terms-of-use/';
@@ -157,12 +160,14 @@ export function inspectEmodnetMetadata(metadata) {
 }
 
 export async function downloadFilesAtomically({
-  targetDirectory,
+  targetDirectory: requestedDirectory,
   files,
   fetchImpl = fetch,
   replace = false,
   prepare,
 }) {
+  // Without a trailing slash: the stage and the backup are siblings named after it, not children.
+  const targetDirectory = resolve(requestedDirectory);
   if (!Array.isArray(files) || files.length === 0)
     throw new TypeError('files must contain at least one source');
   for (const file of files) {
@@ -242,7 +247,7 @@ export async function downloadFilesAtomically({
 }
 
 function makeBathymetryQuery(stride, sourceMetadata) {
-  const bounds = { latitude: [42, 45], longitude: [11.5, 16] };
+  const bounds = { latitude: [SOUTH, NORTH], longitude: [WEST, EAST] };
   const steps = {};
   const constraints = sourceMetadata.dimensionOrder.map(axisName => {
     const axis = sourceMetadata.axes[axisName];
@@ -262,7 +267,7 @@ function chooseStride(sourceMetadata) {
   let stride = 8;
   while (true) {
     const counts = sourceMetadata.dimensionOrder.map(axisName => {
-      const [low, high] = axisName === 'latitude' ? [42, 45] : [11.5, 16];
+      const [low, high] = axisName === 'latitude' ? [SOUTH, NORTH] : [WEST, EAST];
       const step = sourceMetadata.axes[axisName].resolution * stride;
       return Math.ceil((high - low + 2 * step) / step) + 1;
     });

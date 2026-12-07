@@ -1,8 +1,17 @@
+import { useId } from 'react';
 import { rhumbLines, routePath, routePoints } from './route.js';
-import { scaleBar } from './scale.js';
+import { scaleBar, scaleBarBox } from './scale.js';
+import { personalTexts } from '../../texts.it.js';
 
 /** Radius of the hand-drawn circle around each route point, in px. */
 const CIRCLE = 15;
+/** Entrance (photo-atlas.css): the pencil starts at 1.45 s and takes 1.1 s; each circle is drawn
+ *  a little before the pencil reaches its album. */
+const FIRST_CIRCLE_AT = 1.35;
+const ROUTE_DRAW = 1.1;
+const round2 = value => Math.round(value * 100) / 100;
+const drawAt = (index, count) =>
+  `${round2(FIRST_CIRCLE_AT + (count > 1 ? (index / (count - 1)) * ROUTE_DRAW : 0))}s`;
 
 // A circle drawn in one stroke that does not quite close.
 function handCircle({ x, y }) {
@@ -28,6 +37,7 @@ function roseCenter(button) {
  * }} props - `perMile`: screen pixels for one nautical mile, for the scale under the title.
  */
 export function ChartMarks({ stageSize, placedRects, reservedRects, perMile = 0 }) {
+  const penId = `route-pen-${useId().replace(/:/g, '')}`;
   const { width, height } = stageSize ?? {};
   if (!(width > 0 && height > 0)) return null;
   const center = roseCenter(reservedRects.find(rect => rect.id === 'compass'));
@@ -36,6 +46,7 @@ export function ChartMarks({ stageSize, placedRects, reservedRects, perMile = 0 
   const route = routePath(points, stageSize);
   const intro = reservedRects.find(rect => rect.id === 'intro');
   const scale = intro ? scaleBar(perMile) : null;
+  const box = intro ? scaleBarBox(intro) : null;
   return (
     <svg
       className="photo-atlas__marks"
@@ -60,7 +71,7 @@ export function ChartMarks({ stageSize, placedRects, reservedRects, perMile = 0 
         <g
           className="photo-atlas__scale"
           data-scale-bar
-          transform={`translate(${intro.left + 4} ${intro.top + intro.height + 16})`}
+          transform={`translate(${box.left + 4} ${box.top + 8})`}
         >
           {[0, 1, 2, 3, 4].map(step => (
             <rect
@@ -76,17 +87,31 @@ export function ChartMarks({ stageSize, placedRects, reservedRects, perMile = 0 
             0
           </text>
           <text x={scale.width} y="18" textAnchor="end">
-            {`${scale.miles} miglia`}
+            {personalTexts.photography.atlas.scaleMiles(scale.miles)}
           </text>
         </g>
       )}
       <g className="photo-atlas__route">
-        {route && <path data-route d={route} />}
+        {route && (
+          <>
+            {/* The pencil the route is drawn with on the entrance: a mask along the route, with a
+                normalised length so the drawing keeps its timing if the route moves. */}
+            <mask id={penId} maskUnits="userSpaceOnUse">
+              <path data-route-pen d={route} pathLength="1" />
+            </mask>
+            <path data-route d={route} mask={`url(#${penId})`} />
+          </>
+        )}
         {points.map((point, index) => (
-          <g key={index}>
-            <path data-route-circle d={handCircle(point)} />
+          <g key={index} data-route-mark style={{ '--draw-at': drawAt(index, points.length) }}>
+            <path data-route-circle d={handCircle(point)} pathLength="1" />
             <circle className="photo-atlas__route-dot" cx={point.x} cy={point.y} r="3" />
-            <text data-route-number x={point.x + CIRCLE + 6} y={point.y + 7}>
+            <text
+              data-route-number
+              x={point.numberLeft ? point.x - CIRCLE - 6 : point.x + CIRCLE + 6}
+              y={point.y + 7}
+              textAnchor={point.numberLeft ? 'end' : undefined}
+            >
               {index + 1}
             </text>
           </g>

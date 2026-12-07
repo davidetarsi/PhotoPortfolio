@@ -30,6 +30,14 @@ function checkPath(path) {
   return segments;
 }
 
+// The share image of a single page: a path on this site, or an https URL.
+function isShareImage(value) {
+  if (typeof value !== 'string') return false;
+  const image = value.trim();
+  if (image.startsWith('/')) return !image.startsWith('//');
+  return image.startsWith('https://');
+}
+
 /**
  * @param {unknown} pages - The default export of custom/pages.config.js.
  * @param {{ fileExists: (path: string) => boolean }} deps - Tells whether a repo-relative file exists.
@@ -45,7 +53,7 @@ export function validateCustomPages(pages, { fileExists }) {
   const htmls = new Set();
   const normalized = pages.map(page => {
     if (typeof page !== 'object' || page === null) fail('every page must be an object with path and html.');
-    const { path, html, entries } = page;
+    const { path, html, entries, image } = page;
     const segments = checkPath(path);
     if (typeof html !== 'string' || !HTML_RE.test(html)) {
       fail(`"${path}": html ${JSON.stringify(html)} must be an .html file under custom/pages/.`);
@@ -56,7 +64,12 @@ export function validateCustomPages(pages, { fileExists }) {
     paths.add(path);
     htmls.add(html);
 
+    if (image !== undefined && !isShareImage(image)) {
+      fail(`"${path}": image must be a site path or an https URL, e.g. '/og/archive.jpg'.`);
+    }
+
     if (segments[1] === ':slug') {
+      if (image !== undefined) fail(`"${path}": only single pages take image; entries carry their own.`);
       if (entries === undefined)
         fail(`"${path}" is a collection: add entries (an array, or a function returning one).`);
       return {
@@ -69,7 +82,14 @@ export function validateCustomPages(pages, { fileExists }) {
       };
     }
     if (entries !== undefined) fail(`"${path}": only collections take entries.`);
-    return { kind: 'single', path, html, name: segments.join('-'), outFile: `${segments.join('/')}.html` };
+    return {
+      kind: 'single',
+      path,
+      html,
+      name: segments.join('-'),
+      outFile: `${segments.join('/')}.html`,
+      image,
+    };
   });
 
   const prefixes = new Set(normalized.filter(p => p.kind === 'collection').map(p => p.prefix));

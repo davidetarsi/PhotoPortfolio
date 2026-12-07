@@ -26,6 +26,7 @@ export const SHARE_INPUT_FILES = Object.freeze([
   'custom/photography/og/share-card.css',
   'custom/photography/og/share-entry.jsx',
   'custom/photography/AtlasArtwork.jsx',
+  'custom/photography/photo-atlas.css',
   'custom/photography/paper/torn.js',
   'custom/design-system/themes.css',
 ]);
@@ -33,13 +34,14 @@ export const SHARE_INPUT_FILES = Object.freeze([
 /**
  * Everything the picture is made of: the input files and the words of the title block.
  * @param {string} root - Repository root.
- * @param {{name: string, bio: string, eyebrow: string}} words
+ * @param {{name: string, eyebrow: string}} words - Not the bio: the image leaves it out, since
+ *   it changes from the dashboard and the shared link shows it under the image.
  * @returns {Promise<Record<string, string>>}
  */
 export async function shareInputs(root, words) {
   const inputs = {};
   for (const file of SHARE_INPUT_FILES) inputs[file] = await readFile(join(root, file), 'utf8');
-  return { ...inputs, 'words:name': words.name, 'words:bio': words.bio, 'words:eyebrow': words.eyebrow };
+  return { ...inputs, 'words:name': words.name, 'words:eyebrow': words.eyebrow };
 }
 
 /** sha256 of the inputs, in a fixed key order. */
@@ -62,7 +64,7 @@ export function checkShareImage({ stored, current, imageExists }) {
 async function siteWords(root) {
   const { siteConfig } = await import(pathToFileURL(join(root, 'config/site.config.js')).href);
   const { personalTexts } = await import(pathToFileURL(join(root, 'custom/texts.it.js')).href);
-  return { name: siteConfig.name, bio: siteConfig.bio, eyebrow: personalTexts.photography.atlas.eyebrow };
+  return { name: siteConfig.name, eyebrow: personalTexts.photography.atlas.eyebrow };
 }
 
 async function currentHash(root) {
@@ -104,7 +106,7 @@ async function build(root) {
     await writeFile(join(root, IMAGE_PATH), image);
     await writeFile(
       join(root, SIGNATURE_PATH),
-      `${JSON.stringify({ inputsHash: await currentHash(root) })}\n`,
+      `${JSON.stringify({ inputsHash: await currentHash(root) }, null, 2)}\n`,
     );
     console.log(`Scritta ${IMAGE_PATH} (${image.byteLength} byte).`);
   } finally {

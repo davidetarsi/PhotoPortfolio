@@ -1,0 +1,11 @@
+/* The page's ground from the first paint, before React sets the theme on the page: linked in
+   the head of every page through custom/theme.css. The same values as --personal-bg of each
+   theme in themes.css (design-system.test.js keeps them equal): the tokens do not exist yet. */
+html:has(#photography-root, #contact-root),
+html:has(#photography-root, #contact-root) body {
+  background-color: #f4f0e5;
+}
+html:has(#software-root),
+html:has(#software-root) body {
+  background-color: #111c24;
+}

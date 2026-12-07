@@ -308,16 +308,17 @@ describe('PhotoAtlas', () => {
     expect(document.activeElement).toBe(compass);
   });
 
-  it('draws the menu as a folded sheet: torn top edge, title and first two links above the crease', async () => {
+  it('draws the menu as a folded sheet: torn top edge, folded near its middle, without the catalogue link', async () => {
     const { el } = await render();
     await act(async () => el.querySelector('[data-compass-menu]').click());
     const dialog = document.querySelector('dialog#photo-atlas-menu[open]');
     const header = dialog.querySelector('.personal-dialog__header');
     const links = [...dialog.querySelectorAll('nav a')];
     expect(header.style.clipPath).toMatch(/^polygon\(/);
-    expect([header, ...links].map(piece => piece.dataset.fold)).toEqual(['flap', 'flap', 'flap', 'crease']);
-    expect(dialog.querySelector('[data-all-series]').dataset.fold).toBe('base');
-    expect(links[0].style.getPropertyValue('--fold-origin')).toMatch(/px$/);
+    // jsdom has no layout: every piece measures 0, so the crease falls after the title.
+    expect([header, ...links].map(piece => piece.dataset.fold)).toEqual(['flap', 'crease', 'base', 'base']);
+    expect(dialog.querySelector('[data-all-series]')).toBeNull();
+    expect(header.style.getPropertyValue('--fold-origin')).toMatch(/px$/);
   });
 
   it('folds the menu back before closing it, where the system allows motion', async () => {
@@ -598,6 +599,78 @@ describe('PhotoAtlas', () => {
     expect(el.textContent).not.toMatch(/latitude|longitude|gps|exif/i);
   });
 
+  describe('first time of the loading', () => {
+    // Well before the cap: whatever shows, shows because the page is ready.
+    beforeEach(() => vi.spyOn(performance, 'now').mockReturnValue(0));
+    const revealed = el => el.querySelector('.photo-atlas').hasAttribute('data-revealed');
+    const covered = (extra = {}) =>
+      cards.slice(0, 3).map(card => ({ ...card, coverUrl: `/${card.slug}.webp`, ...extra }));
+
+    it('keeps the chart hidden while the albums and the words are on the way', async () => {
+      const { el } = await render({ cards: [], loading: true });
+      expect(revealed(el)).toBe(false);
+    });
+
+    it('shows the chart once map, words and print sizes are in', async () => {
+      expect(revealed((await render()).el)).toBe(true);
+      expect(revealed((await render({ cards: covered({ coverWidth: 4, coverHeight: 3 }) })).el)).toBe(true);
+    });
+
+    it('waits for the cover of a print whose size was never saved', async () => {
+      expect(revealed((await render({ cards: covered() })).el)).toBe(false);
+    });
+
+    it('shows the chart at once when the albums or the map fail', async () => {
+      expect(revealed((await render({ cards: null, albumsError: 'NETWORK' })).el)).toBe(true);
+      globalThis.fetch = vi.fn().mockRejectedValue(new Error('offline'));
+      const noMap = await render({ geometry: null });
+      await vi.waitFor(() => expect(revealed(noMap.el)).toBe(true));
+    });
+
+    it('opens an album addressed directly, on a chart already shown', async () => {
+      window.history.replaceState({}, '', '/qa-1');
+      const { el } = await render({ initialAlbumSlug: 'qa-1' });
+      await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album[open]')).not.toBeNull());
+      expect(revealed(el)).toBe(true);
+    });
+  });
+
+  describe('entrance of the chart', () => {
+    let matchMedia;
+    beforeEach(() => {
+      matchMedia = window.matchMedia;
+      vi.spyOn(performance, 'now').mockReturnValue(0);
+    });
+    afterEach(() => {
+      window.matchMedia = matchMedia;
+      vi.useRealTimers();
+    });
+    const motion = reduce => {
+      window.matchMedia = query => ({
+        matches: reduce && query.includes('reduce'),
+        media: query,
+        addEventListener() {},
+        removeEventListener() {},
+      });
+    };
+    const entrance = el => el.querySelector('.photo-atlas').hasAttribute('data-entrance');
+
+    it('plays once when the chart first shows, then leaves the chart as it is', async () => {
+      motion(false);
+      vi.useFakeTimers();
+      const { el } = await render();
+      expect(entrance(el)).toBe(true);
+      await act(async () => vi.advanceTimersByTime(3000));
+      expect(entrance(el)).toBe(false);
+    });
+
+    it('does not play with reduced motion', async () => {
+      motion(true);
+      const { el } = await render();
+      expect(entrance(el)).toBe(false);
+    });
+  });
+
   it('keeps every album in the catalogue when the stage cannot fit a print', async () => {
     stageSize = { width: 100, height: 80 };
     const { el } = await render();
@@ -623,24 +696,6 @@ describe('PhotoAtlas', () => {
       'Le serie fotografiche non sono ancora disponibili.',
     );
     expect(empty.el.querySelector('.photo-atlas__routes a')).toBeNull();
-  });
-
-  it('closes the compass dialog before moving focus to the catalogue heading', async () => {
-    const { el } = await render();
-    await act(async () => el.querySelector('[data-compass-menu]').click());
-    const menuDialog = document.querySelector('dialog[open]');
-    const catalogueLink = menuDialog.querySelector('[data-all-series]');
-    const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
-    await act(async () => {
-      catalogueLink.dispatchEvent(click);
-      await new Promise(resolve => window.setTimeout(resolve, 0));
-    });
-
-    expect(click.defaultPrevented).toBe(false);
-    expect(catalogueLink.getAttribute('href')).toBe('#photo-albums');
-    expect(document.querySelector('dialog[open]')).toBeNull();
-    expect(window.location.hash).toBe('#photo-albums');
-    expect(document.activeElement).toBe(el.querySelector('[id="photo-albums"] h2'));
   });
 
   it('resets a map print when its cover URL changes, including A→B→A', async () => {

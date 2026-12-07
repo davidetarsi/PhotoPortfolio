@@ -66,6 +66,18 @@ git push origin main
 
 ## When an update changes behaviour
 
+### The lightbox photo fades in whole
+
+The lightbox keeps the photo hidden (`data-loading` on `.lightbox__img`) until it is loaded and decoded, then fades it in over 0.3 s, or at once with reduced motion. A photo already in the cache shows at once. A custom lightbox slot is not affected.
+
+### Name and bio from the dashboard on your own single pages
+
+The build now writes `dist/page-heads.json`, and the Worker can fill the title and descriptions of a single page with the name and bio saved from the dashboard (see `docs/pages.md`). Nothing changes until you list the page in `assets.run_worker_first` of your `wrangler.json`: without it Cloudflare serves the page as built, as before. Album requests read `page-heads.json` once before the album page: one more asset read, no more Worker requests.
+
+### Share images for your own single pages
+
+A single page in `custom/pages.config.js` can now declare `image` (see `docs/pages.md`). Nothing changes for pages without it. A page that declares it gets that `og:image` in the build instead of the one in its HTML.
+
 ### Shared album gallery API additions
 
 The public API now exposes `resolveAlbumPage` and `mountAlbumGallery` for custom

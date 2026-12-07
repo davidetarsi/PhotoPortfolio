@@ -10,14 +10,17 @@ import { navigationItems } from '../navigation/personal-links.js';
 import { SeriesList } from './SeriesList.jsx';
 import { AlbumComposition } from './composition/AlbumComposition.jsx';
 import { ChartMarks } from './chart/ChartMarks.jsx';
-import { pixelsPerNauticalMile } from './chart/scale.js';
+import { useFirstReveal } from './useFirstReveal.js';
+import { chartCards } from './composition/album-layout.js';
+import { albumComposition } from '../data/photography-layout.config.js';
+import { pixelsPerNauticalMile, withScaleBar } from './chart/scale.js';
 import { atlasMapViewConfig } from '../data/atlas-map.config.js';
 import { AlbumOverlay } from './album/AlbumOverlay.jsx';
 import { useAlbumNavigation } from './album/useAlbumNavigation.js';
 import { sameRects } from './geo/rects.js';
 import { useAtlasGeometry } from './geo/useAtlasGeometry.js';
 import { useReservedRects } from './geo/useReservedRects.js';
-import { MENU_CLOSE_MS, MENU_EDGE, foldAt, menuMotion } from './menu/paper-fold.js';
+import { MENU_CLOSE_MS, MENU_EDGE, foldAt, menuMotion, middleCrease } from './menu/paper-fold.js';
 import { personalTexts } from '../texts.it.js';
 import { CARTOUCHE_SEED, tornOutline } from './paper/torn.js';
 
@@ -45,7 +48,41 @@ function AllSeriesLink({ onNavigate, reserved = false }) {
 // The compass menu: the site's sections and the way down to the catalogue, on a sheet of
 // chart paper. The title and the first two links fold over the rest; the sheet unfolds as it
 // rises, and folds back before it closes (paper-fold.js, photo-atlas.css).
-function AtlasMenu({ onClose, compassRef, onNavigateCatalogue }) {
+/** How long the entrance of the chart lasts (photo-atlas.css), with some margin, in ms. */
+const ENTRANCE_MS = 3000;
+
+/**
+ * The entrance of the chart, "the chart being marked": true from the moment the chart first
+ * shows until its sequence is over, once per page load and only where the system allows motion.
+ * @param {boolean} revealed
+ * @returns {boolean}
+ */
+function useEntrance(revealed) {
+  const [phase, setPhase] = useState('waiting');
+  if (revealed && phase === 'waiting') setPhase(menuMotion() ? 'playing' : 'done');
+  useEffect(() => {
+    if (phase !== 'playing') return undefined;
+    const timer = setTimeout(() => setPhase('done'), ENTRANCE_MS);
+    return () => clearTimeout(timer);
+  }, [phase]);
+  return phase === 'playing';
+}
+
+/** Whether the page's fonts are in; true where the browser cannot tell (tests). */
+function useFontsReady() {
+  const [ready, setReady] = useState(() => !document.fonts?.ready);
+  useEffect(() => {
+    if (ready) return undefined;
+    let active = true;
+    document.fonts.ready.then(() => active && setReady(true));
+    return () => {
+      active = false;
+    };
+  }, [ready]);
+  return ready;
+}
+
+function AtlasMenu({ onClose, compassRef }) {
   const [closing, setClosing] = useState(false);
   const closeTimer = useRef(null);
 
@@ -55,8 +92,8 @@ function AtlasMenu({ onClose, compassRef, onNavigateCatalogue }) {
     const header = dialog.querySelector('.personal-dialog__header');
     header.style.clipPath = MENU_EDGE;
     const links = [...dialog.querySelectorAll('.photo-atlas__menu-links a')];
-    const allSeries = dialog.querySelector('[data-all-series]');
-    const fold = () => foldAt([header, ...links, allSeries].filter(Boolean), Math.min(2, links.length));
+    const pieces = [header, ...links];
+    const fold = () => foldAt(pieces, middleCrease(pieces));
     fold();
     // Fonts and widths change the heights: the crease moves with them.
     let active = true;
@@ -97,7 +134,6 @@ function AtlasMenu({ onClose, compassRef, onNavigateCatalogue }) {
           </a>
         ))}
       </nav>
-      <AllSeriesLink onNavigate={onNavigateCatalogue} />
     </PersonalDialog>
   );
 }
@@ -115,6 +151,16 @@ export function PhotoAtlas({
 }) {
   const { geometry, geometryError } = useAtlasGeometry(suppliedGeometry);
   const availableCards = loading || cards === null || albumsError ? [] : (cards ?? []);
+  const fontsReady = useFontsReady();
+  // The first time of the loading (useFirstReveal): the chart shows in one go once the map,
+  // the saved words, the fonts and the shape of every print on it are known.
+  const printSizesKnown = chartCards(availableCards, albumComposition).every(
+    card => !card.coverUrl || (card.coverWidth > 0 && card.coverHeight > 0),
+  );
+  const revealed = useFirstReveal(
+    !loading && Boolean(geometry || geometryError) && fontsReady && printSizesKnown,
+  );
+  const entrance = useEntrance(revealed);
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [placedRects, setPlacedRects] = useState([]);
   const stageElementRef = useRef(null);
@@ -145,7 +191,9 @@ export function PhotoAtlas({
     if (selectedSlug) setOverlayOpen(false);
   }, [selectedSlug]);
 
-  const labelExclusions = useMemo(() => [...reservedRects, ...placedRects], [reservedRects, placedRects]);
+  // The scale bar under the title block: prints and depths keep away from it too.
+  const occupiedRects = useMemo(() => withScaleBar(reservedRects), [reservedRects]);
+  const labelExclusions = useMemo(() => [...occupiedRects, ...placedRects], [occupiedRects, placedRects]);
   const handlePlacementChange = useCallback(
     rects =>
       setPlacedRects(previous =>
@@ -171,12 +219,16 @@ export function PhotoAtlas({
       event.altKey
     )
       return;
-    if (event.currentTarget.closest('dialog')) setOverlayOpen(false);
     window.setTimeout(focusCatalogueHeading, 0);
   }
 
   return (
-    <div className="photo-atlas personal-theme" data-personal-theme="photography">
+    <div
+      className="photo-atlas personal-theme"
+      data-personal-theme="photography"
+      data-revealed={revealed ? '' : undefined}
+      data-entrance={entrance ? '' : undefined}
+    >
       <section className="photo-atlas__chart" aria-labelledby="photo-atlas-title">
         <AtlasStage
           geometry={geometry}
@@ -220,7 +272,7 @@ export function PhotoAtlas({
                 cards={availableCards}
                 categories={categories}
                 stageSize={size}
-                reservedRects={reservedRects}
+                reservedRects={occupiedRects}
                 onPlacementChange={handlePlacementChange}
                 selectedSlug={selectedSlug}
                 onSelect={openFromEvent}
@@ -231,9 +283,7 @@ export function PhotoAtlas({
         />
       </section>
 
-      {overlayOpen && (
-        <AtlasMenu onClose={closeMenu} compassRef={compassRef} onNavigateCatalogue={navigateToCatalogue} />
-      )}
+      {overlayOpen && <AtlasMenu onClose={closeMenu} compassRef={compassRef} />}
 
       {selectedSlug && (
         <AlbumOverlay

@@ -18,7 +18,7 @@ const geometry = {
   depthLabels: [{ x: 600, y: 500, depth: 20, text: '20 m' }],
   soundings: [{ x: 620, y: 520, depth: 31 }],
 };
-const site = { name: 'Davide Tarsi', bio: 'Fotografo sportivo e di viaggio.' };
+const site = { name: 'Davide Tarsi' };
 
 describe('ShareCard', () => {
   it('frames the chart at 1200 × 630 with the title block, the big rose and the one-curve route', () => {
@@ -28,6 +28,8 @@ describe('ShareCard', () => {
     const card = container.querySelector('[data-share-card]');
     expect(card.style.width).toBe('1200px');
     expect(card.style.height).toBe('630px');
+    // A still picture: never hidden like the page while it loads (photo-atlas.css).
+    expect(card.hasAttribute('data-revealed')).toBe(true);
     expect(SHARE_ROUTE).toBe('M565,455 C745,440 605,50 895,34');
     expect(container.querySelector('[data-share-route]').getAttribute('d')).toBe(SHARE_ROUTE);
     expect(container.querySelectorAll('[data-share-route-end]')).toHaveLength(2);
@@ -35,8 +37,10 @@ describe('ShareCard', () => {
     const cartouche = container.querySelector('[data-share-cartouche]');
     expect(cartouche.textContent).toContain('Atlante fotografico · Carta n. 01');
     expect(cartouche.textContent).toContain('Davide Tarsi');
-    expect(cartouche.textContent).toContain('Fotografo sportivo e di viaggio.');
-    expect(cartouche.textContent).toContain('davidetarsi.com');
+    // No bio: it changes from the dashboard, and the shared link shows it under the image.
+    expect(cartouche.querySelector('.share-card__bio')).toBeNull();
+    expect(cartouche.textContent).not.toContain('davidetarsi.com');
+    expect(cartouche.querySelector('.share-card__url')).toBeNull();
     expect(cartouche.querySelector('.photo-atlas__paper').style.clipPath).toBe(tornOutline(311, 0.4));
   });
 

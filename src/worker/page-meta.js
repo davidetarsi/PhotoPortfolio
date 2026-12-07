@@ -83,3 +83,23 @@ export function rewriteHead(html, meta) {
   const canonical = `<link rel="canonical" href="${escapeHtml(meta.canonical)}">`;
   return insertBeforeHeadEnd(out, canonical);
 }
+
+/**
+ * Rewrites the texts of a page's head: the title and og:title, and the description and
+ * og:description, removed when empty. A field left undefined stays as built.
+ *
+ * @param {string} html - A built page.
+ * @param {{title?: string, ogTitle?: string, description?: string, ogDescription?: string}} texts
+ * @returns {string} The rewritten HTML, or `html` unchanged when it has no </head>.
+ */
+export function rewriteHeadTexts(html, texts) {
+  if (!html.includes('</head>')) return html;
+  let out = html;
+  if (texts.title !== undefined)
+    out = out.replace(TITLE_RE, () => `<title>${escapeHtml(texts.title)}</title>`);
+  if (texts.ogTitle !== undefined) out = setMeta(out, 'property', 'og:title', texts.ogTitle);
+  if (texts.description !== undefined) out = setOrRemoveMeta(out, 'name', 'description', texts.description);
+  if (texts.ogDescription !== undefined)
+    out = setOrRemoveMeta(out, 'property', 'og:description', texts.ogDescription);
+  return out;
+}

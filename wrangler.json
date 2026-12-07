@@ -4,7 +4,8 @@
   "main": "src/worker.js",
   "assets": {
     "directory": "./dist",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    "run_worker_first": ["/fotografia", "/contatti"]
   },
   "r2_buckets": [
     {

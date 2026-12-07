@@ -18,7 +18,7 @@ function SharePage() {
   return (
     <ShareCard
       geometry={geometry}
-      site={{ name: siteConfig.name, bio: siteConfig.bio }}
+      site={{ name: siteConfig.name }}
       eyebrow={personalTexts.photography.atlas.eyebrow}
       fontsReady={fontsReady}
     />

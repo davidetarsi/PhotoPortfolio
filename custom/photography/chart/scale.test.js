@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createAtlasFrame } from '../geo/projection.js';
-import { pixelsPerNauticalMile, scaleBar } from './scale.js';
+import { pixelsPerNauticalMile, scaleBar, scaleBarBox, withScaleBar } from './scale.js';
 
 describe('scale in nautical miles', () => {
   const frame = createAtlasFrame([11.5, 42, 16, 45], 1200);
@@ -22,5 +22,19 @@ describe('scale in nautical miles', () => {
     expect(scaleBar(0)).toBeNull();
     expect(scaleBar(Number.NaN)).toBeNull();
     expect(scaleBar(200)).toBeNull();
+  });
+});
+
+describe('room of the scale bar', () => {
+  const intro = { id: 'intro', left: 16, top: 16, width: 400, height: 130 };
+
+  it('takes a box under the title block, wide enough for the longest bar and its numbers', () => {
+    expect(scaleBarBox(intro)).toEqual({ id: 'scale', left: 16, top: 154, width: 152, height: 32 });
+  });
+
+  it('adds the box to the areas the depths keep away from, only when there is a title block', () => {
+    const print = { slug: 'a', left: 500, top: 300, width: 100, height: 100 };
+    expect(withScaleBar([intro, print])).toEqual([intro, print, scaleBarBox(intro)]);
+    expect(withScaleBar([print])).toEqual([print]);
   });
 });
