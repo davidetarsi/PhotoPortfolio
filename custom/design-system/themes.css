@@ -53,6 +53,15 @@
   --personal-chart-tape: rgb(236 222 170 / 80%);
   --personal-chart-pencil: #a2271b;
   --personal-chart-ink: #4a3b2c;
+  /* The compass menu, a folded sheet of chart paper (photo-atlas.css, "Menu a carta"): the
+     shadow and light of its crease, the shade behind it and how it lifts off the chart. */
+  --personal-menu-fold-dark: rgb(92 70 32 / 26%);
+  --personal-menu-fold-soft: rgb(92 70 32 / 7%);
+  --personal-menu-fold-edge: rgb(92 70 32 / 12%);
+  --personal-menu-fold-light: rgb(255 255 255 / 70%);
+  --personal-menu-shade: rgb(60 45 20 / 38%);
+  --personal-menu-lift-near: rgb(60 45 20 / 22%);
+  --personal-menu-lift-far: rgb(37 50 56 / 20%);
   /* The mask the pencil route is drawn through (chart/ChartMarks.jsx): white shows the route. */
   --personal-chart-mask: #fff;
   /* Category marks (custom/photography/CategoryMark.jsx): the colours of chart signs,

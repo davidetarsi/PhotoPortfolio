@@ -35,6 +35,10 @@ export const personalTexts = {
       allSeries: 'Tutte le serie ↓',
       allSeriesLabel: 'Tutte le serie, vai al catalogo',
       menu: 'Menu',
+      /** Under the scale bar, on the chart: its length in nautical miles. */
+      scaleMiles: miles => `${miles} miglia`,
+      /** The north of the compass rose. */
+      north: 'N',
       printsLabel: 'Album fotografici sulla carta',
     },
     attribution: {

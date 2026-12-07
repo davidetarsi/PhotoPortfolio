@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { rhumbLines, routePath, routePoints } from './route.js';
 import { scaleBar, scaleBarBox } from './scale.js';
+import { personalTexts } from '../../texts.it.js';
 
 /** Radius of the hand-drawn circle around each route point, in px. */
 const CIRCLE = 15;
@@ -86,7 +87,7 @@ export function ChartMarks({ stageSize, placedRects, reservedRects, perMile = 0 
             0
           </text>
           <text x={scale.width} y="18" textAnchor="end">
-            {`${scale.miles} miglia`}
+            {personalTexts.photography.atlas.scaleMiles(scale.miles)}
           </text>
         </g>
       )}
