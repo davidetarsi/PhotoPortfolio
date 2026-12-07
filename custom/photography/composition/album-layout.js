@@ -71,7 +71,13 @@ function validComposition(composition) {
   );
 }
 
-export function layoutAlbumPrints(cards, stageSize, printRects, composition, { reservedRects = [] } = {}) {
+export function layoutAlbumPrints(
+  cards,
+  stageSize,
+  printRects,
+  composition,
+  { reservedRects = [], compact = false } = {},
+) {
   const safeCards = Array.isArray(cards) ? cards : [];
   const unplaced = safeCards.map(({ slug }) => slug);
   if (
@@ -97,11 +103,14 @@ export function layoutAlbumPrints(cards, stageSize, printRects, composition, { r
 
   // The first print with no room ends the run: the chart shows the first albums or none of
   // the later ones, never a later album in place of an earlier one.
-  for (const [index, card] of safeCards.slice(0, composition.maxVisible).entries()) {
+  // Compact screens have their own spots, when the composition gives them.
+  const slots =
+    compact && Array.isArray(composition.compactSlots) ? composition.compactSlots : composition.slots;
+  for (const [index, card] of safeCards.slice(0, Math.min(composition.maxVisible, slots.length)).entries()) {
     const size = sizesBySlug.get(card.slug);
     if (!validRect({ left: 0, top: 0, width: size?.width, height: size?.height })) break;
 
-    const slot = composition.slots[index];
+    const slot = slots[index];
     let fitted = null;
     for (const [offsetX, offsetY] of candidateOffsets(slot, size, stageSize)) {
       const rect = {

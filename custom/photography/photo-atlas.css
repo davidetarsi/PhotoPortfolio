@@ -1,4 +1,6 @@
 .photo-atlas {
+  /* The prints follow the chart's width, so the five islands fit (design "isole degli album"). */
+  --atlas-print-width: clamp(10rem, 15vw, 17rem);
   --atlas-paper: var(--personal-bg);
   --atlas-paper-light: var(--personal-surface);
   --atlas-ink: var(--personal-text);
@@ -349,11 +351,39 @@
   stroke-width: 12;
   stroke-dasharray: 1;
 }
-.photo-atlas__route [data-route-circle] {
-  stroke-dasharray: 1;
+/* The islands the albums are taped on (chart/Islands.jsx), style A: a clean nautical chart.
+   The shallow water is a wide stroke under the coast; rocks have their own shallow ring. */
+.photo-atlas__island-shallow-far,
+.photo-atlas__island-shallow {
+  fill: none;
+  stroke: var(--personal-chart-sea-1);
+  stroke-linejoin: round;
 }
-.photo-atlas__route-dot {
-  fill: var(--personal-chart-pencil);
+.photo-atlas__island-shallow-far {
+  stroke-opacity: 0.55;
+  stroke-width: 34;
+}
+.photo-atlas__island-shallow {
+  stroke-width: 16;
+}
+.photo-atlas__island-rock-shallow {
+  fill: var(--personal-chart-sea-1);
+}
+.photo-atlas__island-land {
+  fill: var(--personal-chart-land);
+  stroke: var(--personal-chart-coast);
+  stroke-linejoin: round;
+  stroke-width: 1.4;
+}
+.photo-atlas__island-rock {
+  fill: var(--personal-chart-land);
+  stroke: var(--personal-chart-coast);
+  stroke-width: 1;
+}
+.photo-atlas__island-rock-awash {
+  fill: none;
+  stroke: var(--personal-chart-ink);
+  stroke-width: 1.2;
 }
 .photo-atlas__route text {
   fill: var(--personal-chart-pencil);
@@ -1153,12 +1183,6 @@
   }
   .photo-atlas[data-entrance] [data-route-pen] {
     animation: photo-atlas-draw 1.1s cubic-bezier(0.45, 0, 0.3, 1) 1.45s backwards;
-  }
-  .photo-atlas[data-entrance] [data-route-circle] {
-    animation: photo-atlas-draw 0.45s ease-out var(--draw-at, 1.35s) backwards;
-  }
-  .photo-atlas[data-entrance] .photo-atlas__route-dot {
-    animation: photo-atlas-appear 0.35s ease var(--draw-at, 1.35s) backwards;
   }
   .photo-atlas[data-entrance] [data-route-number] {
     animation: photo-atlas-appear 0.35s ease calc(var(--draw-at, 1.35s) + 0.3s) backwards;

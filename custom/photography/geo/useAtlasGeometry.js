@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import atlasGeometryUrl from './generated/atlas-geometry.json?url';
+// The open sea of the islands (scripts/maps/build-open-sea.js), not the real Adriatic.
+import atlasGeometryUrl from './generated/open-sea.json?url';
 import { isAtlasGeometry } from './schema.js';
 
 /**

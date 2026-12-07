@@ -4,7 +4,7 @@ import { rhumbLines, routePath, routePoints } from './route.js';
 const stage = { width: 600, height: 400 };
 
 describe('pencil route', () => {
-  it('places one point under each print, inside the stage, in order', () => {
+  it('runs through the middle of each print, from island to island, in order', () => {
     expect(
       routePoints(
         [
@@ -14,38 +14,8 @@ describe('pencil route', () => {
         stage,
       ),
     ).toEqual([
-      { x: 60, y: 148 },
-      { x: 350, y: 178 },
-    ]);
-  });
-
-  it('keeps each circle and its number whole inside the stage', () => {
-    expect(
-      routePoints(
-        [
-          { left: -30, top: 100, width: 40, height: 100 },
-          { left: 580, top: 100, width: 40, height: 100 },
-        ],
-        stage,
-      ),
-    ).toEqual([
-      { x: 22, y: 218 },
-      { x: 560, y: 218 },
-    ]);
-  });
-
-  it('moves the point beside a print that reaches the bottom of the stage', () => {
-    expect(routePoints([{ left: 300, top: 250, width: 100, height: 130 }], stage)).toEqual([
-      { x: 274, y: 358, numberLeft: true },
-    ]);
-  });
-
-  it('puts the point on the right of a bottom print when the left side has no room for it and its number', () => {
-    expect(routePoints([{ left: 60, top: 250, width: 100, height: 140 }], stage)).toEqual([
-      { x: 186, y: 368 },
-    ]);
-    expect(routePoints([{ left: 5, top: 250, width: 100, height: 140 }], stage)).toEqual([
-      { x: 131, y: 368 },
+      { x: 60, y: 70 },
+      { x: 350, y: 100 },
     ]);
   });
 

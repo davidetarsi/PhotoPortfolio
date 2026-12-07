@@ -196,3 +196,40 @@ describe('chartCards', () => {
     expect(slugs(chartCards(featuring(1, 2, 3), settings))).toEqual(['a1', 'a2']);
   });
 });
+
+describe('island spots', () => {
+  const stage = { width: 1440, height: 900 };
+  const phone = { width: 390, height: 844 };
+  const five = cards.slice(0, 5);
+
+  it('puts each print on its island: centre on the spot the design fixed', () => {
+    expect(siteComposition.slots.map(({ x, y }) => [x, y])).toEqual([
+      [0.2, 0.63],
+      [0.39, 0.36],
+      [0.57, 0.7],
+      [0.74, 0.34],
+      [0.9, 0.64],
+    ]);
+    const { placed } = layoutAlbumPrints(five, stage, sizes, siteComposition);
+    expect(placed).toHaveLength(5);
+    placed.forEach(({ rect }, index) => {
+      expect(rect.left + rect.width / 2).toBeCloseTo(siteComposition.slots[index].x * stage.width, 6);
+      expect(rect.top + rect.height / 2).toBeCloseTo(siteComposition.slots[index].y * stage.height, 6);
+    });
+  });
+
+  it('uses the phone spots on compact screens, with more air between the first and the third', () => {
+    expect(siteComposition.compactSlots.map(({ x, y }) => [x, y])).toEqual([
+      [0.29, 0.48],
+      [0.72, 0.41],
+      [0.62, 0.79],
+    ]);
+    expect(siteComposition.isletSlot).toEqual({ x: 0.88, y: 0.62 });
+    const small = cards.map(({ slug }) => ({ slug, width: 120, height: 150 }));
+    const { placed } = layoutAlbumPrints(cards.slice(0, 3), phone, small, siteComposition, { compact: true });
+    placed.forEach(({ rect }, index) => {
+      expect(rect.left + rect.width / 2).toBeCloseTo(siteComposition.compactSlots[index].x * phone.width, 6);
+      expect(rect.top + rect.height / 2).toBeCloseTo(siteComposition.compactSlots[index].y * phone.height, 6);
+    });
+  });
+});

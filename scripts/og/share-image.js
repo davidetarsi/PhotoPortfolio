@@ -20,7 +20,8 @@ const STALE = 'Anteprima di condivisione non aggiornata: npm run og:build.';
 
 /** Files whose change changes the picture. */
 export const SHARE_INPUT_FILES = Object.freeze([
-  'custom/photography/geo/generated/atlas-geometry.json',
+  'custom/photography/geo/generated/open-sea.json',
+  'custom/photography/geo/generated/islands.json',
   'custom/data/atlas-map.config.js',
   'custom/photography/og/ShareCard.jsx',
   'custom/photography/og/share-card.css',
