@@ -1,5 +1,5 @@
 import { rhumbLines, routePath, routePoints } from './route.js';
-import { scaleBar } from './scale.js';
+import { scaleBar, scaleBarBox } from './scale.js';
 
 /** Radius of the hand-drawn circle around each route point, in px. */
 const CIRCLE = 15;
@@ -36,6 +36,7 @@ export function ChartMarks({ stageSize, placedRects, reservedRects, perMile = 0 
   const route = routePath(points, stageSize);
   const intro = reservedRects.find(rect => rect.id === 'intro');
   const scale = intro ? scaleBar(perMile) : null;
+  const box = intro ? scaleBarBox(intro) : null;
   return (
     <svg
       className="photo-atlas__marks"
@@ -60,7 +61,7 @@ export function ChartMarks({ stageSize, placedRects, reservedRects, perMile = 0 
         <g
           className="photo-atlas__scale"
           data-scale-bar
-          transform={`translate(${intro.left + 4} ${intro.top + intro.height + 16})`}
+          transform={`translate(${box.left + 4} ${box.top + 8})`}
         >
           {[0, 1, 2, 3, 4].map(step => (
             <rect
@@ -86,7 +87,12 @@ export function ChartMarks({ stageSize, placedRects, reservedRects, perMile = 0 
           <g key={index}>
             <path data-route-circle d={handCircle(point)} />
             <circle className="photo-atlas__route-dot" cx={point.x} cy={point.y} r="3" />
-            <text data-route-number x={point.x + CIRCLE + 6} y={point.y + 7}>
+            <text
+              data-route-number
+              x={point.numberLeft ? point.x - CIRCLE - 6 : point.x + CIRCLE + 6}
+              y={point.y + 7}
+              textAnchor={point.numberLeft ? 'end' : undefined}
+            >
               {index + 1}
             </text>
           </g>

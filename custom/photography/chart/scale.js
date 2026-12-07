@@ -27,3 +27,30 @@ export function scaleBar(perMile) {
   const miles = fitting.at(-1);
   return { miles, width: Math.round(miles * perMile * 10) / 10 };
 }
+
+/**
+ * Where the scale bar sits: just under the title block, sized for the longest bar and the
+ * numbers under it.
+ * @param {{left: number, top: number, height: number}} intro - The title block's rect.
+ * @returns {{id: 'scale', left: number, top: number, width: number, height: number}}
+ */
+export function scaleBarBox(intro) {
+  return {
+    id: 'scale',
+    left: intro.left,
+    top: intro.top + intro.height + 8,
+    width: MAX_WIDTH + 12,
+    height: 32,
+  };
+}
+
+/**
+ * The rects plus the scale bar's box when the title block is among them, so the depths
+ * written in the sea keep away from the scale too.
+ * @param {Array<{id?: string, left: number, top: number, width: number, height: number}>} rects
+ * @returns {Array<object>}
+ */
+export function withScaleBar(rects) {
+  const intro = rects.find(rect => rect.id === 'intro');
+  return intro ? [...rects, scaleBarBox(intro)] : rects;
+}

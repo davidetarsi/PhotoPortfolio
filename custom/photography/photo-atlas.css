@@ -785,8 +785,7 @@
 
 /* The pieces of the sheet: they touch, so the paper is whole; the dialog itself is clear. */
 #photo-atlas-menu .personal-dialog__header,
-#photo-atlas-menu .photo-atlas__menu-links a,
-#photo-atlas-menu .photo-atlas__all-series {
+#photo-atlas-menu .photo-atlas__menu-links a {
   position: relative;
   box-sizing: border-box;
   background-color: var(--menu-paper);
@@ -817,12 +816,10 @@
 #photo-atlas-menu .photo-atlas__menu-links a[aria-current='page'] {
   color: var(--personal-accent);
 }
-#photo-atlas-menu .photo-atlas__all-series {
-  display: flex;
-  width: 100%;
-  justify-content: flex-start;
-  padding: var(--personal-space-3) var(--menu-gutter)
-    calc(var(--personal-space-6) + env(safe-area-inset-bottom, 0px));
+/* The last link closes the sheet: a wider margin, clear of the phone's bottom edge. */
+#photo-atlas-menu .photo-atlas__menu-links a:last-child {
+  padding-bottom: calc(var(--personal-space-6) + env(safe-area-inset-bottom, 0px));
+  border-bottom: 0;
 }
 
 /* Above the crease: every piece turns around the same line, the crease (foldAt). It starts

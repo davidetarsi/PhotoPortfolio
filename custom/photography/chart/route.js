@@ -6,8 +6,12 @@
 
 /** How far under a print its route point sits, in px. */
 const BELOW_PRINT = 18;
-/** Minimum distance of a route point from the stage edges, in px. */
-const EDGE = 12;
+/** Minimum distance of a route point from the stage edges: room for its circle, in px. */
+const EDGE = 22;
+/** Room on the right of a point for its number, in px. */
+const NUMBER_ROOM = 40;
+/** Distance of a point from the side of a print that has no room under it, in px. */
+const BESIDE_PRINT = 26;
 /** How much each leg of the route sags, as a share of the stage height. */
 const SAG = 0.12;
 
@@ -15,19 +19,26 @@ const round = value => Math.round(value * 10) / 10;
 const finite = (...values) => values.every(Number.isFinite);
 
 /**
- * One point under each print, in the order of the prints, kept inside the stage.
+ * One point under each print, in the order of the prints, with its circle and number inside
+ * the stage. A print that reaches the bottom gets its point beside it: on the left, with the
+ * number on the circle's left (`numberLeft`), when there is room for both, else on the right.
  * @param {Array<{left: number, top: number, width: number, height: number}>} rects
  * @param {{width: number, height: number}} stage
- * @returns {Array<{x: number, y: number}>}
+ * @returns {Array<{x: number, y: number, numberLeft?: true}>}
  */
 export function routePoints(rects, stage) {
-  const clamp = (value, max) => Math.min(Math.max(value, EDGE), max - EDGE);
+  const clampX = value => Math.min(Math.max(value, EDGE), stage.width - NUMBER_ROOM);
+  const bottom = stage.height - EDGE;
   return rects
     .filter(rect => rect && finite(rect.left, rect.top, rect.width, rect.height))
-    .map(rect => ({
-      x: round(clamp(rect.left + rect.width / 2, stage.width)),
-      y: round(clamp(rect.top + rect.height + BELOW_PRINT, stage.height)),
-    }));
+    .map(rect => {
+      const under = rect.top + rect.height + BELOW_PRINT;
+      if (under <= bottom) return { x: round(clampX(rect.left + rect.width / 2)), y: round(under) };
+      const y = round(Math.min(rect.top + rect.height - EDGE, bottom));
+      const left = rect.left - BESIDE_PRINT;
+      if (left >= NUMBER_ROOM) return { x: round(left), y, numberLeft: true };
+      return { x: round(clampX(rect.left + rect.width + BESIDE_PRINT)), y };
+    });
 }
 
 /**

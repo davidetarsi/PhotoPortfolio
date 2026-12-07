@@ -59,6 +59,25 @@ export function foldAt(pieces, lastFlap) {
 }
 
 /**
+ * Where to fold the sheet: after the piece whose bottom is closest to the middle of the
+ * sheet, always leaving at least one piece under the crease.
+ * @param {HTMLElement[]} pieces - The sheet's pieces, top to bottom (layout positions).
+ * @returns {number} Index of the last piece above the crease, -1 with fewer than two pieces.
+ */
+export function middleCrease(pieces) {
+  if (pieces.length < 2) return -1;
+  const top = pieces[0].offsetTop;
+  const last = pieces.at(-1);
+  const middle = (top + last.offsetTop + last.offsetHeight) / 2;
+  let best = 0;
+  for (let index = 1; index < pieces.length - 1; index += 1) {
+    const distance = piece => Math.abs(piece.offsetTop + piece.offsetHeight - middle);
+    if (distance(pieces[index]) < distance(pieces[best])) best = index;
+  }
+  return best;
+}
+
+/**
  * Whether the menu animates: only where the system allows motion. Without matchMedia,
  * as in tests, it opens and closes at once.
  * @param {{matchMedia?: (query: string) => {matches: boolean}}} [win]
