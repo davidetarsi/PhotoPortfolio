@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PhotoAtlas } from './PhotoAtlas.jsx';
+import { CARTOUCHE_SEED, tornOutline } from './paper/torn.js';
 import { createAtlasFrame } from './geo/projection.js';
 
 const api = vi.hoisted(() => ({ fetchManifest: vi.fn() }));
@@ -678,5 +679,19 @@ describe('PhotoAtlas', () => {
     expect(el.querySelector('.photo-atlas__attribution summary')?.textContent).toBe('Fonti');
     expect(el.querySelector('.photo-atlas__chart-heading')).not.toBeNull();
     expect(el.querySelector('.photo-atlas__compass-menu')).not.toBeNull();
+  });
+
+  it('draws the title block as a lightly torn sheet behind its words, and keeps the menu a button named Menu', async () => {
+    const { el } = await render();
+    const heading = el.querySelector('.photo-atlas__chart-heading');
+    const paper = heading.querySelector(':scope > .photo-atlas__paper');
+    expect(paper.getAttribute('aria-hidden')).toBe('true');
+    expect(paper.style.clipPath).toBe(tornOutline(CARTOUCHE_SEED, 0.4));
+    expect(heading.style.clipPath).toBe('');
+    expect(heading.querySelector('h1')).not.toBeNull();
+    const menu = el.querySelector('button[data-compass-menu]');
+    // The rose's N is drawn in an aria-hidden svg: the button is still named "Menu".
+    expect(menu.querySelector('svg').getAttribute('aria-hidden')).toBe('true');
+    expect(menu.querySelector(':scope > span').textContent).toBe('Menu');
   });
 });

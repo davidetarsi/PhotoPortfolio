@@ -113,6 +113,42 @@
   fill: var(--personal-chart-grid-label);
   font: 400 10px var(--personal-font-mono);
 }
+.photo-atlas__soundings text {
+  fill: var(--personal-chart-depth-label);
+  fill-opacity: 0.62;
+  font: italic 400 11px var(--personal-font-editorial);
+}
+.photo-atlas__sign-ink {
+  fill: none;
+  stroke: var(--personal-chart-ink);
+  stroke-linecap: round;
+  stroke-width: 1.4;
+}
+.photo-atlas__sign-accent {
+  fill: none;
+  stroke: var(--personal-marker-4);
+  stroke-linecap: round;
+  stroke-width: 1.5;
+}
+.photo-atlas__sign-flare {
+  fill: var(--personal-marker-4);
+  fill-opacity: 0.5;
+}
+.photo-atlas__sign-dot {
+  fill: var(--personal-chart-ink);
+}
+.photo-atlas__scale rect {
+  fill: var(--personal-chart-paper);
+  stroke: var(--personal-chart-ink);
+  stroke-width: 0.8;
+}
+.photo-atlas__scale rect[data-filled] {
+  fill: var(--personal-chart-ink);
+}
+.photo-atlas__scale text {
+  fill: var(--personal-chart-ink);
+  font: 400 10px var(--personal-font-mono);
+}
 .photo-atlas__depth-labels text {
   fill: var(--personal-chart-depth-label);
   font: 500 11px var(--personal-font-mono);
@@ -148,26 +184,38 @@
   margin: var(--personal-space-2) 0;
   font-size: var(--personal-font-size-body);
 }
-.photo-atlas__compass-ring,
-.photo-atlas__compass-inner,
-.photo-atlas__compass-cross {
+.photo-atlas__compass-ring {
   fill: var(--personal-chart-veil-soft);
-  stroke: var(--personal-chart-instrument);
-  stroke-width: 1.5;
+  stroke: var(--personal-chart-ink);
+  stroke-width: 1.4;
   vector-effect: non-scaling-stroke;
 }
-.photo-atlas__compass-cardinal {
-  fill: var(--atlas-accent);
-  stroke: var(--personal-chart-instrument);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
-.photo-atlas__compass-cross {
+.photo-atlas__compass-inner {
   fill: none;
-  opacity: 0.68;
+  stroke: var(--personal-chart-ink);
+  stroke-width: 0.8;
+  vector-effect: non-scaling-stroke;
+}
+.photo-atlas__compass-tick {
+  stroke: var(--personal-chart-ink);
+  stroke-width: 0.8;
+  vector-effect: non-scaling-stroke;
+}
+.photo-atlas__compass-point-light {
+  fill: var(--personal-chart-paper);
+  stroke: var(--personal-chart-ink);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+}
+.photo-atlas__compass-point-dark {
+  fill: var(--personal-chart-ink);
 }
 .photo-atlas__compass-center {
-  fill: var(--personal-chart-instrument);
+  fill: var(--personal-chart-ink);
+}
+.photo-atlas__compass-north {
+  fill: var(--personal-chart-ink);
+  font: 600 13px/1 var(--personal-font-editorial);
 }
 
 .photo-atlas__intro {
@@ -185,9 +233,14 @@
   width: min(100%, 34rem);
   min-width: 0;
   padding: clamp(var(--personal-space-3), 1.5vw, var(--personal-space-4));
-  border: 1px solid var(--personal-chart-label-border);
-  background: var(--personal-chart-veil);
-  box-shadow: var(--personal-shadow-print-sm);
+  filter: drop-shadow(1px 4px 4px var(--personal-chart-paper-shadow));
+}
+/* The title block is a sheet of paper too, torn more lightly than the prints. */
+.photo-atlas__chart-heading > .photo-atlas__paper {
+  z-index: -1;
+}
+.photo-atlas__chart-heading > :not(.photo-atlas__paper) {
+  position: relative;
 }
 
 .photo-atlas__chart-heading::before {
@@ -195,8 +248,9 @@
   top: -9px;
   left: 42%;
   width: 76px;
+  z-index: 1;
   height: 20px;
-  background: var(--personal-chart-route);
+  background: var(--personal-chart-tape);
   content: '';
   transform: rotate(-3deg);
 }
@@ -241,6 +295,44 @@
 .photo-atlas__cover[data-sized] {
   width: min(100%, var(--cover-max-height) * var(--cover-ratio));
   aspect-ratio: var(--cover-ratio);
+}
+
+/* Marks drawn by hand on the chart (chart/ChartMarks.jsx): under the title block and the
+   prints, which come later in the stage with the same z-index. */
+.photo-atlas__marks {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.photo-atlas__rhumbs line {
+  stroke: var(--personal-chart-ink);
+  stroke-opacity: 0.16;
+  stroke-width: 0.6;
+}
+.photo-atlas__rhumbs line[data-major] {
+  stroke-opacity: 0.24;
+  stroke-width: 0.9;
+}
+.photo-atlas__route path {
+  fill: none;
+  stroke: var(--personal-chart-pencil);
+  stroke-linecap: round;
+  stroke-width: 2.2;
+}
+.photo-atlas__route path[data-route] {
+  stroke-dasharray: 9 7;
+  stroke-opacity: 0.85;
+}
+.photo-atlas__route-dot {
+  fill: var(--personal-chart-pencil);
+}
+.photo-atlas__route text {
+  fill: var(--personal-chart-pencil);
+  font: 700 22px/1 var(--personal-font-hand);
 }
 
 .photo-atlas__routes {
@@ -289,6 +381,66 @@
   box-shadow: var(--personal-shadow-print-lg);
 }
 
+/* On the chart a print is a torn sheet held by tape: the print box the layout measures
+   stays square and still, the sheet inside it leans and carries the shadow. The tear
+   clips only the paper behind the link, so the focus ring stays whole. */
+.photo-atlas__sheet {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  height: 100%;
+  rotate: var(--print-tilt, 0deg);
+  filter: drop-shadow(1px 4px 4px var(--personal-chart-paper-shadow));
+  transition: filter 0.18s ease;
+}
+.photo-atlas__paper {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: var(--personal-chart-paper)
+    repeating-linear-gradient(0deg, transparent 0 7px, var(--personal-chart-paper-line) 7px 8px);
+  pointer-events: none;
+}
+.photo-atlas__sheet > .photo-atlas__print-link {
+  position: relative;
+  z-index: 1;
+}
+.photo-atlas__tape {
+  position: absolute;
+  z-index: 2;
+  top: -0.55rem;
+  left: 50%;
+  width: clamp(2.6rem, 40%, 5.5rem);
+  height: 1.1rem;
+  background: var(--personal-chart-tape);
+  clip-path: polygon(3% 0, 97% 4%, 100% 30%, 96% 55%, 100% 100%, 2% 96%, 0 62%, 4% 35%);
+  pointer-events: none;
+  translate: -50% 0;
+  rotate: -4deg;
+}
+:is(.photo-atlas__routes, .photo-atlas__layout-probes) .photo-atlas__marker {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.photo-atlas__routes .photo-atlas__marker:hover {
+  box-shadow: none;
+}
+.photo-atlas__routes .photo-atlas__marker:hover .photo-atlas__sheet {
+  filter: drop-shadow(2px 7px 7px var(--personal-chart-paper-shadow));
+}
+:is(.photo-atlas__routes, .photo-atlas__layout-probes) .photo-atlas__album-title {
+  color: var(--personal-chart-ink);
+  font: 700 1.5rem/1.05 var(--personal-font-hand);
+}
+.photo-atlas__catalog-list :is(.photo-atlas__tape, .photo-atlas__paper) {
+  display: none;
+}
+.photo-atlas__catalog-list .photo-atlas__sheet {
+  rotate: none;
+  filter: none;
+}
+
 .photo-atlas__print-link {
   display: grid;
   box-sizing: border-box;
@@ -325,6 +477,7 @@
 
 .photo-atlas__album-title {
   font: 500 1.1rem/1.2 var(--personal-font-editorial);
+  overflow-wrap: anywhere;
 }
 .photo-atlas__card .photo-category-mark {
   color: var(--personal-muted);
@@ -408,7 +561,7 @@
 }
 .photo-atlas__compass-artwork {
   display: block;
-  width: clamp(3.5rem, 5vw, 4.25rem);
+  width: clamp(5.5rem, 8vw, 8rem);
   height: auto;
   flex: 0 0 auto;
   overflow: visible;
@@ -572,6 +725,10 @@
 
 /* Phones: two albums per row, so mostly vertical covers do not fill a screen each. */
 @media (max-width: 600px) {
+  /* A phone shows the whole sea at a smaller scale: half the depths are enough. */
+  .photo-atlas__soundings text:nth-child(2n) {
+    display: none;
+  }
   .photo-atlas__catalog-list {
     --catalog-row-gap: var(--personal-space-4);
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -805,6 +962,9 @@
   }
   .photo-atlas__album-title {
     font-size: var(--personal-font-size-body);
+  }
+  :is(.photo-atlas__routes, .photo-atlas__layout-probes) .photo-atlas__album-title {
+    font-size: 1.2rem;
   }
   .photo-atlas__all-series {
     flex: 1 1 auto;

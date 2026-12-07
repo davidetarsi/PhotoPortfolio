@@ -21,6 +21,7 @@ export function useReservedRects(stageRef, geometry, geometryError) {
       const next = [...stage.querySelectorAll('[data-atlas-reserved]')].map(element => {
         const rect = element.getBoundingClientRect();
         return {
+          id: element.getAttribute('data-atlas-reserved'),
           left: rect.left - stageBounds.left,
           top: rect.top - stageBounds.top,
           width: rect.width,

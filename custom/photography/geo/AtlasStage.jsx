@@ -28,7 +28,7 @@ export function AtlasStage({
       data-atlas-stage
     >
       <AtlasArtwork geometry={geometry} viewport={viewport} labelExclusions={labelExclusions} />
-      {renderSeries?.(size)}
+      {renderSeries?.(size, viewport)}
       {renderFooter?.()}
     </div>
   );

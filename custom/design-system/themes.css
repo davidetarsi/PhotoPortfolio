@@ -46,6 +46,13 @@
   --personal-chart-placeholder-1: #eee8d8;
   --personal-chart-placeholder-2: #f7f3e8;
   --personal-chart-rule: #d5d2c7;
+  /* Marks made on the chart by hand: torn sheets, tape, the red pencil, the compass rose. */
+  --personal-chart-paper: #fbf6e8;
+  --personal-chart-paper-line: rgb(120 100 60 / 5%);
+  --personal-chart-paper-shadow: rgb(60 40 20 / 30%);
+  --personal-chart-tape: rgb(236 222 170 / 80%);
+  --personal-chart-pencil: #a2271b;
+  --personal-chart-ink: #4a3b2c;
   /* Category marks (custom/photography/CategoryMark.jsx): the colours of chart signs,
      each at least 3:1 on the sea, the land and the catalogue. */
   --personal-marker-1: #b3261e;
