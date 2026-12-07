@@ -98,7 +98,7 @@ evidenza è attaccato sulla sua isola, e la rotta a matita va da un'isola all'al
 Centri dei fogli come frazioni della carta, isole nell'ordine 1–5:
 
 - computer: (0,20; 0,63) · (0,39; 0,36) · (0,57; 0,70) · (0,74; 0,34) · (0,90; 0,64);
-- telefono: (0,29; 0,53) · (0,72; 0,41) · (0,62; 0,76), isoletta libera a (0,20; 0,86).
+- telefono: (0,29; 0,48) · (0,72; 0,41) · (0,62; 0,79), isoletta libera a (0,20; 0,88) — dopo la prima anteprima Davide ha chiesto più aria: isola 1 più in alto, isola 3 più in basso. Da verificare su anteprima; se non basta, fogli un po' più piccoli sul telefono.
 
 A 1440 × 900 e sui telefoni da 360 e 390 non si sovrappongono a cartiglio, rosa o "Tutte le
 serie". A 1024 × 768 i fogli, con la grandezza di oggi, si coprono a vicenda e coprono il cartiglio:
