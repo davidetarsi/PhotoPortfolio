@@ -35,6 +35,24 @@ describe('ChartMarks', () => {
     expect(Number(number.getAttribute('x'))).toBeLessThan(474);
   });
 
+  it('gives the route a pencil to be drawn with, and times each circle on its album', () => {
+    const rects = ['a', 'b', 'c'].map((slug, i) => print(slug, 100 + i * 300, 100));
+    const { container } = render(<ChartMarks stageSize={stageSize} placedRects={rects} reservedRects={[]} />);
+    const route = container.querySelector('[data-route]');
+    const maskId = route.getAttribute('mask').match(/^url\(#(.+)\)$/)[1];
+    const pen = container.querySelector(`mask[id="${maskId}"] [data-route-pen]`);
+    expect(pen.getAttribute('d')).toBe(route.getAttribute('d'));
+    // Normalised length: the drawing takes the same time whatever the route is, even if it moves.
+    expect(pen.getAttribute('pathLength')).toBe('1');
+    const circles = [...container.querySelectorAll('[data-route-circle]')];
+    expect(circles.map(circle => circle.getAttribute('pathLength'))).toEqual(['1', '1', '1']);
+    expect(
+      [...container.querySelectorAll('[data-route-mark]')].map(mark =>
+        mark.style.getPropertyValue('--draw-at'),
+      ),
+    ).toEqual(['1.35s', '1.9s', '2.45s']);
+  });
+
   it('marks one album with a circle and no line', () => {
     const { container } = render(
       <ChartMarks stageSize={stageSize} placedRects={[print('a', 100, 100)]} reservedRects={[]} />,
