@@ -1,19 +1,60 @@
 #!/usr/bin/env node
 /**
  * The photography chart's open sea (design "isole degli album", 07/12/2026): the frame and the
- * grid of the old chart, no land and no coordinates, invented open-sea depths. Written to
+ * grid of the old chart (atlas-map.config.js), no land and no coordinates, invented depths. Written to
  * custom/photography/geo/generated/open-sea.json.
  *   npm run sea:build   writes it
  *   npm run sea:check   fails when the saved file is not what this script gives
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { geoMercator, geoPath } from 'd3-geo';
+import { atlasMapConfig } from '../../custom/data/atlas-map.config.js';
+import { createAtlasFrame } from '../../custom/photography/geo/projection.js';
 
 const SPACING = 90;
 
 function random(seed) {
   let state = seed % 2147483647 || 1;
   return () => ((state = (state * 16807) % 2147483647) - 1) / 2147483646;
+}
+
+/**
+ * The frame and the grid of the old chart, from its config: the meridians and parallels every
+ * `gridStep` degrees, projected as the chart always was (Mercator, clipped to the frame).
+ * @param {{bounds: number[], width?: number, gridStep?: number}} config - atlas-map.config.js
+ * @returns {{frame: object, gridPaths: string[]}}
+ */
+export function chartGrid(config) {
+  const frame = createAtlasFrame(config.bounds, config.width ?? 1200);
+  const projection = geoMercator()
+    .scale(frame.scale)
+    .translate([-frame.westRad * frame.scale, frame.northMercator * frame.scale])
+    .clipExtent([
+      [0, 0],
+      [frame.width, frame.height],
+    ])
+    .precision(0.5);
+  const path = geoPath(projection).digits(3);
+  const step = config.gridStep ?? 0.5;
+  const [west, south, east, north] = frame.bounds;
+  const line = coordinates => path({ type: 'LineString', coordinates });
+  const gridPaths = [];
+  for (let longitude = Math.ceil(west / step) * step; longitude <= east + 1e-8; longitude += step)
+    gridPaths.push(
+      line([
+        [longitude, south - 0.01],
+        [longitude, north + 0.01],
+      ]),
+    );
+  for (let latitude = Math.ceil(south / step) * step; latitude <= north + 1e-8; latitude += step)
+    gridPaths.push(
+      line([
+        [west - 0.01, latitude],
+        [east + 0.01, latitude],
+      ]),
+    );
+  return { frame, gridPaths: gridPaths.filter(Boolean) };
 }
 
 /**
@@ -55,9 +96,8 @@ export function buildOpenSea({ frame, gridPaths }) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const SOURCE = new URL('../../custom/photography/geo/generated/atlas-geometry.json', import.meta.url);
   const TARGET = new URL('../../custom/photography/geo/generated/open-sea.json', import.meta.url);
-  const text = `${JSON.stringify(buildOpenSea(JSON.parse(await readFile(SOURCE, 'utf8'))))}\n`;
+  const text = `${JSON.stringify(buildOpenSea(chartGrid(atlasMapConfig)))}\n`;
   if (process.argv.includes('--check')) {
     if ((await readFile(TARGET, 'utf8').catch(() => '')) !== text) {
       console.error('Mare aperto non aggiornato: npm run sea:build.');

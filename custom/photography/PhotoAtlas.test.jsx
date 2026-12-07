@@ -691,7 +691,7 @@ describe('PhotoAtlas', () => {
     expect(islandsEls.filter(island => !island.hasAttribute('data-free'))).toHaveLength(placed);
   });
 
-  it('on a phone draws three islands and the free islet', async () => {
+  it('on a phone draws the three phone islands, and the free islet where it has room', async () => {
     const matchMedia = window.matchMedia;
     window.matchMedia = query => ({
       matches: true,
@@ -702,7 +702,9 @@ describe('PhotoAtlas', () => {
     try {
       stageSize = { width: 390, height: 844 };
       const { el } = await render();
-      expect(el.querySelectorAll('[data-island]')).toHaveLength(4);
+      // Here the second print hangs over the islet's spot, so the islet stays off the chart.
+      const numbers = [...el.querySelectorAll('[data-island]')].map(island => island.dataset.island);
+      expect(numbers).toEqual(['1', '2', '3']);
     } finally {
       window.matchMedia = matchMedia;
     }

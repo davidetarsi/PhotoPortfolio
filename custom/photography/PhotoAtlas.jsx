@@ -202,7 +202,7 @@ export function PhotoAtlas({
     size => [
       ...occupiedRects,
       ...placedRects,
-      ...(size.width > 0 ? islandBounds(placedRects, size, { compact }) : []),
+      ...(size.width > 0 ? islandBounds(placedRects, size, { compact, reservedRects: occupiedRects }) : []),
     ],
     [occupiedRects, placedRects, compact],
   );
