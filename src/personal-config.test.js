@@ -5,6 +5,7 @@ import { adminConfig } from '../config/admin.config.js';
 import { albums } from '../config/albums.config.js';
 import { siteConfig } from '../config/site.config.js';
 import { texts } from '../config/texts.config.js';
+import customPages from '../custom/pages.config.js';
 
 const wrangler = JSON.parse(readFileSync(new URL('../wrangler.json', new URL(import.meta.url)), 'utf8'));
 
@@ -91,5 +92,23 @@ describe('personal site seed configuration', () => {
     });
     // npm run infra:sync rebuilds wrangler.json from the example: the limiter must be there too.
     expect(hearts(example.ratelimits)).toEqual(hearts(wrangler.ratelimits));
+  });
+
+  it('shares /fotografia and /contatti with the chart image and the name and bio from the dashboard', () => {
+    const example = JSON.parse(
+      readFileSync(new URL('../wrangler.example.json', new URL(import.meta.url)), 'utf8'),
+    );
+    for (const path of ['/fotografia', '/contatti']) {
+      const page = customPages.find(entry => entry.path === path);
+      expect(page.image).toBe('/og/carta-nautica.jpg');
+      // The build writes the image: no second og:image from the HTML.
+      const html = readFileSync(new URL(`../${page.html}`, new URL(import.meta.url)), 'utf8');
+      expect(html).not.toContain('og:image');
+    }
+    // The Worker fills their title and description with site.json (src/worker/page-heads.js),
+    // and infra:sync rebuilds wrangler.json from the example: both must list them.
+    for (const config of [wrangler, example]) {
+      expect(config.assets.run_worker_first).toEqual(['/fotografia', '/contatti']);
+    }
   });
 });

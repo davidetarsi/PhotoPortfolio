@@ -89,15 +89,7 @@ body {
   text-transform: uppercase;
 }
 .share-card__name {
-  margin: 12px 0 8px !important;
+  margin: 12px 0 0 !important;
   font: 500 72px/1 var(--personal-font-editorial);
   white-space: nowrap;
-}
-.share-card__bio {
-  font: 21px/1.2 var(--personal-font-body);
-}
-.share-card__url {
-  margin-top: 14px !important;
-  color: var(--personal-chart-pencil);
-  font: 400 17px/1 var(--personal-font-mono);
 }
