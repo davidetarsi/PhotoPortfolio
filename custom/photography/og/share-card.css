@@ -38,6 +38,7 @@ body {
   height: auto;
   overflow: visible;
 }
+.share-card__islands,
 .share-card__route {
   position: absolute;
   inset: 0;
