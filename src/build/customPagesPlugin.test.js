@@ -120,6 +120,29 @@ describe('customPagesPlugin', () => {
     expect(entry.source).toContain('<title>A &amp; B</title>');
   });
 
+  it('writes the absolute share image of a single page, once', async () => {
+    const bundle = {
+      'custom/pages/archive.html': asset(
+        '<head><meta property="og:image" content="old.jpg"></head><h1>A</h1>',
+      ),
+    };
+    const [page] = await run([{ ...single, image: '/og/archive.jpg' }], bundle, {
+      publicSiteOrigin: 'https://portfolio.example',
+    });
+    expect(page.source).toContain(
+      '<meta property="og:image" content="https://portfolio.example/og/archive.jpg">',
+    );
+    expect(page.source.match(/og:image/g)).toHaveLength(1);
+  });
+
+  it('leaves the share image of a single page without one as it was', async () => {
+    const bundle = {
+      'custom/pages/archive.html': asset('<head><meta property="og:image" content="/kept.jpg"></head>'),
+    };
+    const [page] = await run([single], bundle, { publicSiteOrigin: 'https://portfolio.example' });
+    expect(page.source).toContain('<meta property="og:image" content="/kept.jpg">');
+  });
+
   it('fails the build when a declared page was not built', async () => {
     await expect(run([single], {})).rejects.toThrow(
       'custom/pages.config.js: custom/pages/archive.html was not built.',

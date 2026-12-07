@@ -7,6 +7,8 @@
 | single | `{ path: '/archive', html: 'custom/pages/archive.html' }` | `dist/archive.html` | `/archive` |
 | collection | `{ path: '/projects/:slug', html: 'custom/pages/project.html', entries }` | `dist/projects/<slug>.html`, one per entry | `/projects/<slug>` |
 
+A single page can also set `image`, the picture shown when its link is shared: `{ path: '/archive', html: 'custom/pages/archive.html', image: '/og/archive.jpg' }`. Use a path on your site (a file under `public/`) or an `https://` URL. With `PUBLIC_SITE_ORIGIN` set, the build writes it as an absolute `og:image` in place of the one in the HTML; without it, a site path stays relative. Collections take no `image`: each entry has its own.
+
 `entries` is an array, or a function (also async) returning one, of `{ slug, title, description?, image? }`. It runs at build time in Node: read your content from the repo, for example a JSON file under `custom/content/`.
 
 ## Paths
@@ -46,6 +48,21 @@ If `custom/theme.css` exists, it is linked on your pages too.
 ## Where they are served
 
 They are static files: Cloudflare serves them before the Worker runs, so the Worker needs no change. `/archive/` and `/archive.html` redirect to `/archive`.
+
+## Name and bio from the dashboard
+
+`{{SITE_NAME}}` and `{{SITE_BIO}}` are filled at build time from `config/site.config.js`. For a single page you can make the head follow the name and bio saved from the dashboard instead, so a shared link shows them as soon as they are published:
+
+1. Write them in the head as usual: `<title>`, `<meta name="description">`, `og:title`, `og:description`. Each of these that uses `{{SITE_NAME}}` or `{{SITE_BIO}}`, and no other placeholder, is listed by the build in `dist/page-heads.json`.
+2. In `wrangler.json`, let the Worker see the page before Cloudflare serves it:
+
+   ```json
+   "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/archive"] }
+   ```
+
+The Worker then rewrites those texts on every visit, with the name and bio of `site.json`. Without a valid `site.json` the page is served as built. A page not listed in `run_worker_first` stays static and keeps the build's texts. The share image (`image`) and the body of the page do not change: the page's own script reads the live data as before.
+
+Each listed page costs one Worker request and one R2 read per visit.
 
 ## Albums and pages
 
