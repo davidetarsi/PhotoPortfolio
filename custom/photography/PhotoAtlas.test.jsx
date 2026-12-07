@@ -599,6 +599,42 @@ describe('PhotoAtlas', () => {
     expect(el.textContent).not.toMatch(/latitude|longitude|gps|exif/i);
   });
 
+  describe('first time of the loading', () => {
+    // Well before the cap: whatever shows, shows because the page is ready.
+    beforeEach(() => vi.spyOn(performance, 'now').mockReturnValue(0));
+    const revealed = el => el.querySelector('.photo-atlas').hasAttribute('data-revealed');
+    const covered = (extra = {}) =>
+      cards.slice(0, 3).map(card => ({ ...card, coverUrl: `/${card.slug}.webp`, ...extra }));
+
+    it('keeps the chart hidden while the albums and the words are on the way', async () => {
+      const { el } = await render({ cards: [], loading: true });
+      expect(revealed(el)).toBe(false);
+    });
+
+    it('shows the chart once map, words and print sizes are in', async () => {
+      expect(revealed((await render()).el)).toBe(true);
+      expect(revealed((await render({ cards: covered({ coverWidth: 4, coverHeight: 3 }) })).el)).toBe(true);
+    });
+
+    it('waits for the cover of a print whose size was never saved', async () => {
+      expect(revealed((await render({ cards: covered() })).el)).toBe(false);
+    });
+
+    it('shows the chart at once when the albums or the map fail', async () => {
+      expect(revealed((await render({ cards: null, albumsError: 'NETWORK' })).el)).toBe(true);
+      globalThis.fetch = vi.fn().mockRejectedValue(new Error('offline'));
+      const noMap = await render({ geometry: null });
+      await vi.waitFor(() => expect(revealed(noMap.el)).toBe(true));
+    });
+
+    it('opens an album addressed directly, on a chart already shown', async () => {
+      window.history.replaceState({}, '', '/qa-1');
+      const { el } = await render({ initialAlbumSlug: 'qa-1' });
+      await vi.waitFor(() => expect(document.querySelector('#photo-atlas-album[open]')).not.toBeNull());
+      expect(revealed(el)).toBe(true);
+    });
+  });
+
   it('keeps every album in the catalogue when the stage cannot fit a print', async () => {
     stageSize = { width: 100, height: 80 };
     const { el } = await render();

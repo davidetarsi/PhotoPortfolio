@@ -11,6 +11,11 @@
   background: var(--atlas-paper);
   font: var(--personal-font-size-body)/var(--personal-line-height-body) var(--personal-font-body);
   overflow-wrap: anywhere;
+  transition: opacity 0.25s ease;
+}
+/* First time of the loading (useFirstReveal.js): the chart shows in one go on the page's ground. */
+.photo-atlas:not([data-revealed]) {
+  opacity: 0;
 }
 
 .photo-atlas__chart {
@@ -969,6 +974,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .photo-atlas {
+    transition: none;
+  }
   .photo-atlas *,
   .photo-atlas *::before,
   .photo-atlas *::after {

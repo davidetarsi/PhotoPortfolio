@@ -10,6 +10,9 @@ import { navigationItems } from '../navigation/personal-links.js';
 import { SeriesList } from './SeriesList.jsx';
 import { AlbumComposition } from './composition/AlbumComposition.jsx';
 import { ChartMarks } from './chart/ChartMarks.jsx';
+import { useFirstReveal } from './useFirstReveal.js';
+import { chartCards } from './composition/album-layout.js';
+import { albumComposition } from '../data/photography-layout.config.js';
 import { pixelsPerNauticalMile, withScaleBar } from './chart/scale.js';
 import { atlasMapViewConfig } from '../data/atlas-map.config.js';
 import { AlbumOverlay } from './album/AlbumOverlay.jsx';
@@ -45,6 +48,20 @@ function AllSeriesLink({ onNavigate, reserved = false }) {
 // The compass menu: the site's sections and the way down to the catalogue, on a sheet of
 // chart paper. The title and the first two links fold over the rest; the sheet unfolds as it
 // rises, and folds back before it closes (paper-fold.js, photo-atlas.css).
+/** Whether the page's fonts are in; true where the browser cannot tell (tests). */
+function useFontsReady() {
+  const [ready, setReady] = useState(() => !document.fonts?.ready);
+  useEffect(() => {
+    if (ready) return undefined;
+    let active = true;
+    document.fonts.ready.then(() => active && setReady(true));
+    return () => {
+      active = false;
+    };
+  }, [ready]);
+  return ready;
+}
+
 function AtlasMenu({ onClose, compassRef }) {
   const [closing, setClosing] = useState(false);
   const closeTimer = useRef(null);
@@ -114,6 +131,15 @@ export function PhotoAtlas({
 }) {
   const { geometry, geometryError } = useAtlasGeometry(suppliedGeometry);
   const availableCards = loading || cards === null || albumsError ? [] : (cards ?? []);
+  const fontsReady = useFontsReady();
+  // The first time of the loading (useFirstReveal): the chart shows in one go once the map,
+  // the saved words, the fonts and the shape of every print on it are known.
+  const printSizesKnown = chartCards(availableCards, albumComposition).every(
+    card => !card.coverUrl || (card.coverWidth > 0 && card.coverHeight > 0),
+  );
+  const revealed = useFirstReveal(
+    !loading && Boolean(geometry || geometryError) && fontsReady && printSizesKnown,
+  );
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [placedRects, setPlacedRects] = useState([]);
   const stageElementRef = useRef(null);
@@ -176,7 +202,11 @@ export function PhotoAtlas({
   }
 
   return (
-    <div className="photo-atlas personal-theme" data-personal-theme="photography">
+    <div
+      className="photo-atlas personal-theme"
+      data-personal-theme="photography"
+      data-revealed={revealed ? '' : undefined}
+    >
       <section className="photo-atlas__chart" aria-labelledby="photo-atlas-title">
         <AtlasStage
           geometry={geometry}
