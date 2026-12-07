@@ -38,7 +38,11 @@ export function customPagesPlugin(pages, options = {}) {
           delete bundle[page.html];
           if (page.kind === 'single') {
             const output = hasSeoOption
-              ? injectPublicPageSeo(source, { origin: publicSiteOrigin, path: page.path })
+              ? injectPublicPageSeo(source, {
+                  origin: publicSiteOrigin,
+                  path: page.path,
+                  ...(page.image === undefined ? {} : { image: page.image }),
+                })
               : source;
             this.emitFile({ type: 'asset', fileName: page.outFile, source: output });
             continue;

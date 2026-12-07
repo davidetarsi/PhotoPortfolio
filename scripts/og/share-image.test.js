@@ -12,7 +12,7 @@ async function fakeRepo() {
   }
   return root;
 }
-const values = { name: 'Davide Tarsi', bio: 'Fotografo sportivo e di viaggio.', eyebrow: 'Atlante' };
+const values = { name: 'Davide Tarsi', eyebrow: 'Atlante' };
 
 describe('share image signature', () => {
   it('covers the chart, the share card and the title words', () => {
@@ -27,12 +27,12 @@ describe('share image signature', () => {
     );
   });
 
-  it('is the same for the same inputs and changes with the name, the bio or the chart', async () => {
+  it('is the same for the same inputs and changes with the name or the chart, not the bio', async () => {
     const root = await fakeRepo();
     const base = inputsHash(await shareInputs(root, values));
     expect(inputsHash(await shareInputs(root, values))).toBe(base);
     expect(inputsHash(await shareInputs(root, { ...values, name: 'Altro' }))).not.toBe(base);
-    expect(inputsHash(await shareInputs(root, { ...values, bio: 'Altra bio' }))).not.toBe(base);
+    expect(inputsHash(await shareInputs(root, { ...values, bio: 'Altra bio' }))).toBe(base);
     await writeFile(join(root, 'custom/photography/geo/generated/atlas-geometry.json'), 'carta nuova');
     expect(inputsHash(await shareInputs(root, values))).not.toBe(base);
   });
