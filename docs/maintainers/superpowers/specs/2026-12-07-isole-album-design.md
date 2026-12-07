@@ -93,6 +93,19 @@ evidenza è attaccato sulla sua isola, e la rotta a matita va da un'isola all'al
 - **Immagine di condivisione:** mare aperto, cartiglio, rosa e rotta, più due isole libere dove la
   rotta parte e arriva. Da confermare su anteprima prima di rigenerarla.
 
+## Posizioni provate in anteprima (07/12)
+
+Centri dei fogli come frazioni della carta, isole nell'ordine 1–5:
+
+- computer: (0,20; 0,63) · (0,39; 0,36) · (0,57; 0,70) · (0,74; 0,34) · (0,90; 0,64);
+- telefono: (0,29; 0,53) · (0,72; 0,41) · (0,62; 0,76), isoletta libera a (0,20; 0,86).
+
+A 1440 × 900 e sui telefoni da 360 e 390 non si sovrappongono a cartiglio, rosa o "Tutte le
+serie". A 1024 × 768 i fogli, con la grandezza di oggi, si coprono a vicenda e coprono il cartiglio:
+**la grandezza dei fogli deve seguire quella della carta** (una larghezza massima come frazione
+della larghezza della carta, uguale per tutti i fogli), e le isole si scalano con il foglio ma non
+oltre circa 200 px, così un foglio orizzontale largo non le gonfia.
+
 ## Lasciato a chi costruisce
 
 - Il formato preciso del file delle isole e dello script che lo genera.
