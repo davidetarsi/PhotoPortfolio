@@ -95,6 +95,19 @@ describe('personal site seed configuration', () => {
     expect(hearts(example.ratelimits)).toEqual(hearts(wrangler.ratelimits));
   });
 
+  it('gives the share image a path on the site when the build does not know the site', async () => {
+    vi.stubEnv('PUBLIC_SITE_ORIGIN', '');
+    vi.resetModules();
+    try {
+      const { default: pages } = await import('../custom/pages.config.js');
+      const image = pages.find(entry => entry.path === '/fotografia').image;
+      expect(image).toMatch(/^\/og\/carta-nautica\.jpg\?v=[0-9a-f]{10}$/);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  });
+
   it('gives the share image its full address, version included, when the build knows the site', async () => {
     vi.stubEnv('PUBLIC_SITE_ORIGIN', 'https://davidetarsi.com');
     vi.resetModules();
@@ -120,7 +133,8 @@ describe('personal site seed configuration', () => {
         .update(readFileSync(new URL('../public/og/carta-nautica.jpg', new URL(import.meta.url))))
         .digest('hex')
         .slice(0, 10);
-      expect(page.image).toBe(`/og/carta-nautica.jpg?v=${version}`);
+      // A full address when the build knows the site (Cloudflare sets PUBLIC_SITE_ORIGIN).
+      expect(page.image.endsWith(`/og/carta-nautica.jpg?v=${version}`)).toBe(true);
       // The build writes the image: no second og:image from the HTML.
       const html = readFileSync(new URL(`../${page.html}`, new URL(import.meta.url)), 'utf8');
       expect(html).not.toContain('og:image');
