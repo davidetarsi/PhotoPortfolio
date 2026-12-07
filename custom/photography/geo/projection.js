@@ -93,6 +93,18 @@ export function fitAtlasViewport(viewport, frame, options = {}) {
     focusPoint = projectPosition(focus, frame);
     if (!focusPoint) throw new TypeError('focus must be a valid position inside the frame');
   }
+  // The area the zoom is measured on: by default the whole frame, or a part of it, so that
+  // data reaching further than that part only fills taller or wider screens.
+  // Measured in the frame's own pixels, so any part of it works.
+  let fitFrame = frame;
+  if (options.fitBounds !== undefined) {
+    validateBounds(options.fitBounds, frame.width);
+    const [west, south, east, north] = options.fitBounds;
+    fitFrame = {
+      width: rad(east - west) * frame.scale,
+      height: (mercator(north) - mercator(south)) * frame.scale,
+    };
+  }
   if (
     !viewport ||
     !isFiniteNumber(viewport.width) ||
@@ -101,7 +113,7 @@ export function fitAtlasViewport(viewport, frame, options = {}) {
     viewport.height <= 0
   )
     return null;
-  const scale = Math.min(viewport.width / frame.width, viewport.height / frame.height) * zoom;
+  const scale = Math.min(viewport.width / fitFrame.width, viewport.height / fitFrame.height) * zoom;
   return {
     width: viewport.width,
     height: viewport.height,
