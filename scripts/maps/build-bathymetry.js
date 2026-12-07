@@ -151,7 +151,16 @@ function polygonPaths(geometry, grid, frame, cellCenters = false) {
   });
 }
 
-export function buildBathymetryLayers({ grid, frame, thresholds, isLand = () => false }) {
+/** Every how many grid nodes a depth is written on the chart, along rows and columns. */
+export const SOUNDING_STRIDE = 22;
+
+export function buildBathymetryLayers({
+  grid,
+  frame,
+  thresholds,
+  isLand = () => false,
+  soundingStride = SOUNDING_STRIDE,
+}) {
   validateBathymetryGrid(grid);
   const depths = validateThresholds(thresholds);
   if (typeof isLand !== 'function') throw new TypeError('isLand must be a function');
@@ -179,6 +188,27 @@ export function buildBathymetryLayers({ grid, frame, thresholds, isLand = () => 
 
   for (let row = 0; row < grid.rows; row += 1) {
     for (let column = 0; column < grid.columns; column += 1) getVertex(column, row);
+  }
+  // Depths written in the sea, as on a printed chart: one node every `soundingStride`,
+  // alternate rows shifted by half a step and each node nudged by a fixed amount (up to a
+  // third of the step), so they read as soundings rather than a grid.
+  const soundings = [];
+  const reach = Math.floor(soundingStride / 3);
+  const nudge = (row, column, salt) => {
+    if (!reach) return 0;
+    const hash = (Math.imul(row + 1, 73856093) ^ Math.imul(column + 1, 19349663) ^ salt) >>> 0;
+    return (hash % (2 * reach + 1)) - reach;
+  };
+  for (let row = 0, line = 0; row < grid.rows; row += soundingStride, line += 1) {
+    const shift = line % 2 ? Math.floor(soundingStride / 2) : 0;
+    for (let column = shift; column < grid.columns; column += soundingStride) {
+      const r = Math.min(grid.rows - 1, Math.max(0, row + nudge(row, column, 0x9e37)));
+      const c = Math.min(grid.columns - 1, Math.max(0, column + nudge(row, column, 0x85eb)));
+      const vertex = getVertex(c, r);
+      const depth = vertex && Math.round(vertex.depth);
+      if (depth >= 1)
+        soundings.push({ x: Math.round(vertex.x * 10) / 10, y: Math.round(vertex.y * 10) / 10, depth });
+    }
   }
   const cellValues = Array((grid.columns - 1) * (grid.rows - 1)).fill(null);
   for (let row = 0; row < grid.rows - 1; row += 1) {
@@ -261,5 +291,6 @@ export function buildBathymetryLayers({ grid, frame, thresholds, isLand = () => 
     depthBands: depthBands.filter(band => band.paths.length > 0),
     validWaterPaths,
     depthLabels,
+    soundings,
   };
 }

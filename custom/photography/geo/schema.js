@@ -19,6 +19,22 @@ function isLabelList(value) {
   );
 }
 
+// Depths written in the sea: optional, so a geometry generated before them still draws.
+function isSoundingList(value) {
+  return (
+    value === undefined ||
+    (Array.isArray(value) &&
+      value.every(
+        item =>
+          item &&
+          Number.isFinite(item.x) &&
+          Number.isFinite(item.y) &&
+          Number.isInteger(item.depth) &&
+          item.depth > 0,
+      ))
+  );
+}
+
 /** True when `value` is a geometry file this atlas can draw (schemaVersion 1). */
 export function isAtlasGeometry(value) {
   if (!value || value.schemaVersion !== 1 || typeof value !== 'object') return false;
@@ -39,7 +55,8 @@ export function isAtlasGeometry(value) {
       label =>
         label && Number.isFinite(label.x) && Number.isFinite(label.y) && typeof label.text === 'string',
     ) &&
-    isLabelList(value.depthLabels);
+    isLabelList(value.depthLabels) &&
+    isSoundingList(value.soundings);
   const attributionValid =
     value.attribution &&
     typeof value.attribution.land === 'string' &&

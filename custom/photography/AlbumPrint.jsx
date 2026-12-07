@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { FallbackImage } from '../ui/FallbackImage.jsx';
 import { CategoryMark } from './CategoryMark.jsx';
 import { personalTexts } from '../texts.it.js';
+import { seedOf, tiltOf, tornOutline } from './paper/torn.js';
 
 const t = personalTexts.photography.print;
 
@@ -44,6 +45,10 @@ export function AlbumPrint({
 }) {
   // Albums saved before the cover size was published: measure the cover when it arrives.
   const [loaded, setLoaded] = useState(null);
+  // A torn sheet held by tape: the same tear and tilt for the same album at every visit.
+  // The tilt is on the sheet, never on the print the layout measures; the tear only clips
+  // the paper behind the link, so the link's focus ring stays whole.
+  const seed = seedOf(card.slug);
   const onCoverLoad = event => {
     const { naturalWidth, naturalHeight } = event.currentTarget;
     if (naturalWidth > 0 && naturalHeight > 0)
@@ -56,31 +61,36 @@ export function AlbumPrint({
       data-atlas-print={probe ? undefined : card.slug}
       {...printShape(knownSize(card, loaded), style)}
     >
-      <a
-        className="photo-atlas__print-link"
-        href={`/${card.slug}`}
-        aria-label={t.openLabel(card.title, category?.title)}
-        aria-haspopup={onSelect ? 'dialog' : undefined}
-        aria-controls={onSelect ? dialogId : undefined}
-        aria-expanded={onSelect ? selected : undefined}
-        onClick={onSelect ? event => onSelect(card.slug, event) : undefined}
-      >
-        <FallbackImage
-          className="photo-atlas__cover"
-          src={card.coverUrl}
-          {...coverSize(card)}
-          onLoad={card.coverWidth > 0 && card.coverHeight > 0 ? undefined : onCoverLoad}
-          alt={t.coverAlt(card.title, card.description)}
-          loading="lazy"
-          fallback={<span className="photo-atlas__cover-fallback">{t.coverMissing}</span>}
-        />
-        {category && (
-          <CategoryMark marker={category.marker} label={category.title} showLabel={showCategoryLabel} />
-        )}
-        <span className="photo-atlas__album-title">{card.title}</span>
-        {card.description && <span className="photo-atlas__album-description">{card.description}</span>}
-        <span className="photo-atlas__album-cta">{t.cta}</span>
-      </a>
+      <div className="photo-atlas__sheet" style={{ '--print-tilt': `${tiltOf(seed)}deg` }}>
+        <span className="photo-atlas__paper" aria-hidden="true" style={{ clipPath: tornOutline(seed) }} />
+        <span className="photo-atlas__tape" aria-hidden="true" />
+        <a
+          className="photo-atlas__print-link"
+          href={`/${card.slug}`}
+          aria-label={t.openLabel(card.title, category?.title)}
+          aria-haspopup={onSelect ? 'dialog' : undefined}
+          aria-controls={onSelect ? dialogId : undefined}
+          aria-expanded={onSelect ? selected : undefined}
+          onClick={onSelect ? event => onSelect(card.slug, event) : undefined}
+        >
+          <FallbackImage
+            className="photo-atlas__cover"
+            src={card.coverUrl}
+            {...coverSize(card)}
+            onLoad={card.coverWidth > 0 && card.coverHeight > 0 ? undefined : onCoverLoad}
+            alt={t.coverAlt(card.title, card.description)}
+            // The probe sits off screen, where a lazy image never loads and so is never measured.
+            loading={probe ? 'eager' : 'lazy'}
+            fallback={<span className="photo-atlas__cover-fallback">{t.coverMissing}</span>}
+          />
+          {category && (
+            <CategoryMark marker={category.marker} label={category.title} showLabel={showCategoryLabel} />
+          )}
+          <span className="photo-atlas__album-title">{card.title}</span>
+          {card.description && <span className="photo-atlas__album-description">{card.description}</span>}
+          <span className="photo-atlas__album-cta">{t.cta}</span>
+        </a>
+      </div>
     </article>
   );
 }

@@ -1,0 +1,103 @@
+/* The share image (ShareCard.jsx): a fixed 1200 × 630 frame of the photography chart. */
+@import '../../theme.css';
+
+html,
+body {
+  margin: 0;
+  background: var(--personal-chart-sea-2, #cfdee0);
+}
+.share-card {
+  position: relative;
+  /* A stacking context: the chart sits at z-index -1 (photo-atlas.css), above this sea. */
+  z-index: 0;
+  overflow: hidden;
+  background: var(--personal-chart-sea-1);
+}
+.share-card__chart {
+  position: absolute;
+  inset: 0;
+}
+/* No depths in the share image: in a chat thumbnail they would be specks. */
+.share-card[data-no-depths] :is(.photo-atlas__depth-labels, .photo-atlas__soundings, .photo-atlas__signs) {
+  display: none;
+}
+.share-card__halo {
+  position: absolute;
+  width: 530px;
+  height: 530px;
+  border-radius: 50%;
+  background: var(--personal-chart-paper);
+  opacity: 0.35;
+}
+.share-card__rose {
+  position: absolute;
+}
+.share-card__rose .photo-atlas__compass-artwork {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.share-card__route {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.share-card__route path {
+  fill: none;
+  stroke: var(--personal-chart-pencil);
+  stroke-dasharray: 10 8;
+  stroke-linecap: round;
+  stroke-opacity: 0.85;
+  stroke-width: 2.6;
+}
+.share-card__route circle {
+  fill: var(--personal-chart-pencil);
+}
+.share-card__cartouche {
+  position: absolute;
+  top: 30%;
+  left: 6%;
+  padding: 30px 38px 26px;
+  color: var(--personal-text);
+  filter: drop-shadow(2px 5px 6px var(--personal-chart-paper-shadow));
+  rotate: -0.8deg;
+}
+.share-card__cartouche::before {
+  position: absolute;
+  z-index: 1;
+  top: -15px;
+  left: 20%;
+  width: 120px;
+  height: 32px;
+  background: var(--personal-chart-tape);
+  clip-path: polygon(3% 0, 97% 4%, 100% 30%, 96% 55%, 100% 100%, 2% 96%, 0 62%, 4% 35%);
+  content: '';
+  rotate: 3deg;
+}
+.share-card__cartouche > .photo-atlas__paper {
+  z-index: -1;
+}
+.share-card__cartouche > p {
+  position: relative;
+  margin: 0;
+}
+.share-card__eyebrow {
+  font: 400 13px/1 var(--personal-font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.share-card__name {
+  margin: 12px 0 8px !important;
+  font: 500 72px/1 var(--personal-font-editorial);
+  white-space: nowrap;
+}
+.share-card__bio {
+  font: 21px/1.2 var(--personal-font-body);
+}
+.share-card__url {
+  margin-top: 14px !important;
+  color: var(--personal-chart-pencil);
+  font: 400 17px/1 var(--personal-font-mono);
+}

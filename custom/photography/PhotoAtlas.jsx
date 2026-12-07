@@ -1,3 +1,5 @@
+import '@fontsource/caveat/500.css';
+import '@fontsource/caveat/700.css';
 import './photo-atlas.css';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AtlasStage } from './geo/AtlasStage.jsx';
@@ -7,6 +9,9 @@ import { PersonalDialog } from '../ui/PersonalDialog.jsx';
 import { navigationItems } from '../navigation/personal-links.js';
 import { SeriesList } from './SeriesList.jsx';
 import { AlbumComposition } from './composition/AlbumComposition.jsx';
+import { ChartMarks } from './chart/ChartMarks.jsx';
+import { pixelsPerNauticalMile } from './chart/scale.js';
+import { atlasMapViewConfig } from '../data/atlas-map.config.js';
 import { AlbumOverlay } from './album/AlbumOverlay.jsx';
 import { useAlbumNavigation } from './album/useAlbumNavigation.js';
 import { sameRects } from './geo/rects.js';
@@ -14,8 +19,11 @@ import { useAtlasGeometry } from './geo/useAtlasGeometry.js';
 import { useReservedRects } from './geo/useReservedRects.js';
 import { MENU_CLOSE_MS, MENU_EDGE, foldAt, menuMotion } from './menu/paper-fold.js';
 import { personalTexts } from '../texts.it.js';
+import { CARTOUCHE_SEED, tornOutline } from './paper/torn.js';
 
 const atlasTexts = personalTexts.photography.atlas;
+
+const CARTOUCHE_EDGE = tornOutline(CARTOUCHE_SEED, 0.4);
 
 // The link down to the catalogue, on the chart and in the menu. `reserved` keeps the
 // print layout off it on the chart.
@@ -180,10 +188,25 @@ export function PhotoAtlas({
               <CompassMenu buttonRef={compassRef} expanded={overlayOpen} onOpen={openMenu} />
             </div>
           )}
-          renderSeries={size => (
+          renderSeries={(size, viewport) => (
             <>
+              <ChartMarks
+                stageSize={size}
+                placedRects={placedRects}
+                reservedRects={reservedRects}
+                perMile={
+                  geometry && viewport
+                    ? pixelsPerNauticalMile(geometry.frame, viewport, atlasMapViewConfig.focus[1])
+                    : 0
+                }
+              />
               <div className="photo-atlas__intro">
                 <div className="photo-atlas__chart-heading" data-atlas-reserved="intro">
+                  <span
+                    className="photo-atlas__paper"
+                    aria-hidden="true"
+                    style={{ clipPath: CARTOUCHE_EDGE }}
+                  />
                   <p className="photo-atlas__eyebrow">{atlasTexts.eyebrow}</p>
                   <h1 id="photo-atlas-title">
                     <a className="photo-atlas__brand" href="/">
