@@ -19,9 +19,33 @@ describe('pencil route', () => {
     ]);
   });
 
-  it('keeps a point inside the stage when the print touches the bottom or a side', () => {
-    expect(routePoints([{ left: -30, top: 300, width: 40, height: 100 }], stage)).toEqual([
-      { x: 12, y: 388 },
+  it('keeps each circle and its number whole inside the stage', () => {
+    expect(
+      routePoints(
+        [
+          { left: -30, top: 100, width: 40, height: 100 },
+          { left: 580, top: 100, width: 40, height: 100 },
+        ],
+        stage,
+      ),
+    ).toEqual([
+      { x: 22, y: 218 },
+      { x: 560, y: 218 },
+    ]);
+  });
+
+  it('moves the point beside a print that reaches the bottom of the stage', () => {
+    expect(routePoints([{ left: 300, top: 250, width: 100, height: 130 }], stage)).toEqual([
+      { x: 274, y: 358, numberLeft: true },
+    ]);
+  });
+
+  it('puts the point on the right of a bottom print when the left side has no room for it and its number', () => {
+    expect(routePoints([{ left: 60, top: 250, width: 100, height: 140 }], stage)).toEqual([
+      { x: 186, y: 368 },
+    ]);
+    expect(routePoints([{ left: 5, top: 250, width: 100, height: 140 }], stage)).toEqual([
+      { x: 131, y: 368 },
     ]);
   });
 

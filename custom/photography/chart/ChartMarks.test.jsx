@@ -26,6 +26,15 @@ describe('ChartMarks', () => {
     expect(container.querySelectorAll('[data-route-circle]')).toHaveLength(5);
   });
 
+  it('writes the number on the left of a point set on the left of its print', () => {
+    const { container } = render(
+      <ChartMarks stageSize={stageSize} placedRects={[print('a', 500, 600)]} reservedRects={[]} />,
+    );
+    const number = container.querySelector('[data-route-number]');
+    expect(number.getAttribute('text-anchor')).toBe('end');
+    expect(Number(number.getAttribute('x'))).toBeLessThan(474);
+  });
+
   it('marks one album with a circle and no line', () => {
     const { container } = render(
       <ChartMarks stageSize={stageSize} placedRects={[print('a', 100, 100)]} reservedRects={[]} />,

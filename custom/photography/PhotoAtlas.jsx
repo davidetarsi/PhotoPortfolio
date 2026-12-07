@@ -10,7 +10,7 @@ import { navigationItems } from '../navigation/personal-links.js';
 import { SeriesList } from './SeriesList.jsx';
 import { AlbumComposition } from './composition/AlbumComposition.jsx';
 import { ChartMarks } from './chart/ChartMarks.jsx';
-import { pixelsPerNauticalMile } from './chart/scale.js';
+import { pixelsPerNauticalMile, withScaleBar } from './chart/scale.js';
 import { atlasMapViewConfig } from '../data/atlas-map.config.js';
 import { AlbumOverlay } from './album/AlbumOverlay.jsx';
 import { useAlbumNavigation } from './album/useAlbumNavigation.js';
@@ -145,7 +145,9 @@ export function PhotoAtlas({
     if (selectedSlug) setOverlayOpen(false);
   }, [selectedSlug]);
 
-  const labelExclusions = useMemo(() => [...reservedRects, ...placedRects], [reservedRects, placedRects]);
+  // The scale bar under the title block: prints and depths keep away from it too.
+  const occupiedRects = useMemo(() => withScaleBar(reservedRects), [reservedRects]);
+  const labelExclusions = useMemo(() => [...occupiedRects, ...placedRects], [occupiedRects, placedRects]);
   const handlePlacementChange = useCallback(
     rects =>
       setPlacedRects(previous =>
@@ -220,7 +222,7 @@ export function PhotoAtlas({
                 cards={availableCards}
                 categories={categories}
                 stageSize={size}
-                reservedRects={reservedRects}
+                reservedRects={occupiedRects}
                 onPlacementChange={handlePlacementChange}
                 selectedSlug={selectedSlug}
                 onSelect={openFromEvent}
