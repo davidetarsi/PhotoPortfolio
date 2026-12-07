@@ -76,6 +76,8 @@ export function AlbumPrint({
           <FallbackImage
             className="photo-atlas__cover"
             src={card.coverUrl}
+            // Second time of the loading: the cover fades in whole, never in strips.
+            reveal
             {...coverSize(card)}
             onLoad={card.coverWidth > 0 && card.coverHeight > 0 ? undefined : onCoverLoad}
             alt={t.coverAlt(card.title, card.description)}

@@ -43,6 +43,7 @@ describe('personal design system source contract', () => {
       "@import './design-system/tokens.css';",
       "@import './design-system/themes.css';",
       "@import './design-system/controls.css';",
+      "@import './design-system/page-ground.css';",
     ]);
   });
 
@@ -124,5 +125,30 @@ describe('personal design system source contract', () => {
     expect(controls).toMatch(/aria-pressed='true'/);
     expect(controls).toMatch(/:disabled/);
     expect(controls).toMatch(/prefers-reduced-motion/);
+  });
+});
+
+describe('page ground before the page script runs', () => {
+  // Linked in the head of every page through theme.css: these rules paint before React mounts.
+  const pageGround = read('./page-ground.css');
+  const ground = selector => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return pageGround.match(
+      new RegExp(`${escaped}\\s*\\{[^}]*background-color:\\s*(#[\\da-f]{3,8})`, 'i'),
+    )?.[1];
+  };
+
+  it('paints the photography and contact pages with the photography ground', () => {
+    const photography = declarations(":where([data-personal-theme='photography'])");
+    expect(
+      ground('html:has(#photography-root, #contact-root),\nhtml:has(#photography-root, #contact-root) body'),
+    ).toBe(photography['--personal-bg']);
+  });
+
+  it('paints the software pages with the software ground', () => {
+    const software = declarations(":where([data-personal-theme='software'], .personal-nav)");
+    expect(ground('html:has(#software-root),\nhtml:has(#software-root) body')).toBe(
+      software['--personal-bg'],
+    );
   });
 });

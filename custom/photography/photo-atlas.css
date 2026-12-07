@@ -11,6 +11,11 @@
   background: var(--atlas-paper);
   font: var(--personal-font-size-body)/var(--personal-line-height-body) var(--personal-font-body);
   overflow-wrap: anywhere;
+  transition: opacity 0.25s ease;
+}
+/* First time of the loading (useFirstReveal.js): the chart shows in one go on the page's ground. */
+.photo-atlas:not([data-revealed]) {
+  opacity: 0;
 }
 
 .photo-atlas__chart {
@@ -295,6 +300,17 @@
 .photo-atlas__cover[data-sized] {
   width: min(100%, var(--cover-max-height) * var(--cover-ratio));
   aspect-ratio: var(--cover-ratio);
+}
+/* Second time of the loading (FallbackImage reveal): the sheet's paper until the photo is
+   whole, then a fade; a photo from the cache shows at once. */
+.photo-atlas__cover[data-reveal] {
+  transition: opacity 0.3s ease;
+}
+.photo-atlas__cover[data-reveal='pending'] {
+  opacity: 0;
+}
+.photo-atlas__cover[data-reveal-instant] {
+  transition: none;
 }
 
 /* Marks drawn by hand on the chart (chart/ChartMarks.jsx): under the title block and the
@@ -969,6 +985,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .photo-atlas,
+  .photo-atlas__cover[data-reveal] {
+    transition: none;
+  }
   .photo-atlas *,
   .photo-atlas *::before,
   .photo-atlas *::after {

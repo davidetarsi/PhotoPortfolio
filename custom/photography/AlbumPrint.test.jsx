@@ -97,3 +97,8 @@ it('draws the probe with the same sheet, so the layout measures what it shows', 
   const probe = render(<AlbumPrint card={card} probe />).container;
   expect(probe.querySelector('.photo-atlas__sheet .photo-atlas__paper')).not.toBeNull();
 });
+
+it('fades the cover in whole: hidden until it is loaded', () => {
+  const { container } = render(<AlbumPrint card={{ ...card, coverWidth: 1000, coverHeight: 1500 }} />);
+  expect(container.querySelector('.photo-atlas__cover').dataset.reveal).toBe('pending');
+});
