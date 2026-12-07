@@ -237,7 +237,7 @@ try {
     throw new Error(`FAIL: baseline HEAD ${baselineHead} does not match required ${expectedBaseline}`);
   const candidateManifest = await readFile(join(root, 'dist/.vite/manifest.json'));
   const geometryAsset = (await readFile(join(root, 'dist/.vite/manifest.json'), 'utf8')).match(
-    /"([^"]*atlas-geometry[^"]*\.json)"/,
+    /"([^"]*open-sea[^"]*\.json)"/,
   );
   if (!geometryAsset)
     throw new Error('INCOMPLETE: generated atlas geometry is missing from the candidate manifest');

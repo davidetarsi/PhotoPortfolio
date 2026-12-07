@@ -287,7 +287,7 @@ describe('runPerformance', () => {
     });
     const packageJson = JSON.parse(await readFile(path.join(process.cwd(), 'package.json'), 'utf8'));
     expect(packageJson.scripts.prebuild).toContain('content:build');
-    expect(packageJson.scripts.prebuild).toContain('atlas:check');
+    expect(packageJson.scripts.prebuild).toContain('islands:check');
     expect(childArgv.slice(0, 3)).toEqual(['npm', 'run', 'build']);
     expect(childArgv).toContain('--outDir');
     expect(childArgv).toContain(path.join(root, 'artifacts', 'run-standard-build', 'production-dist'));
