@@ -36,8 +36,8 @@ evidenza è attaccato sulla sua isola, e la rotta a matita va da un'isola all'al
 7. **Isole libere.** Un'isola senza album resta sulla carta come isola intera (con la parte che
    sarebbe sotto il foglio visibile), pronta ad accogliere un album.
 8. **Rotta** da un'isola all'altra, solo tra isole con album, passando sotto i fogli: si vede nel mare
-   tra un album e l'altro. Il numero della tappa è scritto a matita sull'isola, vicino al nastro.
-   Niente cerchi intorno.
+   tra un album e l'altro. Niente numeri né cerchi sulle tappe (tolti il 08/12/2026: i numeri
+   facevano leggere la rotta come un percorso in ordine di tempo).
 9. **Posizioni fisse**, una disposizione per il computer e una per il telefono, scelte su anteprima.
 10. **Tutto il resto resta**: fogli strappati col nastro, cartiglio, scala in miglia, rosa del menu,
     "Tutte le serie", caricamento a due tempi ed entrata (la carta compare, i fogli si posano sulle
@@ -88,8 +88,7 @@ evidenza è attaccato sulla sua isola, e la rotta a matita va da un'isola all'al
 - **Isoletta del telefono:** una forma piccola generata a parte, sempre libera.
 - **Rotta:** dal centro di un foglio al centro del successivo, sotto i fogli, con la curva di oggi.
 - **Entrata:** le isole fanno parte della carta e compaiono con lei; i fogli si posano sulle isole
-  come oggi, la rotta si disegna tra le isole, il numero di ogni tappa compare quando la matita ci
-  arriva.
+  come oggi, la rotta si disegna tra le isole.
 - **Immagine di condivisione:** mare aperto, cartiglio, rosa e rotta, più due isole libere dove la
   rotta parte e arriva. Da confermare su anteprima prima di rigenerarla.
 

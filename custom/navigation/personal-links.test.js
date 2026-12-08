@@ -18,4 +18,10 @@ describe('navigationItems', () => {
     expect(navigationItems('/fotografia').at(-1).label).toBe('Contatti');
     expect(current('/contatti/')).toEqual(['/contatti']);
   });
+
+  it('keeps Software in the list but without a link, until its pages are ready', () => {
+    const items = navigationItems('/fotografia');
+    expect(items[0]).toMatchObject({ label: 'Software', disabled: true });
+    expect(items.slice(1).map(item => item.disabled)).toEqual([false, false]);
+  });
 });

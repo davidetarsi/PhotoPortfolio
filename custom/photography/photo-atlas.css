@@ -385,10 +385,6 @@
   stroke: var(--personal-chart-ink);
   stroke-width: 1.2;
 }
-.photo-atlas__route text {
-  fill: var(--personal-chart-pencil);
-  font: 700 22px/1 var(--personal-font-hand);
-}
 
 .photo-atlas__routes {
   position: absolute;
@@ -473,7 +469,7 @@
   translate: -50% 0;
   rotate: -4deg;
 }
-:is(.photo-atlas__routes, .photo-atlas__layout-probes) .photo-atlas__marker {
+:is(.photo-atlas__routes, .photo-atlas__layout-probes, .photo-atlas__catalog-list) .photo-atlas__marker {
   border-color: transparent;
   background: transparent;
   box-shadow: none;
@@ -484,16 +480,20 @@
 .photo-atlas__routes .photo-atlas__marker:hover .photo-atlas__sheet {
   filter: drop-shadow(2px 7px 7px var(--personal-chart-paper-shadow));
 }
-:is(.photo-atlas__routes, .photo-atlas__layout-probes) .photo-atlas__album-title {
+:is(.photo-atlas__routes, .photo-atlas__layout-probes, .photo-atlas__catalog-list) .photo-atlas__album-title {
   color: var(--personal-chart-ink);
   font: 700 1.5rem/1.05 var(--personal-font-hand);
 }
-.photo-atlas__catalog-list :is(.photo-atlas__tape, .photo-atlas__paper) {
-  display: none;
-}
+/* In "Tutte le serie" the same sheets, torn and taped, stand upright in order (Davide,
+   08/12/2026): the chart is the scene, the list the drawer they are kept in. */
 .photo-atlas__catalog-list .photo-atlas__sheet {
   rotate: none;
-  filter: none;
+}
+.photo-atlas__catalog-list .photo-atlas__marker:hover {
+  box-shadow: none;
+}
+.photo-atlas__catalog-list .photo-atlas__marker:hover .photo-atlas__sheet {
+  filter: drop-shadow(2px 7px 7px var(--personal-chart-paper-shadow));
 }
 
 .photo-atlas__print-link {
@@ -644,7 +644,7 @@
   display: grid;
   gap: var(--personal-space-2);
 }
-.photo-atlas__menu-links a {
+.photo-atlas__menu-links > * {
   display: flex;
   min-height: var(--personal-target);
   align-items: center;
@@ -742,14 +742,26 @@
 .photo-atlas__catalog-list {
   --catalog-row-gap: var(--personal-space-6);
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  /* A fixed count: with few albums, stretching columns made each one half the screen. */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   /* Each album as tall as its cover, like prints laid on a table. */
   align-items: start;
   gap: var(--catalog-row-gap) var(--personal-space-6);
   max-width: 76rem;
   margin: 0 auto;
-  padding: 0;
+  /* Room above the first row for the tape. */
+  padding: var(--personal-space-3) 0 0;
   list-style: none;
+}
+@media (max-width: 1000px) {
+  .photo-atlas__catalog-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .photo-atlas__catalog-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .photo-atlas__catalog-list li {
   min-width: 0;
@@ -841,7 +853,7 @@
 
 /* The pieces of the sheet: they touch, so the paper is whole; the dialog itself is clear. */
 #photo-atlas-menu .personal-dialog__header,
-#photo-atlas-menu .photo-atlas__menu-links a {
+#photo-atlas-menu .photo-atlas__menu-links > * {
   position: relative;
   box-sizing: border-box;
   background-color: var(--menu-paper);
@@ -863,7 +875,7 @@
   white-space: nowrap;
 }
 /* The links read as the legend of the chart: editorial type, dashed rules, no underline. */
-#photo-atlas-menu .photo-atlas__menu-links a {
+#photo-atlas-menu .photo-atlas__menu-links > * {
   padding: var(--personal-space-2) var(--menu-gutter);
   border-bottom: 1px dashed var(--personal-chart-label-border, var(--personal-border));
   font: 500 1.15rem/1.2 var(--personal-font-editorial);
@@ -873,7 +885,7 @@
   color: var(--personal-accent);
 }
 /* The last link closes the sheet: a wider margin, clear of the phone's bottom edge. */
-#photo-atlas-menu .photo-atlas__menu-links a:last-child {
+#photo-atlas-menu .photo-atlas__menu-links > :last-child {
   padding-bottom: calc(var(--personal-space-6) + env(safe-area-inset-bottom, 0px));
   border-bottom: 0;
 }
@@ -1183,9 +1195,6 @@
   }
   .photo-atlas[data-entrance] [data-route-pen] {
     animation: photo-atlas-draw 1.1s cubic-bezier(0.45, 0, 0.3, 1) 1.45s backwards;
-  }
-  .photo-atlas[data-entrance] [data-route-number] {
-    animation: photo-atlas-appear 0.35s ease calc(var(--draw-at, 1.35s) + 0.3s) backwards;
   }
   .photo-atlas[data-entrance] .photo-atlas__chart-footer {
     animation: photo-atlas-appear 0.7s ease 2.1s backwards;

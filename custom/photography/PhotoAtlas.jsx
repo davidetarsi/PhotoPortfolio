@@ -93,7 +93,7 @@ function AtlasMenu({ onClose, compassRef }) {
     if (!dialog) return undefined;
     const header = dialog.querySelector('.personal-dialog__header');
     header.style.clipPath = MENU_EDGE;
-    const links = [...dialog.querySelectorAll('.photo-atlas__menu-links a')];
+    const links = [...dialog.querySelectorAll('.photo-atlas__menu-links > *')];
     const pieces = [header, ...links];
     const fold = () => foldAt(pieces, middleCrease(pieces));
     fold();
@@ -130,11 +130,17 @@ function AtlasMenu({ onClose, compassRef }) {
       fallbackFocusRef={compassRef}
     >
       <nav aria-label={personalTexts.common.mainNavigation} className="photo-atlas__menu-links">
-        {navigationItems(window.location.pathname).map(item => (
-          <a key={item.href} href={item.href} aria-current={item.current ? 'page' : undefined}>
-            {item.label}
-          </a>
-        ))}
+        {navigationItems(window.location.pathname).map(item =>
+          item.disabled ? (
+            <span key={item.href} aria-disabled="true">
+              {item.label}
+            </span>
+          ) : (
+            <a key={item.href} href={item.href} aria-current={item.current ? 'page' : undefined}>
+              {item.label}
+            </a>
+          ),
+        )}
       </nav>
     </PersonalDialog>
   );

@@ -89,7 +89,12 @@ describe('PhotoAtlas responsive CSS guards', () => {
   it('keeps the complete catalogue in normal page flow with one uncapped list', () => {
     expect(css).toMatch(/\.photo-atlas__catalog\s*\{[^}]*min-width:\s*0/s);
     expect(css).toMatch(
-      /\.photo-atlas__catalog-list\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*repeat\(auto-fit/s,
+      /\.photo-atlas__catalog-list\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/s,
+    );
+    // A fixed count: with few albums, auto-fit stretched each one over half the screen.
+    expect(css).not.toMatch(/\.photo-atlas__catalog-list\s*\{[^}]*auto-fit/s);
+    expect(css).toMatch(
+      /@media \(max-width: 1000px\)\s*\{\s*\.photo-atlas__catalog-list\s*\{[^}]*grid-template-columns:\s*repeat\(3,/s,
     );
     expect(css).not.toMatch(/\.photo-atlas__catalog\s*\{[^}]*(?:max-height|overflow-y:\s*auto)/s);
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
@@ -138,7 +143,7 @@ describe('PhotoAtlas responsive CSS guards', () => {
 describe('torn paper prints on the chart', () => {
   it('writes album titles by hand and lets long titles wrap inside the sheet', () => {
     expect(css).toMatch(
-      /:is\(\.photo-atlas__routes,\s*\.photo-atlas__layout-probes\)\s*\.photo-atlas__album-title\s*\{[^}]*font:[^}]*var\(--personal-font-hand\)/s,
+      /:is\(\.photo-atlas__routes,\s*\.photo-atlas__layout-probes[^)]*\)\s*\.photo-atlas__album-title\s*\{[^}]*font:[^}]*var\(--personal-font-hand\)/s,
     );
     expect(css).toMatch(/\.photo-atlas__album-title\s*\{[^}]*overflow-wrap:\s*anywhere/s);
   });
@@ -149,11 +154,19 @@ describe('torn paper prints on the chart', () => {
     expect(css).toMatch(/\.photo-atlas__paper\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0/s);
   });
 
-  it('keeps the catalogue cards flat: no tilt, no tape, no torn edge', () => {
-    expect(css).toMatch(
-      /\.photo-atlas__catalog-list\s*:is\(\.photo-atlas__tape,\s*\.photo-atlas__paper\)\s*\{[^}]*display:\s*none/s,
+  it('lays the catalogue albums as sheets of the chart, torn and taped, but upright', () => {
+    expect(css).not.toMatch(
+      /\.photo-atlas__catalog-list\s*:is\(\.photo-atlas__tape,\s*\.photo-atlas__paper\)/,
     );
     expect(css).toMatch(/\.photo-atlas__catalog-list\s*\.photo-atlas__sheet\s*\{[^}]*rotate:\s*none/s);
+    expect(css).not.toMatch(/\.photo-atlas__catalog-list\s*\.photo-atlas__sheet\s*\{[^}]*filter:\s*none/s);
+    // The card's own frame gives way to the paper, and the title is written by hand.
+    expect(css).toMatch(
+      /:is\([^)]*\.photo-atlas__catalog-list[^)]*\)\s*\.photo-atlas__marker\s*\{[^}]*border-color:\s*transparent/s,
+    );
+    expect(css).toMatch(
+      /:is\([^)]*\.photo-atlas__catalog-list[^)]*\)\s*\.photo-atlas__album-title\s*\{[^}]*--personal-font-hand/s,
+    );
   });
 });
 

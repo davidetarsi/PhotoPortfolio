@@ -10,23 +10,14 @@ const print = (slug, left, top) => ({ slug, left, top, width: 150, height: 200 }
 const compass = { id: 'compass', left: 1080, top: 680, width: 200, height: 108 };
 
 describe('ChartMarks', () => {
-  it('chains five albums from island to island, numbered 1 to 5 near the tape, without circles', () => {
+  it('chains five albums from island to island, with no number or circle at the stops', () => {
     const rects = ['a', 'b', 'c', 'd', 'e'].map((slug, i) => print(slug, 100 + i * 200, 100));
     const { container } = render(
       <ChartMarks stageSize={stageSize} placedRects={rects} reservedRects={[compass]} />,
     );
     expect(container.querySelector('[data-route]').getAttribute('d').match(/C/g)).toHaveLength(4);
     expect(container.querySelectorAll('[data-route-circle]')).toHaveLength(0);
-    const numbers = [...container.querySelectorAll('[data-route-number]')];
-    expect(numbers.map(n => n.textContent)).toEqual(['1', '2', '3', '4', '5']);
-    // Left of the tape, just above the print.
-    expect(Number(numbers[0].getAttribute('x'))).toBeLessThan(100 + 75);
-    expect(Number(numbers[0].getAttribute('y'))).toBeLessThan(100);
-    expect(
-      [...container.querySelectorAll('[data-route-mark]')].map(mark =>
-        mark.style.getPropertyValue('--draw-at'),
-      ),
-    ).toEqual(['1.35s', '1.63s', '1.9s', '2.18s', '2.45s']);
+    expect(container.querySelectorAll('.photo-atlas__route text')).toHaveLength(0);
   });
 
   it('draws each album on its island and the free islands, under the route', () => {
@@ -60,12 +51,12 @@ describe('ChartMarks', () => {
     expect(pen.getAttribute('pathLength')).toBe('1');
   });
 
-  it('marks one album with its number and no line', () => {
+  it('draws no line and no mark for one album', () => {
     const { container } = render(
       <ChartMarks stageSize={stageSize} placedRects={[print('a', 300, 200)]} reservedRects={[]} />,
     );
     expect(container.querySelector('[data-route]')).toBeNull();
-    expect(container.querySelectorAll('[data-route-number]')).toHaveLength(1);
+    expect(container.querySelectorAll('.photo-atlas__route text')).toHaveLength(0);
   });
 
   it('draws no route without albums, but keeps the rhumb lines of the rose', () => {
