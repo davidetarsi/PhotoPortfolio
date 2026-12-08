@@ -25,6 +25,11 @@ function makeDeps() {
 }
 
 describe('runBatch', () => {
+  it('ricorda come source il nome del file prima del contatore', async () => {
+    const d = makeDeps();
+    const res = await runBatch({ files: [file('DSC.jpg')], existingManifest: [{ name: 'dsc.webp' }], ...d });
+    expect(res.uploaded[0]).toMatchObject({ name: 'dsc-2.webp', source: 'dsc.webp' });
+  });
   it('assegna nomi dedotti PRIMA degli upload (dedup su manifest + batch)', async () => {
     const d = makeDeps();
     const existing = [{ name: 'img_001.webp', width: 1, height: 1 }];

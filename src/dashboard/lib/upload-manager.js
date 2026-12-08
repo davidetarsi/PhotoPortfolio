@@ -43,9 +43,10 @@ export async function runBatch({
   // 1. Names assigned BEFORE any upload: dedup across manifest ∪ batch.
   const taken = new Set(existingManifest.map(e => e.name));
   const jobs = files.map(f => {
-    const name = assignUniqueName(normalizeFilename(f.name), taken);
+    const source = normalizeFilename(f.name);
+    const name = assignUniqueName(source, taken);
     taken.add(name);
-    return { file: f, name };
+    return { file: f, name, source };
   });
 
   const uploaded = [];
@@ -62,7 +63,10 @@ export async function runBatch({
           const { blob, width, height, capturedAt, uploadedAt } = await processFile(job.file);
           onProgress(job.name, 'uploading');
           await uploadPhoto(job.name, blob);
-          uploaded.push({ job, entry: { name: job.name, width, height, capturedAt, uploadedAt } });
+          uploaded.push({
+            job,
+            entry: { name: job.name, width, height, capturedAt, uploadedAt, source: job.source },
+          });
           onProgress(job.name, 'done');
         } catch (error) {
           console.error(`Upload of ${job.name} failed:`, error);
