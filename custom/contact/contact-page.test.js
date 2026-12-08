@@ -163,3 +163,73 @@ describe('startContactPage', () => {
     expect(owner.ready).not.toHaveBeenCalled();
   });
 });
+
+describe('contact page on the chart (anteprima del 08/12/2026)', () => {
+  it('lays the chart sea behind the sheet: grid, depths and free islands, hidden from readers', async () => {
+    const { root } = await mount();
+    const seas = [...root.querySelectorAll('[data-contact-sea]')];
+    // One drawing for wide screens and one for phones, each with its own islands.
+    expect(seas.map(sea => sea.dataset.contactSea)).toEqual(['wide', 'narrow']);
+    for (const sea of seas) {
+      expect(sea.getAttribute('aria-hidden')).toBe('true');
+      expect(sea.querySelectorAll('[data-island]').length).toBeGreaterThan(0);
+      expect(sea.querySelectorAll('[data-depth]').length).toBeGreaterThan(0);
+      expect(sea.querySelector('[data-island] path').getAttribute('d')).toMatch(/^M[\d.-]+,[\d.-]+L/);
+    }
+  });
+
+  it('keeps the depths apart, so no two numbers overlap', async () => {
+    const { root } = await mount();
+    for (const sea of root.querySelectorAll('[data-contact-sea]')) {
+      const points = [...sea.querySelectorAll('[data-depth]')].map(d => [
+        Number(d.getAttribute('x')),
+        Number(d.getAttribute('y')),
+      ]);
+      for (const [i, [x, y]] of points.entries())
+        for (const [x2, y2] of points.slice(i + 1))
+          expect(Math.hypot(x - x2, y - y2)).toBeGreaterThanOrEqual(60);
+    }
+  });
+
+  it('draws the same sea at every visit', async () => {
+    const first = (await mount()).root.querySelector('[data-contact-sea]').innerHTML;
+    const second = (await mount()).root.querySelector('[data-contact-sea]').innerHTML;
+    expect(second).toBe(first);
+  });
+
+  it('puts the form on one torn sheet held by tape, upright', async () => {
+    const { root } = await mount();
+    const sheet = root.querySelector('.cartiglio');
+    const paper = sheet.querySelector(':scope > .cartiglio__paper');
+    expect(paper.getAttribute('aria-hidden')).toBe('true');
+    // contact.css picks the tear by width: lighter on wide screens, deeper on phones.
+    expect(paper.style.getPropertyValue('--tear-wide')).toMatch(/^polygon\(/);
+    expect(paper.style.getPropertyValue('--tear-narrow')).toMatch(/^polygon\(/);
+    expect(sheet.querySelector(':scope > .cartiglio__tape')).not.toBeNull();
+    expect(root.querySelector('.cartiglio__meta').textContent).toBe('Carta n. 02 · Scala 1:1');
+  });
+
+  it('after sending, swaps the fields for the thanks written by hand, and moves focus there', async () => {
+    const { root } = await mount();
+    const sheet = root.querySelector('.cartiglio');
+    const feedback = root.querySelector('.contact-form__feedback');
+    feedback.textContent = 'Messaggio arrivato, grazie. Ti rispondo presto.';
+    await vi.waitFor(() => expect(sheet.hasAttribute('data-sent')).toBe(true));
+    const thanks = root.querySelector('.cartiglio__thanks');
+    expect([...thanks.children].map(line => line.textContent)).toEqual([
+      'Messaggio arrivato, grazie.',
+      'Ti rispondo presto.',
+    ]);
+    // The live feedback already speaks the message: the hand-written copy is for the eyes,
+    // and focus goes back to the sheet's title, since the button it was on is gone.
+    expect(thanks.getAttribute('aria-hidden')).toBe('true');
+    expect(document.activeElement).toBe(root.querySelector('#contact-heading'));
+  });
+
+  it('stays on the form when sending fails', async () => {
+    const { root } = await mount();
+    root.querySelector('.contact-form__feedback').textContent = texts.about.form.errorMessage;
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(root.querySelector('.cartiglio').hasAttribute('data-sent')).toBe(false);
+  });
+});
