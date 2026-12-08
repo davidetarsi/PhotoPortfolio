@@ -37,7 +37,7 @@ describe('runBatch', () => {
     });
     expect(res.manifest.map(e => e.name)).toEqual(['a.webp', 'b-2.webp', 'c.webp']);
     expect(res.manifest[1].source).toBe('b.webp');
-    expect(res.replaced).toEqual([{ from: 'b.webp', to: 'b-2.webp' }]);
+    expect(res.replaced).toEqual([{ from: 'b.webp', to: 'b-2.webp', width: 10, height: 20 }]);
     expect(d.putManifest).toHaveBeenCalledWith(res.manifest, res.replaced);
   });
 

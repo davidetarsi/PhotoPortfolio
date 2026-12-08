@@ -130,7 +130,7 @@ describe('upload context', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
     await waitFor(() =>
-      expect(onReplaced).toHaveBeenCalledWith([{ from: 'bosco.webp', to: 'bosco-2.webp' }]),
+      expect(onReplaced).toHaveBeenCalledWith([{ from: 'bosco.webp', to: 'bosco-2.webp', width: 4, height: 3 }]),
     );
     expect(draft.map(photo => photo.name)).toEqual(['a.webp', 'bosco-2.webp', 'c.webp']);
     expect(draft[1].source).toBe('bosco.webp');

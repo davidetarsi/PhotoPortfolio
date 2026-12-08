@@ -29,7 +29,7 @@ export function attachBeforeUnloadGuard(win = window) {
  * @param {Function} [config.attachGuard] - Guard attacher function.
  * @param {number} [config.concurrency] - Number of concurrent uploads (default: 3).
  * @param {Map<File, string>} [config.replaces] - For a file that replaces a photo, that photo's name.
- * @returns {Promise<{uploaded: Array, failed: Array, manifest: Array, replaced: Array<{from: string, to: string}>}>}
+ * @returns {Promise<{uploaded: Array, failed: Array, manifest: Array, replaced: Array<{from: string, to: string, width: number, height: number}>}>}
  *   Upload results.
  */
 export async function runBatch({
@@ -93,7 +93,7 @@ export async function runBatch({
         manifest.push(entry);
       } else {
         manifest[at] = entry;
-        replaced.push({ from: job.replaces, to: entry.name });
+        replaced.push({ from: job.replaces, to: entry.name, width: entry.width, height: entry.height });
       }
     }
     await putManifest(manifest, replaced);
