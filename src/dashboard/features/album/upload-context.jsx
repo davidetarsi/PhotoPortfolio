@@ -68,7 +68,14 @@ export function UploadProvider({ children }) {
       [slug]: { ...(current[slug] ?? { rows: [], summary: null }), ...update },
     }));
 
-  const start = ({ slug, files, setManifest, makeProcessFileImpl = makeProcessFile }) => {
+  const start = ({
+    slug,
+    files,
+    setManifest,
+    makeProcessFileImpl = makeProcessFile,
+    replaces,
+    onReplaced,
+  }) => {
     const { supported, unsupported } = partitionBySupport([...files]);
     const refused = unsupported.length
       ? [formatText(t.unsupportedFormat, { elenco: unsupported.map(file => file.name).join(', ') })]
@@ -112,13 +119,20 @@ export function UploadProvider({ children }) {
           ],
           processFile: processOne,
           uploadPhoto: (name, blob) => upload(`/api/admin/staging/${slug}/${encodeURIComponent(name)}`, blob),
-          putManifest: async entries => {
-            const add = prev => [
-              ...prev,
-              ...entries.filter(
-                entry => !before.has(entry.name) && !prev.some(photo => photo.name === entry.name),
-              ),
-            ];
+          replaces,
+          putManifest: async (entries, replaced) => {
+            const swaps = new Map(replaced.map(({ from, to }) => [to, from]));
+            // A replacement takes the place of its photo if the draft still has it.
+            const add = prev => {
+              const next = [...prev];
+              for (const entry of entries) {
+                if (before.has(entry.name) || prev.some(photo => photo.name === entry.name)) continue;
+                const at = next.findIndex(photo => photo.name === swaps.get(entry.name));
+                if (at === -1) next.push(entry);
+                else next[at] = entry;
+              }
+              return next;
+            };
             if (setManifest(add, { now: true })) return;
             try {
               await fetchFreshManifest(client, slug);
@@ -147,7 +161,8 @@ export function UploadProvider({ children }) {
 
     mutation
       .execute()
-      .then(({ uploaded, failed }) => {
+      .then(({ uploaded, failed, replaced }) => {
+        if (replaced.length) onReplaced?.(replaced);
         const failures = [
           ...refused,
           ...failed.map(item =>

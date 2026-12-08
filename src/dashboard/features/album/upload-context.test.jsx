@@ -86,4 +86,53 @@ describe('upload context', () => {
     );
     expect(screen.queryByTestId('summary')).toBeNull();
   });
+
+  it('start mette la sostituta al posto della vecchia nella bozza e la segnala', async () => {
+    worker({
+      'GET /api/admin/draft/albums/notte/manifest': [
+        [
+          { name: 'a.webp', width: 4, height: 3 },
+          { name: 'bosco.webp', width: 4, height: 3 },
+          { name: 'c.webp', width: 4, height: 3 },
+        ],
+      ],
+      'PUT /api/admin/staging/notte/bosco-2.webp': { ok: true },
+    });
+    let draft = ['a.webp', 'bosco.webp', 'c.webp'].map(name => ({ name, width: 4, height: 3 }));
+    const setManifest = vi.fn(update => {
+      draft = update(draft);
+      return true;
+    });
+    const onReplaced = vi.fn();
+    function Replace() {
+      const upload = useUpload('notte');
+      return (
+        <button
+          type="button"
+          onClick={() =>
+            upload.start({
+              files: [file],
+              setManifest,
+              makeProcessFileImpl: process,
+              replaces: new Map([[file, 'bosco.webp']]),
+              onReplaced,
+            })
+          }
+        >
+          Replace
+        </button>
+      );
+    }
+    renderWithQuery(
+      <UploadProvider>
+        <Replace />
+      </UploadProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
+    await waitFor(() =>
+      expect(onReplaced).toHaveBeenCalledWith([{ from: 'bosco.webp', to: 'bosco-2.webp' }]),
+    );
+    expect(draft.map(photo => photo.name)).toEqual(['a.webp', 'bosco-2.webp', 'c.webp']);
+    expect(draft[1].source).toBe('bosco.webp');
+  });
 });
