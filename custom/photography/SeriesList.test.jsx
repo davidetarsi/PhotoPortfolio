@@ -92,6 +92,13 @@ describe('SeriesList filters', () => {
     expect(screen.getByRole('link', { name: 'Apri album Notturne' })).not.toBeNull();
   });
 
+  it('shows no "Apri album" under the prints: the whole sheet is the link', () => {
+    show();
+    expect(document.querySelectorAll('.photo-atlas__catalog-list .photo-atlas__album-cta')).toHaveLength(0);
+    // The link keeps its name for screen readers.
+    expect(screen.getByRole('link', { name: 'Apri album Islanda, Viaggi' })).not.toBeNull();
+  });
+
   it('tells screen readers how many series the filter shows', async () => {
     show();
     const status = screen.getByRole('status');

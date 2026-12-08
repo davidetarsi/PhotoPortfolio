@@ -76,6 +76,7 @@ export function SeriesList({
                   card={card}
                   category={categoryOf(card)}
                   showCategoryLabel={false}
+                  showCta={false}
                   selected={selectedSlug === card.slug}
                   onSelect={onSelect}
                   dialogId={dialogId}
