@@ -2,9 +2,10 @@ import './personal-nav.css';
 import { navigationItems, normalizedPath } from './personal-links.js';
 import { personalTexts } from '../texts.it.js';
 
-function createLink(label, href, current = false, className = '') {
-  const link = document.createElement('a');
-  link.href = href;
+function createLink(label, href, current = false, className = '', disabled = false) {
+  const link = document.createElement(disabled ? 'span' : 'a');
+  if (disabled) link.setAttribute('aria-disabled', 'true');
+  else link.href = href;
   link.textContent = label;
   if (className) link.className = className;
   if (current) link.setAttribute('aria-current', 'page');
@@ -29,7 +30,7 @@ export default {
     const list = document.createElement('div');
     list.className = 'personal-nav__links';
     for (const item of navigationItems(path)) {
-      list.append(createLink(item.label, item.href, item.current));
+      list.append(createLink(item.label, item.href, item.current, '', item.disabled));
     }
     nav.append(list);
     container.replaceChildren(nav);
