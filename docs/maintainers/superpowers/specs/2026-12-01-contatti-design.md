@@ -67,3 +67,10 @@ I testi degli errori restano quelli di oggi.
 - `npm run ci:build` verde.
 - `qa:browser` con `/contatti` aggiunto, a 320, 390 e 1440 px.
 - Davide la prova su Safari, su Mac e su telefono.
+
+## Ritocco dell'08/12/2026 (anteprima approvata da Davide)
+
+- Fondo: il mare della carta, con griglia, qualche profondità e isole libere (`contact-sea.js`, un disegno per il computer e uno per il telefono).
+- Il modulo sta su un solo foglio strappato, color crema a righe, con un pezzo di nastro, dritto. Non ci sono più il bordo nero e le celle da tabella.
+- "Torna alla carta" è un semplice collegamento sul mare. Titolo, testi, campi e pulsante non cambiano.
+- Dopo l'invio i campi lasciano il posto al messaggio scritto a mano, in due righe (prima frase, poi il resto). Il testo letto ad alta voce resta quello dell'avviso del modulo, e il cursore torna sul titolo.
