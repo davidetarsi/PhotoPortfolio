@@ -37,6 +37,8 @@ export function AlbumPrint({
   card,
   category = null,
   showCategoryLabel = true,
+  // In "Tutte le serie" the whole sheet reads as the link: no "Apri album" line (Davide, 08/12/2026).
+  showCta = true,
   probe = false,
   style,
   selected = false,
@@ -90,7 +92,7 @@ export function AlbumPrint({
           )}
           <span className="photo-atlas__album-title">{card.title}</span>
           {card.description && <span className="photo-atlas__album-description">{card.description}</span>}
-          <span className="photo-atlas__album-cta">{t.cta}</span>
+          {showCta && <span className="photo-atlas__album-cta">{t.cta}</span>}
         </a>
       </div>
     </article>
