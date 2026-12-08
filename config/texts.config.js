@@ -305,7 +305,7 @@ export const texts = {
         match: 'The album and the folder match.',
         empty: 'No photos in this folder: check it is the right one.',
         noMatch:
-          'No photo of the album is in this folder: the names may follow another rule. Check before removing anything.',
+          'No photo of the album is in this folder: the names may follow another rule. Check before uploading or removing anything.',
         close: 'Close',
       },
       upload: 'Upload photos',

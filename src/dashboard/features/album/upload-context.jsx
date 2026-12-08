@@ -181,7 +181,9 @@ export function UploadProvider({ children }) {
                 text: formatText(t.uploadPartial, { uploaded: uploaded.length, failed: failed.length }),
                 tone: 'error',
                 failures,
-                retry: failed.map(item => item.file),
+                // A replacement is retried from the folder comparison, which still lists it:
+                // retried here it would be uploaded as one more photo.
+                retry: failed.map(item => item.file).filter(f => !replaces?.has(f)),
               };
         setAlbum(slug, { summary });
         announce(summary.text);
@@ -195,7 +197,7 @@ export function UploadProvider({ children }) {
             : formatText(t.uploadError, { message: error.message }),
           tone: 'error',
           failures: refused,
-          retry: supported,
+          retry: supported.filter(f => !replaces?.has(f)),
         };
         setAlbum(slug, { summary });
         announce(summary.text);

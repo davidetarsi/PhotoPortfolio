@@ -92,7 +92,7 @@ export function FolderCompare({
               action={
                 <Button
                   variant="primary"
-                  disabled={disabled}
+                  disabled={disabled || result.noMatch}
                   onClick={() => start({ files: result.toUpload, setManifest, makeProcessFileImpl })}
                 >
                   {c.uploadAll}

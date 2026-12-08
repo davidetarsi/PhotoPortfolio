@@ -130,9 +130,47 @@ describe('upload context', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
     await waitFor(() =>
-      expect(onReplaced).toHaveBeenCalledWith([{ from: 'bosco.webp', to: 'bosco-2.webp', width: 4, height: 3 }]),
+      expect(onReplaced).toHaveBeenCalledWith([
+        { from: 'bosco.webp', to: 'bosco-2.webp', width: 4, height: 3 },
+      ]),
     );
     expect(draft.map(photo => photo.name)).toEqual(['a.webp', 'bosco-2.webp', 'c.webp']);
     expect(draft[1].source).toBe('bosco.webp');
+  });
+
+  it('a replacement that fails is not offered again as a plain upload', async () => {
+    worker({
+      'GET /api/admin/draft/albums/notte/manifest': [[{ name: 'bosco.webp', width: 4, height: 3 }]],
+      'PUT /api/admin/staging/notte/bosco-2.webp': { status: 500, body: { error: 'BOOM' } },
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let summary;
+    function Replace() {
+      const upload = useUpload('notte');
+      summary = upload.summary;
+      return (
+        <button
+          type="button"
+          onClick={() =>
+            upload.start({
+              files: [file],
+              setManifest: () => true,
+              makeProcessFileImpl: process,
+              replaces: new Map([[file, 'bosco.webp']]),
+            })
+          }
+        >
+          Replace
+        </button>
+      );
+    }
+    renderWithQuery(
+      <UploadProvider>
+        <Replace />
+      </UploadProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
+    await waitFor(() => expect(summary?.tone).toBe('error'));
+    expect(summary.retry).toEqual([]);
   });
 });

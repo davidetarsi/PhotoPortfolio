@@ -301,7 +301,7 @@ export const texts = {
         match: "L'album e la cartella coincidono.",
         empty: 'Nessuna foto in questa cartella: controlla che sia quella giusta.',
         noMatch:
-          "Nessuna foto dell'album è in questa cartella: forse i nomi seguono un'altra regola. Controlla prima di togliere qualcosa.",
+          "Nessuna foto dell'album è in questa cartella: forse i nomi seguono un'altra regola. Controlla prima di caricare o togliere qualcosa.",
         close: 'Chiudi',
       },
       upload: 'Carica foto',

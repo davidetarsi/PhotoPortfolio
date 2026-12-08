@@ -49,7 +49,8 @@ As with every change in the dashboard, the site changes only when you publish.
 
 - **Every photo is "no longer in the folder"**: the names on the site follow another rule,
   usually because those photos were uploaded before you set the naming. Check before
-  removing anything.
+  removing anything. **Upload all** stays off meanwhile, so the album is not doubled: once
+  the old photos are removed one by one, the new ones can be uploaded.
 - **"No photos in this folder"**: the folder holds no JPG, PNG or WebP of its own (photos in
   subfolders are not counted). It is probably not the right folder.
 - **Photos uploaded before this feature** are recognised by their name on the site; a photo

@@ -93,6 +93,7 @@ describe('FolderCompare', () => {
     const removeSection = section(formatText(c.toRemove, { n: 2 }));
     expect(within(removeSection).getAllByRole('button', { name: c.remove })).toHaveLength(2);
     expect(within(removeSection).getAllByRole('button')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: c.uploadAll }).disabled).toBe(true);
   });
 
   it('a folder without photos says so and proposes nothing', () => {
