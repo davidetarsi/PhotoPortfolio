@@ -5,16 +5,6 @@ import { personalTexts } from '../../texts.it.js';
 import { Islands } from './Islands.jsx';
 import { islandPlacements } from './islands.js';
 
-/** The number of each stop is written left of the tape, this far from the print's middle, in px. */
-const NUMBER_OFFSET = 40;
-/** Entrance (photo-atlas.css): the pencil starts at 1.45 s and takes 1.1 s; each stop's number
- *  appears a little before the pencil reaches its island. */
-const FIRST_CIRCLE_AT = 1.35;
-const ROUTE_DRAW = 1.1;
-const round2 = value => Math.round(value * 100) / 100;
-const drawAt = (index, count) =>
-  `${round2(FIRST_CIRCLE_AT + (count > 1 ? (index / (count - 1)) * ROUTE_DRAW : 0))}s`;
-
 // The centre of the rose in the menu button: the rose (viewBox 100 × 108, ring centred at
 // 50, 58) sits on the button's left and sets its height (AtlasArtwork.jsx, CompassArtwork).
 function roseCenter(button) {
@@ -25,7 +15,8 @@ function roseCenter(button) {
 /**
  * Marks drawn on the chart, under the prints and the title block: the rhumb lines leaving the
  * compass rose, the islands the albums are taped on (and the free ones), and the red pencil
- * route from island to island, each stop numbered by its tape in the order of the prints.
+ * route from island to island in the order of the prints. The stops carry no number: the
+ * route links the albums, it does not tell an order.
  * @param {{
  *   stageSize: {width: number, height: number},
  *   placedRects: Array<{slug: string, left: number, top: number, width: number, height: number}>,
@@ -106,18 +97,6 @@ export function ChartMarks({ stageSize, placedRects, reservedRects, perMile = 0,
             <path data-route d={route} mask={`url(#${penId})`} />
           </>
         )}
-        {points.map((point, index) => (
-          <g key={index} data-route-mark style={{ '--draw-at': drawAt(index, points.length) }}>
-            <text
-              data-route-number
-              x={point.x - NUMBER_OFFSET}
-              y={placedRects[index].top - 8}
-              textAnchor="end"
-            >
-              {index + 1}
-            </text>
-          </g>
-        ))}
       </g>
     </svg>
   );
