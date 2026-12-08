@@ -1,7 +1,10 @@
-/* The contact page: the form drawn as the cartouche of a chart, on the chart's sea. */
+/* The contact page (anteprima approvata il 08/12/2026): the chart's open sea, and the form on
+   one torn sheet held by tape, upright. The fields stay plain to type in; only the thanks
+   after sending is written by hand. */
 .contact-page {
   --cartouche-ink: var(--personal-text);
-  --cartouche-paper: var(--personal-surface);
+  --sheet-ink: var(--personal-chart-ink);
+  position: relative;
   box-sizing: border-box;
   min-height: 100vh;
   min-height: 100dvh;
@@ -10,6 +13,7 @@
   align-content: center;
   justify-content: center;
   gap: var(--personal-space-4);
+  overflow: hidden;
   padding-block: var(--personal-space-12);
   padding-inline: max(var(--personal-space-4), env(safe-area-inset-left, 0px))
     max(var(--personal-space-4), env(safe-area-inset-right, 0px));
@@ -17,56 +21,108 @@
   font-family: var(--personal-font-body);
   font-size: var(--personal-font-size-body);
   line-height: var(--personal-line-height-body);
-  /* The graticule over the sea: the chart, without its geography. */
   background:
-    repeating-linear-gradient(0deg, transparent 0 119px, var(--personal-chart-grid) 119px 120px),
-    repeating-linear-gradient(90deg, transparent 0 119px, var(--personal-chart-grid) 119px 120px),
-    radial-gradient(ellipse at 70% 75%, var(--personal-chart-sea-3), transparent 45%),
+    radial-gradient(ellipse at 22% 18%, var(--personal-chart-sea-1), transparent 55%),
+    radial-gradient(ellipse at 80% 85%, var(--personal-chart-sea-3), transparent 50%),
     var(--personal-chart-sea-2);
 }
 
+/* The sea: grid, depths and free islands, drawn behind everything (contact-sea.js). */
+.contact-sea {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.contact-sea[data-contact-sea='narrow'] {
+  display: none;
+}
+.contact-sea__grid line {
+  stroke: var(--personal-chart-grid);
+  stroke-width: 1;
+}
+.contact-sea__depths text {
+  fill: var(--personal-chart-depth-label);
+  font: italic 400 12px var(--personal-font-editorial);
+  opacity: 0.8;
+}
+.contact-sea__shallow {
+  fill: var(--personal-chart-sea-glow);
+  stroke: var(--personal-chart-sea-glow);
+  stroke-width: 26;
+  stroke-linejoin: round;
+}
+.contact-sea__land,
+.contact-sea__rock {
+  fill: var(--personal-chart-land);
+  stroke: var(--personal-chart-coast);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.contact-sea__awash {
+  fill: none;
+  stroke: var(--personal-chart-ink);
+  stroke-width: 1.3;
+}
+
+/* Back to the chart: a plain link on the sea, as "Tutte le serie" on the chart. */
 .contact-back {
+  position: relative;
   justify-self: start;
   display: inline-flex;
   align-items: center;
   gap: var(--personal-space-2);
   width: fit-content;
   min-height: var(--personal-target);
-  padding: 0 var(--personal-space-4);
-  border: 1px solid var(--personal-border);
-  background: var(--cartouche-paper);
   color: var(--cartouche-ink);
   font: 500 0.85rem var(--personal-font-mono);
   text-decoration: underline;
   text-underline-offset: 0.25em;
 }
 
-/* The ruled cells: a 1px gap over ink draws the lines between the paper cells. */
 .cartiglio {
+  position: relative;
   box-sizing: border-box;
   display: grid;
-  gap: 1px;
-  border: 2px solid var(--cartouche-ink);
-  background: var(--cartouche-ink);
-  box-shadow: var(--personal-shadow-card);
+  gap: var(--personal-space-5, 1.25rem);
+  padding: calc(var(--personal-space-6) + 0.5rem) clamp(1.1rem, 4vw, 2.5rem) var(--personal-space-5, 1.25rem);
+  filter: drop-shadow(1px 4px 5px var(--personal-chart-paper-shadow));
 }
-
-.cartiglio > *,
-.cartiglio .contact-form__field,
-.cartiglio__send {
-  margin: 0;
-  min-width: 0;
-  background: var(--cartouche-paper);
-  padding: var(--personal-space-3) var(--personal-space-4);
+/* The paper behind the sheet's content: only it is torn, so focus rings stay whole. */
+.cartiglio__paper {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--personal-chart-paper)
+    repeating-linear-gradient(0deg, transparent 0 7px, var(--personal-chart-paper-line) 7px 8px);
+  clip-path: var(--tear-wide);
+  pointer-events: none;
+}
+.cartiglio__tape {
+  position: absolute;
+  top: -0.6rem;
+  left: clamp(1.75rem, 12%, 5.5rem);
+  width: 6rem;
+  height: 1.25rem;
+  background: var(--personal-chart-tape);
+  clip-path: polygon(3% 0, 97% 4%, 100% 30%, 96% 55%, 100% 100%, 2% 96%, 0 62%, 4% 35%);
+  pointer-events: none;
+  rotate: -4deg;
 }
 
 .cartiglio__title {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: var(--personal-space-2) var(--personal-space-4);
-  align-items: end;
+  gap: var(--personal-space-2);
 }
-
+.cartiglio__meta {
+  margin: 0;
+  font: 400 0.72rem/1.2 var(--personal-font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--personal-muted);
+}
 .cartiglio__heading {
   margin: 0;
   font-family: var(--personal-font-editorial);
@@ -75,37 +131,27 @@
   line-height: 1.05;
   text-wrap: balance;
 }
-
-.cartiglio__meta {
-  margin: 0;
-  display: grid;
-  justify-items: end;
-  font: 400 0.7rem/1.6 var(--personal-font-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--personal-muted);
+.cartiglio__heading:focus {
+  outline: none;
 }
-
 .cartiglio__body {
-  grid-column: 1 / -1;
   margin: 0;
   max-width: 38rem;
   color: var(--personal-muted);
 }
 
-/* The form is not a cell itself: its fields are, inside the same ruled grid. */
-.cartiglio > .cartiglio__form {
-  padding: 0;
-  background: var(--cartouche-ink);
-}
-
 .cartiglio .contact-form__fields {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1px;
+  gap: 1.1rem var(--personal-space-6);
   max-width: none;
 }
-
+.cartiglio .contact-form__field {
+  display: grid;
+  gap: var(--personal-space-1, 0.25rem);
+  min-width: 0;
+  margin: 0;
+}
 .cartiglio .contact-form__field:nth-child(n + 3),
 .cartiglio__send {
   grid-column: 1 / -1;
@@ -123,18 +169,25 @@
   box-sizing: border-box;
   width: 100%;
   border: 0;
-  border-bottom: 1px solid var(--personal-border);
+  border-bottom: 1px solid color-mix(in srgb, var(--sheet-ink) 45%, transparent);
   border-radius: 0;
   background: transparent;
   color: var(--cartouche-ink);
   padding: var(--personal-space-2) 0;
   font: 400 1rem var(--personal-font-body);
 }
-
+/* The message is written on ruled lines, like the rest of the sheet. */
 .cartiglio .contact-form__textarea {
-  min-height: 8rem;
-  border: 1px solid var(--personal-border);
-  padding: var(--personal-space-2);
+  min-height: 7.5rem;
+  padding-top: 0.4rem;
+  line-height: 2rem;
+  resize: vertical;
+  background: repeating-linear-gradient(
+    180deg,
+    transparent 0 calc(2rem - 1px),
+    color-mix(in srgb, var(--sheet-ink) 18%, transparent) calc(2rem - 1px) 2rem
+  );
+  background-attachment: local;
 }
 
 .cartiglio .contact-form__input:focus-visible,
@@ -145,71 +198,103 @@
   outline-offset: var(--personal-focus-offset);
 }
 
+/* The button, the anti-spam check, the feedback and the author share the last row. */
 .cartiglio__send {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--personal-space-2) var(--personal-space-4);
+  gap: var(--personal-space-3) var(--personal-space-4);
+  padding-top: var(--personal-space-1, 0.25rem);
 }
-
 .cartiglio .contact-form__turnstile:empty {
   display: none;
 }
-
 /* A visible check takes its own line above the button. */
 .cartiglio .contact-form__turnstile {
   flex-basis: 100%;
 }
-
 .cartiglio .contact-form__submit {
   min-height: var(--personal-target);
   padding: 0 var(--personal-space-6);
+  border: 0;
   border-radius: 0;
   background: var(--cartouche-ink);
-  color: var(--cartouche-paper);
+  color: var(--personal-surface);
   font: 500 0.95rem var(--personal-font-mono);
 }
-
 .cartiglio .contact-form__submit::after {
   content: ' →';
 }
-
 .cartiglio .contact-form__feedback {
+  flex-basis: 100%;
+  order: 1;
   margin: 0;
   min-height: 0;
   color: var(--personal-accent);
   font-family: var(--personal-font-mono);
 }
-
+.cartiglio .contact-form__feedback:empty {
+  display: none;
+}
 .cartiglio .contact-form__error {
   font-size: 0.8rem;
 }
-
 .cartiglio__foot {
+  margin: 0 0 0 auto;
   font: 400 0.7rem var(--personal-font-mono);
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--personal-muted);
+}
+
+/* After sending: the fields give way to the thanks, written by hand. The feedback is still
+   the one read aloud, so it stays in the page, out of sight. */
+.cartiglio[data-sent] :is(.contact-form__field, .contact-form__submit, .contact-form__turnstile) {
+  display: none;
+}
+.cartiglio[data-sent] .contact-form__feedback {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.cartiglio[data-sent] .cartiglio__foot {
+  margin-left: 0;
+}
+.cartiglio__thanks {
+  display: grid;
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--sheet-ink);
+  font: 700 2rem/1.15 var(--personal-font-hand);
+}
+.cartiglio__thanks > :not(:first-child) {
+  color: var(--personal-muted);
+  font-size: 0.75em;
 }
 
 @media (max-width: 40rem) {
   .contact-page {
     align-content: start;
     padding-block: var(--personal-space-6);
-    background:
-      repeating-linear-gradient(0deg, transparent 0 119px, var(--personal-chart-grid) 119px 120px),
-      repeating-linear-gradient(90deg, transparent 0 119px, var(--personal-chart-grid) 119px 120px),
-      var(--personal-chart-sea-2);
   }
-
-  .cartiglio__title,
+  .contact-sea[data-contact-sea='wide'] {
+    display: none;
+  }
+  .contact-sea[data-contact-sea='narrow'] {
+    display: block;
+  }
+  .cartiglio__paper {
+    clip-path: var(--tear-narrow);
+  }
   .cartiglio .contact-form__fields {
     grid-template-columns: 1fr;
   }
-
-  .cartiglio__meta {
-    justify-items: start;
-    grid-row: 1;
+  .cartiglio__foot {
+    flex-basis: 100%;
+    margin-left: 0;
   }
 }
 

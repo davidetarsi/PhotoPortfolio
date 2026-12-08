@@ -1,6 +1,8 @@
 import { mergeTexts } from '/src/api/index.js';
 import { personalTexts } from '../texts.it.js';
 import { backTarget, MAIN_PAGE } from './back-target.js';
+import { contactSea } from './contact-sea.js';
+import { CARTOUCHE_SEED, tornOutline } from '../photography/paper/torn.js';
 
 const FIELDS = [
   ['name', 'namePlaceholder'],
@@ -52,6 +54,34 @@ function sendCell(form) {
   if (feedback) cell.append(feedback);
 }
 
+// The message after sending, split for the hand: its first sentence, then the rest.
+function thanksLines(message) {
+  const match = /^(.*?[.!?])\s+(\S.*)$/s.exec(message.trim());
+  return match ? [match[1], match[2]] : [message.trim()];
+}
+
+/**
+ * Once the form says it sent the message, the sheet drops its fields and shows that message
+ * written by hand. The form's own feedback stays the one read aloud; focus, which was on the
+ * button now hidden, goes back to the title.
+ */
+function showThanksWhenSent({ sheet, form, heading, successMessage }) {
+  const feedback = form.querySelector('.contact-form__feedback');
+  const cell = form.querySelector('.cartiglio__send');
+  if (!feedback || !cell || !successMessage) return;
+  const observer = new MutationObserver(() => {
+    if (feedback.textContent.trim() !== successMessage.trim()) return;
+    observer.disconnect();
+    const thanks = element('p', { className: 'cartiglio__thanks', attrs: { 'aria-hidden': 'true' } });
+    thanks.append(...thanksLines(successMessage).map(line => element('span', { text: line })));
+    cell.prepend(thanks);
+    sheet.setAttribute('data-sent', '');
+    heading.tabIndex = -1;
+    heading.focus();
+  });
+  observer.observe(feedback, { childList: true, characterData: true, subtree: true });
+}
+
 /**
  * Renders the contact page into `root`: the back link and the cartouche with the form.
  * Title, text and the message after sending come from the dashboard when it saved them.
@@ -91,14 +121,20 @@ export async function mountContactPage({ root, win, referrer, texts, siteConfig,
     text: pageTexts.about.heading,
     attrs: { id: 'contact-heading', 'data-field': 'texts.about.heading' },
   });
-  const meta = element('p', { className: 'cartiglio__meta' });
-  meta.append(element('span', { text: copy.sheet }), element('span', { text: copy.scale }));
+  const meta = element('p', { className: 'cartiglio__meta', text: `${copy.sheet} · ${copy.scale}` });
   const body = element('p', {
     className: 'cartiglio__body',
     text: pageTexts.about.body,
     attrs: { id: 'contact-body', 'data-field': 'texts.about.body' },
   });
-  title.append(heading, meta, body);
+  title.append(meta, heading, body);
+
+  // One torn sheet held by tape, as on the chart: the tear clips only the paper behind
+  // the form, so focus rings stay whole. Phones get a deeper tear, as the sheet is narrower.
+  const paper = element('span', { className: 'cartiglio__paper', attrs: { 'aria-hidden': 'true' } });
+  paper.style.setProperty('--tear-wide', tornOutline(CARTOUCHE_SEED, 0.4));
+  paper.style.setProperty('--tear-narrow', tornOutline(CARTOUCHE_SEED, 0.9));
+  const tape = element('span', { className: 'cartiglio__tape', attrs: { 'aria-hidden': 'true' } });
 
   const form = createForm(
     { ...siteConfig, turnstileSitekey: turnstileSitekey ?? siteConfig.turnstileSitekey },
@@ -113,8 +149,12 @@ export async function mountContactPage({ root, win, referrer, texts, siteConfig,
     text: copy.author(new Date().getFullYear(), site.name),
   });
 
-  sheet.append(title, form, foot);
-  root.replaceChildren(back, sheet);
+  form.querySelector('.cartiglio__send')?.append(foot);
+  showThanksWhenSent({ sheet, form, heading, successMessage: pageTexts.about.form.successMessage });
+
+  sheet.append(paper, tape, title, form);
+  if (!foot.isConnected) sheet.append(foot);
+  root.replaceChildren(contactSea('wide'), contactSea('narrow'), back, sheet);
   return { site };
 }
 
