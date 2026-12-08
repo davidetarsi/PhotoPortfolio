@@ -45,11 +45,11 @@ describe('personal navigation slot', () => {
     expect([...nav.querySelectorAll('a')].map(link => [link.textContent, link.getAttribute('href')])).toEqual(
       [
         ['<img src=x onerror=alert(1)>', '/'],
-        ['Software', '/software'],
         ['Fotografia', '/fotografia'],
         ['Contatti', '/contatti'],
       ],
     );
+    expect(nav.querySelector('span[aria-disabled="true"]')?.textContent).toBe('Software');
     expect(nav.querySelector('img')).toBeNull();
   });
 
@@ -61,9 +61,9 @@ describe('personal navigation slot', () => {
     ['/contatti', 3],
   ])('marks only the matching page current at %s', (pathname, currentIndex) => {
     const { nav } = mountAt(pathname);
-    const current = [...nav.querySelectorAll('a[aria-current="page"]')];
+    const current = [...nav.querySelectorAll('[aria-current="page"]')];
     expect(current).toHaveLength(1);
-    expect(current[0]).toBe(nav.querySelectorAll('a')[currentIndex]);
+    expect(current[0]).toBe(nav.querySelectorAll('a, span')[currentIndex]);
   });
 
   it('does not guess the current section for an unknown album path', () => {

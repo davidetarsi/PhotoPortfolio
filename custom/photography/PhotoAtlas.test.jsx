@@ -325,12 +325,24 @@ describe('PhotoAtlas', () => {
     await act(async () => el.querySelector('[data-compass-menu]').click());
     const dialog = document.querySelector('dialog#photo-atlas-menu[open]');
     const header = dialog.querySelector('.personal-dialog__header');
-    const links = [...dialog.querySelectorAll('nav a')];
+    const links = [...dialog.querySelectorAll('nav > *')];
     expect(header.style.clipPath).toMatch(/^polygon\(/);
     // jsdom has no layout: every piece measures 0, so the crease falls after the title.
     expect([header, ...links].map(piece => piece.dataset.fold)).toEqual(['flap', 'crease', 'base', 'base']);
     expect(dialog.querySelector('[data-all-series]')).toBeNull();
     expect(header.style.getPropertyValue('--fold-origin')).toMatch(/px$/);
+  });
+
+  it('shows Software in the menu as plain text, with no link to follow', async () => {
+    const { el } = await render();
+    await act(async () => el.querySelector('[data-compass-menu]').click());
+    const items = [...document.querySelectorAll('dialog#photo-atlas-menu[open] nav > *')];
+    expect(items.map(item => [item.tagName, item.textContent, item.getAttribute('href')])).toEqual([
+      ['SPAN', 'Software', null],
+      ['A', 'Fotografia', '/fotografia'],
+      ['A', 'Contatti', '/contatti'],
+    ]);
+    expect(items[0].getAttribute('aria-disabled')).toBe('true');
   });
 
   it('folds the menu back before closing it, where the system allows motion', async () => {

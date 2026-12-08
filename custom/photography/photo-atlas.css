@@ -640,7 +640,7 @@
   display: grid;
   gap: var(--personal-space-2);
 }
-.photo-atlas__menu-links a {
+.photo-atlas__menu-links > * {
   display: flex;
   min-height: var(--personal-target);
   align-items: center;
@@ -837,7 +837,7 @@
 
 /* The pieces of the sheet: they touch, so the paper is whole; the dialog itself is clear. */
 #photo-atlas-menu .personal-dialog__header,
-#photo-atlas-menu .photo-atlas__menu-links a {
+#photo-atlas-menu .photo-atlas__menu-links > * {
   position: relative;
   box-sizing: border-box;
   background-color: var(--menu-paper);
@@ -859,7 +859,7 @@
   white-space: nowrap;
 }
 /* The links read as the legend of the chart: editorial type, dashed rules, no underline. */
-#photo-atlas-menu .photo-atlas__menu-links a {
+#photo-atlas-menu .photo-atlas__menu-links > * {
   padding: var(--personal-space-2) var(--menu-gutter);
   border-bottom: 1px dashed var(--personal-chart-label-border, var(--personal-border));
   font: 500 1.15rem/1.2 var(--personal-font-editorial);
@@ -869,7 +869,7 @@
   color: var(--personal-accent);
 }
 /* The last link closes the sheet: a wider margin, clear of the phone's bottom edge. */
-#photo-atlas-menu .photo-atlas__menu-links a:last-child {
+#photo-atlas-menu .photo-atlas__menu-links > :last-child {
   padding-bottom: calc(var(--personal-space-6) + env(safe-area-inset-bottom, 0px));
   border-bottom: 0;
 }
