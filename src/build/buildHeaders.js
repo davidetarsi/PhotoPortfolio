@@ -54,7 +54,9 @@ export function buildHeaders(config, options = {}) {
     `img-src 'self' data: ${lista}`,
     conTurnstile(`connect-src 'self' ${lista}${beaconReport}`),
     "form-action 'self'",
-    ...(turnstile ? [`frame-src ${turnstile}`] : []),
+    // 'self' anche qui: frame-src sostituisce default-src per gli iframe, e senza 'self'
+    // l'anteprima della dashboard (il sito in un iframe) resterebbe bianca.
+    ...(turnstile ? [`frame-src 'self' ${turnstile}`] : []),
     // 'self': the dashboard shows the site in an iframe for its preview; no other site can.
     "frame-ancestors 'self'",
     "object-src 'none'",
