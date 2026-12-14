@@ -218,18 +218,42 @@ describe('island spots', () => {
     });
   });
 
-  it('uses the phone spots on compact screens, with more air between the first and the third', () => {
+  it('uses the phone spots on compact screens: a zig-zag right, left, right (Davide, 14/12/2026)', () => {
     expect(siteComposition.compactSlots.map(({ x, y }) => [x, y])).toEqual([
-      [0.29, 0.48],
-      [0.72, 0.41],
-      [0.62, 0.79],
+      [0.7, 0.34],
+      [0.26, 0.49],
+      [0.7, 0.63],
     ]);
-    expect(siteComposition.isletSlot).toEqual({ x: 0.88, y: 0.62 });
+    // The free islet goes under the second print, where a tall phone has open sea.
+    expect(siteComposition.isletSlot).toEqual({ x: 0.2, y: 0.76 });
     const small = cards.map(({ slug }) => ({ slug, width: 120, height: 150 }));
     const { placed } = layoutAlbumPrints(cards.slice(0, 3), phone, small, siteComposition, { compact: true });
     placed.forEach(({ rect }, index) => {
       expect(rect.left + rect.width / 2).toBeCloseTo(siteComposition.compactSlots[index].x * phone.width, 6);
       expect(rect.top + rect.height / 2).toBeCloseTo(siteComposition.compactSlots[index].y * phone.height, 6);
     });
+  });
+
+  // Sizes measured on davidetarsi.com on 14/12/2026: with the old spots, the third print found
+  // no room under the title block and above the rose, and these phones showed two.
+  it.each([
+    ['iPhone in Safari', { width: 390, height: 664 }, { left: 233, top: 553 }],
+    ['small iPhone in Safari', { width: 375, height: 667 }, { left: 218, top: 556 }],
+  ])('fits all three prints on a short phone (%s)', (_name, screen, rose) => {
+    const reserved = [
+      { left: 16, top: 16, width: 320, height: 107 },
+      { left: 16, top: screen.height - 86, width: 112, height: 44 },
+      { left: rose.left, top: rose.top, width: 141, height: 95 },
+    ];
+    const printSizes = [
+      { slug: cards[0].slug, width: 116, height: 169 },
+      { slug: cards[1].slug, width: 116, height: 193 },
+      { slug: cards[2].slug, width: 116, height: 189 },
+    ];
+    const { placed } = layoutAlbumPrints(cards.slice(0, 3), screen, printSizes, siteComposition, {
+      compact: true,
+      reservedRects: reserved,
+    });
+    expect(placed).toHaveLength(3);
   });
 });

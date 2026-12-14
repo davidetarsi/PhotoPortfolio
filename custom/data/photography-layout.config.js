@@ -16,14 +16,16 @@ export const albumComposition = Object.freeze({
     Object.freeze({ x: 0.74, y: 0.34 }),
     Object.freeze({ x: 0.9, y: 0.64 }),
   ]),
-  // Phones and other compact screens: three islands, the first higher and the third lower
-  // for some air, and a small free islet.
+  // Phones and other compact screens: three islands in a zig-zag, right, left, right, the
+  // first just under the title block (Davide, 14/12/2026). It uses the sea under the title,
+  // so three prints fit also on a phone that Safari's bars leave about 660 px high.
   compactSlots: Object.freeze([
-    Object.freeze({ x: 0.29, y: 0.48 }),
-    Object.freeze({ x: 0.72, y: 0.41 }),
-    Object.freeze({ x: 0.62, y: 0.79 }),
+    Object.freeze({ x: 0.7, y: 0.34 }),
+    Object.freeze({ x: 0.26, y: 0.49 }),
+    Object.freeze({ x: 0.7, y: 0.63 }),
   ]),
-  isletSlot: Object.freeze({ x: 0.88, y: 0.62 }),
+  // A small free islet under the second print: tall phones show it, short ones leave it out.
+  isletSlot: Object.freeze({ x: 0.2, y: 0.76 }),
   gap: 8,
   focusMargin: 4,
 });

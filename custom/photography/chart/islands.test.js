@@ -54,10 +54,18 @@ describe('islandPlacements', () => {
   });
 
   it('gives phones three islands and the free islet', () => {
-    const list = islandPlacements([print(20, 300, 120, 160)], phone, { compact: true });
+    // One print on the first phone spot, right under the title block.
+    const list = islandPlacements([print(213, 207, 120, 160)], phone, { compact: true });
     expect(list).toHaveLength(4);
     expect(list.map(item => item.free)).toEqual([false, true, true, true]);
     expect(list[3].shape).toBe(islands.islet);
+  });
+
+  it('leaves the free islet out on a phone where a print hangs over its spot', () => {
+    const list = islandPlacements([print(213, 207, 120, 160), print(20, 560, 120, 160)], phone, {
+      compact: true,
+    });
+    expect(list.some(item => item.shape === islands.islet)).toBe(false);
   });
 });
 

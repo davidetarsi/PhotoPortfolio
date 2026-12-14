@@ -714,9 +714,9 @@ describe('PhotoAtlas', () => {
     try {
       stageSize = { width: 390, height: 844 };
       const { el } = await render();
-      // Here the second print hangs over the islet's spot, so the islet stays off the chart.
+      // A tall phone has open sea under the second print: the islet is there too.
       const numbers = [...el.querySelectorAll('[data-island]')].map(island => island.dataset.island);
-      expect(numbers).toEqual(['1', '2', '3']);
+      expect(numbers).toEqual(['1', '2', '3', '4']);
     } finally {
       window.matchMedia = matchMedia;
     }
