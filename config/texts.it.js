@@ -244,7 +244,9 @@ export const texts = {
       categoryLabel: 'Categoria',
       categoryNone: 'Nessuna',
       featuredLabel: 'In evidenza',
-      featuredCount: '{n} di {max}',
+      featuredCount: '{n} di {max} in evidenza',
+      // A featured album: its place in the order of the albums, which the site follows.
+      featuredPosition: '{pos}° di {n} in evidenza (massimo {max})',
       featuredFull: 'Al massimo {n} album in evidenza: prima togline uno.',
       featuredOnPhones: "Sui telefoni si vedono i primi {n}, nell'ordine degli album.",
       gridView: 'Vista griglia',
