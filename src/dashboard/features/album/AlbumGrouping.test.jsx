@@ -86,7 +86,21 @@ describe('category and featured on an album', () => {
     expect(screen.getByText(count)).toBeTruthy();
     expect(screen.queryByText(t.featuredHint ?? '\u0000')).toBeNull();
     fireEvent.click(toggle);
-    await waitFor(() => expect(screen.getByText(formatText(t.featuredCount, { n: 2, max: 5 }))).toBeTruthy());
+    // Now featured, and first in the album order.
+    await waitFor(() =>
+      expect(screen.getByText(formatText(t.featuredPosition, { pos: 1, n: 2, max: 5 }))).toBeTruthy(),
+    );
+  });
+
+  it("says a featured album's place, in the order of the albums, not how many are featured", async () => {
+    renderAt('/album/notte', [
+      album('calcio', { featured: true }),
+      album('mare'),
+      album('notte', { featured: true }),
+      album('neve', { featured: true }),
+    ]);
+    await screen.findByRole('checkbox', { name: t.featuredLabel });
+    expect(screen.getByText(formatText(t.featuredPosition, { pos: 2, n: 3, max: 5 }))).toBeTruthy();
   });
 
   it('says how many featured albums phones show, when the site sets it', async () => {
