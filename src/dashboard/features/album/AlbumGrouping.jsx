@@ -9,10 +9,13 @@ const t = texts.admin.album;
 /**
  * The album's category (or none) and whether it is featured. A sixth featured album is
  * refused with a message: the dashboard never picks one to turn off by itself.
+ * A featured album says its place among the featured ones, which is the order the site
+ * shows them in; any other album says how many are featured out of the maximum.
  * @param {{album: object, categories: Array, featuredTotal: number,
+ *   featuredPosition?: number|null,
  *   onChange: (fields: {category?: string|null, featured?: boolean}) => void}} props
  */
-export function AlbumGrouping({ album, categories, featuredTotal, onChange }) {
+export function AlbumGrouping({ album, categories, featuredTotal, featuredPosition = null, onChange }) {
   const [refused, setRefused] = useState(false);
   const selectId = useId();
   const hintId = useId();
@@ -58,7 +61,13 @@ export function AlbumGrouping({ album, categories, featuredTotal, onChange }) {
           <span>{t.featuredLabel}</span>
         </label>
         <span id={hintId} className="dash-check__count">
-          {formatText(t.featuredCount, { n: featuredTotal, max: MAX_FEATURED_ALBUMS })}
+          {featured && featuredPosition
+            ? formatText(t.featuredPosition, {
+                pos: featuredPosition,
+                n: featuredTotal,
+                max: MAX_FEATURED_ALBUMS,
+              })
+            : formatText(t.featuredCount, { n: featuredTotal, max: MAX_FEATURED_ALBUMS })}
         </span>
       </div>
       {onPhones && (

@@ -248,7 +248,9 @@ export const texts = {
       categoryLabel: 'Category',
       categoryNone: 'None',
       featuredLabel: 'Featured',
-      featuredCount: '{n} of {max}',
+      featuredCount: '{n} of {max} featured',
+      // A featured album: its place in the order of the albums, which the site follows.
+      featuredPosition: 'No. {pos} of {n} featured (at most {max})',
       featuredFull: 'At most {n} featured albums: turn one off first.',
       featuredOnPhones: 'Phones show the first {n}, in album order.',
       gridView: 'Grid view',
