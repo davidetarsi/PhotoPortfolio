@@ -78,6 +78,16 @@ export function featuredCount(albums) {
   return albums.filter(album => album.featured === true).length;
 }
 
+/**
+ * A featured album's place among the featured ones, in the order of the albums (the order
+ * the site's pages show them in), from 1; null when the album is not featured.
+ * @returns {number|null}
+ */
+export function featuredPosition(albums, slug) {
+  const index = albums.filter(album => album.featured === true).findIndex(album => album.slug === slug);
+  return index === -1 ? null : index + 1;
+}
+
 /** Whether this site manages categories from the dashboard (config/admin.config.js). */
 export function categoriesEnabled() {
   return adminConfig.categories === true;
