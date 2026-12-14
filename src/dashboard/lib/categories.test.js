@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { editCategory, featuredCount, freeMarkers, newCategory, removeCategory } from './categories.js';
+import {
+  editCategory,
+  featuredCount,
+  featuredPosition,
+  freeMarkers,
+  newCategory,
+  removeCategory,
+} from './categories.js';
 import { MAX_CATEGORY_TITLE } from '../../shared/content-rules.js';
 import { texts } from '../../../config/texts.config.js';
 import { formatText } from '../../shared/formatText.js';
@@ -151,5 +158,17 @@ describe('featuredCount', () => {
     expect(featuredCount([album('a', { featured: true }), album('b'), album('c', { featured: false })])).toBe(
       1,
     );
+  });
+});
+
+describe('featuredPosition', () => {
+  const albums = [album('a', { featured: true }), album('b'), album('c', { featured: true })];
+  it("is the album's place among the featured ones, in the order of the albums", () => {
+    expect(featuredPosition(albums, 'a')).toBe(1);
+    expect(featuredPosition(albums, 'c')).toBe(2);
+  });
+  it('is null for an album that is not featured', () => {
+    expect(featuredPosition(albums, 'b')).toBeNull();
+    expect(featuredPosition(albums, 'nessuno')).toBeNull();
   });
 });

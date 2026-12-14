@@ -11,7 +11,7 @@ import { Button } from '../../ui/Button.jsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.jsx';
 import { AlbumDetails } from './AlbumDetails.jsx';
 import { AlbumGrouping } from './AlbumGrouping.jsx';
-import { categoriesEnabled, featuredCount } from '../../lib/categories.js';
+import { categoriesEnabled, featuredCount, featuredPosition } from '../../lib/categories.js';
 import { PhotoGrid } from './PhotoGrid.jsx';
 import { UploadPanel } from './UploadPanel.jsx';
 import { photoCount } from '../../lib/album-summary.js';
@@ -92,6 +92,7 @@ export function AlbumScreen() {
           album={album}
           categories={categories ?? []}
           featuredTotal={featuredCount(albums)}
+          featuredPosition={featuredPosition(albums, slug)}
           onChange={updateAlbum}
         />
       )}
