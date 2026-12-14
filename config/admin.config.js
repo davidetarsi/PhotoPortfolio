@@ -9,4 +9,7 @@ export const adminConfig = {
   categories: true,
   // Phones show only the first featured albums on the chart: the dashboard says how many.
   featuredOnPhones: albumComposition.compactVisible,
+  // The home page goes straight to the photography chart, which shows no home image:
+  // the Site screen leaves "Home image" out (Davide, 14/12/2026).
+  homeImage: false,
 };
