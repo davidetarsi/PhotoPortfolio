@@ -53,7 +53,6 @@ export const personalTexts = {
       coverAlt: (title, description) =>
         `Copertina della serie ${title}${description ? `: ${description}` : ''}`,
       coverMissing: 'Copertina non disponibile',
-      cta: 'Apri album →',
     },
     catalog: {
       eyebrow: 'Archivio fotografico',
