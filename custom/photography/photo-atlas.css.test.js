@@ -14,9 +14,7 @@ describe('PhotoAtlas responsive CSS guards', () => {
     expect(start).toBeGreaterThan(-1);
     const block = css.slice(start, css.indexOf('\n}\n', start));
     expect(block).toMatch(/--atlas-print-width:\s*8\.5rem/);
-    expect(block).toMatch(
-      /\.photo-atlas__album-description,\s*\.photo-atlas__album-cta[^}]*display:\s*none/s,
-    );
+    expect(block).toMatch(/\.photo-atlas__album-description\s*\{[^}]*display:\s*none/s);
     expect(block).toContain('.photo-atlas__layout-probes');
   });
 

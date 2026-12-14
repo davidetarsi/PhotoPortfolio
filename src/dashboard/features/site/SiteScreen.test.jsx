@@ -9,6 +9,8 @@ import { MAX_LINKS } from '../../../shared/content-rules.js';
 import { routes } from '../../App.jsx';
 import { useSaveQueue } from '../../api/drafts.jsx';
 import { fakeWorker, installDialogPolyfill, makeQueryClient, Providers } from '../../test-utils.jsx';
+const adminConfig = vi.hoisted(() => ({ backgroundImageUrl: '', categories: false }));
+vi.mock('../../../../config/admin.config.js', () => ({ adminConfig }));
 const siteStyles = readFileSync(resolve(process.cwd(), 'src/dashboard/features/site/site.css'), 'utf8');
 
 const t = texts.admin.site;
@@ -301,6 +303,18 @@ describe('Site screen', () => {
         },
       });
     }
+
+    it('is left out when the site turns it off (adminConfig.homeImage: false)', async () => {
+      heroWorker(null);
+      adminConfig.homeImage = false;
+      try {
+        renderSite();
+        await row(t.nameLabel);
+        expect(screen.queryByRole('button', { name: new RegExp(`^${t.heroLabel}`) })).toBeNull();
+      } finally {
+        delete adminConfig.homeImage;
+      }
+    });
 
     it('picks a photo of an album as the home image, and saves it at once', async () => {
       const fetchMock = heroWorker(null);
