@@ -195,3 +195,19 @@ it('draws the islands in style A, with the chart tokens, and no more pencil circ
   expect(css).not.toContain('data-route-circle');
   expect(css).not.toContain('photo-atlas__route-dot');
 });
+
+describe('entrance of the chart, sequence C (Davide, 14/12/2026)', () => {
+  const delay = selector => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return css.match(new RegExp(`${escaped}\\s*\\{[^}]*?(?:animation-delay:\\s*|\\s)(\\d*\\.?\\d+)s\\s*(?:backwards)?;`))?.[1];
+  };
+  it('lays the title block down with the sea, so the islands are never alone on the chart', () => {
+    expect(css).toMatch(/\.photo-atlas\[data-entrance\] \.photo-atlas__intro\s*\{[^}]*animation:\s*photo-atlas-lay-flat 0\.6s [^;]*\s0s backwards/);
+  });
+  it('lays the prints right after it, and ends with the rose within about two seconds', () => {
+    expect(delay('.photo-atlas[data-entrance] .photo-atlas__routes > :nth-child(1) .photo-atlas__sheet')).toBe('0.1');
+    expect(delay('.photo-atlas[data-entrance] .photo-atlas__routes > :nth-child(n + 5) .photo-atlas__sheet')).toBe('0.58');
+    expect(css).toMatch(/\[data-route-pen\]\s*\{[^}]*animation:\s*photo-atlas-draw 1\.1s [^;]*\s0\.6s backwards/);
+    expect(css).toMatch(/\.photo-atlas__chart-footer\s*\{[^}]*animation:\s*photo-atlas-appear 0\.7s ease 1\.3s backwards/);
+  });
+});

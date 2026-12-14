@@ -1,8 +1,20 @@
 /* The page's ground from the first paint, before React sets the theme on the page: linked in
-   the head of every page through custom/theme.css. The same values as --personal-bg of each
+   the head of every page through custom/theme.css. The same values as the tokens of each
    theme in themes.css (design-system.test.js keeps them equal): the tokens do not exist yet. */
-html:has(#photography-root, #contact-root),
-html:has(#photography-root, #contact-root) body {
+
+/* The chart page waits on the chart's own sea, not on paper: the chart then rises from the
+   same colours, without a beige moment before it (Davide, 14/12/2026). The gradient of
+   .photo-atlas__chart-stage over the first screen, its deepest colour below. The body lets it
+   show through. */
+html:has(#photography-root) {
+  background: linear-gradient(145deg, #e6edef 0%, #cfdee0 53%, #bbd0d5 100%) 0 0 / 100% 100svh no-repeat;
+  background-color: #bbd0d5;
+}
+html:has(#photography-root) body {
+  background: transparent;
+}
+html:has(#contact-root),
+html:has(#contact-root) body {
   background-color: #f4f0e5;
 }
 html:has(#software-root),
