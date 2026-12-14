@@ -67,7 +67,9 @@ export function buildSecurityHeaders({
     `img-src 'self' data:${photos ? ` ${photos}` : ''}`,
     withTurnstile(withBeacon(`connect-src 'self'${photos ? ` ${photos}` : ''}`, BEACON_REPORT_ORIGIN)),
     "form-action 'self'",
-    ...(turnstile ? [`frame-src ${TURNSTILE_ORIGIN}`] : []),
+    // 'self' too: frame-src replaces default-src for iframes, and without 'self' the
+    // dashboard's preview (the site in an iframe) stays blank as soon as Turnstile is on.
+    ...(turnstile ? [`frame-src 'self' ${TURNSTILE_ORIGIN}`] : []),
     // 'self': the dashboard shows the site in an iframe for its preview; no other site can.
     "frame-ancestors 'self'",
     "object-src 'none'",
