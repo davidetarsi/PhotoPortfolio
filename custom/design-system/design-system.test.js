@@ -138,11 +138,22 @@ describe('page ground before the page script runs', () => {
     )?.[1];
   };
 
-  it('paints the photography and contact pages with the photography ground', () => {
+  it('paints the contact page with the photography ground', () => {
     const photography = declarations(":where([data-personal-theme='photography'])");
-    expect(
-      ground('html:has(#photography-root, #contact-root),\nhtml:has(#photography-root, #contact-root) body'),
-    ).toBe(photography['--personal-bg']);
+    expect(ground('html:has(#contact-root),\nhtml:has(#contact-root) body')).toBe(photography['--personal-bg']);
+  });
+
+  it('paints the chart page with the sea of the chart, so the chart rises from its own sea (Davide, 14/12/2026)', () => {
+    const photography = declarations(":where([data-personal-theme='photography'])");
+    const rule = pageGround.match(/html:has\(#photography-root\)\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).toMatch(
+      new RegExp(
+        `linear-gradient\\(\\s*145deg,\\s*${photography['--personal-chart-sea-1']} 0%,\\s*${photography['--personal-chart-sea-2']} 53%,\\s*${photography['--personal-chart-sea-3']} 100%\\s*\\)`,
+      ),
+    );
+    expect(rule).toMatch(new RegExp(`background-color:\\s*${photography['--personal-chart-sea-3']}`));
+    // The body lets the html's sea show through instead of painting its own ground.
+    expect(pageGround).toMatch(/html:has\(#photography-root\) body\s*\{[^}]*background:\s*transparent/);
   });
 
   it('paints the software pages with the software ground', () => {
