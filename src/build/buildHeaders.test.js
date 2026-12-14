@@ -86,6 +86,14 @@ describe('buildHeaders', () => {
     expect(csp).toMatch(/frame-src[^;]*challenges\.cloudflare\.com/);
   });
 
+  it('con Turnstile la dashboard può ancora mostrare il sito nella sua anteprima (frame-src self)', () => {
+    // frame-src sostituisce default-src per gli iframe: senza 'self' l'anteprima della
+    // dashboard (il sito in un iframe) resta bianca appena Turnstile è acceso.
+    const h = buildHeaders({ ...CONFIG, vars: { ...CONFIG.vars, TURNSTILE_SITEKEY: '0x4AAA' } });
+    const csp = h.split('\n').find(r => r.includes('Content-Security-Policy'));
+    expect(csp).toMatch(/frame-src 'self' https:\/\/challenges\.cloudflare\.com/);
+  });
+
   it('senza Turnstile non nomina challenges.cloudflare.com', () => {
     // Autorizzare un dominio che non si usa allarga la policy senza
     // motivo: chi tiene Turnstile spento non deve pagarne il prezzo.
