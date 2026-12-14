@@ -65,6 +65,15 @@ describe('buildSecurityHeaders', () => {
     );
   });
 
+  it('lets the dashboard frame the site for its preview also with Turnstile on (Davide, 14/12/2026)', () => {
+    // frame-src replaces default-src for iframes: with only Turnstile's origin the preview
+    // stayed blank in production.
+    const admin = applySecurityHeaders(new Response('x'), { TURNSTILE_SITEKEY: 'k' }, '/admin');
+    expect(admin.headers.get('Content-Security-Policy')).toMatch(
+      /frame-src 'self' https:\/\/challenges\.cloudflare\.com/,
+    );
+  });
+
   it('preserves status, body, content type, cache policy and streams', async () => {
     const original = new Response('content', {
       status: 418,
