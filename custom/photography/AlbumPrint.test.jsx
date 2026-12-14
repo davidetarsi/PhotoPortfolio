@@ -102,3 +102,11 @@ it('fades the cover in whole: hidden until it is loaded', () => {
   const { container } = render(<AlbumPrint card={{ ...card, coverWidth: 1000, coverHeight: 1500 }} />);
   expect(container.querySelector('.photo-atlas__cover').dataset.reveal).toBe('pending');
 });
+
+it('shows no "Apri album" line, on the chart too: the whole sheet is the link (Davide, 14/12/2026)', () => {
+  const { container, getByRole } = render(<AlbumPrint card={{ ...card, description: 'Inverno' }} />);
+  expect(container.textContent).not.toContain('Apri album');
+  // The description stays on large screens; the link keeps its name for screen readers.
+  expect(container.querySelector('.photo-atlas__album-description').textContent).toBe('Inverno');
+  expect(getByRole('link', { name: /^Apri album Neve/ })).not.toBeNull();
+});

@@ -548,12 +548,6 @@
   font-size: var(--personal-font-size-caption);
   line-height: 1.4;
 }
-.photo-atlas__album-cta {
-  margin-top: auto;
-  font: 400 var(--personal-font-size-caption)/1.4 var(--personal-font-mono);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 
 .photo-atlas__layout-probes {
   position: fixed;
@@ -581,8 +575,7 @@
   .photo-atlas {
     --atlas-print-width: 8.5rem;
   }
-  :is(.photo-atlas__routes, .photo-atlas__layout-probes)
-    :is(.photo-atlas__album-description, .photo-atlas__album-cta) {
+  :is(.photo-atlas__routes, .photo-atlas__layout-probes) .photo-atlas__album-description {
     display: none;
   }
 }
