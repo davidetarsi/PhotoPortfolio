@@ -65,6 +65,13 @@
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;
 }
+.dash-sections__link svg {
+  display: block;
+  flex: none;
+}
+.dash-sections__link span {
+  line-height: 1.2;
+}
 .dash-sections__link.active {
   color: var(--admin-ink);
   border-bottom-color: var(--admin-accent);

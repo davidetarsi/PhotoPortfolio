@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { texts } from '../../../../config/texts.config.js';
 import { useSaveQueue, useSite } from '../../api/drafts.jsx';
 import { fieldPage } from '../../lib/preview.js';
-import { textFields } from '../../lib/site-fields.js';
+import { homeImageEnabled, textFields } from '../../lib/site-fields.js';
 import { useMediaQuery } from '../../ui/useMediaQuery.js';
 import { Button } from '../../ui/Button.jsx';
 import { FieldSheet } from './FieldSheet.jsx';
@@ -121,16 +121,18 @@ export function SiteScreen() {
         {group(
           'home',
           t.groupHome,
-          <HeroField
-            hero={site?.hero}
-            onChange={changeHero}
-            side={wide}
-            onOpen={() => {
-              setPage('/');
-              preview.focus(null);
-            }}
-            onClose={() => {}}
-          />,
+          homeImageEnabled() && (
+            <HeroField
+              hero={site?.hero}
+              onChange={changeHero}
+              side={wide}
+              onOpen={() => {
+                setPage('/');
+                preview.focus(null);
+              }}
+              onClose={() => {}}
+            />
+          ),
         )}
         {group('contact', t.groupContact)}
       </div>
