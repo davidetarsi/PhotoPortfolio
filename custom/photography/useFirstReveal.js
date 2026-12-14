@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 
 /** Longest wait before the chart shows, in ms from the start of the navigation. */
-export const FIRST_REVEAL_CAP_MS = 1000;
+// 3 s: on a phone network the albums and the fonts need more than 1 s, and a chart shown
+// before them came in by pieces (Davide, 14/12/2026).
+export const FIRST_REVEAL_CAP_MS = 3000;
 
 const sinceNavigationStart = () => performance.now();
 

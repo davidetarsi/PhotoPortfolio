@@ -1117,7 +1117,8 @@
 /* Entrance, "the chart being marked" (PhotoAtlas useEntrance, design 07/12/2026). Times from the
    moment the chart shows: the title block and the prints are laid down, the pencil draws the
    route and circles each album as it reaches it, the rose comes last. A print that arrives later
-   is laid down at once. */
+   is laid down at once. Sequence C (Davide, 14/12/2026): the title block comes with the sea and
+   the prints right after it, so the islands are never alone on the chart. */
 @keyframes photo-atlas-lay {
   from {
     opacity: 0;
@@ -1166,30 +1167,30 @@
     animation: photo-atlas-lay 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
   }
   .photo-atlas[data-entrance] .photo-atlas__intro {
-    animation: photo-atlas-lay-flat 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.35s backwards;
+    animation: photo-atlas-lay-flat 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0s backwards;
   }
   .photo-atlas[data-entrance] .photo-atlas__scale {
-    animation: photo-atlas-appear 0.5s ease 0.8s backwards;
+    animation: photo-atlas-appear 0.5s ease 0.3s backwards;
   }
   .photo-atlas[data-entrance] .photo-atlas__routes > :nth-child(1) .photo-atlas__sheet {
-    animation-delay: 0.75s;
+    animation-delay: 0.1s;
   }
   .photo-atlas[data-entrance] .photo-atlas__routes > :nth-child(2) .photo-atlas__sheet {
-    animation-delay: 0.9s;
+    animation-delay: 0.22s;
   }
   .photo-atlas[data-entrance] .photo-atlas__routes > :nth-child(3) .photo-atlas__sheet {
-    animation-delay: 1.05s;
+    animation-delay: 0.34s;
   }
   .photo-atlas[data-entrance] .photo-atlas__routes > :nth-child(4) .photo-atlas__sheet {
-    animation-delay: 1.2s;
+    animation-delay: 0.46s;
   }
   .photo-atlas[data-entrance] .photo-atlas__routes > :nth-child(n + 5) .photo-atlas__sheet {
-    animation-delay: 1.35s;
+    animation-delay: 0.58s;
   }
   .photo-atlas[data-entrance] [data-route-pen] {
-    animation: photo-atlas-draw 1.1s cubic-bezier(0.45, 0, 0.3, 1) 1.45s backwards;
+    animation: photo-atlas-draw 1.1s cubic-bezier(0.45, 0, 0.3, 1) 0.6s backwards;
   }
   .photo-atlas[data-entrance] .photo-atlas__chart-footer {
-    animation: photo-atlas-appear 0.7s ease 2.1s backwards;
+    animation: photo-atlas-appear 0.7s ease 1.3s backwards;
   }
 }

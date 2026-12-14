@@ -13,6 +13,7 @@ import { ChartMarks } from './chart/ChartMarks.jsx';
 import { islandBounds } from './chart/islands.js';
 import { useCompactScreen } from './composition/AlbumComposition.jsx';
 import { useFirstReveal } from './useFirstReveal.js';
+import { useFontsReady } from './useFontsReady.js';
 import { chartCards } from './composition/album-layout.js';
 import { albumComposition } from '../data/photography-layout.config.js';
 import { pixelsPerNauticalMile, withScaleBar } from './chart/scale.js';
@@ -51,7 +52,7 @@ function AllSeriesLink({ onNavigate, reserved = false }) {
 // chart paper. The title and the first two links fold over the rest; the sheet unfolds as it
 // rises, and folds back before it closes (paper-fold.js, photo-atlas.css).
 /** How long the entrance of the chart lasts (photo-atlas.css), with some margin, in ms. */
-const ENTRANCE_MS = 3000;
+const ENTRANCE_MS = 2400;
 
 /**
  * The entrance of the chart, "the chart being marked": true from the moment the chart first
@@ -68,20 +69,6 @@ function useEntrance(revealed) {
     return () => clearTimeout(timer);
   }, [phase]);
   return phase === 'playing';
-}
-
-/** Whether the page's fonts are in; true where the browser cannot tell (tests). */
-function useFontsReady() {
-  const [ready, setReady] = useState(() => !document.fonts?.ready);
-  useEffect(() => {
-    if (ready) return undefined;
-    let active = true;
-    document.fonts.ready.then(() => active && setReady(true));
-    return () => {
-      active = false;
-    };
-  }, [ready]);
-  return ready;
 }
 
 function AtlasMenu({ onClose, compassRef }) {
@@ -159,15 +146,14 @@ export function PhotoAtlas({
 }) {
   const { geometry, geometryError } = useAtlasGeometry(suppliedGeometry);
   const availableCards = loading || cards === null || albumsError ? [] : (cards ?? []);
-  const fontsReady = useFontsReady();
+  const chartDrawn = !loading && Boolean(geometry || geometryError);
+  const fontsReady = useFontsReady(chartDrawn);
   // The first time of the loading (useFirstReveal): the chart shows in one go once the map,
   // the saved words, the fonts and the shape of every print on it are known.
   const printSizesKnown = chartCards(availableCards, albumComposition).every(
     card => !card.coverUrl || (card.coverWidth > 0 && card.coverHeight > 0),
   );
-  const revealed = useFirstReveal(
-    !loading && Boolean(geometry || geometryError) && fontsReady && printSizesKnown,
-  );
+  const revealed = useFirstReveal(chartDrawn && fontsReady && printSizesKnown);
   const entrance = useEntrance(revealed);
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [placedRects, setPlacedRects] = useState([]);
