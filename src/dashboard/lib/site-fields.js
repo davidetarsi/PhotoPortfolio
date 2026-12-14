@@ -3,6 +3,15 @@
  * and written, and what it accepts. Plain JavaScript (no React).
  */
 import { EDITABLE_TEXT_KEYS, MAX_TEXT_LENGTH } from '../../shared/content-rules.js';
+import { adminConfig } from '../../../config/admin.config.js';
+
+/**
+ * Whether the Site screen offers the home image. On unless the site turns it off
+ * (adminConfig.homeImage: false), e.g. when its home page shows no image.
+ */
+export function homeImageEnabled() {
+  return adminConfig.homeImage !== false;
+}
 
 /** The template's own text for a key of EDITABLE_TEXT_KEYS ('about.form.successMessage'). */
 export function defaultText(key, texts) {
