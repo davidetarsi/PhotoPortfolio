@@ -33,7 +33,7 @@ describe('ShareCard', () => {
     expect(SHARE_ROUTE).toBe('M565,455 C745,440 605,50 895,34');
     expect(container.querySelector('[data-share-route]').getAttribute('d')).toBe(SHARE_ROUTE);
     // The route runs between two free islands, as on the chart.
-    expect(container.querySelectorAll('[data-island][data-free]')).toHaveLength(2);
+    expect(container.querySelectorAll('[data-island]')).toHaveLength(2);
     expect(container.querySelectorAll('[data-share-route-end]')).toHaveLength(0);
     expect(container.querySelector('.photo-atlas__grid-labels text')).toBeNull();
     expect(container.querySelector('.photo-atlas__compass-artwork')).not.toBeNull();

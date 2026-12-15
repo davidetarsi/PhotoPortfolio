@@ -11,15 +11,17 @@ const round = value => Math.round(value * 10) / 10;
 const finite = (...values) => values.every(Number.isFinite);
 
 /**
- * One point in the middle of each print, in the order of the prints: the route runs from
- * island to island, under the prints, and shows in the sea between them.
- * @param {Array<{left: number, top: number, width: number, height: number}>} rects
+ * One point on each island's spot, in order: the route runs from island to island, under the
+ * prints, and shows in the sea between them. Spots, not prints: a print the layout moves does
+ * not move the route (Davide, 15/12/2026).
+ * @param {Array<{x: number, y: number}>} spots - Shares of the stage (islandSpots).
+ * @param {{width: number, height: number}} stage
  * @returns {Array<{x: number, y: number}>}
  */
-export function routePoints(rects) {
-  return rects
-    .filter(rect => rect && finite(rect.left, rect.top, rect.width, rect.height))
-    .map(rect => ({ x: round(rect.left + rect.width / 2), y: round(rect.top + rect.height / 2) }));
+export function routePoints(spots, stage) {
+  return spots
+    .filter(spot => spot && finite(spot.x, spot.y))
+    .map(spot => ({ x: round(spot.x * stage.width), y: round(spot.y * stage.height) }));
 }
 
 /**

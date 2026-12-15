@@ -188,15 +188,15 @@ export function PhotoAtlas({
   // The scale bar under the title block: prints and depths keep away from it too.
   const occupiedRects = useMemo(() => withScaleBar(reservedRects), [reservedRects]);
   const compact = useCompactScreen(albumComposition.compactQuery);
-  // The depths keep out of the title block, the scale, the prints and every island; the free
-  // islands move with the stage, so this is a function of its size.
+  // The depths keep out of the title block, the scale and every island, which move with the
+  // stage, so this is a function of its size. Not of the prints: they are taped over the chart
+  // and cover what is under them, so the chart stays the same whatever the albums.
   const labelExclusions = useCallback(
     size => [
       ...occupiedRects,
-      ...placedRects,
-      ...(size.width > 0 ? islandBounds(placedRects, size, { compact, reservedRects: occupiedRects }) : []),
+      ...(size.width > 0 ? islandBounds(size, { compact, reservedRects: occupiedRects }) : []),
     ],
-    [occupiedRects, placedRects, compact],
+    [occupiedRects, compact],
   );
   const handlePlacementChange = useCallback(
     rects =>

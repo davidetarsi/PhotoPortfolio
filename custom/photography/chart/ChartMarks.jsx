@@ -3,7 +3,7 @@ import { rhumbLines, routePath, routePoints } from './route.js';
 import { scaleBar, scaleBarBox, withScaleBar } from './scale.js';
 import { personalTexts } from '../../texts.it.js';
 import { Islands } from './Islands.jsx';
-import { islandPlacements } from './islands.js';
+import { islandPlacements, islandSpots } from './islands.js';
 
 // The centre of the rose in the menu button: the rose (viewBox 100 × 108, ring centred at
 // 50, 58) sits on the button's left and sets its height (AtlasArtwork.jsx, CompassArtwork).
@@ -14,17 +14,18 @@ function roseCenter(button) {
 
 /**
  * Marks drawn on the chart, under the prints and the title block: the rhumb lines leaving the
- * compass rose, the islands the albums are taped on (and the free ones), and the red pencil
- * route from island to island in the order of the prints. The stops carry no number: the
+ * compass rose, the islands (always the same; the albums are taped over them) and the red
+ * pencil route from island to island, up to the last album's. The stops carry no number: the
  * route links the albums, it does not tell an order.
  * @param {{
  *   stageSize: {width: number, height: number},
  *   placedRects: Array<{slug: string, left: number, top: number, width: number, height: number}>,
+ *     only their number counts: the route runs to the island of the last one.
  *   reservedRects: Array<{id?: string, left: number, top: number, width: number, height: number}>,
  *   perMile?: number,
  *   compact?: boolean,
  * }} props - `perMile`: screen pixels for one nautical mile, for the scale under the title;
- *   `compact`: phones and small screens, with their own island spots and the free islet.
+ *   `compact`: phones and small screens, with their own island spots and the islet.
  */
 export function ChartMarks({ stageSize, placedRects, reservedRects, perMile = 0, compact = false }) {
   const penId = `route-pen-${useId().replace(/:/g, '')}`;
@@ -32,11 +33,10 @@ export function ChartMarks({ stageSize, placedRects, reservedRects, perMile = 0,
   if (!(width > 0 && height > 0)) return null;
   const center = roseCenter(reservedRects.find(rect => rect.id === 'compass'));
   const rhumbs = center ? rhumbLines(center, stageSize) : [];
-  const placements = islandPlacements(placedRects, stageSize, {
-    compact,
-    reservedRects: withScaleBar(reservedRects),
-  });
-  const points = routePoints(placedRects);
+  // The chart is the same whatever the albums: the islands stand on their spots and the route
+  // runs along them up to the last album's island (Davide, 15/12/2026).
+  const placements = islandPlacements(stageSize, { compact, reservedRects: withScaleBar(reservedRects) });
+  const points = routePoints(islandSpots(placedRects.length, { compact }), stageSize);
   const route = routePath(points, stageSize);
   const intro = reservedRects.find(rect => rect.id === 'intro');
   const scale = intro ? scaleBar(perMile) : null;

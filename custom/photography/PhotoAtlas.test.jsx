@@ -695,15 +695,13 @@ describe('PhotoAtlas', () => {
     });
   });
 
-  it('draws the five islands of the chart: albums on the first ones, the others free', async () => {
+  it('draws the five islands of the chart, the albums taped on the first ones', async () => {
     const { el } = await render();
-    const islandsEls = [...el.querySelectorAll('[data-island]')];
-    expect(islandsEls).toHaveLength(5);
-    const placed = el.querySelectorAll('.photo-atlas__routes [data-atlas-print]').length;
-    expect(islandsEls.filter(island => !island.hasAttribute('data-free'))).toHaveLength(placed);
+    expect(el.querySelectorAll('[data-island]')).toHaveLength(5);
+    expect(el.querySelectorAll('.photo-atlas__routes [data-atlas-print]').length).toBeGreaterThan(0);
   });
 
-  it('on a phone draws the three phone islands, and the free islet where it has room', async () => {
+  it('on a phone draws the three phone islands and the islet', async () => {
     const matchMedia = window.matchMedia;
     window.matchMedia = query => ({
       matches: true,
@@ -714,7 +712,6 @@ describe('PhotoAtlas', () => {
     try {
       stageSize = { width: 390, height: 844 };
       const { el } = await render();
-      // A tall phone has open sea under the second print: the islet is there too.
       const numbers = [...el.querySelectorAll('[data-island]')].map(island => island.dataset.island);
       expect(numbers).toEqual(['1', '2', '3', '4']);
     } finally {
