@@ -20,15 +20,49 @@ describe('ChartMarks', () => {
     expect(container.querySelectorAll('.photo-atlas__route text')).toHaveLength(0);
   });
 
-  it('draws each album on its island and the free islands, under the route', () => {
-    // Clear of the free islands: on the first island's spot and up in the top right corner.
-    const rects = [print('a', 165, 404), print('b', 1000, 40)];
-    const { container } = render(<ChartMarks stageSize={stageSize} placedRects={rects} reservedRects={[]} />);
+  it('draws the same five islands under the route whatever the albums (Davide, 15/12/2026)', () => {
+    const islandsOf = rects =>
+      render(
+        <ChartMarks stageSize={stageSize} placedRects={rects} reservedRects={[]} />,
+      ).container.querySelector('.photo-atlas__islands').outerHTML;
+    const one = islandsOf([print('a', 165, 404)]);
+    cleanup();
+    const five = islandsOf(['a', 'b', 'c', 'd', 'e'].map((slug, i) => print(slug, 100 + i * 200, 100)));
+    cleanup();
+    const none = islandsOf([]);
+    expect(five).toBe(one);
+    expect(none).toBe(one);
+    const { container } = render(
+      <ChartMarks
+        stageSize={stageSize}
+        placedRects={[print('a', 1, 1), print('b', 9, 9)]}
+        reservedRects={[]}
+      />,
+    );
     const islandsEls = [...container.querySelectorAll('[data-island]')];
     expect(islandsEls).toHaveLength(5);
-    expect(islandsEls.filter(el => el.hasAttribute('data-free'))).toHaveLength(3);
     const route = container.querySelector('[data-route]');
     expect(islandsEls[0].compareDocumentPosition(route) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('draws the route only up to the last album, along the legs of the whole route', () => {
+    const routeOf = count =>
+      render(
+        <ChartMarks
+          stageSize={stageSize}
+          placedRects={['a', 'b', 'c', 'd', 'e']
+            .slice(0, count)
+            .map((slug, i) => print(slug, 100 + i * 200, 100))}
+          reservedRects={[]}
+        />,
+      )
+        .container.querySelector('[data-route]')
+        .getAttribute('d');
+    const three = routeOf(3);
+    cleanup();
+    const five = routeOf(5);
+    expect(three.match(/C/g)).toHaveLength(2);
+    expect(five.startsWith(three)).toBe(true);
   });
 
   it('keeps the islands off the title block', () => {
@@ -76,7 +110,7 @@ describe('ChartMarks', () => {
     expect(container.querySelectorAll('[data-rhumb]')).toHaveLength(0);
   });
 
-  it('follows the layout when the prints move', () => {
+  it('keeps the route where it is when a print moves off its spot', () => {
     const first = [print('a', 100, 100), print('b', 500, 100)];
     const { container, rerender } = render(
       <ChartMarks stageSize={stageSize} placedRects={first} reservedRects={[]} />,
@@ -85,7 +119,7 @@ describe('ChartMarks', () => {
     rerender(
       <ChartMarks stageSize={stageSize} placedRects={[print('a', 100, 300), first[1]]} reservedRects={[]} />,
     );
-    expect(container.querySelector('[data-route]').getAttribute('d')).not.toBe(before);
+    expect(container.querySelector('[data-route]').getAttribute('d')).toBe(before);
   });
 
   it('draws the scale in nautical miles under the title block', () => {

@@ -49,7 +49,18 @@ describe('HeartsScreen', () => {
     expect(rows[0].textContent).toContain(formatText(t.count, { n: 3 }));
     expect(rows[1].textContent).toContain(t.countOne);
     const date = new Date(HEARTS[0].lastLikedAt).toLocaleDateString(siteConfig.language ?? 'it-IT');
-    expect(rows[0].textContent).toContain(formatText(t.lastLiked, { data: date }));
+    expect(rows[0].textContent).toContain(date);
+  });
+
+  it('shows the time of the last heart too, not only its day (Davide, 15/12/2026)', async () => {
+    const at = Date.UTC(2026, 11, 15, 13, 7);
+    fakeWorker({ 'GET /api/admin/hearts': { hearts: [{ ...HEARTS[0], lastLikedAt: at }] } });
+    renderScreen();
+    const [row] = await screen.findAllByRole('listitem');
+    const language = siteConfig.language ?? 'it-IT';
+    const day = new Date(at).toLocaleDateString(language);
+    const time = new Date(at).toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' });
+    expect(row.querySelector('time').textContent).toBe(formatText(t.lastLiked, { data: `${day} ${time}` }));
   });
 
   it('shows the count without a date when the date is missing', async () => {

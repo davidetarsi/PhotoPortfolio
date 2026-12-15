@@ -18,7 +18,6 @@ const SHARE_ISLANDS = [
 ].map(({ number, shape, at: [x, y], width }) => ({
   number,
   shape,
-  free: true,
   scale: 1,
   rect: { left: x - width / 2, top: y - width * 0.25, width, height: width * 1.4 },
 }));
