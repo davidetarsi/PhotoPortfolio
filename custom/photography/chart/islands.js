@@ -2,19 +2,18 @@ import islandsData from '../geo/generated/islands.json';
 import { albumComposition } from '../../data/photography-layout.config.js';
 
 /**
- * The islands of the photography chart (design "isole degli album", 07/12/2026): album N is
- * taped on island N, and the islands without an album stay on the chart, whole and free.
+ * The islands of the photography chart (design "isole degli album", 07/12/2026). The chart is
+ * the same whatever albums it shows (Davide, 15/12/2026): every island stands whole on its spot,
+ * and album N is taped over island N without changing it.
  * Shapes come from islands.json (scripts/maps/islands.js), in print widths with the origin on
- * the tape — the middle of the print's top edge.
+ * the tape — the middle of the top edge of the print the island was drawn for.
  */
 
-/** Islands grow with their print, up to this many px: a wide print does not swell them. */
+/** An island is as wide as a print this many px wide, at most. */
 export const MAX_ISLAND_SCALE = 200;
-/** How far above its print's bottom edge an island must stop, in island-scale units. */
-const BOTTOM_MARGIN = 0.1;
-/** A free island stands as if under an invisible print this wide (share of the chart, capped). */
-const FREE_PRINT_SHARE = 0.36;
-/** An island in the way of the title block or another print shrinks by these steps, down to 0.3. */
+/** An island stands as if under an invisible print this wide (share of the chart, capped). */
+const ISLAND_PRINT_SHARE = 0.36;
+/** An island in the way of the title block, the rose or the scale shrinks by these steps, down to 0.3. */
 const SCALE_STEPS = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3];
 /** Room kept between an island and what it keeps off, in px. */
 const CLEARANCE = 4;
@@ -22,32 +21,22 @@ const CLEARANCE = 4;
 const round = value => Math.round(value * 10) / 10;
 
 /**
- * The outline of an island under (or, when free, around) a print.
+ * The outline of an island, whole, in the rect of the print it was drawn for.
  * @param {{coast: number[][], rocks: Array<{at: number[], size: number, cross: boolean}>}} shape
- * @param {{left: number, top: number, width: number, height: number}} rect - The print.
- * @param {{free?: boolean, scale?: number}} [options] - A free island shows whole: nothing is
- *   squeezed. `scale` shrinks the island (islandPlacements): around its tape, or around its
- *   middle when free.
+ * @param {{left: number, top: number, width: number, height: number}} rect
+ * @param {{scale?: number}} [options] - `scale` shrinks the island around its middle
+ *   (islandPlacements), where it stands.
  * @returns {{path: string, rocks: Array<{x: number, y: number, r: number, cross: boolean}>,
  *   bounds: {left: number, top: number, width: number, height: number}}}
  */
-export function islandOutline(shape, rect, { free = false, scale = 1 } = {}) {
+export function islandOutline(shape, rect, { scale = 1 } = {}) {
   const whole = Math.min(rect.width, MAX_ISLAND_SCALE);
   const k = whole * scale;
-  let ox = rect.left + rect.width / 2;
-  let oy = rect.top;
-  if (free) {
-    // No tape holds a free island: it shrinks where it stands.
-    const xs = shape.coast.map(([x]) => x);
-    const ys = shape.coast.map(([, y]) => y);
-    ox += ((Math.min(...xs) + Math.max(...xs)) / 2) * (whole - k);
-    oy += ((Math.min(...ys) + Math.max(...ys)) / 2) * (whole - k);
-  }
-  // Below the tape the island may not reach the print's bottom edge: squeeze that part.
-  const deepest = Math.max(...shape.coast.map(([, y]) => y));
-  const room = rect.height / k - BOTTOM_MARGIN;
-  const squeeze = !free && deepest > room ? room / deepest : 1;
-  const at = ([x, y]) => [round(ox + x * k), round(oy + (y > 0 ? y * squeeze : y) * k)];
+  const xs0 = shape.coast.map(([x]) => x);
+  const ys0 = shape.coast.map(([, y]) => y);
+  const ox = rect.left + rect.width / 2 + ((Math.min(...xs0) + Math.max(...xs0)) / 2) * (whole - k);
+  const oy = rect.top + ((Math.min(...ys0) + Math.max(...ys0)) / 2) * (whole - k);
+  const at = ([x, y]) => [round(ox + x * k), round(oy + y * k)];
   const points = shape.coast.map(at);
   const xs = points.map(([x]) => x);
   const ys = points.map(([, y]) => y);
@@ -82,60 +71,59 @@ function keepsOff(shape, rect, options, obstacles) {
 }
 
 /**
- * Which island goes where: the placed prints on islands 1..n, in their order, then the free
- * islands on the spots left; on compact screens three spots and the free islet. An island that
- * would pass under another print (or, when free, reach the title block, the rose or the scale)
- * shrinks just enough to keep off them; a free island that cannot, even at the smallest step,
- * is left off the chart.
- * @param {Array<{left: number, top: number, width: number, height: number}>} placedRects
+ * The islands of the chart, each on its spot (albumComposition.slots, or compactSlots and the
+ * islet on compact screens). They do not depend on the albums: prints are taped over them.
+ * An island that would reach the title block, the rose or the scale shrinks just enough to
+ * keep off them; one that cannot, even at the smallest step, is left off the chart.
  * @param {{width: number, height: number}} stage
  * @param {{compact?: boolean, reservedRects?: Array<object>}} [options]
- * @returns {Array<{number: number, shape: object, rect: object, free: boolean, scale: number}>}
+ * @returns {Array<{number: number, shape: object, rect: object, scale: number}>}
  */
-export function islandPlacements(placedRects, stage, { compact = false, reservedRects = [] } = {}) {
+export function islandPlacements(stage, { compact = false, reservedRects = [] } = {}) {
   const slots = compact ? albumComposition.compactSlots : albumComposition.slots;
-  const freeWidth = Math.min(MAX_ISLAND_SCALE, stage.width * FREE_PRINT_SHARE);
-  const freeRect = ({ x, y }, width = freeWidth) => ({
+  const width = Math.min(MAX_ISLAND_SCALE, stage.width * ISLAND_PRINT_SHARE);
+  const spotRect = ({ x, y }) => ({
     left: x * stage.width - width / 2,
     top: y * stage.height - width * 0.7,
     width,
     height: width * 1.4,
   });
-  const list = slots.map((slot, index) =>
-    index < placedRects.length
-      ? { number: index + 1, shape: islandsData.islands[index], rect: placedRects[index], free: false }
-      : { number: index + 1, shape: islandsData.islands[index], rect: freeRect(slot), free: true },
-  );
+  const list = slots.map((slot, index) => ({
+    number: index + 1,
+    shape: islandsData.islands[index],
+    rect: spotRect(slot),
+  }));
   if (compact)
     list.push({
       number: list.length + 1,
       shape: islandsData.islet,
-      rect: freeRect(albumComposition.isletSlot),
-      free: true,
+      rect: spotRect(albumComposition.isletSlot),
     });
   return list.flatMap(item => {
-    // An album island is held by its print, which the layout keeps off the title block, the
-    // rose and the scale: only its edge can slip under them, and they cover it. Free islands
-    // and every island next to another print keep clear.
-    const others = placedRects.filter(rect => rect !== item.rect);
-    const obstacles = item.free ? [...reservedRects, ...others] : others;
-    const scale = SCALE_STEPS.find(step =>
-      keepsOff(item.shape, item.rect, { free: item.free, scale: step }, obstacles),
-    );
-    if (scale) return [{ ...item, scale }];
-    return item.free ? [] : [{ ...item, scale: SCALE_STEPS.at(-1) }];
+    const scale = SCALE_STEPS.find(step => keepsOff(item.shape, item.rect, { scale: step }, reservedRects));
+    return scale ? [{ ...item, scale }] : [];
   });
 }
 
 /**
+ * Where the route stops: the spots of the first `count` islands, as shares of the chart.
+ * @param {number} count - The albums on the chart.
+ * @param {{compact?: boolean}} [options]
+ * @returns {Array<{x: number, y: number}>}
+ */
+export function islandSpots(count, { compact = false } = {}) {
+  const slots = compact ? albumComposition.compactSlots : albumComposition.slots;
+  return slots.slice(0, Math.max(0, count));
+}
+
+/**
  * The area of every island on the chart, for the depths written in the sea to keep out of.
- * @param {Array<object>} placedRects
  * @param {{width: number, height: number}} stage
  * @param {{compact?: boolean, reservedRects?: Array<object>}} [options]
  * @returns {Array<{left: number, top: number, width: number, height: number}>}
  */
-export function islandBounds(placedRects, stage, options = {}) {
-  return islandPlacements(placedRects, stage, options).map(
-    ({ shape, rect, free, scale }) => islandOutline(shape, rect, { free, scale }).bounds,
+export function islandBounds(stage, options = {}) {
+  return islandPlacements(stage, options).map(
+    ({ shape, rect, scale }) => islandOutline(shape, rect, { scale }).bounds,
   );
 }

@@ -4,23 +4,23 @@ import { rhumbLines, routePath, routePoints } from './route.js';
 const stage = { width: 600, height: 400 };
 
 describe('pencil route', () => {
-  it('runs through the middle of each print, from island to island, in order', () => {
+  it('runs from island spot to island spot, in order, whatever the prints do', () => {
     expect(
       routePoints(
         [
-          { left: 10, top: 10, width: 100, height: 120 },
-          { left: 300, top: 40, width: 100, height: 120 },
+          { x: 0.1, y: 0.25 },
+          { x: 0.5, y: 0.5 },
         ],
         stage,
       ),
     ).toEqual([
-      { x: 60, y: 70 },
-      { x: 350, y: 100 },
+      { x: 60, y: 100 },
+      { x: 300, y: 200 },
     ]);
   });
 
-  it('skips rectangles that are not finite', () => {
-    expect(routePoints([{ left: Number.NaN, top: 0, width: 10, height: 10 }], stage)).toEqual([]);
+  it('skips spots that are not finite', () => {
+    expect(routePoints([{ x: Number.NaN, y: 0 }], stage)).toEqual([]);
   });
 
   it('draws no line for zero or one album', () => {
