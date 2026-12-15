@@ -6,6 +6,13 @@ import { photoSrc } from '../../api/photos.js';
 import './hearts.css';
 
 const t = texts.admin.hearts;
+const language = siteConfig.language ?? 'it-IT';
+
+/** Day and time of a heart, in the reader's time zone: "15/12/2026 14:07". */
+function heartMoment(ms) {
+  const at = new Date(ms);
+  return `${at.toLocaleDateString(language)} ${at.toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' })}`;
+}
 
 /** The published photos visitors gave a heart, most loved first, as the Worker sorts them. */
 export function HeartsScreen() {
@@ -52,9 +59,7 @@ export function HeartsScreen() {
                 </p>
                 {entry.lastLikedAt !== null && (
                   <time className="dash-heart__date" dateTime={new Date(entry.lastLikedAt).toISOString()}>
-                    {formatText(t.lastLiked, {
-                      data: new Date(entry.lastLikedAt).toLocaleDateString(siteConfig.language ?? 'it-IT'),
-                    })}
+                    {formatText(t.lastLiked, { data: heartMoment(entry.lastLikedAt) })}
                   </time>
                 )}
               </div>
