@@ -2,13 +2,20 @@
 
 Thank you for considering a contribution to this template. This guide explains how to contribute, and the conventions we follow for code clarity.
 
+## Before you start
+
+- **Small fixes** (a typo, a clearer instruction, an obvious bug): open a pull request directly.
+- **Anything bigger** (a new feature, a change to the setup, a new dependency): [open an issue](https://github.com/davidetarsi/PhotoPortfolioTemplate/issues/new/choose) first, so we can agree on the idea before you spend time on it.
+- Issues labelled [`good first issue`](https://github.com/davidetarsi/PhotoPortfolioTemplate/labels/good%20first%20issue) are a good place to start.
+- Security problems go through the [security policy](SECURITY.md), not a public issue.
+
 ## How to Contribute
 
 1. **Fork the repository** — this keeps the git history, so you'll be able to pull in future improvements with a merge.
 2. **Create a branch** from your fork for your work: `git checkout -b feature/my-change`.
 3. **Make your changes** and test them locally with `npm test` — all tests must pass.
 4. **Keep dependencies intentional** — don't add a package without a clear reason. If you do, explain why in the PR description.
-5. **Open a pull request** against the upstream `main` branch. Describe what your change does and why.
+5. **Open a pull request** against the upstream `main` branch and fill in the template. Describe what your change does and why. CI runs lint, tests and build on every pull request.
 
 ## Code Comment Conventions
 
@@ -160,5 +167,11 @@ Open an issue. If something in this guide is unclear, the guide should be cleare
 ## HTML in the browser code
 
 Build HTML with the `html` tag from `src/shared/html.js`: ``el.innerHTML = html`<p>${text}</p>` ``. It escapes every interpolated value, except nested `html` templates. For single values, `textContent` and `setAttribute` are just as good. A test (`src/shared/html-guard.test.js`) fails if a raw template literal is assigned to `innerHTML`.
+
+## Code of conduct
+
+Everyone taking part in this project follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+By submitting a contribution you agree that it is released under the [MIT License](LICENSE), the same license as the project.
 
 Thank you for helping this template stay maintainable.

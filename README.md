@@ -280,7 +280,7 @@ Issues and pull requests are welcome. If you've built something with this templa
 
 If you fix something in `src/`, consider contributing it back upstream — that way the next person who forks it gets the fix for free, and you won't have to re-apply it on every merge.
 
-**How to contribute:** See [`CONTRIBUTING.md`](CONTRIBUTING.md) for conventions on code comments, commit messages, and the contribution workflow.
+**How to contribute:** See [`CONTRIBUTING.md`](CONTRIBUTING.md) for conventions on code comments, commit messages, and the contribution workflow. Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md); security problems go through the [security policy](SECURITY.md).
 
 ## ⭐ If this was useful
 

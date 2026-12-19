@@ -1,0 +1,46 @@
+name: 🐛 Bug report
+description: Something does not work as it should, during setup or on the site.
+labels: ['bug']
+body:
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      options:
+        - Setup (infrastructure, secrets, deploy)
+        - Public site
+        - Dashboard (/admin)
+        - Local development
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect instead? Paste the exact error message if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `npm run setup`
+        2. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Template commit
+      description: The upstream commit your fork last pulled, from `git log upstream/main -1`.
+  - type: input
+    id: environment
+    attributes:
+      label: Node.js version, browser and operating system
+      placeholder: e.g. Node 22.12, Firefox 140, macOS 15
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or anything else
+      description: Please remove keys, tokens and account IDs before pasting logs.
