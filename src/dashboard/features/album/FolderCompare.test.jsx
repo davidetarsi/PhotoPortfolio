@@ -97,7 +97,9 @@ describe('FolderCompare', () => {
   });
 
   it('with few matches it warns with the counts, and uploading stays possible', () => {
-    renderCompare({ photos: ['a', 'b', 'c'].map(n => ({ name: `${n}.webp`, width: 4, height: 3, uploadedAt: 1 })) });
+    renderCompare({
+      photos: ['a', 'b', 'c'].map(n => ({ name: `${n}.webp`, width: 4, height: 3, uploadedAt: 1 })),
+    });
     pick([file('a.jpg'), file('x.jpg')]);
     expect(screen.getByText(formatText(c.fewMatches, { trovate: 1, totale: 3 }))).toBeTruthy();
     expect(screen.getByRole('button', { name: c.uploadAll }).disabled).toBe(false);

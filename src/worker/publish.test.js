@@ -58,7 +58,10 @@ describe('publishStep', () => {
 
   it('moves the hearts of a replaced photo to its replacement, and publishes no replaces', async () => {
     const env = makeEnv({
-      '_hearts/notte.json': { 'a.webp': { count: 1, lastLikedAt: 5 }, 'b.webp': { count: 3, lastLikedAt: 9 } },
+      '_hearts/notte.json': {
+        'a.webp': { count: 1, lastLikedAt: 5 },
+        'b.webp': { count: 3, lastLikedAt: 9 },
+      },
       'draft/albums/notte/manifest.json': [photo('a.webp'), { ...photo('b-2.webp'), replaces: ['b.webp'] }],
       'staging/notte/b-2.webp': 'B2',
     });
@@ -75,13 +78,18 @@ describe('publishStep', () => {
   it('follows a chain of replacements back to the published photo', async () => {
     const env = makeEnv({
       '_hearts/notte.json': { 'b.webp': { count: 2, lastLikedAt: 7 } },
-      'draft/albums/notte/manifest.json': [photo('a.webp'), { ...photo('b-3.webp'), replaces: ['b-2.webp', 'b.webp'] }],
+      'draft/albums/notte/manifest.json': [
+        photo('a.webp'),
+        { ...photo('b-3.webp'), replaces: ['b-2.webp', 'b.webp'] },
+      ],
       'staging/notte/b-3.webp': 'B3',
     });
 
     await publishStep(env);
 
-    expect(json(env.PRIVATE_BUCKET, '_hearts/notte.json')).toEqual({ 'b-3.webp': { count: 2, lastLikedAt: 7 } });
+    expect(json(env.PRIVATE_BUCKET, '_hearts/notte.json')).toEqual({
+      'b-3.webp': { count: 2, lastLikedAt: 7 },
+    });
   });
 
   it('leaves the hearts alone when the replaced photo is still in the album', async () => {

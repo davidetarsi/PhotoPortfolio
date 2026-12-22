@@ -91,7 +91,10 @@ export function FolderCompare({
           {nothingToDo && <p className="dash-compare__ok">{c.match}</p>}
           {result.fewMatches && (
             <p className="dash-compare__warning" role="alert">
-              {formatText(c.fewMatches, { trovate: result.fewMatches.found, totale: result.fewMatches.total })}
+              {formatText(c.fewMatches, {
+                trovate: result.fewMatches.found,
+                totale: result.fewMatches.total,
+              })}
             </p>
           )}
           {result.noMatch && (

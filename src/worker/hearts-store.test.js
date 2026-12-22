@@ -32,7 +32,11 @@ describe('nextHearts', () => {
 
 describe('movedHearts', () => {
   it('gives a replacement the hearts of the photo it replaces, adding to any it has', () => {
-    const doc = { 'a.webp': { count: 2, lastLikedAt: 5 }, 'b.webp': { count: 1, lastLikedAt: 9 }, 'x.webp': { count: 4, lastLikedAt: 1 } };
+    const doc = {
+      'a.webp': { count: 2, lastLikedAt: 5 },
+      'b.webp': { count: 1, lastLikedAt: 9 },
+      'x.webp': { count: 4, lastLikedAt: 1 },
+    };
     expect(movedHearts(doc, [{ from: 'a.webp', to: 'b.webp' }])).toEqual({
       'b.webp': { count: 3, lastLikedAt: 9 },
       'x.webp': { count: 4, lastLikedAt: 1 },
