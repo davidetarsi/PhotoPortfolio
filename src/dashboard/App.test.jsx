@@ -202,6 +202,9 @@ describe('dashboard frame', () => {
         { status: 500, body: { error: 'STORAGE_ERROR' } },
         { ok: true },
       ],
+      // The batch writes the manifest even when its only photo failed: unanswered, that save
+      // showed a second alert on a slow machine (the GitHub runner) and broke findByRole.
+      'PUT /api/admin/draft/albums/notte/manifest': { ok: true },
     });
     const { router } = renderDashboard('/album/notte');
     fireEvent.change(await screen.findByLabelText(texts.admin.album.upload), {
