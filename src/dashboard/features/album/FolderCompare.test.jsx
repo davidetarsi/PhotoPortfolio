@@ -72,7 +72,7 @@ describe('FolderCompare', () => {
     const row = within(section(formatText(c.toRemove, { n: 1 })))
       .getByText('z.webp')
       .closest('li');
-    fireEvent.click(within(row).getByRole('button', { name: c.remove }));
+    fireEvent.click(within(row).getByRole('button', { name: formatText(c.removeNamed, { nome: 'z.webp' }) }));
     expect(onRemove).toHaveBeenCalledWith('z.webp');
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -91,16 +91,29 @@ describe('FolderCompare', () => {
     pick([file('x.jpg')]);
     expect(screen.getByText(c.noMatch)).toBeTruthy();
     const removeSection = section(formatText(c.toRemove, { n: 2 }));
-    expect(within(removeSection).getAllByRole('button', { name: c.remove })).toHaveLength(2);
+    expect(within(removeSection).getAllByText(c.remove)).toHaveLength(2);
     expect(within(removeSection).getAllByRole('button')).toHaveLength(2);
     expect(screen.getByRole('button', { name: c.uploadAll }).disabled).toBe(true);
+  });
+
+  it('with few matches it warns with the counts, and uploading stays possible', () => {
+    renderCompare({ photos: ['a', 'b', 'c'].map(n => ({ name: `${n}.webp`, width: 4, height: 3, uploadedAt: 1 })) });
+    pick([file('a.jpg'), file('x.jpg')]);
+    expect(screen.getByText(formatText(c.fewMatches, { trovate: 1, totale: 3 }))).toBeTruthy();
+    expect(screen.getByRole('button', { name: c.uploadAll }).disabled).toBe(false);
+  });
+
+  it('moves the focus to the result, so a screen reader reads it', () => {
+    renderCompare();
+    pick([file('a.jpg')]);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: c.button }));
   });
 
   it('a folder without photos says so and proposes nothing', () => {
     renderCompare();
     pick([new File(['x'], 'notes.txt', { type: 'text/plain' })]);
     expect(screen.getByText(c.empty)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: c.remove })).toBeNull();
+    expect(screen.queryByText(c.remove)).toBeNull();
   });
 
   it('the button is disabled while disabled is true', () => {

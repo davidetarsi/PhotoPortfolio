@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { texts } from '../../../../config/texts.config.js';
 import { formatText } from '../../../shared/formatText.js';
 import { useIsPublishing } from '../../api/queries.js';
@@ -42,7 +42,13 @@ export function FolderCompare({
   const [files, setFiles] = useState(null);
   const input = useRef(null);
   const titleId = useId();
+  const title = useRef(null);
   const disabled = unavailable || publishing || uploading;
+
+  // A new folder's result takes the focus: a screen reader reads it, the keyboard is there.
+  useEffect(() => {
+    if (files) title.current?.focus();
+  }, [files]);
 
   const result = files && compareFolder(files, photos);
   const folder = files?.[0]?.webkitRelativePath?.split('/')[0];
@@ -76,11 +82,18 @@ export function FolderCompare({
       {result && (
         <section className="dash-compare__result" aria-labelledby={titleId}>
           <div className="dash-compare__head">
-            <h2 id={titleId}>{folder ? formatText(c.title, { cartella: folder }) : c.button}</h2>
+            <h2 id={titleId} ref={title} tabIndex={-1}>
+              {folder ? formatText(c.title, { cartella: folder }) : c.button}
+            </h2>
             <Button onClick={() => setFiles(null)}>{c.close}</Button>
           </div>
           {result.emptyFolder && <p>{c.empty}</p>}
           {nothingToDo && <p className="dash-compare__ok">{c.match}</p>}
+          {result.fewMatches && (
+            <p className="dash-compare__warning" role="alert">
+              {formatText(c.fewMatches, { trovate: result.fewMatches.found, totale: result.fewMatches.total })}
+            </p>
+          )}
           {result.noMatch && (
             <p className="dash-compare__warning" role="alert">
               {c.noMatch}
@@ -134,7 +147,12 @@ export function FolderCompare({
               {result.toRemove.map(entry => (
                 <li key={entry.name}>
                   <span>{entry.name}</span>
-                  <Button variant="danger" disabled={disabled} onClick={() => onRemove(entry.name)}>
+                  <Button
+                    variant="danger"
+                    disabled={disabled}
+                    aria-label={formatText(c.removeNamed, { nome: entry.name })}
+                    onClick={() => onRemove(entry.name)}
+                  >
                     {c.remove}
                   </Button>
                 </li>

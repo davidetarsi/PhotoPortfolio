@@ -302,6 +302,9 @@ export const texts = {
         empty: 'Nessuna foto in questa cartella: controlla che sia quella giusta.',
         noMatch:
           "Nessuna foto dell'album è in questa cartella: forse i nomi seguono un'altra regola. Controlla prima di caricare o togliere qualcosa.",
+        fewMatches:
+          "Solo {trovate} delle {totale} foto dell'album sono in questa cartella: controlla che sia quella giusta prima di caricare o togliere qualcosa.",
+        removeNamed: 'Togli {nome}',
         close: 'Chiudi',
       },
       upload: 'Carica foto',

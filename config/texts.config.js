@@ -306,6 +306,9 @@ export const texts = {
         empty: 'No photos in this folder: check it is the right one.',
         noMatch:
           'No photo of the album is in this folder: the names may follow another rule. Check before uploading or removing anything.',
+        fewMatches:
+          'Only {trovate} of the {totale} photos of the album are in this folder: check it is the right one before uploading or removing anything.',
+        removeNamed: 'Remove {nome}',
         close: 'Close',
       },
       upload: 'Upload photos',
