@@ -41,6 +41,26 @@ describe('runBatch', () => {
     expect(d.putManifest).toHaveBeenCalledWith(res.manifest, res.replaced);
   });
 
+  it('la sostituta ricorda quali foto sostituisce, anche lungo una catena, perché i cuori la seguano', async () => {
+    const d = makeDeps();
+    const existing = [{ name: 'b-2.webp', width: 1, height: 1, replaces: ['b.webp'] }];
+    const b = file('b.jpg');
+    const res = await runBatch({
+      files: [b],
+      existingManifest: existing,
+      replaces: new Map([[b, 'b-2.webp']]),
+      ...d,
+    });
+    expect(res.manifest).toHaveLength(1);
+    expect(res.manifest[0].replaces).toEqual(['b-2.webp', 'b.webp']);
+  });
+
+  it('una foto in più, non sostituta, non porta replaces', async () => {
+    const d = makeDeps();
+    const res = await runBatch({ files: [file('n.jpg')], existingManifest: [], ...d });
+    expect(res.manifest[0]).not.toHaveProperty('replaces');
+  });
+
   it('tiene la vecchia foto quando la sostituta non si carica', async () => {
     const d = makeDeps();
     d.uploadPhoto = vi.fn(async () => {

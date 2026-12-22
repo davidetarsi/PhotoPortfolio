@@ -19,6 +19,7 @@ import {
   loadStates,
   hasDraft,
 } from './draft-store.js';
+import { moveHearts } from './hearts-store.js';
 
 /** Photos copied per call: keeps each request well inside the Worker's limits. */
 export const PHOTOS_PER_STEP = 25;
@@ -67,6 +68,21 @@ function findDeletions(published, effective) {
     }
   }
   return { prefixes, keys };
+}
+
+/**
+ * The hearts to move at this publication: from each published photo a replacement stands
+ * for to that replacement, unless the old photo stays in the album.
+ * @returns {Array<{from: string, to: string}>}
+ */
+function heartMoves(publishedEntries = [], effectiveEntries = []) {
+  const published = new Set(publishedEntries.map(entry => entry.name));
+  const kept = new Set(effectiveEntries.map(entry => entry.name));
+  return effectiveEntries.flatMap(entry =>
+    (entry.replaces ?? [])
+      .filter(name => published.has(name) && !kept.has(name))
+      .map(name => ({ from: name, to: entry.name })),
+  );
 }
 
 /**
@@ -157,15 +173,21 @@ export async function publishStep(env, { photosPerStep = PHOTOS_PER_STEP } = {})
   };
   await writeJson(env.PRIVATE_BUCKET, DRAFT.cleanup, deletions);
 
-  // 3. Manifests, then the album list, then the site: the list never names an album
-  //    whose photos are not in place yet.
+  // 3. Hearts follow replaced photos, before the manifests drop the old names: a repeated
+  //    step finds nothing left to move. Then manifests, the album list, the site: the list
+  //    never names an album whose photos are not in place yet.
+  for (const album of effective.albums) {
+    const moves = heartMoves(published.manifests.get(album.slug), effective.manifests.get(album.slug));
+    if (moves.length) await moveHearts(env.PRIVATE_BUCKET, album.slug, moves);
+  }
   for (const album of effective.albums) {
     const isNew =
       !published.albums.some(old => old.slug === album.slug) &&
       !publicKeys.has(PUBLISHED.manifest(album.slug));
     // A new album without photos still gets its (empty) manifest.
     if (draft.manifests.has(album.slug) || isNew) {
-      await writeJson(env.BUCKET, PUBLISHED.manifest(album.slug), effective.manifests.get(album.slug) ?? []);
+      const entries = (effective.manifests.get(album.slug) ?? []).map(({ replaces, ...entry }) => entry);
+      await writeJson(env.BUCKET, PUBLISHED.manifest(album.slug), entries);
     }
   }
   const albums = withCoverSizes(effective);

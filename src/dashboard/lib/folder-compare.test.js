@@ -74,6 +74,15 @@ describe('compareFolder', () => {
     expect(compareFolder([file('x.jpg')], [photo('a.webp')]).noMatch).toBe(true);
   });
 
+  it("avvisa quando meno di metà dell'album è nella cartella, anche se una foto combacia", () => {
+    const album = ['a', 'b', 'c', 'd'].map(n => photo(`${n}.webp`));
+    const few = compareFolder([file('a.jpg'), file('x.jpg'), file('y.jpg')], album);
+    expect(few.noMatch).toBe(false);
+    expect(few.fewMatches).toEqual({ found: 1, total: 4 });
+    expect(compareFolder([file('a.jpg'), file('b.jpg')], album).fewMatches).toBeNull();
+    expect(compareFolder([file('x.jpg')], album).fewMatches).toBeNull();
+  });
+
   it('non propone di togliere niente con una cartella senza immagini', () => {
     const result = compareFolder([file('.DS_Store')], [photo('a.webp')]);
     expect(result.emptyFolder).toBe(true);

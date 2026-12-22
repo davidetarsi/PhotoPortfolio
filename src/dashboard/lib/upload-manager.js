@@ -92,6 +92,9 @@ export async function runBatch({
       if (at === -1) {
         manifest.push(entry);
       } else {
+        // The replacement stands for the photo it replaces and for any that one replaced:
+        // the publication moves their hearts to it (see publish.js).
+        entry.replaces = [job.replaces, ...(manifest[at].replaces ?? [])];
         manifest[at] = entry;
         replaced.push({ from: job.replaces, to: entry.name, width: entry.width, height: entry.height });
       }

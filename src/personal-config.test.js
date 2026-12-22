@@ -53,7 +53,6 @@ describe('personal site seed configuration', () => {
       reply: expect.any(String),
       delete: expect.any(String),
     });
-    expect(adminConfig.backgroundImageUrl).toBeTruthy();
   });
 
   it('gives the production Worker its public address, for the sitemap and the album canonical URLs', () => {

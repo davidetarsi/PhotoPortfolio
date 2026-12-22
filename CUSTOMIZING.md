@@ -39,7 +39,6 @@ Buckets, domains, Access applications: this configuration lives in `infra/variab
 | **Date language**                            | `config/site.config.js`, `language` field                                                                                | Used to format dates in the dashboard                                                                                                               |
 | **Album card appearance**                    | `theme/card.css`: activate one of three `@import`                                                                        | `cinematic` (default), `editorial`, `minimal`. See section below                                                                                    |
 | **Home page landing** (hero and album cards) | `custom/`: copy `custom.example/` and replace the `landing` slot                                                         | Your own component, no template file edited. See [Replacing a whole part](#replacing-a-whole-part-custom) and `docs/slots.md`                       |
-| **Admin dashboard background**               | `config/admin.config.js`, `backgroundImageUrl` field                                                                     | URL of a photo already uploaded to R2                                                                                                               |
 | **Who can access `/admin`**                  | `infra/variables.tf`, `admin_emails` field (Terraform) or Cloudflare Access for `/admin` and `/api/admin` paths (manual) | Access protects the dashboard and API; the Worker also validates Access JWTs on every admin API request. See [runbook](docs/runbook-cloudflare.md). |
 | **Photo domain**                             | `infra/variables.tf`, `custom_photo_domain` (Terraform), or dashboard R2 (manual)                                        | See [runbook section 8](docs/runbook-cloudflare.md#8-custom-domain-for-photos). Do once before production.                                          |
 | **Where contact messages go**                | Nothing to configure — the Worker stores them in the private R2 bucket; read them in the dashboard's **Messages** screen | The authenticated Worker API lists and deletes messages; they are never read from the public photo bucket                                           |
@@ -285,11 +284,10 @@ Edit loading messages, errors, forms, nav, footer and the dashboard. Every visib
 
 ### `admin.config.js` (dashboard style)
 
-| Field                | Description                                                                                                                                                                                                    |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `backgroundImageUrl` | URL of a photo already on R2, used as dashboard background. Empty = no background                                                                                                                              |
-| `categories`         | `true` adds album categories and featured albums to the dashboard. `false` by default: the template's pages do not show them yet, so turn it on when your custom pages or theme use them (see `docs/slots.md`) |
-| `featuredOnPhones`   | A number, optional: under "Featured" the dashboard says phones show only the first n featured albums. Set it when your pages do that                                                                           |
+| Field              | Description                                                                                                                                                                                                    |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `categories`       | `true` adds album categories and featured albums to the dashboard. `false` by default: the template's pages do not show them yet, so turn it on when your custom pages or theme use them (see `docs/slots.md`) |
+| `featuredOnPhones` | A number, optional: under "Featured" the dashboard says phones show only the first n featured albums. Set it when your pages do that                                                                           |
 
 ---
 
