@@ -128,6 +128,14 @@ describe('validateManifestShape', () => {
     expect(bad.error).toContain('invalid source');
     expect(validateManifestShape([{ ...base, source: 3 }]).ok).toBe(false);
   });
+  it('accetta replaces facoltativo: un elenco di nomi di foto', () => {
+    const base = { name: 'a-2.webp', width: 1, height: 1 };
+    expect(validateManifestShape([{ ...base, replaces: ['a.webp'] }]).ok).toBe(true);
+    const bad = validateManifestShape([{ ...base, replaces: ['../x'] }]);
+    expect(bad.ok).toBe(false);
+    expect(bad.error).toContain('invalid replaces');
+    expect(validateManifestShape([{ ...base, replaces: 'a.webp' }]).ok).toBe(false);
+  });
   const entry = { name: 'a.webp', width: 100, height: 200 };
   it('accetta array valido (anche vuoto)', () => {
     expect(validateManifestShape([]).ok).toBe(true);

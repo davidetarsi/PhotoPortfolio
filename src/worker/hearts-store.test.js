@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyHeart, HEARTS_PREFIX, nextHearts } from './hearts-store.js';
+import { applyHeart, HEARTS_PREFIX, movedHearts, nextHearts } from './hearts-store.js';
 import { makeFakeBucket } from './test-helpers.js';
 
 const key = `${HEARTS_PREFIX}sport.json`;
@@ -27,6 +27,21 @@ describe('nextHearts', () => {
 
   it('never goes below zero for a photo without hearts', () => {
     expect(nextHearts({}, 'a.webp', 'remove', 200)).toEqual({});
+  });
+});
+
+describe('movedHearts', () => {
+  it('gives a replacement the hearts of the photo it replaces, adding to any it has', () => {
+    const doc = { 'a.webp': { count: 2, lastLikedAt: 5 }, 'b.webp': { count: 1, lastLikedAt: 9 }, 'x.webp': { count: 4, lastLikedAt: 1 } };
+    expect(movedHearts(doc, [{ from: 'a.webp', to: 'b.webp' }])).toEqual({
+      'b.webp': { count: 3, lastLikedAt: 9 },
+      'x.webp': { count: 4, lastLikedAt: 1 },
+    });
+  });
+
+  it('changes nothing for a photo without hearts', () => {
+    const doc = { 'x.webp': { count: 4, lastLikedAt: 1 } };
+    expect(movedHearts(doc, [{ from: 'a.webp', to: 'b.webp' }])).toEqual(doc);
   });
 });
 

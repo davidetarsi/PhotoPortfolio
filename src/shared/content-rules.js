@@ -227,6 +227,9 @@ export function validateManifestShape(data) {
     // The local file a photo was uploaded from, normalized: how a folder finds it again.
     if (e.source !== undefined && !isPhotoName(e.source))
       return fail(`manifest: invalid source for "${e.name}"`);
+    // The photos a replacement stands for, until its publication moves their hearts to it.
+    if (e.replaces !== undefined && !(Array.isArray(e.replaces) && e.replaces.every(isPhotoName)))
+      return fail(`manifest: invalid replaces for "${e.name}"`);
   }
   return OK;
 }

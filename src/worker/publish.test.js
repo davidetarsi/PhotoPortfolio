@@ -56,6 +56,47 @@ describe('publishStep', () => {
     expect(env.PRIVATE_BUCKET.store.size).toBe(0);
   });
 
+  it('moves the hearts of a replaced photo to its replacement, and publishes no replaces', async () => {
+    const env = makeEnv({
+      '_hearts/notte.json': { 'a.webp': { count: 1, lastLikedAt: 5 }, 'b.webp': { count: 3, lastLikedAt: 9 } },
+      'draft/albums/notte/manifest.json': [photo('a.webp'), { ...photo('b-2.webp'), replaces: ['b.webp'] }],
+      'staging/notte/b-2.webp': 'B2',
+    });
+
+    expect(await publishStep(env)).toMatchObject({ done: true });
+
+    expect(json(env.PRIVATE_BUCKET, '_hearts/notte.json')).toEqual({
+      'a.webp': { count: 1, lastLikedAt: 5 },
+      'b-2.webp': { count: 3, lastLikedAt: 9 },
+    });
+    expect(json(env.BUCKET, 'notte/manifest.json')).toEqual([photo('a.webp'), photo('b-2.webp')]);
+  });
+
+  it('follows a chain of replacements back to the published photo', async () => {
+    const env = makeEnv({
+      '_hearts/notte.json': { 'b.webp': { count: 2, lastLikedAt: 7 } },
+      'draft/albums/notte/manifest.json': [photo('a.webp'), { ...photo('b-3.webp'), replaces: ['b-2.webp', 'b.webp'] }],
+      'staging/notte/b-3.webp': 'B3',
+    });
+
+    await publishStep(env);
+
+    expect(json(env.PRIVATE_BUCKET, '_hearts/notte.json')).toEqual({ 'b-3.webp': { count: 2, lastLikedAt: 7 } });
+  });
+
+  it('leaves the hearts alone when the replaced photo is still in the album', async () => {
+    const hearts = { 'b.webp': { count: 2, lastLikedAt: 7 } };
+    const env = makeEnv({
+      '_hearts/notte.json': hearts,
+      'draft/albums/notte/manifest.json': [photo('b.webp'), { ...photo('c.webp'), replaces: ['b.webp'] }],
+      'staging/notte/c.webp': 'C',
+    });
+
+    await publishStep(env);
+
+    expect(json(env.PRIVATE_BUCKET, '_hearts/notte.json')).toEqual(hearts);
+  });
+
   it('keeps the categories in the published albums.json', async () => {
     const categories = [{ slug: 'sport', title: 'Sport', marker: 1 }];
     const env = makeEnv({
