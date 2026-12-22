@@ -55,6 +55,11 @@ describe('personal site seed configuration', () => {
     });
   });
 
+  it('keeps the dashboard on categories and points it at no photo of the staging bucket', () => {
+    expect(adminConfig.categories).toBe(true);
+    expect(JSON.stringify(adminConfig)).not.toContain('r2.dev');
+  });
+
   it('gives the production Worker its public address, for the sitemap and the album canonical URLs', () => {
     expect(wrangler.vars.PUBLIC_SITE_ORIGIN).toBe('https://davidetarsi.com');
     // Staging sits behind Cloudflare Access: no sitemap to offer, and no canonical of its own.
