@@ -7,7 +7,7 @@ import { routes } from '../../App.jsx';
 import { useSaveQueue } from '../../api/drafts.jsx';
 import { fakeWorker, installDialogPolyfill, makeQueryClient, Providers } from '../../test-utils.jsx';
 
-const adminConfig = vi.hoisted(() => ({ backgroundImageUrl: '', categories: true }));
+const adminConfig = vi.hoisted(() => ({ categories: true }));
 vi.mock('../../../../config/admin.config.js', () => ({ adminConfig }));
 
 const t = texts.admin.album;
