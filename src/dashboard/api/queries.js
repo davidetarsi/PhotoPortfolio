@@ -16,6 +16,7 @@ export const keys = Object.freeze({
   draft: ['draft'],
   status: ['draft-status'],
   manifest: slug => ['draft-manifest', slug],
+  collection: name => ['draft-collection', name],
 });
 const isDraftQuery = query => String(query.queryKey[0]).startsWith('draft');
 
