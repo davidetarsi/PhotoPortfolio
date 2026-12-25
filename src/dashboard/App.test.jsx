@@ -13,6 +13,9 @@ import {
   renderWithQuery,
 } from './test-utils.jsx';
 
+// These tests describe the template's own dashboard, whatever this fork adds to it.
+vi.mock('./lib/custom-dashboard.js', () => ({ customDashboard: undefined }));
+
 // The tests here describe a dashboard without categories, whatever this site's config says
 // (AlbumGrouping.test.jsx and CategoriesScreen.test.jsx cover the one with categories).
 vi.mock('../../config/admin.config.js', () => ({

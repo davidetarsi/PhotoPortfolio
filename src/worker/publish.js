@@ -2,8 +2,8 @@
  * One step of "Publish": brings the draft onto the public site.
  * Each call recomputes what is left from the buckets themselves, so an interrupted
  * publication resumes with the next call and repeating a step does no harm. Order:
- * check → copy new photos → note what to delete → manifests → albums.json → site.json
- * → delete → close.
+ * check → copy new photos → note what to delete → manifests → collections → albums.json
+ * → site.json → delete → close.
  *
  * The dashboard must not save the draft or upload photos while a publication runs:
  * the close removes the draft files that existed when the last step started.
@@ -19,6 +19,7 @@ import {
   loadStates,
   hasDraft,
 } from './draft-store.js';
+import { photosOf } from './collections.js';
 import { moveHearts } from './hearts-store.js';
 
 /** Photos copied per call: keeps each request well inside the Worker's limits. */
@@ -50,6 +51,30 @@ function findProblems(effective, isAvailable) {
   }
   return problems;
 }
+
+/**
+ * The same check for the fork's collections: a document its rules refuse (saved under older
+ * ones), photos that exist nowhere.
+ * @returns {Array<{collection: string, slug?: string, name?: string, reason: string}>}
+ */
+function findCollectionProblems(collections, effective, isAvailable) {
+  return collections.flatMap(({ name: collection, validate, photos }) => {
+    const doc = effective.collections.get(collection);
+    const check = validate(doc);
+    if (!check.ok) return [{ collection, reason: 'DOCUMENT_INVALID', message: check.error }];
+    return photos(doc)
+      .filter(({ slug, name }) => !isAvailable(collection, slug, name))
+      .map(({ slug, name }) => ({ collection, slug, name, reason: 'PHOTO_MISSING' }));
+  });
+}
+
+/** The public keys of every photo the collections' documents name. */
+const collectionPhotoKeys = (collections, state) =>
+  collections.flatMap(collection =>
+    (photosOf(collection, state.collections.get(collection.name)) ?? []).map(({ slug, name }) =>
+      PUBLISHED.collectionPhoto(collection.name, slug, name),
+    ),
+  );
 
 /**
  * What the site will no longer use: every file of a removed album, and the photos taken
@@ -104,12 +129,12 @@ function withCoverSizes(effective) {
 /**
  * Runs one step of the publication.
  * @param {object} env - Worker env with BUCKET and PRIVATE_BUCKET.
- * @param {{photosPerStep?: number}} [options]
+ * @param {{photosPerStep?: number, collections?: Array}} [options]
  * @returns {Promise<{done: boolean, copied: number, remaining: number} | {problems: Array}>}
  *   `problems` when the draft cannot be published as it is: the site has not been changed
  *   (photos copied by an earlier batch are tracked in draft/copied.json).
  */
-export async function publishStep(env, { photosPerStep = PHOTOS_PER_STEP } = {}) {
+export async function publishStep(env, { photosPerStep = PHOTOS_PER_STEP, collections = [] } = {}) {
   if (!(await hasDraft(env))) return { done: true, copied: 0, remaining: 0 };
 
   // What the draft holds now: the close removes exactly these, never files saved later.
@@ -117,15 +142,26 @@ export async function publishStep(env, { photosPerStep = PHOTOS_PER_STEP } = {})
   const stagedKeys = await listKeys(env.PRIVATE_BUCKET, STAGING.prefix);
   const staged = new Set(stagedKeys);
 
-  const { published, effective, draft } = await loadStates(env);
+  const { published, effective, draft } = await loadStates(env, collections);
   const publicKeys = new Set();
   for (const album of effective.albums) {
     for (const key of await listKeys(env.BUCKET, `${album.slug}/`)) publicKeys.add(key);
   }
+  for (const { name } of collections) {
+    for (const key of await listKeys(env.BUCKET, PUBLISHED.collectionPhotos(name))) publicKeys.add(key);
+  }
   const isPublic = (slug, name) => publicKeys.has(PUBLISHED.photo(slug, name));
   const isStaged = (slug, name) => staged.has(STAGING.photo(slug, name));
 
-  const problems = findProblems(effective, (slug, name) => isPublic(slug, name) || isStaged(slug, name));
+  const problems = [
+    ...findProblems(effective, (slug, name) => isPublic(slug, name) || isStaged(slug, name)),
+    ...findCollectionProblems(
+      collections,
+      effective,
+      (...photo) =>
+        publicKeys.has(PUBLISHED.collectionPhoto(...photo)) || staged.has(STAGING.collectionPhoto(...photo)),
+    ),
+  ];
   if (problems.length > 0) return { problems };
 
   // 1. New photos: a waiting photo always wins over a public file with the same name
@@ -134,21 +170,39 @@ export async function publishStep(env, { photosPerStep = PHOTOS_PER_STEP } = {})
   const toCopy = [];
   for (const album of effective.albums) {
     for (const entry of effective.manifests.get(album.slug) ?? []) {
-      if (isStaged(album.slug, entry.name)) toCopy.push({ slug: album.slug, name: entry.name });
+      if (isStaged(album.slug, entry.name))
+        toCopy.push({
+          photo: { slug: album.slug, name: entry.name },
+          from: STAGING.photo(album.slug, entry.name),
+          to: PUBLISHED.photo(album.slug, entry.name),
+        });
+    }
+  }
+  for (const { name: collection, photos } of collections) {
+    const seen = new Set(); // a document may show the same photo twice
+    for (const { slug, name } of photos(effective.collections.get(collection))) {
+      const from = STAGING.collectionPhoto(collection, slug, name);
+      if (!staged.has(from) || seen.has(from)) continue;
+      seen.add(from);
+      toCopy.push({
+        photo: { collection, slug, name },
+        from,
+        to: PUBLISHED.collectionPhoto(collection, slug, name),
+      });
     }
   }
   const batch = toCopy.slice(0, photosPerStep);
   const copiedNote = (await readJson(env.PRIVATE_BUCKET, DRAFT.copied)) ?? [];
-  for (const { slug, name } of batch) {
-    const obj = await env.PRIVATE_BUCKET.get(STAGING.photo(slug, name));
+  for (const { photo, from, to } of batch) {
+    const obj = await env.PRIVATE_BUCKET.get(from);
     // Removed since the listing (a discard, a deleted photo): let the next call re-check.
-    if (!obj) return { problems: [{ slug, name, reason: 'PHOTO_MISSING' }] };
-    await env.BUCKET.put(PUBLISHED.photo(slug, name), obj.body, {
+    if (!obj) return { problems: [{ ...photo, reason: 'PHOTO_MISSING' }] };
+    await env.BUCKET.put(to, obj.body, {
       httpMetadata: { contentType: 'image/webp' },
     });
-    copiedNote.push(PUBLISHED.photo(slug, name));
+    copiedNote.push(to);
     await writeJson(env.PRIVATE_BUCKET, DRAFT.copied, [...new Set(copiedNote)]);
-    await env.PRIVATE_BUCKET.delete(STAGING.photo(slug, name));
+    await env.PRIVATE_BUCKET.delete(from);
   }
   if (toCopy.length > batch.length) {
     return { done: false, copied: batch.length, remaining: toCopy.length - batch.length };
@@ -160,16 +214,25 @@ export async function publishStep(env, { photosPerStep = PHOTOS_PER_STEP } = {})
   const found = findDeletions(published, effective);
   // An earlier note may name something the draft wants again: never delete that.
   const kept = new Set(effective.albums.map(album => `${album.slug}/`));
-  const wanted = new Set(
-    effective.albums.flatMap(album =>
+  const wanted = new Set([
+    ...effective.albums.flatMap(album =>
       (effective.manifests.get(album.slug) ?? []).map(entry => PUBLISHED.photo(album.slug, entry.name)),
     ),
-  );
+    ...collectionPhotoKeys(collections, effective),
+  ]);
   // Photos copied by an earlier step that the draft has dropped since: never published, remove.
   const copiedBefore = (await readJson(env.PRIVATE_BUCKET, DRAFT.copied)) ?? [];
   const deletions = {
     prefixes: [...new Set([...earlier.prefixes, ...found.prefixes])].filter(prefix => !kept.has(prefix)),
-    keys: [...new Set([...earlier.keys, ...found.keys, ...copiedBefore])].filter(key => !wanted.has(key)),
+    // A collection's photos go one by one, from what its published document named: never a prefix.
+    keys: [
+      ...new Set([
+        ...earlier.keys,
+        ...found.keys,
+        ...collectionPhotoKeys(collections, published),
+        ...copiedBefore,
+      ]),
+    ].filter(key => !wanted.has(key)),
   };
   await writeJson(env.PRIVATE_BUCKET, DRAFT.cleanup, deletions);
 
@@ -189,6 +252,10 @@ export async function publishStep(env, { photosPerStep = PHOTOS_PER_STEP } = {})
       const entries = (effective.manifests.get(album.slug) ?? []).map(({ replaces, ...entry }) => entry);
       await writeJson(env.BUCKET, PUBLISHED.manifest(album.slug), entries);
     }
+  }
+  for (const { name } of collections) {
+    if (draft.collections.has(name))
+      await writeJson(env.BUCKET, PUBLISHED.collection(name), effective.collections.get(name));
   }
   const albums = withCoverSizes(effective);
   // Rewritten also when only a cover size is missing or out of date (a list published

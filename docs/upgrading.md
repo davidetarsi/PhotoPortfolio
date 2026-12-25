@@ -133,6 +133,12 @@ An update that renames a slot, changes a contract method, changes a field of a s
 
 The current slot contracts, handle ownership, page events, custom CSS ordering and explicit override errors are documented in [the extension guide](slots.md). `custom.example/` is the runnable reference; copy it to `custom/` in a disposable checkout before trying it.
 
+### Your own content in the dashboard (2026-12-25)
+
+- Opt-in: `custom/worker.js` and `custom/dashboard.jsx` add your own content, with its photos, to the dashboard, the draft and **Publish** (see [dashboard extensions](dashboard-extensions.md)). Without them nothing changes.
+- The Worker's code moved from `src/worker.js` to `src/worker/create-worker.js`; `src/worker.js` is still the default entry point. If your fork edited `src/worker.js`, carry your changes over to the new file.
+- If your `config/texts.config.js` is your own copy, add `admin.common.areasLabel`, `admin.publish.problemDocument` and `admin.publish.changeCollection` from the template's file.
+
 ### Canonical URLs and sitemap (2026-11-28)
 
 Opt-in, nothing changes until you set it: `PUBLIC_SITE_ORIGIN`, the public HTTPS origin of your site (for example `https://www.example.com`, no path).

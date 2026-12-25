@@ -180,7 +180,7 @@ An optional `custom/setup.js` default function runs once for each page entry and
 
 The public events are `page:ready` (`{ page, site, album?, restored? }`), `page:leave` (`{ page, persisted }`), `photo:open` (`{ index, photo }`) and `photo:close` (`{ index, photo }`). `on(type, listener)` returns an idempotent unsubscribe function. Always unregister subscriptions so listeners do not outlive a component.
 
-To add whole pages rather than replace parts of existing ones, see [pages](pages.md).
+To add whole pages rather than replace parts of existing ones, see [pages](pages.md). To manage your own content from the dashboard, see [dashboard extensions](dashboard-extensions.md).
 
 ## Optional custom theme
 

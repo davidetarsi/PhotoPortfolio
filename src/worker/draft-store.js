@@ -9,6 +9,10 @@ export const PUBLISHED = Object.freeze({
   albums: '_data/albums.json',
   manifest: slug => `${slug}/manifest.json`,
   photo: (slug, name) => `${slug}/${name}`,
+  // Collections (collections.js) live under "_", where no album address can be.
+  collection: name => `_collections/${name}.json`,
+  collectionPhotos: name => `_collections/${name}/`,
+  collectionPhoto: (name, slug, photo) => `_collections/${name}/${slug}/${photo}`,
 });
 
 export const DRAFT = Object.freeze({
@@ -16,6 +20,7 @@ export const DRAFT = Object.freeze({
   site: 'draft/site.json',
   albums: 'draft/albums.json',
   manifest: slug => `draft/albums/${slug}/manifest.json`,
+  collection: name => `draft/collections/${name}.json`,
   // Written by a publication before it overwrites anything: what it still has to delete.
   cleanup: 'draft/cleanup.json',
   // Public photos a publication has copied so far: "discard" removes the ones no published
@@ -26,6 +31,7 @@ export const DRAFT = Object.freeze({
 export const STAGING = Object.freeze({
   prefix: 'staging/',
   photo: (slug, name) => `staging/${slug}/${name}`,
+  collectionPhoto: (name, slug, photo) => `staging/_collections/${name}/${slug}/${photo}`,
 });
 
 /**
@@ -92,11 +98,13 @@ export async function hasDraft(env) {
  * The published site and the site as it will be after publishing (the "effective" draft):
  * each draft file that does not exist means "unchanged", so it falls back to the published one.
  * @param {object} env - Worker env with BUCKET and PRIVATE_BUCKET.
+ * @param {Array} [collections] - The fork's collections (collections.js).
  * @returns {Promise<{published: object, effective: object, draft: object}>}
  *   Each of published and effective is `{ site, albums, manifests }`: site is an object or null,
- *   albums an array, manifests a Map slug → array. `draft` says which draft files exist.
+ *   albums an array, manifests a Map slug → array,
+ *   collections a Map name → document. `draft` says which draft files exist.
  */
-export async function loadStates(env) {
+export async function loadStates(env, collections = []) {
   const [pubSite, pubAlbums, draftSite, draftAlbums] = await Promise.all([
     readJson(env.BUCKET, PUBLISHED.site),
     readJson(env.BUCKET, PUBLISHED.albums),
@@ -112,12 +120,14 @@ export async function loadStates(env) {
     albums: publishedAlbums,
     categories: pubAlbums?.categories ?? [],
     manifests: new Map(),
+    collections: new Map(),
   };
   const effective = {
     site: draftSite ?? pubSite,
     albums: effectiveAlbums,
     categories: (draftAlbums ?? pubAlbums)?.categories ?? [],
     manifests: new Map(),
+    collections: new Map(),
   };
   const draftManifests = new Set();
   await Promise.all(
@@ -131,9 +141,26 @@ export async function loadStates(env) {
       if (drf) draftManifests.add(slug);
     }),
   );
+  const draftCollections = new Set();
+  await Promise.all(
+    collections.map(async ({ name, empty }) => {
+      const [pub, drf] = await Promise.all([
+        readJson(env.BUCKET, PUBLISHED.collection(name)),
+        readJson(env.PRIVATE_BUCKET, DRAFT.collection(name)),
+      ]);
+      published.collections.set(name, pub ?? empty);
+      effective.collections.set(name, drf ?? pub ?? empty);
+      if (drf) draftCollections.add(name);
+    }),
+  );
   return {
     published,
     effective,
-    draft: { site: draftSite !== null, albums: draftAlbums !== null, manifests: draftManifests },
+    draft: {
+      site: draftSite !== null,
+      albums: draftAlbums !== null,
+      manifests: draftManifests,
+      collections: draftCollections,
+    },
   };
 }

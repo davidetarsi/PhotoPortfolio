@@ -283,7 +283,7 @@ Segnalazioni e pull request sono benvenute. Se hai costruito qualcosa con questo
 
 Se correggi qualcosa in `src/`, valuta di riportarlo a monte — così chi forkerà dopo di te se lo ritrova già fatto, e tu non dovrai riapplicarlo a ogni merge.
 
-**Come contribuire:** Vedi [`CONTRIBUTING.md`](CONTRIBUTING.md) per le convenzioni su commenti nel codice, messaggi di commit e il flusso di contribuzione.
+**Come contribuire:** Vedi [`CONTRIBUTING.md`](CONTRIBUTING.md) per le convenzioni su commenti nel codice, messaggi di commit e il flusso di contribuzione. Chi partecipa segue il [codice di condotta](CODE_OF_CONDUCT.md); i problemi di sicurezza si segnalano come indicato nella [policy di sicurezza](SECURITY.md).
 
 ## ⭐ Se ti è stato utile
 

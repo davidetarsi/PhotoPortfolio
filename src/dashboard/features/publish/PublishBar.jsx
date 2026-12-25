@@ -4,6 +4,7 @@ import { texts } from '../../../../config/texts.config.js';
 import { formatText } from '../../../shared/formatText.js';
 import { useDiscard, useDraftStatus, usePublish } from '../../api/queries.js';
 import { useSaveQueue, useSaveState } from '../../api/drafts.jsx';
+import { areaOfCollection } from '../../lib/extensions.js';
 import { Sheet } from '../../ui/Sheet.jsx';
 import { Button } from '../../ui/Button.jsx';
 import { ConfirmDialog } from '../../ui/ConfirmDialog.jsx';
@@ -14,7 +15,14 @@ const t = texts.admin.publish;
 export const MESSAGE_MS = 4000;
 
 /** One line per problem that stops a publication. */
-export function describeProblem({ slug, name, reason }) {
+export function describeProblem(problem) {
+  const { slug, name, reason, collection } = problem;
+  if (collection) {
+    const own = areaOfCollection(collection)?.describeProblem?.(problem);
+    if (own) return own;
+    if (reason === 'DOCUMENT_INVALID')
+      return formatText(t.problemDocument, { name: collection, message: problem.message ?? reason });
+  }
   const template = {
     PHOTO_MISSING: t.problemPhotoMissing,
     COVER_NOT_IN_ALBUM: t.problemCover,
@@ -24,7 +32,15 @@ export function describeProblem({ slug, name, reason }) {
 }
 
 /** One line per change the publication would make. */
-export function describeChange({ type, slug, count, title, from }) {
+export function describeChange(change) {
+  const { type, slug, count, title, from, collection } = change;
+  if (collection) {
+    const area = areaOfCollection(collection);
+    return (
+      area?.describeChange?.(change) ??
+      formatText(t.changeCollection, { name: title ?? area?.label ?? collection })
+    );
+  }
   const template =
     {
       site: t.changeSite,
@@ -49,8 +65,10 @@ export function describeChange({ type, slug, count, title, from }) {
 /**
  * "N changes · Preview · Publish": shown while the draft differs from the published site,
  * or while a publication has to be resumed. Publishes in steps and says what stops it.
+ * @param {{previewPath?: string|null}} props - The page "Preview" opens; null hides it (an
+ *   area whose pages have no preview).
  */
-export function PublishBar() {
+export function PublishBar({ previewPath = '/' }) {
   const status = useDraftStatus();
   const [photosLeft, setPhotosLeft] = useState(null);
   const [message, setMessage] = useState(null); // { text, tone: 'ok' | 'error' }
@@ -193,14 +211,16 @@ export function PublishBar() {
               </Button>
             )}
             {/* On a phone the bar keeps one line: preview and discard are in the list of changes. */}
-            <a
-              className="dash-button dash-button--secondary dash-publish__wide"
-              href="/?preview=1"
-              target="_blank"
-              rel="noopener"
-            >
-              {t.preview}
-            </a>
+            {previewPath && (
+              <a
+                className="dash-button dash-button--secondary dash-publish__wide"
+                href={`${previewPath}?preview=1`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t.preview}
+              </a>
+            )}
             <Button variant="primary" onClick={onPublish} disabled={busy}>
               {publishing ? t.resume : t.publish}
             </Button>
@@ -220,7 +240,9 @@ export function PublishBar() {
           <p>{t.problemsTitle}</p>
           <ul>
             {problems.map(problem => (
-              <li key={`${problem.slug}/${problem.name}/${problem.reason}`}>{describeProblem(problem)}</li>
+              <li key={`${problem.collection ?? ''}/${problem.slug}/${problem.name}/${problem.reason}`}>
+                {describeProblem(problem)}
+              </li>
             ))}
           </ul>
         </div>
@@ -228,7 +250,9 @@ export function PublishBar() {
       <Sheet open={listing} onClose={() => setListing(false)} title={t.changesTitle}>
         <ul className="dash-publish__list">
           {changes.map(change => (
-            <li key={`${change.type}/${change.slug ?? ''}`}>{describeChange(change)}</li>
+            <li key={`${change.collection ?? ''}/${change.type}/${change.slug ?? ''}`}>
+              {describeChange(change)}
+            </li>
           ))}
         </ul>
         <div className="dash-confirm__actions">
@@ -244,9 +268,16 @@ export function PublishBar() {
               {t.discard}
             </Button>
           )}
-          <a className="dash-button dash-button--secondary" href="/?preview=1" target="_blank" rel="noopener">
-            {t.preview}
-          </a>
+          {previewPath && (
+            <a
+              className="dash-button dash-button--secondary"
+              href={`${previewPath}?preview=1`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t.preview}
+            </a>
+          )}
           <Button onClick={() => setListing(false)}>{t.close}</Button>
         </div>
       </Sheet>

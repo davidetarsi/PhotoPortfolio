@@ -1,5 +1,5 @@
 import { createServer as createHttpServer } from 'node:http';
-import { lstat, mkdir, mkdtemp, realpath, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createTestHarness } from 'wrangler';
 import { loadProjects, writeProjectArtifacts } from '../../custom/software/project-content.js';
@@ -128,7 +128,9 @@ function qaConfigVars({ protections }) {
 }
 
 async function makeHarnessConfig({ root, outDir, notifyUrl, protections }) {
-  const main = path.resolve(root, 'src/worker.js');
+  // The Worker this site deploys, custom/worker.js: the one with its collections.
+  const deployed = JSON.parse(await readFile(path.join(root, 'wrangler.json'), 'utf8'));
+  const main = path.resolve(root, deployed.main);
   const assetsDirectory = './dist';
   const config = {
     name: 'photo-portfolio-qa-worker',
@@ -149,6 +151,7 @@ async function makeHarnessConfig({ root, outDir, notifyUrl, protections }) {
     ],
     vars: {
       ...qaConfigVars({ protections }),
+      TURNSTILE_REQUIRED: 'true', // as on the deployed site
       CONTACT_NOTIFY_URL: notifyUrl,
       ACCESS_TEAM_DOMAIN: 'qa.invalid',
       ACCESS_AUD: 'qa-audience',

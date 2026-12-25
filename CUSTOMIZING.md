@@ -167,6 +167,8 @@ The template never contains `custom/`, so `git merge upstream/main` never confli
 
 To add pages of your own — a single page or a collection with one page per entry — see [`docs/pages.md`](docs/pages.md).
 
+To manage content of your own in the dashboard, with its photos and the same **Publish** — see [`docs/dashboard-extensions.md`](docs/dashboard-extensions.md).
+
 ---
 
 ## After every file change
