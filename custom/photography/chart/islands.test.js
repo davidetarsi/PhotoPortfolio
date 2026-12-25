@@ -59,7 +59,13 @@ describe('islands keep off what is on the chart', () => {
   const outline = item => islandOutline(item.shape, item.rect, item);
 
   it('keeps every island at full size when nothing is in the way', () => {
-    expect(islandPlacements(wide, { reservedRects: [] }).map(item => item.scale)).toEqual([1, 1, 1, 1, 1]);
+    const roomy = { width: 1920, height: 1080 };
+    expect(islandPlacements(roomy, { reservedRects: [] }).map(item => item.scale)).toEqual([1, 1, 1, 1, 1]);
+  });
+
+  it('shrinks an island that would come too close to another, only that one', () => {
+    // At 1440×900 the shallow water of the first two islands would meet: the bigger one shrinks.
+    expect(islandPlacements(wide, { reservedRects: [] }).map(item => item.scale)).toEqual([1, 0.9, 1, 1, 1]);
   });
 
   it('shrinks an island that would reach the menu rose, just enough to keep off it', () => {
@@ -99,5 +105,87 @@ describe('islandBounds', () => {
     const list = islandBounds(wide);
     expect(list).toHaveLength(5);
     for (const rect of list) expect(rect.width > 0 && rect.height > 0).toBe(true);
+  });
+});
+
+describe('islands never touch each other', () => {
+  // Their far shallow water is 34 px wide (17 px out from the coast): two coasts closer than
+  // this would merge into one island (Davide, 25/12/2026).
+  const SEA_BETWEEN = 34;
+  const coast = item => points(islandOutline(item.shape, item.rect, item).path);
+  const inPolygon = ([x, y], polygon) => {
+    let hit = false;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+      const [xi, yi] = polygon[i];
+      const [xj, yj] = polygon[j];
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+    }
+    return hit;
+  };
+  const toSegment = ([px, py], [ax, ay], [bx, by]) => {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+  };
+  const toCoast = (point, polygon) =>
+    Math.min(...polygon.map((a, i) => toSegment(point, a, polygon[(i + 1) % polygon.length])));
+  const gap = (a, b) =>
+    a.some(p => inPolygon(p, b)) || b.some(p => inPolygon(p, a))
+      ? -1
+      : Math.min(...a.map(p => toCoast(p, b)), ...b.map(p => toCoast(p, a)));
+
+  const stages = [
+    ...[
+      [320, 568],
+      [360, 640],
+      [390, 844],
+      [412, 800],
+      [412, 915],
+      [448, 840],
+      [600, 960],
+      [800, 540],
+    ].map(([width, height]) => ({ width, height, compact: true })),
+    ...[
+      [768, 1024],
+      [1024, 768],
+      [1280, 800],
+      [1440, 900],
+      [1920, 1080],
+    ].map(([width, height]) => ({ width, height, compact: false })),
+  ];
+
+  it.each(stages)('keeps open sea between every two islands at $width×$height', ({ compact, ...stage }) => {
+    const coasts = islandPlacements(stage, { compact }).map(coast);
+    for (let a = 0; a < coasts.length; a++)
+      for (let b = a + 1; b < coasts.length; b++)
+        expect(gap(coasts[a], coasts[b]), `islands ${a + 1} and ${b + 1}`).toBeGreaterThanOrEqual(
+          SEA_BETWEEN,
+        );
+  });
+});
+
+describe('phones keep their islands', () => {
+  it.each([
+    [360, 640],
+    [390, 844],
+    [412, 915],
+    [448, 840],
+  ])('keeps the three album islands on the chart, at least half size, at %i×%i', (width, height) => {
+    const list = islandPlacements({ width, height }, { compact: true });
+    const albums = list.filter(item => item.shape !== islands.islet);
+    expect(albums.map(item => item.number)).toEqual([1, 2, 3]);
+    for (const item of albums) expect(item.scale, `island ${item.number}`).toBeGreaterThanOrEqual(0.5);
+  });
+
+  it('turns an island over when it would reach for the middle of the screen', () => {
+    const list = islandPlacements(phone, { compact: true });
+    const [right, left] = list;
+    const middle = phone.width / 2;
+    const box = item => islandOutline(item.shape, item.rect, item).bounds;
+    // The second island stands on the left: most of it now lies left of its spot.
+    const second = box(left);
+    expect(second.left + second.width / 2).toBeLessThan(left.rect.left + left.rect.width / 2);
+    expect(box(right).left + box(right).width / 2).toBeGreaterThan(middle - 40);
   });
 });
