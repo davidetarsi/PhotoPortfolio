@@ -27,8 +27,8 @@ Software del menu che diventa un link e il passaggio animato.
 
 | Strada | Pro | Contro |
 | --- | --- | --- |
-| **La scheda copre la carta, poi si cambia pagina** (consigliata) | Ogni pagina scarica solo il suo codice; uguale su tutti i browser; l'attesa del caricamento è nascosta dall'animazione | Verso il software la pagina cambia solo ad animazione finita: va preparata mentre il menu è aperto |
-| Transizione del browser tra le due pagine (`@view-transition`) | Meno codice | Lavora su un'immagine ferma della pagina vecchia: riquadri e piste che avanzano sono difficili da comporre |
+| **La scheda copre la carta, poi si cambia pagina** (consigliata verso il software) | Ogni pagina scarica solo il suo codice; uguale su tutti i browser; l'attesa del caricamento è nascosta dall'animazione | Verso il software la pagina cambia solo ad animazione finita: va preparata mentre il menu è aperto |
+| Transizione del browser tra le due pagine (`@view-transition`) | Meno codice | Lavora su un'immagine ferma della pagina vecchia: adatta alla carta che si srotola, non a piste e riquadri che avanzano |
 | Un'unica applicazione React con le due viste | Animazione libera | Va riscritto l'avvio della fotografia e chi guarda le foto scarica anche il software |
 
 ## Cosa si vede
@@ -68,8 +68,8 @@ Aspetto approvato sulla prova "D · La scheda madre". La costruzione animata è 
 
 ### La costruzione, un gesto solo
 
-Idea di Davide, 25/12/2026: la piega è della carta, una scheda si monta. Menu e passaggio usano lo
-stesso gesto: **parte tutto dal chip del menu e tutto ci ritorna**. Avanzano le piste con un impulso di
+Idea di Davide, 25/12/2026: la piega è della carta, una scheda si monta. Il menu e il
+passaggio verso il software usano lo stesso gesto: **parte tutto dal chip del menu**. Avanzano le piste con un impulso di
 luce, dietro si posa il fondo della scheda, poi si montano i componenti e si accendono le spie.
 
 ### Il menu
@@ -88,11 +88,15 @@ Il menu della fotografia resta il foglio di carta di oggi. Quello del software:
 
 ### Il passaggio tra le due pagine
 
-- **Da fotografia a software:** le piste escono dalla rosa dei venti e avanzano sulla carta; dietro, la
-  mappa viene sostituita a riquadri dalla scheda. I chip dei progetti si montano quando il fronte li
-  raggiunge, poi si accendono i nomi. Circa 1,8 s.
-- **Da software a fotografia:** il contrario. I chip si staccano e la scheda si ritira verso il chip,
-  che torna rosa dei venti. Circa 1,3 s.
+- **Da fotografia a software** (approvato in linea generale): le piste escono dalla rosa dei venti e
+  avanzano sulla carta; dietro, la mappa viene sostituita a riquadri dalla scheda. I chip dei progetti si
+  montano quando il fronte li raggiunge, poi si accendono i nomi. Circa 1,8 s.
+- **Le piste che avanzano sono i circuiti della pagina.** Non compaiono e spariscono: si accendono,
+  poi si raffreddano fino al colore dello sfondo e restano lì. Le piste casuali della prova precedente
+  lasciano il posto a questa rete, che parte dal chip del menu; le più marcate arrivano ai progetti.
+- **Da software a fotografia** (in sospeso, decide Davide): la carta nautica si srotola dall'alto sopra
+  la scheda ancora montata, in circa 1,2 s; poi parte l'ingresso che la carta ha già oggi, con titolo,
+  post-it attaccati uno a uno e rotta. Finché non è deciso, si cambia pagina senza animazione.
 - Solo scegliendo l'altra pagina dal menu. Con "indietro", verso Contatti, un album o un progetto si
   cambia pagina come oggi. Con "riduzione movimento" non c'è animazione.
 
@@ -124,13 +128,17 @@ CSS. Piste, moduli e spie sono decorazioni, invisibili ai lettori di schermo.
 
 ### Il passaggio, con i ruoli di React separati
 
-- L'animazione vive **sempre sulla pagina della fotografia**, in un livello sopra la carta caricato solo
-  quando serve. Verso il software copre la carta e poi cambia pagina: `/software` parte dalla stessa
-  scheda vuota, quindi lo stacco non si vede, e monta i chip. Al ritorno `/fotografia` parte già coperta
-  e si scopre quando la carta è pronta.
+- **Verso il software** l'animazione vive sulla pagina della fotografia, in un livello sopra la carta
+  caricato solo quando serve: copre la carta, poi cambia pagina. `/software` parte dalla stessa scheda
+  con la stessa rete, quindi lo stacco non si vede.
+- **La rete è una sola:** un file generato con un seme fisso, usato sia dal livello animato sia dallo
+  sfondo di `/software`. Le linee coincidono perché sono le stesse, non perché si somigliano.
 - Quando si apre il menu il browser prepara già l'altra pagina, così il cambio è rapido.
-- Il livello è un disegno su canvas mosso da una funzione pura: dato il tempo, dice dove sono piste e
-  riquadri. Stesso seme, stesso disegno sulle due pagine; si prova senza browser.
+- Il livello è mosso da una funzione pura: dato il tempo, dice dove sono piste e riquadri. Si prova
+  senza browser.
+- **Verso la fotografia**, se approvato, basta la transizione del browser tra le due pagine: la scheda
+  sotto resta ferma e la carta nuova si scopre dall'alto con il rotolo. L'ingresso dei post-it è quello
+  esistente. Dove non è supportata si vede solo l'ingresso.
 - React decide solo quando montare e smontare il livello, non ridisegna a ogni fotogramma.
 - L'arrivo si segnala con un'indicazione usa e getta in `sessionStorage`: un link aperto da fuori non
   parte mai coperto.
