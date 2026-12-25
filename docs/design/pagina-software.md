@@ -153,8 +153,20 @@ CSS. Piste, moduli e spie sono decorazioni, invisibili ai lettori di schermo.
   la scheda compare subito, già montata. Un link aperto da fuori ha il suo ingresso normale.
 - Tornando con "indietro" su una fotografia lasciata coperta (cache del browser) il livello si toglie
   subito. Se qualcosa va storto si toglie comunque dopo 3 secondi.
-- **Primo passo del lavoro:** una prova isolata su Chromium e WebKit, con la fluidità misurata anche a
-  processore rallentato. Se non convince mi fermo e te lo mostro.
+- **Prova isolata del 25/12/2026, superata.** Passaggio di 2,2 s su due pagine nude:
+
+  | Motore | Telefono 390×750 | Computer 1280×800 |
+  | --- | --- | --- |
+  | Chromium | 60 fotogrammi al secondo | 60 |
+  | Chromium, processore rallentato 4 volte | 50, peggiore 83 ms | 48, peggiore 67 ms |
+  | WebKit, senza scheda grafica | 40, peggiore 75 ms | 42, peggiore 83 ms |
+
+  Su un telefono vero va ancora provato. Cosa ha insegnato:
+  - ogni pista si disegna una volta sola, aggiungendo solo il pezzo nuovo; si spengono tutte insieme
+    negli ultimi 0,55 s;
+  - per non vedere uno stacco, `/software` disegna la scheda subito, senza aspettare altri file, e il
+    browser non mostra la pagina prima: `blocking="render"` sullo script. Vite toglie quell'attributo,
+    quindi il template riceve l'opzione di pagina `renderBlocking`.
 
 ### Titoli, link condivisi, mappa del sito
 

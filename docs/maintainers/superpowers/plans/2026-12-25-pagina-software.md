@@ -52,20 +52,20 @@ on the photography page, loaded when the menu opens: it covers the chart, then t
 
 **Files:** scratchpad only, folder `passage-spike/`. Nothing is committed except the results, in the spec.
 
-- [ ] **Step 1:** two bare pages served by a small local server: page 1 shows a screenshot of the chart, page 2
+- [x] **Step 1:** two bare pages served by a small local server: page 1 shows a screenshot of the chart, page 2
       the board. On page 1 one canvas covers the chart (drawing below), then `location.assign(page 2)`.
       The background is pre-rendered once on an offscreen canvas; each tile is a `drawImage` of its region.
-- [ ] **Step 2:** use the times of the mock: trace start `0.08 + a·1.35 s`, `a = 0.85·d`; length
+- [x] **Step 2:** use the times of the mock: trace start `0.08 + a·1.35 s`, `a = 0.85·d`; length
       `b·1.35 s`, `b = clamp(0.2, L/R·1.1, 0.42)`; tile at `0.22 + d·1.15 s` for `0.07 s`; chip at
       `0.35 + d·1.15 s`; `d` = distance from the menu button / farthest corner `R`. Traces cool down in
       `0.45 s`, starting `0.15 s` after they are drawn. The whole passage lasts 2.2 s.
-- [ ] **Step 3:** measure on Chromium and WebKit, 390×750 at scale 2 and 1280×800; on Chromium also with the
+- [x] **Step 3:** measure on Chromium and WebKit, 390×750 at scale 2 and 1280×800; on Chromium also with the
       CPU slowed 4×. Record frames, worst frame, and a video across the page change.
       Pass: at 4× at least 45 frames per second on average and no frame over 100 ms; no frame of a different
       background colour between the two pages.
-- [ ] **Step 4:** if the change of page flashes, try in this order: `blocking="render"` on the module script of
+- [x] **Step 4:** if the change of page flashes, try in this order: `blocking="render"` on the module script of
       page 2; then a cross-document view transition with no animation. Keep the first that passes in both engines.
-- [ ] **Step 5:** write the numbers and the chosen way in the spec, commit
+- [x] **Step 5:** write the numbers and the chosen way in the spec, commit
       `docs: esito della prova del passaggio`. **If it does not pass, stop and show Davide.**
 
 ---
