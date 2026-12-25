@@ -21,11 +21,13 @@ const names = manifest => manifest.map(entry => entry.name);
 /**
  * @param {{site: object|null, albums: Array, manifests: Map<string, Array>}} published
  * @param {{site: object|null, albums: Array, manifests: Map<string, Array>}} effective
- * @returns {Array<{type: string, slug?: string, title?: string, count?: number}>} Changes,
+ * @param {Array} [collections] - The fork's collections: each lists its own changes, which
+ *   carry the collection's name.
+ * @returns {Array<{type: string, slug?: string, title?: string, count?: number, collection?: string}>} Changes,
  *   site first, then albums in the draft's order, then removed albums. Album changes carry
  *   the album's title, so the dashboard can name it as the site does.
  */
-export function diffDraft(published, effective) {
+export function diffDraft(published, effective, collections = []) {
   const changes = [];
   if (!same(published.site, effective.site)) changes.push({ type: 'site' });
 
@@ -58,6 +60,15 @@ export function diffDraft(published, effective) {
     if (!after.has(album.slug)) changes.push({ type: 'album-removed', slug: album.slug, title: album.title });
   }
   changes.push(...diffCategories(published.categories ?? [], effective.categories ?? []));
+  for (const { name, validate, diff } of collections) {
+    const old = published.collections.get(name);
+    const next = effective.collections.get(name);
+    if (same(old, next)) continue;
+    // A difference the collection cannot read or does not name is still a change to publish.
+    const found = validate(old).ok && validate(next).ok ? diff(old, next) : [];
+    for (const change of found.length ? found : [{ type: 'changed' }])
+      changes.push({ ...change, collection: name });
+  }
   return changes;
 }
 
