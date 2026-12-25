@@ -1030,6 +1030,61 @@
   }
 }
 
+/* Phones held upright: the chart is a fixed sheet (geo/sheet.js, docs/design/carta-telefono-fissa.md).
+   Every size below is what the chart had on the 412 × 772 phone it was approved on, times the
+   sheet's unit (--sheet-u), so the title block, the prints and the rose keep the same size on
+   the sheet on every phone. The sheet is centred: --sheet-left is the sea beside it. */
+.photo-atlas__chart-stage[data-sheet] {
+  --personal-space-1: calc(4px * var(--sheet-u));
+  --personal-space-2: calc(8px * var(--sheet-u));
+  --personal-space-3: calc(12px * var(--sheet-u));
+  --personal-space-4: calc(16px * var(--sheet-u));
+  --personal-space-6: calc(24px * var(--sheet-u));
+  --personal-space-8: calc(32px * var(--sheet-u));
+  --personal-space-12: calc(48px * var(--sheet-u));
+  --personal-font-size-body: calc(16px * var(--sheet-u));
+  --personal-font-size-caption: calc(12px * var(--sheet-u));
+  --atlas-print-width: calc(136px * var(--sheet-u));
+  font-size: var(--personal-font-size-body);
+  padding: max(calc(16px * var(--sheet-u)), env(safe-area-inset-top, 0px))
+    calc(var(--sheet-left) + max(calc(16px * var(--sheet-u)), env(safe-area-inset-right, 0px)))
+    max(calc(16px * var(--sheet-u)), env(safe-area-inset-bottom, 0px))
+    calc(var(--sheet-left) + max(calc(16px * var(--sheet-u)), env(safe-area-inset-left, 0px)));
+}
+.photo-atlas__chart-stage[data-sheet] .photo-atlas__chart-heading {
+  width: calc(320px * var(--sheet-u));
+}
+.photo-atlas__chart-stage[data-sheet] .photo-atlas__chart-heading::before {
+  top: calc(-9px * var(--sheet-u));
+  width: calc(76px * var(--sheet-u));
+  height: calc(20px * var(--sheet-u));
+}
+.photo-atlas__chart-stage[data-sheet] .photo-atlas__eyebrow {
+  font-size: calc(12px * var(--sheet-u));
+}
+.photo-atlas__chart-stage[data-sheet] h1 {
+  font-size: calc(28.84px * var(--sheet-u));
+}
+.photo-atlas__chart-stage[data-sheet] .photo-atlas__tape {
+  top: calc(-8.8px * var(--sheet-u));
+  width: clamp(calc(41.6px * var(--sheet-u)), 40%, calc(88px * var(--sheet-u)));
+  height: calc(17.6px * var(--sheet-u));
+}
+.photo-atlas__chart-stage[data-sheet]
+  :is(.photo-atlas__routes, .photo-atlas__layout-probes)
+  .photo-atlas__album-title {
+  font-size: calc(19.2px * var(--sheet-u));
+}
+.photo-atlas__chart-stage[data-sheet] .photo-atlas__compass-artwork {
+  width: calc(88px * var(--sheet-u));
+}
+.photo-atlas__chart-stage[data-sheet] .photo-atlas__island-shallow-far {
+  stroke-width: calc(34px * var(--sheet-u));
+}
+.photo-atlas__chart-stage[data-sheet] .photo-atlas__island-shallow {
+  stroke-width: calc(16px * var(--sheet-u));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .photo-atlas,
   .photo-atlas__cover[data-reveal] {

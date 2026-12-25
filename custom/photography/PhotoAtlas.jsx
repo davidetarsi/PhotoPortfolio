@@ -21,6 +21,7 @@ import { atlasMapViewConfig } from '../data/atlas-map.config.js';
 import { AlbumOverlay } from './album/AlbumOverlay.jsx';
 import { useAlbumNavigation } from './album/useAlbumNavigation.js';
 import { sameRects } from './geo/rects.js';
+import { sheetFrame } from './geo/sheet.js';
 import { useAtlasGeometry } from './geo/useAtlasGeometry.js';
 import { useReservedRects } from './geo/useReservedRects.js';
 import { MENU_CLOSE_MS, MENU_EDGE, foldAt, menuMotion, middleCrease } from './menu/paper-fold.js';
@@ -188,15 +189,22 @@ export function PhotoAtlas({
   // The scale bar under the title block: prints and depths keep away from it too.
   const occupiedRects = useMemo(() => withScaleBar(reservedRects), [reservedRects]);
   const compact = useCompactScreen(albumComposition.compactQuery);
+  const sheet = useCompactScreen(albumComposition.sheetQuery);
   // The depths keep out of the title block, the scale and every island, which move with the
   // stage, so this is a function of its size. Not of the prints: they are taped over the chart
   // and cover what is under them, so the chart stays the same whatever the albums.
   const labelExclusions = useCallback(
     size => [
       ...occupiedRects,
-      ...(size.width > 0 ? islandBounds(size, { compact, reservedRects: occupiedRects }) : []),
+      ...(size.width > 0
+        ? islandBounds(size, {
+            compact,
+            reservedRects: occupiedRects,
+            frame: sheetFrame(size, sheet && size.height > 0),
+          })
+        : []),
     ],
-    [occupiedRects, compact],
+    [occupiedRects, compact, sheet],
   );
   const handlePlacementChange = useCallback(
     rects =>
@@ -238,19 +246,21 @@ export function PhotoAtlas({
           geometry={geometry}
           stageElementRef={stageElementRef}
           labelExclusions={labelExclusions}
+          sheet={sheet}
           renderFooter={() => (
             <div className="photo-atlas__chart-footer" data-atlas-footer>
               <AllSeriesLink onNavigate={navigateToCatalogue} reserved />
               <CompassMenu buttonRef={compassRef} expanded={overlayOpen} onOpen={openMenu} />
             </div>
           )}
-          renderSeries={(size, viewport) => (
+          renderSeries={(size, viewport, frame) => (
             <>
               <ChartMarks
                 stageSize={size}
                 placedRects={placedRects}
                 reservedRects={reservedRects}
                 compact={compact}
+                frame={frame}
                 perMile={
                   geometry && viewport
                     ? pixelsPerNauticalMile(geometry.frame, viewport, atlasMapViewConfig.focus[1])
@@ -277,6 +287,7 @@ export function PhotoAtlas({
                 cards={availableCards}
                 categories={categories}
                 stageSize={size}
+                frame={frame}
                 reservedRects={occupiedRects}
                 onPlacementChange={handlePlacementChange}
                 selectedSlug={selectedSlug}

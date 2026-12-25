@@ -343,3 +343,8 @@
   gap: 0.5rem;
   overflow-wrap: anywhere;
 }
+
+/* The result takes the focus only so a screen reader reads it: no ring on a heading. */
+.dash-compare__head h2:focus {
+  outline: none;
+}

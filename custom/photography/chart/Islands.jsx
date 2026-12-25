@@ -3,13 +3,13 @@ import { islandOutline } from './islands.js';
 /**
  * The islands of the chart, under the route and the prints: each with its shallow water, its
  * coast and its rocks in the sea, whole; prints are taped over them.
- * @param {{placements: Array<{number: number, shape: object, rect: object, scale: number}>}} props
+ * @param {{placements: Array<{number: number, shape: object, rect: object, scale: number, mirror: boolean}>}} props
  */
 export function Islands({ placements }) {
   return (
     <g className="photo-atlas__islands">
-      {placements.map(({ number, shape, rect, scale }) => {
-        const { path, rocks } = islandOutline(shape, rect, { scale });
+      {placements.map(({ number, shape, rect, scale, mirror, cap }) => {
+        const { path, rocks } = islandOutline(shape, rect, { scale, mirror, cap });
         return (
           <g key={number} data-island={number}>
             <path className="photo-atlas__island-shallow-far" d={path} />

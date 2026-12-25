@@ -6,6 +6,10 @@ export const albumComposition = Object.freeze({
   // only the first compactVisible appear. photo-atlas.css repeats this query.
   compactQuery: '(max-width: 600px), (max-height: 560px), (max-width: 1023px) and (max-height: 760px)',
   compactVisible: 3,
+  // Phones held upright: the chart is a fixed sheet, the same on every phone, grown or shrunk
+  // to the screen (Davide, 25/12/2026; docs/design/carta-telefono-fissa.md). Inside
+  // compactQuery, so phones keep their spots and their three prints.
+  sheetQuery: '(max-width: 600px) and (orientation: portrait)',
   // Where each album's island is (design "isole degli album", 07/12/2026): the centre of the
   // print on island N, as a share of the chart. The layout moves a print off its spot only
   // when the title block, the scale, the rose or another print is there.

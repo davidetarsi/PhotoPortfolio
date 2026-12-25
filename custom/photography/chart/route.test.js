@@ -55,3 +55,24 @@ describe('rhumb lines', () => {
     }
   });
 });
+
+describe('the route on the phone sheet', () => {
+  it('runs through the spots of the sheet, not of the stage, and sags with it', () => {
+    const frame = { left: 15, top: 0, width: 382, height: 716, unit: 382 / 412 };
+    const points = routePoints(
+      [
+        { x: 0.5, y: 0.5 },
+        { x: 0.25, y: 1 },
+      ],
+      { width: 412, height: 900 },
+      frame,
+    );
+    expect(points).toEqual([
+      { x: 206, y: 358 },
+      { x: 110.5, y: 716 },
+    ]);
+    expect(routePath(points, { width: 412, height: 900 }, frame)).toContain(
+      `${Math.round((358 + 716 * 0.12) * 10) / 10}`,
+    );
+  });
+});
