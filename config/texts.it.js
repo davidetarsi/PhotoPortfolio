@@ -73,6 +73,7 @@ export const texts = {
       navSite: 'Sito',
       navCategories: 'Categorie',
       navLabel: 'Sezioni della dashboard',
+      areasLabel: 'Parti del sito',
       loadError: 'Impossibile caricare la dashboard. Controlla la connessione e ricarica la pagina.',
     },
     publish: {
@@ -97,6 +98,7 @@ export const texts = {
       waitUploads: 'Ci sono foto in caricamento: pubblica quando hanno finito.',
       problemsTitle: 'Non ancora pubblicato: prima sistema questi punti.',
       problemPhotoMissing: '{album}: manca la foto {name}.',
+      problemDocument: '{name}: {message}',
       problemCover: "{album}: la copertina {name} non è nell'album.",
       problemHero: "L'immagine della home {name} non è nell'album {album}.",
       failed: 'Pubblicazione interrotta: {message}. Premi Pubblica per riprendere.',
@@ -109,6 +111,7 @@ export const texts = {
       changesTitle: 'Cosa cambia pubblicando',
       close: 'Chiudi',
       changeSite: 'Nome, bio, link o testi delle pagine',
+      changeCollection: 'Modificato: {name}',
       changeAlbumsReordered: 'Album in un nuovo ordine',
       changeAlbumAdded: 'Nuovo album: {album}',
       changeAlbumRemoved: 'Album eliminato: {album}',
