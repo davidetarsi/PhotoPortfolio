@@ -224,7 +224,8 @@ export default {
 | `custom/software/dashboard/` | schermate Progetti, Progetto, Categorie, riga in Sito, stili |
 | `wrangler.json` | `main: "custom/worker.js"` |
 
-I testi delle schermate stanno in `custom/texts.it.js`, insieme agli altri testi personali.
+I testi delle schermate stanno in `custom/software/dashboard/texts.it.js`, separati da
+`custom/texts.it.js`: quello lo scaricano i visitatori, questi servono solo alla dashboard.
 
 ## Casi particolari
 

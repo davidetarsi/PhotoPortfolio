@@ -7,7 +7,8 @@ import { readProjectPageEntries } from './software/project-pages-node.js';
 // The chart's share image (npm run og:build), versioned by its bytes: Telegram and WhatsApp
 // keep link images by URL, so a new picture gets a new address and is fetched again.
 const shareImageVersion = createHash('sha256')
-  .update(readFileSync(path.resolve('public/og/carta-nautica.jpg')))
+  // From this file, not from the working directory: the isolated QA build runs elsewhere.
+  .update(readFileSync(path.join(import.meta.dirname, '../public/og/carta-nautica.jpg')))
   .digest('hex')
   .slice(0, 10);
 // With the site's address the build only takes a path without a query, or a full https URL:
