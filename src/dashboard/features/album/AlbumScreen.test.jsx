@@ -11,7 +11,7 @@ import { fakeWorker, installDialogPolyfill, makeQueryClient, Providers } from '.
 // The tests here describe a dashboard without categories, whatever this site's config says
 // (AlbumGrouping.test.jsx and CategoriesScreen.test.jsx cover the one with categories).
 vi.mock('../../../../config/admin.config.js', () => ({
-  adminConfig: { backgroundImageUrl: '', categories: false },
+  adminConfig: { categories: false },
 }));
 
 // The browser's compression, replaced: every photo becomes a small WebP.
