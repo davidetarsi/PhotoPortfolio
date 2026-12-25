@@ -3,9 +3,28 @@
  * saved in the draft and published together with the albums (docs/dashboard-extensions.md).
  * The template declares none.
  */
-import { SLUG_RE } from '../shared/content-rules.js';
+import { RESERVED_SLUGS, SLUG_RE } from '../shared/content-rules.js';
 
 const FUNCTIONS = ['validate', 'photos', 'diff'];
+const PAGE_FIELDS = ['pageFile', 'pagePaths', 'pages'];
+const PAGE_FILE_RE = /^\/[a-z0-9][a-z0-9-]*\.html$/;
+const PAGE_PATH_RE = /^\/([a-z0-9][a-z0-9-]*)(?:\/:slug)?$/;
+
+// The public pages of a collection, optional as a whole (collection-pages.js).
+function checkPages(collection) {
+  const { name, pageFile, pagePaths, pages } = collection;
+  if (PAGE_FIELDS.every(field => collection[field] === undefined)) return;
+  if (PAGE_FIELDS.some(field => collection[field] === undefined) || typeof pages !== 'function')
+    throw new Error(`createWorker: collection "${name}" needs pageFile, pagePaths and pages() together`);
+  if (!PAGE_FILE_RE.test(pageFile))
+    throw new Error(`createWorker: the pageFile of "${name}" must be a built page, like "/recipes.html"`);
+  const valid = path => {
+    const segment = typeof path === 'string' && path.match(PAGE_PATH_RE)?.[1];
+    return Boolean(segment) && !RESERVED_SLUGS.includes(segment);
+  };
+  if (!Array.isArray(pagePaths) || pagePaths.length === 0 || !pagePaths.every(valid))
+    throw new Error(`createWorker: the pagePaths of "${name}" must be like "/recipes" or "/recipes/:slug"`);
+}
 
 /**
  * Checks the collections given to createWorker(): a mistake stops the Worker at start-up,
@@ -28,6 +47,7 @@ export function checkCollections(collections) {
     }
     if (!collection.validate(collection.empty).ok)
       throw new Error(`createWorker: the empty document of "${name}" is not valid`);
+    checkPages(collection);
   }
   return collections;
 }

@@ -3,6 +3,7 @@ import { handleAdminRequest } from './admin-routes.js';
 import { handleContactRequest } from './contact-routes.js';
 import { handleHeartsRequest } from './hearts-routes.js';
 import { serveAlbumPage } from './album-page.js';
+import { serveCollectionPage } from './collection-pages.js';
 import { servePageWithLiveHead } from './page-heads.js';
 import { handleSitemapRequest } from './sitemap.js';
 import { checkCollections } from './collections.js';
@@ -42,7 +43,7 @@ export function createWorker({ collections = [] } = {}) {
       }
 
       if (pathname === '/sitemap.xml') {
-        return handleSitemapRequest(request, env);
+        return handleSitemapRequest(request, env, { collections });
       }
 
       const page = TEMPLATE_ROUTES.pages[pathname];
@@ -50,6 +51,8 @@ export function createWorker({ collections = [] } = {}) {
         return env.ASSETS.fetch(new URL(page, url));
       }
 
+      const collectionPage = await serveCollectionPage(env, url, pathname, collections);
+      if (collectionPage) return collectionPage;
       const customPage = await servePageWithLiveHead(env, url, pathname);
       if (customPage) {
         return customPage;
