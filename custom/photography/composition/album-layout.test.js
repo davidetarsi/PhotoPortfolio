@@ -257,3 +257,50 @@ describe('island spots', () => {
     expect(placed).toHaveLength(3);
   });
 });
+
+describe('the phone sheet (docs/design/carta-telefono-fissa.md)', () => {
+  // The title block on the 412 × 772 sheet, and the prints' size there.
+  const title = { id: 'intro', left: 16, top: 16, width: 320, height: 104 };
+  const print = { width: 136, height: 170 };
+  const onSheet = (stage, frame) => {
+    const u = frame.unit;
+    const at = rect => ({
+      ...rect,
+      left: frame.left + rect.left * u,
+      top: frame.top + rect.top * u,
+      width: rect.width * u,
+      height: rect.height * u,
+    });
+    return layoutAlbumPrints(
+      cards,
+      stage,
+      cards.map(({ slug }) => ({ slug, width: print.width * u, height: print.height * u })),
+      siteComposition,
+      { compact: true, frame, reservedRects: [at(title)] },
+    ).placed;
+  };
+  const reference = onSheet(
+    { width: 412, height: 772 },
+    { left: 0, top: 0, width: 412, height: 772, unit: 1 },
+  );
+
+  it.each([
+    ['a longer phone', { width: 430, height: 932 }, { left: 0, top: 0, unit: 430 / 412 }],
+    [
+      'a stubbier phone',
+      { width: 412, height: 717 },
+      { left: (412 - 412 * (717 / 772)) / 2, top: 0, unit: 717 / 772 },
+    ],
+  ])('puts the prints on the same spots of the sheet on %s', (_, stage, partial) => {
+    const frame = { ...partial, width: 412 * partial.unit, height: 772 * partial.unit };
+    const placed = onSheet(stage, frame);
+    expect(reference).toHaveLength(3);
+    expect(placed.map(item => item.slug)).toEqual(reference.map(item => item.slug));
+    placed.forEach(({ rect }, index) => {
+      const want = reference[index].rect;
+      expect(rect.left).toBeCloseTo(frame.left + want.left * frame.unit, 6);
+      expect(rect.top).toBeCloseTo(frame.top + want.top * frame.unit, 6);
+      expect(rect.width).toBeCloseTo(want.width * frame.unit, 6);
+    });
+  });
+});

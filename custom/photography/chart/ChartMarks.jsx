@@ -24,10 +24,12 @@ function roseCenter(button) {
  *   reservedRects: Array<{id?: string, left: number, top: number, width: number, height: number}>,
  *   perMile?: number,
  *   compact?: boolean,
+ *   frame?: {left: number, top: number, width: number, height: number, unit: number},
  * }} props - `perMile`: screen pixels for one nautical mile, for the scale under the title;
- *   `compact`: phones and small screens, with their own island spots and the islet.
+ *   `compact`: phones and small screens, with their own island spots and the islet; `frame`:
+ *   on phones the fixed sheet the spots are shares of (geo/sheet.js), else the stage.
  */
-export function ChartMarks({ stageSize, placedRects, reservedRects, perMile = 0, compact = false }) {
+export function ChartMarks({ stageSize, placedRects, reservedRects, perMile = 0, compact = false, frame }) {
   const penId = `route-pen-${useId().replace(/:/g, '')}`;
   const { width, height } = stageSize ?? {};
   if (!(width > 0 && height > 0)) return null;
@@ -35,9 +37,14 @@ export function ChartMarks({ stageSize, placedRects, reservedRects, perMile = 0,
   const rhumbs = center ? rhumbLines(center, stageSize) : [];
   // The chart is the same whatever the albums: the islands stand on their spots and the route
   // runs along them up to the last album's island (Davide, 15/12/2026).
-  const placements = islandPlacements(stageSize, { compact, reservedRects: withScaleBar(reservedRects) });
-  const points = routePoints(islandSpots(placedRects.length, { compact }), stageSize);
-  const route = routePath(points, stageSize);
+  const placements = islandPlacements(stageSize, {
+    compact,
+    reservedRects: withScaleBar(reservedRects),
+    frame,
+  });
+  const area = frame ?? { left: 0, top: 0, width, height };
+  const points = routePoints(islandSpots(placedRects.length, { compact }), stageSize, area);
+  const route = routePath(points, stageSize, area);
   const intro = reservedRects.find(rect => rect.id === 'intro');
   const scale = intro ? scaleBar(perMile) : null;
   const box = intro ? scaleBarBox(intro) : null;

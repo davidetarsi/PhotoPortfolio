@@ -4,7 +4,7 @@
  * coordinates of the chart stage.
  */
 
-/** How much each leg of the route sags, as a share of the stage height. */
+/** How much each leg of the route sags, as a share of the chart's height (stage or sheet). */
 const SAG = 0.12;
 
 const round = value => Math.round(value * 10) / 10;
@@ -14,25 +14,31 @@ const finite = (...values) => values.every(Number.isFinite);
  * One point on each island's spot, in order: the route runs from island to island, under the
  * prints, and shows in the sea between them. Spots, not prints: a print the layout moves does
  * not move the route (Davide, 15/12/2026).
- * @param {Array<{x: number, y: number}>} spots - Shares of the stage (islandSpots).
+ * @param {Array<{x: number, y: number}>} spots - Shares of the chart (islandSpots).
  * @param {{width: number, height: number}} stage
+ * @param {{left: number, top: number, width: number, height: number}} [frame] - What the
+ *   shares are of: the stage, or on phones the fixed sheet (geo/sheet.js).
  * @returns {Array<{x: number, y: number}>}
  */
-export function routePoints(spots, stage) {
+export function routePoints(spots, stage, frame = { left: 0, top: 0, ...stage }) {
   return spots
     .filter(spot => spot && finite(spot.x, spot.y))
-    .map(spot => ({ x: round(spot.x * stage.width), y: round(spot.y * stage.height) }));
+    .map(spot => ({
+      x: round(frame.left + spot.x * frame.width),
+      y: round(frame.top + spot.y * frame.height),
+    }));
 }
 
 /**
  * The route through the points: one sagging cubic per pair, '' with fewer than two.
  * @param {Array<{x: number, y: number}>} points
  * @param {{height: number}} stage
+ * @param {{height: number}} [frame] - The sheet on phones: the legs sag with it.
  * @returns {string}
  */
-export function routePath(points, stage) {
+export function routePath(points, stage, frame = stage) {
   if (points.length < 2) return '';
-  const sag = stage.height * SAG;
+  const sag = frame.height * SAG;
   let path = `M${points[0].x} ${points[0].y}`;
   for (let i = 1; i < points.length; i += 1) {
     const a = points[i - 1];

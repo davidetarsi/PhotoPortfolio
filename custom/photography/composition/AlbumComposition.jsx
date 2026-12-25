@@ -30,6 +30,7 @@ export function AlbumComposition({
   cards = [],
   categories = [],
   stageSize,
+  frame = null,
   reservedRects = [],
   onPlacementChange,
   selectedSlug,
@@ -79,8 +80,13 @@ export function AlbumComposition({
   }, [candidateKey, measure, stageSize?.width, stageSize?.height]);
 
   const layout = useMemo(
-    () => layoutAlbumPrints(candidates, stageSize, printRects, albumComposition, { reservedRects, compact }),
-    [candidates, stageSize?.width, stageSize?.height, printRects, reservedRects, compact],
+    () =>
+      layoutAlbumPrints(candidates, stageSize, printRects, albumComposition, {
+        reservedRects,
+        compact,
+        frame,
+      }),
+    [candidates, stageSize?.width, stageSize?.height, printRects, reservedRects, compact, frame],
   );
 
   useEffect(() => {
