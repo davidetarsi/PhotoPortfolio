@@ -127,6 +127,9 @@ import { albumsToCards } from '/src/api/index.js';
 | `linkLabel` | `linkLabel(link, texts)` | the text to show for a link: its own `label`, else the name of its kind |
 | `mountAlbumGallery` | `mountAlbumGallery(container, options)` | async shared photo-grid/lightbox slot mount; resolves to `{ destroy(), closeViewer() }` |
 | `on` | `on(type, listener)` | idempotent unsubscribe function |
+| `fetchCollection` | `fetchCollection(name, validate)` | as `fetchSite`, for a [collection](dashboard-extensions.md) of your own |
+| `collectionPhotoUrl` | `collectionPhotoUrl(r2PublicUrl, collection, slug, name)` | the address of a collection's photo, or `null` |
+| `isPreview` | `isPreview()` | `true` in the dashboard's preview |
 | `photosFromManifest` | `photosFromManifest(entries, slug, r2PublicUrl)` | photo objects with `gridUrl`, `fullUrl`, dimensions and name |
 | `PREVIEW_FIELDS` | — | the `data-field` values the dashboard's preview can update and focus (see below) |
 | `resolveAlbums` | `resolveAlbums(response, fallback)` | normalized album list or `null` |

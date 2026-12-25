@@ -10,6 +10,7 @@ import {
   validateConfigShape,
 } from '../shared/content-rules.js';
 import { isPreview, startPreviewBridge } from '../core/preview-mode.js';
+import { photoUrl } from './r2.js';
 
 /**
  * Fetches and validates JSON from a URL.
@@ -93,6 +94,35 @@ export async function fetchAlbumCollection() {
 export async function fetchAlbums() {
   const res = await fetchAlbumCollection();
   return res.ok ? { ok: true, data: res.data.albums } : res;
+}
+
+/**
+ * Fetches the document of a collection of the fork (docs/dashboard-extensions.md): the
+ * published one, or the draft in preview mode.
+ * @param {string} name - The collection's name.
+ * @param {(doc: any) => {ok: boolean}} validate - The collection's own rules.
+ * @returns {Promise<{ok: true, data: any} | {ok: false, error: string}>} NOT_FOUND before the first publication.
+ */
+export function fetchCollection(name, validate) {
+  return fetchValidated(`/api/${PREVIEW ? 'admin/draft' : 'data'}/collections/${name}`, validate);
+}
+
+/**
+ * The address of a collection's photo; in preview mode also of one not published yet.
+ * @param {string|null|undefined} r2PublicUrl - From fetchConfig().
+ * @param {string} collection - The collection's name.
+ * @param {string} slug - The item the photo belongs to.
+ * @param {string} name - The photo's file name.
+ * @returns {string|null} null when the photos have no public address.
+ */
+export function collectionPhotoUrl(r2PublicUrl, collection, slug, name) {
+  return PREVIEW
+    ? photoUrl(
+        `${globalThis.location.origin}${PREVIEW_PHOTO_BASE}`,
+        `collections/${collection}/${slug}`,
+        name,
+      )
+    : photoUrl(r2PublicUrl, `_collections/${collection}/${slug}`, name);
 }
 
 /**

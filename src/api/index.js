@@ -11,6 +11,8 @@ export {
   fetchAlbumCollection,
   fetchManifest,
   fetchConfig,
+  fetchCollection,
+  collectionPhotoUrl,
 } from '../providers/data.js';
 export { photosFromManifest } from '../providers/r2.js';
 export { linkKind, linkLabel } from '../shared/site-links.js';
@@ -19,6 +21,7 @@ export { PREVIEW_FIELDS } from '../shared/content-rules.js';
 export { resolveSiteContent, resolveAlbums } from '../pages/home-logic.js';
 export { resolveAlbumPage } from '../pages/album-logic.js';
 export { mountAlbumGallery } from '../components/AlbumGallery.js';
+export { isPreview } from '../core/preview-mode.js';
 export { on } from '../core/events.js';
 export { startPage } from '../core/page.js';
 export { slugFromPath } from '../shared/slugFromPath.js';
