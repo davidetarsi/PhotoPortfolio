@@ -12,7 +12,7 @@ al posto dei post-it, l'elenco al posto delle serie, la pagina del progetto che 
 ## Cosa comprende
 
 - La pagina `/software`: scheda, elenco con i filtri, pagina del progetto.
-- **Il menu**, che si apre come quello della fotografia ma fatto a scheda elettronica.
+- **Il menu**, un pannello dal basso come nella fotografia, che si costruisce a partire dal chip.
 - Il passaggio animato tra fotografia e software.
 - L'anteprima della bozza, i titoli e le immagini per i link condivisi, la mappa del sito.
 - L'addio al percorso Markdown e alla vecchia home Software.
@@ -27,16 +27,13 @@ Software del menu che diventa un link e il passaggio animato.
 
 | Strada | Pro | Contro |
 | --- | --- | --- |
-| **Due pagine separate, con la transizione del browser** (consigliata) | Ogni pagina scarica solo il suo codice; la fotografia non si tocca; dove non è supportata si cambia pagina normalmente | L'animazione parte da un'immagine della pagina vecchia, quindi i chip non si girano uno a uno prima di uscire |
-| Un'unica applicazione React con le due viste | Animazione libera, elemento per elemento | Va riscritto l'avvio della fotografia (indirizzi, album, caricamenti) e chi guarda le foto scarica anche il software |
-| Copertura animata in JavaScript, poi cambio pagina | Funziona ovunque | Il cambio pagina aspetta l'animazione; "indietro" va gestito a mano |
-
-La transizione tra pagine diverse (`@view-transition`) è in Chrome dalla 126, Safari dalla 18.2 e
-Firefox dalla 162 (dati MDN, 25/12/2026).
+| **La scheda copre la carta, poi si cambia pagina** (consigliata) | Ogni pagina scarica solo il suo codice; uguale su tutti i browser; l'attesa del caricamento è nascosta dall'animazione | Verso il software la pagina cambia solo ad animazione finita: va preparata mentre il menu è aperto |
+| Transizione del browser tra le due pagine (`@view-transition`) | Meno codice | Lavora su un'immagine ferma della pagina vecchia: riquadri e piste che avanzano sono difficili da comporre |
+| Un'unica applicazione React con le due viste | Animazione libera | Va riscritto l'avvio della fotografia e chi guarda le foto scarica anche il software |
 
 ## Cosa si vede
 
-Aspetto approvato sulla prova "D · La scheda madre". Il menu a scheda è nuovo e va approvato.
+Aspetto approvato sulla prova "D · La scheda madre". La costruzione animata è nuova e va approvata.
 
 ### La scheda
 
@@ -69,38 +66,44 @@ Aspetto approvato sulla prova "D · La scheda madre". Il menu a scheda è nuovo 
 - Un progetto senza blocchi mostra solo la parte alta.
 - Un indirizzo che non esiste dice "Progetto non trovato" e risponde 404.
 
+### La costruzione, un gesto solo
+
+Idea di Davide, 25/12/2026: la piega è della carta, una scheda si monta. Menu e passaggio usano lo
+stesso gesto: **parte tutto dal chip del menu e tutto ci ritorna**. Avanzano le piste con un impulso di
+luce, dietro si posa il fondo della scheda, poi si montano i componenti e si accendono le spie.
+
 ### Il menu
 
-Stessa apertura della fotografia, con gli stessi tempi: il pannello sale dal basso in 0,52 s mentre la
-metà alta si spiega in 0,81 s; in chiusura si ripiega e poi scende, 0,62 s in tutto.
+Il menu della fotografia resta il foglio di carta di oggi. Quello del software:
 
-| Fotografia | Software |
-| --- | --- |
-| Foglio di carta | Due schede scure con il bordo oro |
-| Strappo in alto | Fila di piedini dorati, con la tacca di un connettore |
-| Piega nella carta | Cavo piatto ramato che unisce le due schede e fa da cerniera |
-| Barra blu accanto alla pagina attuale | Una pista collega le voci; quella attuale ha una spia che si accende ad apertura finita |
+1. Lo schermo si scurisce e il chip del menu si illumina. Sul telefono scorre verso destra.
+2. Dai suoi piedini escono le piste, e il fondo della scheda si compone nella parte bassa.
+3. Le voci arrivano una dopo l'altra come moduli e si innestano sulle piste.
+4. I nomi si accendono, e per ultima la spia della pagina attuale.
 
-- Le voci sono le stesse, nello stesso ordine: Software, Fotografia, Contatti.
-- Con "riduzione movimento" compare già aperto, come oggi.
+- Dura circa 1 secondo. Una voce si può toccare appena è arrivata, da circa 0,6 s.
+- Chiusura: gli stessi passi al contrario, in mezzo secondo.
+- Le voci sono le stesse della fotografia, nello stesso ordine: Software, Fotografia, Contatti.
+- Con "riduzione movimento" compare già montato.
 
 ### Il passaggio tra le due pagine
 
-- Dal menu, scegliendo l'altra pagina: la nuova si apre in un cerchio che parte dal pulsante del menu
-  (rosa dei venti o chip) e copre lo schermo in circa 0,9 s. Poi i chip o gli album entrano con la
-  loro animazione.
-- Il pulsante del menu sta nello stesso punto nelle due pagine: la rosa si trasforma nel chip.
-- Solo tra `/fotografia` e `/software`. Verso Contatti, un album o un progetto si cambia pagina come
-  oggi. Con "riduzione movimento" non c'è animazione.
+- **Da fotografia a software:** le piste escono dalla rosa dei venti e avanzano sulla carta; dietro, la
+  mappa viene sostituita a riquadri dalla scheda. I chip dei progetti si montano quando il fronte li
+  raggiunge, poi si accendono i nomi. Circa 1,8 s.
+- **Da software a fotografia:** il contrario. I chip si staccano e la scheda si ritira verso il chip,
+  che torna rosa dei venti. Circa 1,3 s.
+- Solo scegliendo l'altra pagina dal menu. Con "indietro", verso Contatti, un album o un progetto si
+  cambia pagina come oggi. Con "riduzione movimento" non c'è animazione.
 
 ## Come
 
-### Menu condiviso
+### Menu
 
-La logica di `AtlasMenu` esce da `PhotoAtlas.jsx` e diventa un componente solo,
-`custom/navigation/SiteMenu.jsx`, con un `material`: `paper` o `board`. Piega, tempi, tastiera e
-chiusura restano scritti una volta, quindi i due menu non possono divergere. Ogni materiale ha solo il
-suo CSS. Piedini, cavo e pista sono decorazioni CSS, invisibili ai lettori di schermo.
+La logica di `AtlasMenu` (apertura, chiusura ritardata, fuoco, tastiera, voci) esce da
+`PhotoAtlas.jsx` in `custom/navigation/SiteMenu.jsx`, usato dalle due pagine. Ognuna porta il suo
+aspetto e la sua animazione: la carta tiene `paper-fold.js`, la scheda ha `board-build.js` e il suo
+CSS. Piste, moduli e spie sono decorazioni, invisibili ai lettori di schermo.
 
 ### Pagina
 
@@ -111,7 +114,7 @@ suo CSS. Piedini, cavo e pista sono decorazioni CSS, invisibili ai lettori di sc
 | `custom/software/board/` | scheda, chip, sfondo, pulsante del menu |
 | `custom/software/ProjectList.jsx` | elenco e filtri |
 | `custom/software/ProjectOverlay.jsx` | pagina del progetto, su `PersonalDialog` |
-| `custom/navigation/page-transition.css` | il passaggio animato, incluso nelle due pagine |
+| `custom/navigation/passage/` | il passaggio animato: piste, riquadri, tempi |
 
 - Lo sfondo a circuiti della prova diventa due file SVG fissi, computer e telefono.
 - La cronologia degli album (`createAlbumHistory`) riceve come opzioni indirizzo di base e nome dello
@@ -121,13 +124,20 @@ suo CSS. Piedini, cavo e pista sono decorazioni CSS, invisibili ai lettori di sc
 
 ### Il passaggio, con i ruoli di React separati
 
-- React non anima il cambio pagina: lo fa il browser, da CSS. React sa solo se la pagina è pronta e se
-  l'ingresso è in corso, come già per la carta (`useEntrance`).
-- Lo sfondo di ogni pagina (mare o scheda) sta nell'HTML e nel CSS iniziali, prima di React: il
-  cerchio non si apre mai su una pagina bianca.
-- La transizione si accende solo tra le due pagine principali, negli eventi `pageswap` e `pagereveal`.
-- **Primo passo del lavoro:** una prova isolata su Chromium e WebKit. Se il risultato non convince,
-  mi fermo e te lo mostro prima di costruirci sopra.
+- L'animazione vive **sempre sulla pagina della fotografia**, in un livello sopra la carta caricato solo
+  quando serve. Verso il software copre la carta e poi cambia pagina: `/software` parte dalla stessa
+  scheda vuota, quindi lo stacco non si vede, e monta i chip. Al ritorno `/fotografia` parte già coperta
+  e si scopre quando la carta è pronta.
+- Quando si apre il menu il browser prepara già l'altra pagina, così il cambio è rapido.
+- Il livello è un disegno su canvas mosso da una funzione pura: dato il tempo, dice dove sono piste e
+  riquadri. Stesso seme, stesso disegno sulle due pagine; si prova senza browser.
+- React decide solo quando montare e smontare il livello, non ridisegna a ogni fotogramma.
+- L'arrivo si segnala con un'indicazione usa e getta in `sessionStorage`: un link aperto da fuori non
+  parte mai coperto.
+- Tornando con "indietro" su una fotografia lasciata coperta (cache del browser) il livello si toglie
+  subito. Se qualcosa va storto si toglie comunque dopo 3 secondi.
+- **Primo passo del lavoro:** una prova isolata su Chromium e WebKit, con la fluidità misurata anche a
+  processore rallentato. Se non convince mi fermo e te lo mostro.
 
 ### Titoli, link condivisi, mappa del sito
 
@@ -184,12 +194,12 @@ Le bozze in `docs/drafts/software-projects/` restano: servono per copiare i test
 
 - **Fotografia invariata:** test di oggi e confronto degli screenshot di carta, menu e album prima e
   dopo, su telefono e computer.
-- **Menu:** stessa sequenza nei due materiali, tastiera, Esc, ritorno del fuoco, riduzione movimento.
+- **Menu:** quello di carta identico a oggi; quello a scheda con tastiera, Esc, ritorno del fuoco, riduzione movimento.
 - **Pagina:** 0, 1, 3 e molti progetti; titoli al limite; errore di rete; filtri; "indietro"; link
   diretto; accessibilità automatica (axe).
 - **Worker:** titolo, immagine e indirizzo per progetto, 404, documento illeggibile, mappa del sito.
-- **Passaggio:** Chromium e WebKit nei due sensi, "indietro" del browser, riduzione movimento, browser
-  senza supporto.
+- **Passaggio:** Chromium e WebKit nei due sensi, "indietro" del browser, riduzione movimento, rete
+  lenta, fluidità.
 - **Prima della PR:** screenshot della pagina vera con i progetti di prova. **Su staging:** Davide
   prova con i progetti creati nella parte 1.
 
