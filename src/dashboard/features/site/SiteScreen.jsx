@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { texts } from '../../../../config/texts.config.js';
 import { useSaveQueue, useSite } from '../../api/drafts.jsx';
 import { fieldPage } from '../../lib/preview.js';
 import { homeImageEnabled, textFields } from '../../lib/site-fields.js';
+import { extensions } from '../../lib/extensions.js';
 import { useMediaQuery } from '../../ui/useMediaQuery.js';
 import { Button } from '../../ui/Button.jsx';
 import { FieldSheet } from './FieldSheet.jsx';
@@ -135,6 +136,7 @@ export function SiteScreen() {
           ),
         )}
         {group('contact', t.groupContact)}
+        {extensions.areas.map(({ id, sitePanel }) => sitePanel && <Fragment key={id}>{sitePanel}</Fragment>)}
       </div>
       {wide && (
         <div className="dash-site__preview">

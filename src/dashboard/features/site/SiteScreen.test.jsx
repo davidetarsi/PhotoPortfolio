@@ -13,6 +13,9 @@ const adminConfig = vi.hoisted(() => ({ backgroundImageUrl: '', categories: fals
 vi.mock('../../../../config/admin.config.js', () => ({ adminConfig }));
 const siteStyles = readFileSync(resolve(process.cwd(), 'src/dashboard/features/site/site.css'), 'utf8');
 
+// These tests describe the template's own dashboard, whatever this fork adds to it.
+vi.mock('../../lib/custom-dashboard.js', () => ({ customDashboard: undefined }));
+
 const t = texts.admin.site;
 beforeAll(installDialogPolyfill);
 afterEach(() => vi.unstubAllGlobals());

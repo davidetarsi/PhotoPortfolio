@@ -77,6 +77,7 @@ export const texts = {
       navSite: 'Site',
       navCategories: 'Categories',
       navLabel: 'Dashboard sections',
+      areasLabel: 'Parts of the site',
       loadError: 'Could not load the dashboard. Check your connection and reload the page.',
     },
     publish: {
@@ -101,6 +102,7 @@ export const texts = {
       waitUploads: 'Photos are still uploading: publish when they are done.',
       problemsTitle: 'Not published yet: fix these first.',
       problemPhotoMissing: '{album}: the photo {name} is missing.',
+      problemDocument: '{name}: {message}',
       problemCover: '{album}: the cover {name} is not in the album.',
       problemHero: 'Home image {name} is not in the album {album}.',
       failed: 'Publishing stopped: {message}. Press Publish to resume.',
@@ -113,6 +115,7 @@ export const texts = {
       changesTitle: 'What publishing changes',
       close: 'Close',
       changeSite: 'Name, bio, links or page texts',
+      changeCollection: 'Changed: {name}',
       changeAlbumsReordered: 'Albums in a new order',
       changeAlbumAdded: 'New album: {album}',
       changeAlbumRemoved: 'Album deleted: {album}',

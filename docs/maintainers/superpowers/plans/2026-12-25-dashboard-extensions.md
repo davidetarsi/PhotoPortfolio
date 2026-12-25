@@ -40,9 +40,9 @@ routes `GET|PUT /api/admin/draft/collections/:name`,
 `PUT|GET|DELETE /api/admin/staging/collections/:name/:slug/:photo`,
 `GET /api/admin/preview/photo/collections/:name/:slug/:photo`, `GET /api/data/collections/:name`.
 
-- [ ] Failing tests: definitions checked at start; routes; publish in steps, resume, delete, invalid
+- [x] Failing tests: definitions checked at start; routes; publish in steps, resume, delete, invalid
       document; discard after an interruption; diff; public read
-- [ ] Implement; full suite green; commit
+- [x] Implement; full suite green; commit
 
 ## Task 2: areas and collections in the dashboard
 
@@ -54,13 +54,14 @@ routes `GET|PUT /api/admin/draft/collections/:name`,
 `useCollectionUpload(name) → { uploading, upload({ slug, files, onUploaded }) }`;
 `collectionPhotoSrc(name, slug, photo)`; `removeStagedPhoto(name, slug, photo)`.
 
-- [ ] Failing tests: no switch without areas; the switch; shared sections keep the area; queue, overlay
+- [x] Failing tests: no switch without areas; the switch; shared sections keep the area; queue, overlay
       and quick changes; upload names, failures, unmounted screens; publish bar texts and preview
-- [ ] Implement; full suite green; commit
+- [x] Implement; full suite green; commit
 
 ## Task 3: documentation and example
 
 **Files:** `docs/dashboard-extensions.md` (new), `docs/slots.md`, `CUSTOMIZING.md`,
-`custom.example/README.md`.
+`custom.example/README.md`. The example lives in the guide, not in `custom.example/`: there it would
+add an area to every fork that copies the folder.
 
-- [ ] Write; `lint`, `format:check`, `test`, `build` green; commit; PR to `main`
+- [x] Write; `lint`, `format:check`, `test`, `build` green; commit; PR to `main`
