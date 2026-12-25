@@ -1,6 +1,6 @@
 # Pagina pubblica Software
 
-Parte 2 di 2, dopo `progetti-dashboard.md`. Bozza del 25/12/2026, da approvare. Ramo del sito
+Parte 2 di 2, dopo `progetti-dashboard.md`. Approvato da Davide il 25/12/2026. Ramo del sito
 `feat/pagina-software`, più un piccolo ramo del template.
 
 ## Perché
@@ -33,7 +33,8 @@ Software del menu che diventa un link e il passaggio animato.
 
 ## Cosa si vede
 
-Aspetto approvato sulla prova "D · La scheda madre". La costruzione animata è nuova e va approvata.
+Aspetto e costruzione animata approvati sulla prova "D · La scheda madre", copiata senza foto in
+`pagina-software/prova.html`.
 
 ### La scheda
 
@@ -92,9 +93,10 @@ Il menu della fotografia resta il foglio di carta di oggi. Quello del software:
 
 ### Il passaggio tra le due pagine
 
-- **Da fotografia a software** (approvato in linea generale): le piste si accendono a partire dalla rosa dei venti
+- **Da fotografia a software** (approvato): le piste si accendono a partire dalla rosa dei venti
   e avanzano sulla carta; dietro, la mappa viene sostituita a riquadri dalla scheda. I chip dei progetti si
-  montano quando il fronte li raggiunge, poi si accendono i nomi. Circa 1,8 s.
+  montano quando il fronte li raggiunge, poi si accendono i nomi. Circa 1,8 s, più mezzo secondo in
+  cui le piste si spengono; poi cambia la pagina.
 - **Le piste che avanzano sono i circuiti della pagina.** Non compaiono e spariscono: si accendono,
   poi si raffreddano fino al colore dello sfondo e restano lì. Sono le piste rade dello sfondo già
   approvato, che non cambia: ognuna si accende quando il fronte la raggiunge, dal capo più vicino al
@@ -138,15 +140,17 @@ CSS. Piste, moduli e spie sono decorazioni, invisibili ai lettori di schermo.
   con la stessa rete, quindi lo stacco non si vede.
 - **La rete è una sola:** il file fisso dello sfondo, usato sia dal livello animato sia dallo
   sfondo di `/software`. Le linee coincidono perché sono le stesse, non perché si somigliano.
-- Quando si apre il menu il browser prepara già l'altra pagina, così il cambio è rapido.
+- Quando si apre il menu il browser prepara già l'altra pagina e i suoi dati, così il cambio è rapido.
+  Se non sono arrivati quando si tocca la voce, si cambia pagina senza animazione.
+- Le piste attaccate a un chip si spostano con lui, così restano collegate su ogni schermo.
 - Il livello è mosso da una funzione pura: dato il tempo, dice dove sono piste e riquadri. Si prova
   senza browser.
 - **Verso la fotografia**, se approvato, basta la transizione del browser tra le due pagine: la scheda
   sotto resta ferma e la carta nuova si scopre dall'alto con il rotolo. L'ingresso dei post-it è quello
   esistente. Dove non è supportata si vede solo l'ingresso.
 - React decide solo quando montare e smontare il livello, non ridisegna a ogni fotogramma.
-- L'arrivo si segnala con un'indicazione usa e getta in `sessionStorage`: un link aperto da fuori non
-  parte mai coperto.
+- La fotografia passa i dati dei progetti a `/software` con un appunto usa e getta in `sessionStorage`:
+  la scheda compare subito, già montata. Un link aperto da fuori ha il suo ingresso normale.
 - Tornando con "indietro" su una fotografia lasciata coperta (cache del browser) il livello si toglie
   subito. Se qualcosa va storto si toglie comunque dopo 3 secondi.
 - **Primo passo del lavoro:** una prova isolata su Chromium e WebKit, con la fluidità misurata anche a
@@ -172,6 +176,8 @@ nel template: una raccolta può dichiarare **le sue pagine**.
 - Descrizione di `/software`: la riga sotto il nome.
 - `wrangler.json`: `/software` si aggiunge a `run_worker_first`.
 - Una raccolta che non dichiara pagine si comporta come oggi.
+- Le pagine pubbliche leggono una raccolta, pubblicata o in bozza, con due funzioni nuove di
+  `src/api`: `fetchCollection` e `collectionPhotoUrl`.
 
 ### Anteprima
 
