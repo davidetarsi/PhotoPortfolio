@@ -261,7 +261,7 @@ I testi delle schermate stanno in `custom/texts.it.js`, insieme agli altri testi
 
 ## Ordine
 
-1. PR nel template: agganci, documentazione in `docs/`, esempio in `custom.example/`.
+1. PR nel template: agganci e guida con un esempio completo in `docs/`.
 2. Allineamento del sito e parte Software della dashboard, PR verso `staging`.
 3. Prova su staging, poi `main`.
 4. Documento della parte 2.
