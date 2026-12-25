@@ -76,11 +76,15 @@ luce, dietro si posa il fondo della scheda, poi si montano i componenti e si acc
 
 Il menu della fotografia resta il foglio di carta di oggi. Quello del software:
 
-1. Lo schermo si scurisce e il chip del menu si illumina. Sul telefono scorre verso destra.
-2. Dai suoi piedini escono le piste, e il fondo della scheda si compone nella parte bassa.
+1. Lo schermo si scurisce e il chip del menu si illumina. Resta al suo posto, sotto il foglio, come la
+   rosa dei venti.
+2. Da lì partono le piste, e il fondo della scheda si compone nella parte bassa.
 3. Le voci arrivano una dopo l'altra come moduli e si innestano sulle piste.
 4. I nomi si accendono, e per ultima la spia della pagina attuale.
 
+- Nel foglio ci sono solo il titolo, "Chiudi" e le voci, larghe quanto il foglio come nella fotografia.
+- Le piste passano dietro le voci, nei margini e negli spazi fra una e l'altra. Non salgono mai
+  all'altezza del titolo e di "Chiudi".
 - Dura circa 1 secondo. Una voce si può toccare appena è arrivata, da circa 0,6 s.
 - Chiusura: gli stessi passi al contrario, in mezzo secondo.
 - Le voci sono le stesse della fotografia, nello stesso ordine: Software, Fotografia, Contatti.
