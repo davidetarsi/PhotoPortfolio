@@ -34,6 +34,65 @@ export function nextHearts(doc, photo, action, now) {
 }
 
 /**
+ * The album's hearts after photos were replaced: each replacement gets the hearts of the
+ * photo it replaces (added to any it has, with the later date). Pure: returns a new object.
+ * @param {Record<string, {count: number, lastLikedAt: number}>} doc
+ * @param {Array<{from: string, to: string}>} moves
+ * @returns {Record<string, {count: number, lastLikedAt: number}>}
+ */
+export function movedHearts(doc, moves) {
+  const next = { ...doc };
+  for (const { from, to } of moves) {
+    const old = next[from];
+    if (!old) continue;
+    const kept = next[to];
+    next[to] = {
+      count: (kept?.count ?? 0) + old.count,
+      lastLikedAt: Math.max(kept?.lastLikedAt ?? 0, old.lastLikedAt ?? 0),
+    };
+    delete next[from];
+  }
+  return next;
+}
+
+/**
+ * Moves hearts from replaced photos to their replacements, with the same care as a heart:
+ * the write lands only if nobody changed the file since it was read.
+ * @param {R2Bucket} bucket - The private bucket.
+ * @param {string} album - A published album slug.
+ * @param {Array<{from: string, to: string}>} moves
+ * @param {{wait?: (ms: number) => Promise<void>}} [deps] - The pause between attempts, for tests.
+ * @returns {Promise<boolean>} false when every attempt found the file changed or busy.
+ */
+export async function moveHearts(bucket, album, moves, { wait = pause } = {}) {
+  const key = `${HEARTS_PREFIX}${album}.json`;
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
+    if (attempt > 0) await wait(PAUSE_MIN_MS + Math.round(Math.random() * PAUSE_SPREAD_MS));
+    try {
+      const current = await bucket.get(key);
+      if (!current) return true;
+      let doc;
+      try {
+        doc = JSON.parse(await current.text());
+      } catch {
+        return true; // A damaged file is set aside by the next heart, not here.
+      }
+      if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return true;
+      const next = movedHearts(doc, moves);
+      if (JSON.stringify(next) === JSON.stringify(doc)) return true;
+      const written = await bucket.put(key, JSON.stringify(next), {
+        httpMetadata: { contentType: 'application/json' },
+        onlyIf: { etagMatches: current.etag },
+      });
+      if (written) return true;
+    } catch {
+      // Too many writes to this file in the last second: the next attempt waits first.
+    }
+  }
+  return false;
+}
+
+/**
  * Gives or takes away one heart. The write only lands if nobody changed the file since
  * it was read; otherwise it reads again, so two hearts at the same moment both count.
  * @param {R2Bucket} bucket - The private bucket.

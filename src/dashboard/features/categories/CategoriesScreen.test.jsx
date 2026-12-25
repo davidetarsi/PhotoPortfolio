@@ -8,7 +8,7 @@ import { useSaveQueue } from '../../api/drafts.jsx';
 import { fakeWorker, installDialogPolyfill, makeQueryClient, Providers } from '../../test-utils.jsx';
 
 vi.mock('../../../../config/admin.config.js', () => ({
-  adminConfig: { backgroundImageUrl: '', categories: true },
+  adminConfig: { categories: true },
 }));
 
 const t = texts.admin.categories;

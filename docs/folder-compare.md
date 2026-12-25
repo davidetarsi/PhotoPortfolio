@@ -51,6 +51,14 @@ As with every change in the dashboard, the site changes only when you publish.
   usually because those photos were uploaded before you set the naming. Check before
   removing anything. **Upload all** stays off meanwhile, so the album is not doubled: once
   the old photos are removed one by one, the new ones can be uploaded.
+- **Every photo is "edited after the upload" the first time**: the publish service has just
+  exported all the files, so they are newer than the photos on the site even if you changed
+  nothing. If the photos are the same, ignore the list; **Replace all** is only worth it for
+  the ones you really edited.
+- **Fewer than half of the album's photos are in the folder**: the dashboard warns you. It is
+  probably another album's folder, or an old one: check before uploading or removing.
+- **Nothing happens after choosing the folder**: browsers ignore an empty folder and do not
+  pass it to the page. Check that the folder holds the exported photos.
 - **"No photos in this folder"**: the folder holds no JPG, PNG or WebP of its own (photos in
   subfolders are not counted). It is probably not the right folder.
 - **Photos uploaded before this feature** are recognised by their name on the site; a photo

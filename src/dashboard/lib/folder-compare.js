@@ -35,7 +35,7 @@ const groupBy = (items, key) => {
  * @param {Array<object>} manifest - The album's photos.
  * @returns {{toUpload: File[], toRemove: object[], toReplace: {file: File, entry: object}[],
  *   conflicts: {key: string, files: string[], photos: string[]}[], noMatch: boolean,
- *   emptyFolder: boolean}} What differs.
+ *   fewMatches: {found: number, total: number}|null, emptyFolder: boolean}} What differs.
  */
 export function compareFolder(files, manifest) {
   const images = [...files].filter(isFolderImage);
@@ -66,6 +66,10 @@ export function compareFolder(files, manifest) {
       toReplace.push({ file, entry });
     }
   }
-  const noMatch = manifest.length > 0 && images.length > 0 && manifest.every(e => !byFile.has(photoKey(e)));
-  return { toUpload, toRemove, toReplace, conflicts, noMatch, emptyFolder: images.length === 0 };
+  const found = manifest.filter(e => byFile.has(photoKey(e))).length;
+  const noMatch = manifest.length > 0 && images.length > 0 && found === 0;
+  // One photo matching by chance hides a folder that is not the album's: warn, without
+  // stopping the upload, when less than half of the album is there.
+  const fewMatches = found > 0 && found < manifest.length / 2 ? { found, total: manifest.length } : null;
+  return { toUpload, toRemove, toReplace, conflicts, noMatch, fewMatches, emptyFolder: images.length === 0 };
 }
