@@ -135,6 +135,15 @@ describe('customPagesPlugin', () => {
     expect(page.source.match(/og:image/g)).toHaveLength(1);
   });
 
+  it('makes the scripts of a page block its rendering only when it asks for it', async () => {
+    const html = '<head><script type="module" crossorigin src="/assets/a.js"></script></head>';
+    const build = async page => (await run([page], { 'custom/pages/archive.html': asset(html) }))[0].source;
+    expect(await build({ ...single, renderBlocking: true })).toContain(
+      '<script type="module" blocking="render" crossorigin src="/assets/a.js">',
+    );
+    expect(await build(single)).toContain(html);
+  });
+
   it('leaves the share image of a single page without one as it was', async () => {
     const bundle = {
       'custom/pages/archive.html': asset('<head><meta property="og:image" content="/kept.jpg"></head>'),
