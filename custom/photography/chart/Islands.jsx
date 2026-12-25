@@ -8,8 +8,8 @@ import { islandOutline } from './islands.js';
 export function Islands({ placements }) {
   return (
     <g className="photo-atlas__islands">
-      {placements.map(({ number, shape, rect, scale, mirror }) => {
-        const { path, rocks } = islandOutline(shape, rect, { scale, mirror });
+      {placements.map(({ number, shape, rect, scale, mirror, cap }) => {
+        const { path, rocks } = islandOutline(shape, rect, { scale, mirror, cap });
         return (
           <g key={number} data-island={number}>
             <path className="photo-atlas__island-shallow-far" d={path} />

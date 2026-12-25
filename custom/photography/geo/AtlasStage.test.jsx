@@ -163,3 +163,30 @@ it('asks a function for the areas to keep labels out of, with the stage size (th
   expect(container.querySelector('[data-depth-label]').getAttribute('visibility')).toBe('hidden');
   vi.restoreAllMocks();
 });
+
+it('on phones lays the fixed sheet on the stage: its unit and its left edge for the CSS, its frame for the chart', async () => {
+  const renderSeries = vi.fn(() => null);
+  const { container } = await mount(<AtlasStage geometry={geometry} sheet renderSeries={renderSeries} />);
+  await act(async () => observers.at(-1).trigger(412, 717));
+  const stage = container.querySelector('[data-atlas-stage]');
+  const unit = 717 / 772;
+  expect(stage.hasAttribute('data-sheet')).toBe(true);
+  expect(Number.parseFloat(stage.style.getPropertyValue('--sheet-u'))).toBeCloseTo(unit, 4);
+  expect(Number.parseFloat(stage.style.getPropertyValue('--sheet-left'))).toBeCloseTo(
+    (412 - 412 * unit) / 2,
+    2,
+  );
+  const frame = renderSeries.mock.calls.at(-1)[2];
+  expect(frame.unit).toBeCloseTo(unit, 6);
+  expect(frame.height).toBeCloseTo(717, 6);
+});
+
+it('keeps the whole stage as the chart, with no sheet, off phones', async () => {
+  const renderSeries = vi.fn(() => null);
+  const { container } = await mount(<AtlasStage geometry={geometry} renderSeries={renderSeries} />);
+  await act(async () => observers.at(-1).trigger(1280, 800));
+  const stage = container.querySelector('[data-atlas-stage]');
+  expect(stage.hasAttribute('data-sheet')).toBe(false);
+  expect(stage.style.getPropertyValue('--sheet-u')).toBe('');
+  expect(renderSeries.mock.calls.at(-1)[2]).toEqual({ left: 0, top: 0, width: 1280, height: 800, unit: 1 });
+});

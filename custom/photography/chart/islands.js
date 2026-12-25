@@ -30,14 +30,15 @@ const round = value => Math.round(value * 10) / 10;
  * The outline of an island, whole, in the rect of the print it was drawn for.
  * @param {{coast: number[][], rocks: Array<{at: number[], size: number, cross: boolean}>}} shape
  * @param {{left: number, top: number, width: number, height: number}} rect
- * @param {{scale?: number, mirror?: boolean}} [options] - `scale` shrinks the island around its
- *   middle (islandPlacements), where it stands; `mirror` turns it over left to right around the
- *   tape, so that on phones it faces the edge of the screen.
+ * @param {{scale?: number, mirror?: boolean, cap?: number}} [options] - `scale` shrinks the
+ *   island around its middle (islandPlacements), where it stands; `mirror` turns it over left to
+ *   right around the tape, so that on phones it faces the edge of the screen; `cap` is the
+ *   widest print it may stand for (MAX_ISLAND_SCALE, grown with the phone sheet).
  * @returns {{path: string, rocks: Array<{x: number, y: number, r: number, cross: boolean}>,
  *   bounds: {left: number, top: number, width: number, height: number}}}
  */
-export function islandOutline(shape, rect, { scale = 1, mirror = false } = {}) {
-  const whole = Math.min(rect.width, MAX_ISLAND_SCALE);
+export function islandOutline(shape, rect, { scale = 1, mirror = false, cap = MAX_ISLAND_SCALE } = {}) {
+  const whole = Math.min(rect.width, cap);
   const k = whole * scale;
   const flip = mirror ? -1 : 1;
   const xs0 = shape.coast.map(([x]) => x * flip);
@@ -60,11 +61,13 @@ export function islandOutline(shape, rect, { scale = 1, mirror = false } = {}) {
   };
 }
 
-// The coast of an island drawn this way, as points, with its rocks.
-function coastPoints(shape, rect, options) {
+// The coast of an island drawn this way, as points, with its rocks, and the sea it keeps
+// around it (SEA_BETWEEN_ISLANDS, grown with the phone sheet).
+function coastPoints(shape, rect, options, unit = 1) {
   const { path, rocks } = islandOutline(shape, rect, options);
   const coast = [...path.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map(m => [Number(m[1]), Number(m[2])]);
-  return { coast, rocks: rocks.map(rock => [rock.x, rock.y]), grid: segmentGrid(coast) };
+  const sea = SEA_BETWEEN_ISLANDS * unit;
+  return { coast, rocks: rocks.map(rock => [rock.x, rock.y]), sea, grid: segmentGrid(coast, sea) };
 }
 
 function inPolygon([x, y], polygon) {
@@ -86,9 +89,8 @@ function toSegment([px, py], [ax, ay], [bx, by]) {
 
 // The coast's segments, filed in square cells as wide as the sea kept between islands: a point
 // is near the coast only if a segment in its cell or the eight around it is.
-function segmentGrid(polygon) {
+function segmentGrid(polygon, size) {
   const cells = new Map();
-  const size = SEA_BETWEEN_ISLANDS;
   for (let i = 0; i < polygon.length; i++) {
     const a = polygon[i];
     const b = polygon[(i + 1) % polygon.length];
@@ -106,8 +108,7 @@ function segmentGrid(polygon) {
   return cells;
 }
 
-function nearCoast(point, grid) {
-  const size = SEA_BETWEEN_ISLANDS;
+function nearCoast(point, grid, size) {
   const cx = Math.floor(point[0] / size);
   const cy = Math.floor(point[1] / size);
   for (let x = cx - 1; x <= cx + 1; x++)
@@ -121,14 +122,15 @@ function nearCoast(point, grid) {
 function apart(a, b) {
   if (inPolygon(a.coast[0], b.coast) || inPolygon(b.coast[0], a.coast)) return false;
   return (
-    ![...a.coast, ...a.rocks].some(p => nearCoast(p, b.grid)) &&
-    ![...b.coast, ...b.rocks].some(p => nearCoast(p, a.grid))
+    ![...a.coast, ...a.rocks].some(p => nearCoast(p, b.grid, b.sea)) &&
+    ![...b.coast, ...b.rocks].some(p => nearCoast(p, a.grid, a.sea))
   );
 }
 
 // Whether an island drawn this way stays off every rect: its coast and its rocks.
-function keepsOff(shape, rect, options, obstacles) {
+function keepsOff(shape, rect, options, obstacles, unit = 1) {
   const { path, rocks } = islandOutline(shape, rect, options);
+  const room = CLEARANCE * unit;
   const points = [
     ...path.matchAll(/(-?[\d.]+),(-?[\d.]+)/g).map(m => [Number(m[1]), Number(m[2])]),
     ...rocks.map(rock => [rock.x, rock.y]),
@@ -136,10 +138,10 @@ function keepsOff(shape, rect, options, obstacles) {
   return !obstacles.some(box =>
     points.some(
       ([x, y]) =>
-        x > box.left - CLEARANCE &&
-        x < box.left + box.width + CLEARANCE &&
-        y > box.top - CLEARANCE &&
-        y < box.top + box.height + CLEARANCE,
+        x > box.left - room &&
+        x < box.left + box.width + room &&
+        y > box.top - room &&
+        y < box.top + box.height + room,
     ),
   );
 }
@@ -153,16 +155,19 @@ function keepsOff(shape, rect, options, obstacles) {
  * two shrinks a step (the other, when the bigger is already at the smallest); when both are,
  * the later one is left off the chart.
  * @param {{width: number, height: number}} stage
- * @param {{compact?: boolean, reservedRects?: Array<object>}} [options]
+ * @param {{compact?: boolean, reservedRects?: Array<object>, frame?: object}} [options] - `frame`:
+ *   what the spots are shares of, the stage or on phones the fixed sheet (geo/sheet.js), whose
+ *   unit also grows the islands, their clearance and the sea between them.
  * On phones an island that would reach for the middle of the screen is turned over, so each
  * faces the edge.
  * @returns {Array<{number: number, shape: object, rect: object, scale: number, mirror: boolean}>}
  */
-export function islandPlacements(stage, { compact = false, reservedRects = [] } = {}) {
-  const key = JSON.stringify([stage.width, stage.height, compact, reservedRects]);
+export function islandPlacements(stage, { compact = false, reservedRects = [], frame = null } = {}) {
+  const area = frame ?? { left: 0, top: 0, width: stage.width, height: stage.height, unit: 1 };
+  const key = JSON.stringify([stage.width, stage.height, compact, reservedRects, area]);
   if (!placementsCache.has(key)) {
     if (placementsCache.size >= PLACEMENTS_KEPT) placementsCache.delete(placementsCache.keys().next().value);
-    placementsCache.set(key, placeIslands(stage, { compact, reservedRects }));
+    placementsCache.set(key, placeIslands(stage, { compact, reservedRects, area }));
   }
   return placementsCache.get(key);
 }
@@ -172,12 +177,14 @@ export function islandPlacements(stage, { compact = false, reservedRects = [] } 
 const PLACEMENTS_KEPT = 8;
 const placementsCache = new Map();
 
-function placeIslands(stage, { compact, reservedRects }) {
+function placeIslands(stage, { compact, reservedRects, area }) {
   const slots = compact ? albumComposition.compactSlots : albumComposition.slots;
-  const width = Math.min(MAX_ISLAND_SCALE, stage.width * ISLAND_PRINT_SHARE);
+  const unit = area.unit;
+  const cap = MAX_ISLAND_SCALE * unit;
+  const width = Math.min(cap, area.width * ISLAND_PRINT_SHARE);
   const spotRect = ({ x, y }) => ({
-    left: x * stage.width - width / 2,
-    top: y * stage.height - width * 0.7,
+    left: area.left + x * area.width - width / 2,
+    top: area.top + y * area.height - width * 0.7,
     width,
     height: width * 1.4,
   });
@@ -186,16 +193,17 @@ function placeIslands(stage, { compact, reservedRects }) {
     shape,
     rect: spotRect(slot),
     mirror: compact && facesTheMiddle(shape, slot),
+    cap,
   });
   const list = slots.map((slot, index) => place(index + 1, islandsData.islands[index], slot));
   if (compact) list.push(place(list.length + 1, islandsData.islet, albumComposition.isletSlot));
   const placed = list.flatMap(item => {
     const step = SCALE_STEPS.findIndex(scale =>
-      keepsOff(item.shape, item.rect, { scale, mirror: item.mirror }, reservedRects),
+      keepsOff(item.shape, item.rect, { scale, mirror: item.mirror, cap }, reservedRects, unit),
     );
     return step < 0 ? [] : [{ ...item, step }];
   });
-  return keepApart(placed).map(({ step, ...item }) => ({ ...item, scale: SCALE_STEPS[step] }));
+  return keepApart(placed, unit).map(({ step, ...item }) => ({ ...item, scale: SCALE_STEPS[step] }));
 }
 
 // Whether most of an island lies towards the middle of the screen from its spot: on phones the
@@ -208,9 +216,14 @@ function facesTheMiddle(shape, slot) {
 }
 
 // Shrinks islands, the bigger first, until every two keep open sea between them.
-function keepApart(islands) {
+function keepApart(islands, unit) {
   const drawn = item =>
-    coastPoints(item.shape, item.rect, { scale: SCALE_STEPS[item.step], mirror: item.mirror });
+    coastPoints(
+      item.shape,
+      item.rect,
+      { scale: SCALE_STEPS[item.step], mirror: item.mirror, cap: item.cap },
+      unit,
+    );
   const size = item => Math.min(item.rect.width, MAX_ISLAND_SCALE) * SCALE_STEPS[item.step];
   const list = islands.map(item => ({ ...item }));
   const last = SCALE_STEPS.length - 1;
@@ -254,6 +267,6 @@ export function islandSpots(count, { compact = false } = {}) {
  */
 export function islandBounds(stage, options = {}) {
   return islandPlacements(stage, options).map(
-    ({ shape, rect, scale, mirror }) => islandOutline(shape, rect, { scale, mirror }).bounds,
+    ({ shape, rect, scale, mirror, cap }) => islandOutline(shape, rect, { scale, mirror, cap }).bounds,
   );
 }

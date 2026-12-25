@@ -189,3 +189,35 @@ describe('phones keep their islands', () => {
     expect(box(right).left + box(right).width / 2).toBeGreaterThan(middle - 40);
   });
 });
+
+describe('the phone sheet (docs/design/carta-telefono-fissa.md)', () => {
+  const sheetAt = (stage, unit, left = 0) => ({ left, top: 0, width: 412 * unit, height: 772 * unit, unit });
+  const title = unit => [
+    { id: 'intro', left: 16 * unit, top: 16 * unit, width: 320 * unit, height: 104 * unit },
+  ];
+  const drawn = (stage, frame) =>
+    islandPlacements(stage, {
+      compact: true,
+      frame,
+      reservedRects: title(frame.unit).map(r => ({ ...r, left: r.left + frame.left })),
+    }).map(item => ({ item, outline: islandOutline(item.shape, item.rect, item) }));
+  const reference = drawn({ width: 412, height: 772 }, sheetAt(null, 1));
+
+  it.each([
+    ['a longer phone', { width: 430, height: 932 }, 430 / 412, 0],
+    ['a bigger phone', { width: 600, height: 1200 }, 600 / 412, 0],
+    ['a stubbier phone', { width: 412, height: 717 }, 717 / 772, (412 - 412 * (717 / 772)) / 2],
+  ])('draws the same islands on the same spots of the sheet on %s', (_, stage, unit, left) => {
+    const frame = sheetAt(stage, unit, left);
+    const islandsHere = drawn(stage, frame);
+    expect(islandsHere.map(({ item }) => [item.number, item.scale, item.mirror])).toEqual(
+      reference.map(({ item }) => [item.number, item.scale, item.mirror]),
+    );
+    islandsHere.forEach(({ outline }, index) => {
+      const want = reference[index].outline.bounds;
+      expect(outline.bounds.left).toBeCloseTo(left + want.left * unit, 0);
+      expect(outline.bounds.top).toBeCloseTo(want.top * unit, 0);
+      expect(outline.bounds.width).toBeCloseTo(want.width * unit, 0);
+    });
+  });
+});

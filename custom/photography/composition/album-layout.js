@@ -35,16 +35,14 @@ function overlapsWithGap(a, b, gap) {
   return a.left < b.right + gap && a.right + gap > b.left && a.top < b.bottom + gap && a.bottom + gap > b.top;
 }
 
-function candidateOffsets(slot, size, stageSize) {
+function candidateOffsets(anchor, size, stageSize, unit) {
   const scan = [];
-  for (let top = 0; top + size.height <= stageSize.height; top += SCAN_STEP)
-    for (let left = 0; left + size.width <= stageSize.width; left += SCAN_STEP)
-      scan.push([
-        left + size.width / 2 - slot.x * stageSize.width,
-        top + size.height / 2 - slot.y * stageSize.height,
-      ]);
+  const step = SCAN_STEP * unit;
+  for (let top = 0; top + size.height <= stageSize.height; top += step)
+    for (let left = 0; left + size.width <= stageSize.width; left += step)
+      scan.push([left + size.width / 2 - anchor.x, top + size.height / 2 - anchor.y]);
   scan.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
-  return [...offsets, ...scan];
+  return [...offsets.map(([x, y]) => [x * unit, y * unit]), ...scan];
 }
 
 function validComposition(composition) {
@@ -71,12 +69,18 @@ function validComposition(composition) {
   );
 }
 
+/**
+ * Where the featured prints go: each on its slot, nudged or moved along the chart when the slot
+ * is taken. Slots are shares of `frame`: the whole stage, or on phones the fixed sheet
+ * (geo/sheet.js), whose `unit` also scales the nudges and the gaps, so the prints keep the same
+ * spots on every phone. Prints stay inside the stage and off `reservedRects`.
+ */
 export function layoutAlbumPrints(
   cards,
   stageSize,
   printRects,
   composition,
-  { reservedRects = [], compact = false } = {},
+  { reservedRects = [], compact = false, frame = null } = {},
 ) {
   const safeCards = Array.isArray(cards) ? cards : [];
   const unplaced = safeCards.map(({ slug }) => slug);
@@ -97,9 +101,12 @@ export function layoutAlbumPrints(
       .filter(rect => rect && typeof rect === 'object' && typeof rect.slug === 'string')
       .map(rect => [rect.slug, rect]),
   );
+  const area = frame ?? { left: 0, top: 0, width: stageSize.width, height: stageSize.height, unit: 1 };
+  const unit = area.unit;
   const placed = [];
-  const occupied = reservedRects.map(rect => expanded(rect, composition.focusMargin));
-  const padding = composition.focusMargin;
+  const padding = composition.focusMargin * unit;
+  const gap = composition.gap * unit;
+  const occupied = reservedRects.map(rect => expanded(rect, padding));
 
   // The first print with no room ends the run: the chart shows the first albums or none of
   // the later ones, never a later album in place of an earlier one.
@@ -111,11 +118,12 @@ export function layoutAlbumPrints(
     if (!validRect({ left: 0, top: 0, width: size?.width, height: size?.height })) break;
 
     const slot = slots[index];
+    const anchor = { x: area.left + slot.x * area.width, y: area.top + slot.y * area.height };
     let fitted = null;
-    for (const [offsetX, offsetY] of candidateOffsets(slot, size, stageSize)) {
+    for (const [offsetX, offsetY] of candidateOffsets(anchor, size, stageSize, unit)) {
       const rect = {
-        left: slot.x * stageSize.width - size.width / 2 + offsetX,
-        top: slot.y * stageSize.height - size.height / 2 + offsetY,
+        left: anchor.x - size.width / 2 + offsetX,
+        top: anchor.y - size.height / 2 + offsetY,
         width: size.width,
         height: size.height,
       };
@@ -125,7 +133,7 @@ export function layoutAlbumPrints(
         bounds.top >= 0 &&
         bounds.right <= stageSize.width &&
         bounds.bottom <= stageSize.height;
-      if (!inside || occupied.some(other => overlapsWithGap(bounds, other, composition.gap))) continue;
+      if (!inside || occupied.some(other => overlapsWithGap(bounds, other, gap))) continue;
       fitted = { rect, bounds };
       break;
     }
