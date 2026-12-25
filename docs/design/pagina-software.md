@@ -88,14 +88,15 @@ Il menu della fotografia resta il foglio di carta di oggi. Quello del software:
 
 ### Il passaggio tra le due pagine
 
-- **Da fotografia a software** (approvato in linea generale): le piste escono dalla rosa dei venti e
-  avanzano sulla carta; dietro, la mappa viene sostituita a riquadri dalla scheda. I chip dei progetti si
+- **Da fotografia a software** (approvato in linea generale): le piste si accendono a partire dalla rosa dei venti
+  e avanzano sulla carta; dietro, la mappa viene sostituita a riquadri dalla scheda. I chip dei progetti si
   montano quando il fronte li raggiunge, poi si accendono i nomi. Circa 1,8 s.
 - **Le piste che avanzano sono i circuiti della pagina.** Non compaiono e spariscono: si accendono,
-  poi si raffreddano fino al colore dello sfondo e restano lì. Le piste casuali della prova precedente
-  lasciano il posto a questa rete, che parte dal chip del menu; le più marcate arrivano ai progetti.
+  poi si raffreddano fino al colore dello sfondo e restano lì. Sono le piste rade dello sfondo già
+  approvato, che non cambia: ognuna si accende quando il fronte la raggiunge, dal capo più vicino al
+  chip del menu. Quelle attaccate ai chip brillano di più, quelle di fondo restano tenui.
 - **Da software a fotografia** (in sospeso, decide Davide): la carta nautica si srotola dall'alto sopra
-  la scheda ancora montata, in circa 1,2 s; poi parte l'ingresso che la carta ha già oggi, con titolo,
+  la scheda ancora montata, in circa 1,6 s; poi parte l'ingresso che la carta ha già oggi, con titolo,
   post-it attaccati uno a uno e rotta. Finché non è deciso, si cambia pagina senza animazione.
 - Solo scegliendo l'altra pagina dal menu. Con "indietro", verso Contatti, un album o un progetto si
   cambia pagina come oggi. Con "riduzione movimento" non c'è animazione.
@@ -131,7 +132,7 @@ CSS. Piste, moduli e spie sono decorazioni, invisibili ai lettori di schermo.
 - **Verso il software** l'animazione vive sulla pagina della fotografia, in un livello sopra la carta
   caricato solo quando serve: copre la carta, poi cambia pagina. `/software` parte dalla stessa scheda
   con la stessa rete, quindi lo stacco non si vede.
-- **La rete è una sola:** un file generato con un seme fisso, usato sia dal livello animato sia dallo
+- **La rete è una sola:** il file fisso dello sfondo, usato sia dal livello animato sia dallo
   sfondo di `/software`. Le linee coincidono perché sono le stesse, non perché si somigliano.
 - Quando si apre il menu il browser prepara già l'altra pagina, così il cambio è rapido.
 - Il livello è mosso da una funzione pura: dato il tempo, dice dove sono piste e riquadri. Si prova
