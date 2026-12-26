@@ -1,5 +1,6 @@
 import './project-overlay.css';
 import { useEffect } from 'react';
+import { FallbackImage } from '../ui/FallbackImage.jsx';
 import { PersonalDialog } from '../ui/PersonalDialog.jsx';
 import { personalTexts } from '../texts.it.js';
 import { projectHref } from './addresses.js';
@@ -46,8 +47,9 @@ function Block({ block, project, r2PublicUrl }) {
       className="software-project__block software-project__photo"
       data-upright={block.height > block.width ? '' : undefined}
     >
-      <img
-        src={projectPhotoUrl(r2PublicUrl, project.slug, block.name) ?? undefined}
+      <FallbackImage
+        src={projectPhotoUrl(r2PublicUrl, project.slug, block.name)}
+        fallback={<span className="software-project__missing">{t.photoMissing}</span>}
         alt={block.caption || t.photoAlt(project.title)}
         width={block.width}
         height={block.height}

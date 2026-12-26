@@ -95,6 +95,15 @@ describe('a project over the board', () => {
     expect(untitled.querySelector('h3')).toBeNull();
   });
 
+  it('says so in the place of a photo that does not load, and keeps its caption', async () => {
+    await start();
+    fireEvent.click(chip('Valigia'));
+    fireEvent.error(dialog().querySelector('img'));
+    const place = dialog().querySelector('.software-project__photo');
+    expect(place.querySelector('img')).toBeNull();
+    expect(place.textContent).toBe('Immagine non disponibile.La schermata principale.');
+  });
+
   it('shows texts as they are written, never as HTML', async () => {
     const { doc } = makeSoftwareFixture({ count: 1 });
     doc.projects[0].blocks = [{ id: 'a', type: 'text', heading: '<i>x</i>', text: '<img src=x>' }];

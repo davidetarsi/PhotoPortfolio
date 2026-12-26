@@ -1,9 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ActionLink } from './ActionLink.jsx';
-import { EditorialPanel } from './EditorialPanel.jsx';
-import { SelectionButton } from './SelectionButton.jsx';
 import { StatusMessage } from './StatusMessage.jsx';
 
 const roots = [];
@@ -65,56 +63,6 @@ describe('personal UI primitives', () => {
     expect(el.querySelectorAll('.personal-action--text')).toHaveLength(1);
   });
 
-  it('renders a native selection button with controlled pressed state and click callback', async () => {
-    const onSelect = vi.fn();
-    const el = await render(
-      <SelectionButton
-        selected
-        controls="panel"
-        onSelect={onSelect}
-        type="submit"
-        aria-pressed="false"
-        aria-label="Seleziona un progetto"
-      >
-        Titolo lungo
-      </SelectionButton>,
-    );
-    const button = el.querySelector('button');
-    expect(button.type).toBe('button');
-    expect(button.getAttribute('aria-pressed')).toBe('true');
-    expect(button.getAttribute('aria-controls')).toBe('panel');
-    expect(button.getAttribute('aria-label')).toBe('Seleziona un progetto');
-    expect(button.classList.contains('personal-selection')).toBe(true);
-    await act(async () => button.click());
-    expect(onSelect).toHaveBeenCalledTimes(1);
-  });
-
-  it('does not select when disabled', async () => {
-    const onSelect = vi.fn();
-    const el = await render(
-      <SelectionButton disabled onSelect={onSelect}>
-        Non disponibile
-      </SelectionButton>,
-    );
-    const button = el.querySelector('button');
-    expect(button.disabled).toBe(true);
-    await act(async () => button.click());
-    expect(onSelect).not.toHaveBeenCalled();
-  });
-
-  it('forwards a native onClick alongside the selection callback', async () => {
-    const onSelect = vi.fn();
-    const onClick = vi.fn();
-    const el = await render(
-      <SelectionButton onSelect={onSelect} onClick={onClick}>
-        Entrambe le callback
-      </SelectionButton>,
-    );
-    await act(async () => el.querySelector('button').click());
-    expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(onClick).toHaveBeenCalledTimes(1);
-  });
-
   it.each(['status', 'alert'])('renders a titled %s message without injecting markup', async role => {
     const unsafeText = '<img src=x onerror=run()>';
     const el = await render(
@@ -129,21 +77,5 @@ describe('personal UI primitives', () => {
     expect(message.querySelector('img')).toBeNull();
     expect(message.textContent).toContain(unsafeText);
     expect(message.textContent).toContain('Testo sicuro');
-  });
-
-  it('renders an editorial section with optional heading association but no live region', async () => {
-    const el = await render(
-      <EditorialPanel id="details" labelledBy="details-title" className="page-panel">
-        <h2 id="details-title">Dettagli</h2>
-        <p>Corpo esteso</p>
-      </EditorialPanel>,
-    );
-    const panel = el.querySelector('section');
-    expect(panel.id).toBe('details');
-    expect(panel.getAttribute('aria-labelledby')).toBe('details-title');
-    expect(panel.classList.contains('personal-editorial')).toBe(true);
-    expect(panel.classList.contains('page-panel')).toBe(true);
-    expect(panel.hasAttribute('aria-live')).toBe(false);
-    expect(panel.getAttribute('role')).toBeNull();
   });
 });

@@ -143,6 +143,16 @@
   background: var(--personal-surface);
   box-sizing: border-box;
 }
+.software-project__missing {
+  display: grid;
+  width: min(100%, 24rem);
+  min-height: 8rem;
+  box-sizing: border-box;
+  place-items: center;
+  padding: var(--personal-space-4);
+  border: 1px dashed var(--personal-board-via);
+  font: 400 13px/1.45 var(--personal-font-mono);
+}
 /* A phone screenshot as wide as the page would be taller than the screen. */
 .software-project__photo[data-upright] img {
   width: auto;
