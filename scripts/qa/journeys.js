@@ -99,8 +99,18 @@ export async function runJourneys({ page, baseUrl, engine, scenario = {} }) {
       throw new Error(`Expected ${selector} to contain ${text}`);
   };
 
-  // Software → project → reload/back → index → About. This flow is only
-  // meaningful with the normal project fixture.
+  const openSoftware = async () => {
+    await page.locator('[data-compass-menu]').click({ timeout: ACTION_TIMEOUT });
+    await page.locator('dialog#photo-atlas-menu a[href="/software"]').click({ timeout: ACTION_TIMEOUT });
+    await checkTitle('#board-title');
+  };
+  const followBoardMenu = async href => {
+    await page.locator('[data-board-menu]').click({ timeout: ACTION_TIMEOUT });
+    await page.locator(`dialog#board-menu a[href="${href}"]`).click({ timeout: ACTION_TIMEOUT });
+  };
+
+  // Chart (the home sends there) → software → project → reload/back → contacts. This flow is
+  // only meaningful with the normal project fixture.
   const software = 'home-software-about-contact';
   if (
     scenario.flow !== 'photo-state' &&
@@ -108,51 +118,45 @@ export async function runJourneys({ page, baseUrl, engine, scenario = {} }) {
     (scenario.apiMode === 'error' || scenario.projectCount === 0)
   ) {
     await step(steps, software, 'state-only', async () => {
-      await start('/');
-      await checkTitle('#software-home-title');
-      await page.locator('.software-home__all-projects').click({ timeout: ACTION_TIMEOUT });
-      await checkTitle('#software-index-title');
-      await visible(page.locator('[role="alert"], .personal-status'));
+      await start('/software');
+      await checkTitle('#board-title');
+      await visible(page.locator('#progetti .software-list__message'));
     });
   } else if (scenario.flow !== 'photo-state' && scenario.flow !== 'global-only') {
     await step(steps, software, 'open-home', async () => {
-      await start('/');
-      await checkTitle('#software-home-title');
+      await start('/fotografia');
+      await checkTitle('#photo-atlas-title');
     });
     await step(steps, software, 'navigate-home-to-index', async () => {
-      await page.locator('.software-home__all-projects').click({ timeout: ACTION_TIMEOUT });
-      await checkTitle('#software-index-title');
+      await openSoftware();
     });
     await step(steps, software, 'find-project-card', async () => {
       if (scenario.journeyTargetMissing)
         await page
-          .locator('[data-project-card]')
+          .locator('#progetti [data-project="valigia"]')
           .first()
           .evaluate(element => element.remove());
-      const card = page.locator('[data-project-card] a[href="/software/packlog"]').first();
+      const card = page.locator('#progetti [data-project="valigia"]').first();
       await visible(card);
     });
     await step(steps, software, 'open-detail', async () => {
-      await page
-        .locator('[data-project-card] a[href="/software/packlog"]')
-        .first()
-        .click({ timeout: ACTION_TIMEOUT });
-      await checkTitle('#software-project-title', 'PackLog');
+      await page.locator('#progetti [data-project="valigia"]').first().click({ timeout: ACTION_TIMEOUT });
+      await checkTitle('#software-project-title', 'Valigia');
     });
     await step(steps, software, 'reload-detail', async () => {
       await page.reload({ waitUntil: 'domcontentloaded', timeout: ACTION_TIMEOUT });
-      await checkTitle('#software-project-title', 'PackLog');
+      await checkTitle('#software-project-title', 'Valigia');
     });
     await step(steps, software, 'back-to-index', async () => {
       await page.goBack({ waitUntil: 'domcontentloaded', timeout: ACTION_TIMEOUT });
-      await checkTitle('#software-index-title');
-      const focusTarget = page.locator('[data-project-card] a[href="/software/packlog"]').first();
+      await checkTitle('#board-title');
+      const focusTarget = page.locator('#progetti [data-project="valigia"]').first();
       await visible(focusTarget);
       const afterBack = await page.evaluate(() => ({
         tag: document.activeElement?.tagName ?? null,
         href: document.activeElement?.getAttribute?.('href') ?? null,
       }));
-      let reachedByKeyboard = afterBack.href === '/software/packlog';
+      let reachedByKeyboard = afterBack.href === '/software/valigia';
       for (let tab = 0; tab < 20 && !reachedByKeyboard; tab += 1) {
         await page.keyboard.press(keyboardTraversalKey({ browser: engine }), { timeout: ACTION_TIMEOUT });
         reachedByKeyboard = await focusTarget.evaluate(el => el === document.activeElement);
@@ -163,7 +167,7 @@ export async function runJourneys({ page, baseUrl, engine, scenario = {} }) {
         );
     });
     await step(steps, software, 'open-about', async () => {
-      await page.locator('a[href="/contatti"]').first().click({ timeout: ACTION_TIMEOUT });
+      await followBoardMenu('/contatti');
       await checkTitle('#contact-heading');
     });
   }
@@ -210,7 +214,7 @@ export async function runJourneys({ page, baseUrl, engine, scenario = {} }) {
     } else {
       await step(steps, photo, 'open-series-catalogue', async () => {
         await page.locator('[data-all-series]').first().click({ timeout: ACTION_TIMEOUT });
-        await visible(page.locator('#software-index-title, #photo-albums-title'));
+        await visible(page.locator('#photo-albums-title'));
         await visible(page.locator('#photo-albums .photo-atlas__print-link'));
       });
       await step(steps, photo, 'open-album-from-map-series', async () => {
@@ -249,17 +253,15 @@ export async function runJourneys({ page, baseUrl, engine, scenario = {} }) {
 
   if (scenario.flow !== 'photo-state') {
     await step(steps, 'global-navigation', 'open-home', async () => {
-      await start('/');
-      await checkTitle('#software-home-title');
+      await start('/fotografia');
+      await checkTitle('#photo-atlas-title');
     });
     await step(steps, 'global-navigation', 'home-to-software-index', async () => {
-      await page.locator('.software-home__all-projects').click({ timeout: ACTION_TIMEOUT });
-      await checkTitle('#software-index-title');
+      await openSoftware();
     });
     await step(steps, 'global-navigation', 'software-index-to-photography', async () => {
-      const photoLink = page.locator('.personal-nav a[href="/fotografia"]');
       try {
-        await photoLink.click({ timeout: ACTION_TIMEOUT });
+        await followBoardMenu('/fotografia');
         await visible(page.locator('h1'));
         await visible(page.locator('[data-compass-menu]'));
       } catch (error) {
@@ -283,7 +285,7 @@ export async function runJourneys({ page, baseUrl, engine, scenario = {} }) {
             };
             return {
               url: location.pathname,
-              photographyLink: inspect('.personal-nav a[href="/fotografia"]'),
+              photographyLink: inspect('dialog#board-menu a[href="/fotografia"]'),
               heading: inspect('h1'),
               compassMenu: inspect('[data-compass-menu]'),
             };
@@ -300,7 +302,7 @@ export async function runJourneys({ page, baseUrl, engine, scenario = {} }) {
     });
     await step(steps, 'global-navigation', 'menu-to-software-index', async () => {
       await page.locator('dialog#photo-atlas-menu a[href="/software"]').click({ timeout: ACTION_TIMEOUT });
-      await checkTitle('#software-index-title');
+      await checkTitle('#board-title');
     });
   }
   if (scenario.flow !== 'photo-state')

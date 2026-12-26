@@ -12,14 +12,6 @@ const pageCase = (name, route, width, height, state = 'page', evidenceRoute = ro
 export const VISUAL_CASES = Object.freeze([
   ...[390, 768, 1440, 3440].map(width =>
     pageCase(
-      `home-${width}x${width === 768 ? 1024 : width === 3440 ? 1440 : width === 390 ? 844 : 900}`,
-      '/',
-      width,
-      width === 768 ? 1024 : width === 3440 ? 1440 : width === 390 ? 844 : 900,
-    ),
-  ),
-  ...[390, 768, 1440, 3440].map(width =>
-    pageCase(
       `software-index-${width}x${width === 768 ? 1024 : width === 3440 ? 1440 : width === 390 ? 844 : 900}`,
       '/software',
       width,
@@ -29,7 +21,7 @@ export const VISUAL_CASES = Object.freeze([
   ...[390, 768, 1440].map(width =>
     pageCase(
       `software-detail-${width}x${width === 768 ? 1024 : width === 390 ? 844 : 900}`,
-      '/software/packlog',
+      '/software/valigia',
       width,
       width === 768 ? 1024 : width === 390 ? 844 : 900,
     ),

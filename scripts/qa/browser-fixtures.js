@@ -3,8 +3,8 @@ import {
   validateManifestShape,
   validateSiteShape,
 } from '../../src/shared/content-rules.js';
-import { validateProjectMeta } from '../../custom/software/project-schema.js';
 import { makePhotographyFixtures } from './photography-fixtures.js';
+import { makeSoftwareFixture } from './software-fixtures.js';
 
 const site = { name: 'Davide Tarsi', bio: 'Portfolio locale di prova.', hero: null, social: {} };
 const albums = {
@@ -21,36 +21,6 @@ const manifest = [
   { name: 'cover.webp', width: 640, height: 480 },
   { name: 'street.webp', width: 480, height: 640 },
 ];
-function projectMeta(slug, title, order) {
-  return {
-    title,
-    slug,
-    summary: 'Scheda sintetica per la preview browser.',
-    status: 'completed',
-    featured: true,
-    order,
-    cover: `/projects/${slug}/qa-cover.svg`,
-    technologies: ['JavaScript'],
-  };
-}
-const projects = [
-  projectMeta('packlog', 'PackLog', 0),
-  projectMeta('photo-portfolio-template', 'Photo Portfolio Template', 1),
-];
-
-export function makeProjectFixtures(count = 2, { longTitles = false } = {}) {
-  return Array.from({ length: count }, (_, index) => {
-    const slug = index < projects.length ? projects[index].slug : `qa-project-${index + 1}`;
-    const title = longTitles
-      ? `Progetto dimostrativo con un titolo volutamente molto lungo per controllare l'impaginazione stretta ${index + 1}`
-      : index < projects.length
-        ? projects[index].title
-        : `Progetto QA ${index + 1}`;
-    const item = projectMeta(slug, title, index);
-    return item;
-  });
-}
-
 export function makeAlbumFixtures(count = 1, { longTitles = false, cover = 'valid' } = {}) {
   const items = Array.from({ length: count }, (_, index) => ({
     slug: index === 0 ? 'qa-gallery' : `qa-gallery-${index + 1}`,
@@ -90,7 +60,6 @@ for (const [label, result] of [
 ]) {
   if (!result.ok) throw new Error(`Invalid browser ${label} fixture: ${result.error}`);
 }
-projects.forEach(project => validateProjectMeta(project, `${project.slug}.md`));
 
 // One-pixel SVG used only by intercepted browser image requests.
 const imageSvg = Buffer.from(
@@ -101,18 +70,10 @@ export const browserFixtures = Object.freeze({
   site,
   albums,
   manifest,
-  projects,
-  projectDetails: Object.freeze(
-    Object.fromEntries(
-      projects.map(project => [
-        project.slug,
-        { ...project, bodyHtml: '<p>Contenuto sintetico locale per la verifica browser.</p>' },
-      ]),
-    ),
-  ),
+  software: makeSoftwareFixture().doc,
   imageSvg,
   config: baseUrl => ({ r2PublicUrl: `${baseUrl}/__qa-images` }),
-  makeProjectFixtures,
+  makeSoftwareFixture,
   makeAlbumFixtures,
   makePhotographyFixtures,
 });

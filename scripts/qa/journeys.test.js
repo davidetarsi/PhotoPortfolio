@@ -26,6 +26,7 @@ class JourneyPage {
     this.catalogue = false;
     this.albumOpen = false;
     this.menuOpen = false;
+    this.boardMenuOpen = false;
     this.viewport = { width: 390, height: 844 };
     this.active = { tagName: 'BODY', href: null };
     this.nodes = new Map();
@@ -70,7 +71,7 @@ class JourneyPage {
       this.albumOpen = false;
       this.menuOpen = false;
       this.active = this.restoreFocus ? (this.opener ?? this.active) : { tagName: 'BODY', href: null };
-    } else if (key === 'Tab') this.active = this.nodeFor('[data-project-card] a[href="/software/packlog"]');
+    } else if (key === 'Tab') this.active = this.nodeFor('#progetti [data-project="valigia"]');
   }
   keyboard = { press: key => this.keyboardPress(key) };
   getByText() {
@@ -83,7 +84,9 @@ class JourneyPage {
     if (!this.nodes.has(selector))
       this.nodes.set(selector, {
         tagName: 'A',
-        href: selector.match(/href="([^"]+)/)?.[1] ?? null,
+        href: selector.includes('data-project=')
+          ? '/software/valigia'
+          : (selector.match(/href="([^"]+)/)?.[1] ?? null),
         remove: () => {
           this.projectCardRemoved = true;
         },
@@ -91,11 +94,12 @@ class JourneyPage {
     return this.nodes.get(selector);
   }
   present(selector) {
-    if (selector.includes('#software-home-title')) return this.path === '/';
-    if (selector.includes('#software-index-title, #photo-albums-title'))
-      return this.path === '/fotografia' && this.catalogue;
-    if (selector.includes('#software-index-title')) return this.path === '/software';
-    if (selector.includes('#software-project-title')) return this.path === '/software/packlog';
+    if (selector.includes('#photo-atlas-title')) return this.path === '/fotografia';
+    if (selector.includes('#photo-atlas-menu a[href="/software"]')) return this.menuOpen;
+    if (selector.includes('dialog#board-menu a')) return this.boardMenuOpen;
+    if (selector.includes('[data-board-menu]')) return this.path === '/software';
+    if (selector.includes('#board-title')) return this.path === '/software';
+    if (selector.includes('#software-project-title')) return this.path === '/software/valigia';
     if (selector.includes('#contact-heading')) return this.path === '/contatti';
     if (selector.includes('#photo-albums-title:focus')) return this.catalogueFocused;
     if (selector.includes('#photo-albums-title')) return this.path === '/fotografia' && this.catalogue;
@@ -108,18 +112,10 @@ class JourneyPage {
     if (selector.includes('.photo-atlas__routes .photo-atlas__marker')) return this.staleMarkers;
     if (selector.includes('#photo-albums .photo-atlas__print-link'))
       return this.path === '/fotografia' && this.catalogue;
-    if (selector.includes('[data-project-card]'))
+    if (selector.includes('[data-project="valigia"]'))
       return this.path === '/software' && !this.projectCardRemoved;
     if (selector.includes('[data-compass-menu]')) return this.path === '/fotografia' && this.menuAvailable;
     if (selector.includes('[data-all-series]')) return this.path === '/fotografia';
-    if (selector.includes('software-home__all-projects')) return this.path === '/';
-    if (selector.includes('software-page__recovery')) return false;
-    if (selector.includes('.personal-nav a[href="/fotografia"]')) return this.path === '/software';
-    if (selector.includes('.personal-nav a[href="/fotografia"]')) return this.path === '/software';
-    if (selector.includes('a[href="/software/packlog"]')) return this.path === '/software';
-    if (selector.includes('a[href="/contatti"]')) return this.path === '/software';
-    if (selector.includes('a[href="/fotografia"]')) return this.path === '/software';
-    if (selector.includes('dialog#photo-atlas-menu a[href="/software"]')) return this.menuOpen;
     if (selector === 'h1') return this.path === '/fotografia';
     return false;
   }
@@ -146,15 +142,14 @@ class JourneyLocator {
     return null;
   }
   async innerText() {
-    return this.selector.includes('software-project-title') ? 'PackLog' : '';
+    return this.selector.includes('software-project-title') ? 'Valigia' : '';
   }
   async click() {
     const p = this.page;
     const s = this.selector;
-    if (s.includes('software-home__all-projects')) p.path = '/software';
-    else if (s.includes('.personal-nav a[href="/fotografia"]')) p.path = '/fotografia';
+    if (s.includes('[data-board-menu]')) p.boardMenuOpen = true;
     else if (s.includes('a[href="/fotografia"]')) p.path = '/fotografia';
-    else if (s.includes('data-project-card')) p.path = '/software/packlog';
+    else if (s.includes('data-project=')) p.path = '/software/valigia';
     else if (s.includes('a[href="/contatti"]')) p.path = '/contatti';
     else if (s.includes('[data-all-series]')) {
       p.catalogue = true;
@@ -187,7 +182,7 @@ function pageWithMissingProjectCard() {
       return this;
     },
     async waitFor() {
-      if (selector.includes('[data-project-card]')) throw new Error('project card missing');
+      if (selector.includes('[data-project="valigia"]')) throw new Error('project card missing');
     },
     async count() {
       return 0;
@@ -286,14 +281,7 @@ describe('synthetic journeys', () => {
     expect(axeAnalyze).toHaveBeenCalledTimes(4);
   });
 
-  it('models RecoveryLinks as absent on the normal ready software index', () => {
-    const page = new JourneyPage();
-    page.path = '/software';
-    expect(page.present('.software-page__recovery')).toBe(false);
-    expect(page.present('.personal-nav a[href="/fotografia"]')).toBe(true);
-  });
-
-  it('completes the isolated global navigation via the real personal navigation link', async () => {
+  it('completes the isolated global navigation through the menus of the two pages', async () => {
     const result = await runJourneys({
       page: new JourneyPage(),
       baseUrl: 'http://local',

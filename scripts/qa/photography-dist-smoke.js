@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { preview } from 'vite';
 import { chromium } from 'playwright';
 import { browserFixtures } from './browser-fixtures.js';
+import { makeSoftwareFixture } from './software-fixtures.js';
 
 const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const arg = name => {
@@ -102,9 +103,7 @@ function installBundleApiFixtures(context, origin, fixture, requestLog = []) {
       if (!image) return respond({ error: 'missing fixture' }, 'application/json; charset=utf-8', 404);
       return respond(image.bytes.toString(), image.contentType);
     }
-    if (path === '/generated/software/projects-index.json') return respond([]);
-    if (path.startsWith('/generated/software/projects/'))
-      return respond({ error: 'not found' }, 'application/json; charset=utf-8', 404);
+    if (path === '/api/data/collections/software') return respond(makeSoftwareFixture().doc);
     if (path.startsWith('/api/data/'))
       return respond({ error: 'not found' }, 'application/json; charset=utf-8', 404);
     return route.continue();
@@ -410,9 +409,7 @@ try {
     .waitFor({ state: 'visible', timeout: 20000 });
   const unknown = { notFound: true, reload: true };
   const software = await page.goto(`${origin}/software`, { waitUntil: 'domcontentloaded', timeout: 20000 });
-  await page
-    .getByRole('heading', { name: 'Progetti software' })
-    .waitFor({ state: 'visible', timeout: 20000 });
+  await page.getByRole('heading', { name: 'Tutti i progetti' }).waitFor({ state: 'visible', timeout: 20000 });
   const about = await page.goto(`${origin}/about`, { waitUntil: 'domcontentloaded', timeout: 20000 });
   await page.locator('#about-heading').waitFor({ state: 'visible', timeout: 20000 });
   const externalRequests = report.requests.filter(({ blocked }) => blocked);
