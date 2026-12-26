@@ -12,11 +12,12 @@ export const SHEET = Object.freeze({ width: 412, height: 772 });
  * With the sheet off it is the whole stage at unit 1, so computers keep their chart.
  * @param {{width: number, height: number}} stage
  * @param {boolean} on
+ * @param {{width: number, height: number}} [sheet] - Another page may have its own sheet.
  * @returns {{left: number, top: number, width: number, height: number, unit: number}}
  */
-export function sheetFrame(stage, on) {
+export function sheetFrame(stage, on, sheet = SHEET) {
   if (!on) return { left: 0, top: 0, width: stage.width, height: stage.height, unit: 1 };
-  const unit = Math.min(stage.width / SHEET.width, stage.height / SHEET.height);
-  const width = SHEET.width * unit;
-  return { left: (stage.width - width) / 2, top: 0, width, height: SHEET.height * unit, unit };
+  const unit = Math.min(stage.width / sheet.width, stage.height / sheet.height);
+  const width = sheet.width * unit;
+  return { left: (stage.width - width) / 2, top: 0, width, height: sheet.height * unit, unit };
 }
