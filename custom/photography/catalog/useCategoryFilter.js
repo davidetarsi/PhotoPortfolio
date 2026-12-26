@@ -1,19 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { isPlainPrimary } from '../../navigation/plain-click.js';
 
 const PAGE = '/fotografia';
 const PARAM = 'categoria';
-
-function isPlainPrimary(event) {
-  return (
-    !!event &&
-    !event.defaultPrevented &&
-    event.button === 0 &&
-    !event.metaKey &&
-    !event.ctrlKey &&
-    !event.shiftKey &&
-    !event.altKey
-  );
-}
 
 function paramOf(url) {
   return url.searchParams.get(PARAM) || null;

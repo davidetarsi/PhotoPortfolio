@@ -1,17 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createAlbumHistory } from './album-history.js';
-
-function isPlainPrimary(event) {
-  return (
-    !!event &&
-    !event.defaultPrevented &&
-    event.button === 0 &&
-    !event.metaKey &&
-    !event.ctrlKey &&
-    !event.shiftKey &&
-    !event.altKey
-  );
-}
+import { isPlainPrimary } from '../../navigation/plain-click.js';
 
 export function useAlbumNavigation({
   cards = [],
