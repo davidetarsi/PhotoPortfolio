@@ -577,6 +577,26 @@ describe('PhotoAtlas', () => {
     expect(document.activeElement).toBe(el.querySelector('#photo-albums-title'));
   });
 
+  it('scrolls to the top of the catalogue, not to its heading, so the line above stays in view', async () => {
+    const { el } = await render();
+    const scrolled = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function () {
+      scrolled.push(this.id);
+    };
+    try {
+      await act(async () => {
+        el.querySelector('.photo-atlas__chart [data-all-series]').click();
+        await new Promise(resolve => window.setTimeout(resolve, 0));
+      });
+    } finally {
+      if (original) Element.prototype.scrollIntoView = original;
+      else delete Element.prototype.scrollIntoView;
+    }
+    expect(scrolled).toEqual(['photo-albums']);
+    expect(document.activeElement.id).toBe('photo-albums-title');
+  });
+
   it('keeps modified map clicks native without focusing or changing the current document', async () => {
     const { el } = await render();
     const link = el.querySelector('.photo-atlas__chart [data-all-series]');
