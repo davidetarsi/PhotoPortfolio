@@ -134,6 +134,12 @@ function AtlasMenu({ onClose, compassRef }) {
   );
 }
 
+/** Focus goes to the heading, the page to the top of the catalogue, as the link itself does. */
+function focusCatalogue({ scroll = true } = {}) {
+  document.getElementById('photo-albums-title')?.focus({ preventScroll: true });
+  if (scroll) document.getElementById('photo-albums')?.scrollIntoView?.({ block: 'start', behavior: 'auto' });
+}
+
 export function PhotoAtlas({
   site,
   cards,
@@ -163,15 +169,11 @@ export function PhotoAtlas({
   const compassRef = useRef(null);
   const closeMenu = useCallback(() => setOverlayOpen(false), []);
   const focusCatalogueHeading = useCallback(() => {
-    const heading = document.getElementById('photo-albums-title');
-    heading?.focus({ preventScroll: true });
-    heading?.scrollIntoView?.({ block: 'start', behavior: 'auto' });
+    focusCatalogue();
   }, []);
   const focusAfterAlbumClose = useCallback(({ coldEntry: cold = false } = {}) => {
     if (window.location.hash === '#photo-albums') {
-      const heading = document.getElementById('photo-albums-title');
-      heading?.focus({ preventScroll: true });
-      if (!cold) heading?.scrollIntoView?.({ block: 'start', behavior: 'auto' });
+      focusCatalogue({ scroll: !cold });
     } else compassRef.current?.focus({ preventScroll: true });
   }, []);
   const navigation = useAlbumNavigation({
