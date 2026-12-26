@@ -31,6 +31,7 @@ beforeEach(() => window.history.replaceState({}, '', '/software'));
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   window.history.replaceState({}, '', originalUrl);
 });
 
@@ -73,6 +74,8 @@ describe('the board', () => {
   });
 
   it('shows in one go once the projects are in', async () => {
+    // Early in the page's life: past the cap of useFirstReveal it would show anyway.
+    vi.spyOn(performance, 'now').mockReturnValue(100);
     let done;
     const load = () => new Promise(resolve => (done = resolve));
     const { container } = render(<SoftwarePage load={load} />);

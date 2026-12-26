@@ -1,16 +1,19 @@
 import './software-page.css';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { linkKind, siteConfig } from '/src/api/index.js';
 import { isPlainPrimary } from '../navigation/plain-click.js';
 import { useEntrance } from '../navigation/useEntrance.js';
 import { useFirstReveal } from '../photography/useFirstReveal.js';
 import { useFontsReady } from '../photography/useFontsReady.js';
+import { useOverlayNavigation } from '../navigation/overlay/useOverlayNavigation.js';
+import { projectAddress } from './addresses.js';
 import { Board } from './board/Board.jsx';
 import { BoardMenu } from './board/BoardMenu.jsx';
 import { useBoardLayout } from './board/useBoardLayout.js';
 import { software } from './data/collection.js';
 import { loadSoftware } from './data/public.js';
 import { ProjectList } from './ProjectList.jsx';
+import { PROJECT_DIALOG, ProjectOverlay } from './ProjectOverlay.jsx';
 import { useSoftware } from './useSoftware.js';
 
 /** How long the chips take to mount (software-page.css), with some margin, in ms. */
@@ -21,9 +24,10 @@ const ENTRANCE_MS = 1100;
  * @param {object} props
  * @param {object | null} [props.initial] - The data of a page that arrives from the passage: the
  *   board is there at once, already mounted.
+ * @param {string | null} [props.initialSlug] - The project of a direct link.
  * @param {() => Promise<object>} [props.load]
  */
-export function SoftwarePage({ initial = null, load = loadSoftware }) {
+export function SoftwarePage({ initial = null, initialSlug = null, load = loadSoftware }) {
   const { data, loading, retry } = useSoftware(load, initial);
   const stageRef = useRef(null);
   const menuRef = useRef(null);
@@ -40,6 +44,18 @@ export function SoftwarePage({ initial = null, load = loadSoftware }) {
   // An address in the background keeps its rows; only the first reading and a retry say "loading".
   const status = data?.projects.ok ? 'ready' : loading ? 'loading' : 'error';
   const githubUrl = site.links?.find(({ url }) => linkKind(url) === 'github')?.url ?? null;
+
+  const slugs = useMemo(() => doc.projects.map(({ slug }) => slug), [doc]);
+  const focusMenu = useCallback(() => menuRef.current?.focus({ preventScroll: true }), []);
+  const { selectedSlug, openFromEvent, close, returnFocusTo } = useOverlayNavigation({
+    slugs,
+    initialSlug,
+    loading: status === 'loading',
+    onOpen: closeMenu,
+    focusFallback: focusMenu,
+    ...projectAddress,
+  });
+  const shown = { selectedSlug, onSelect: openFromEvent, dialogId: PROJECT_DIALOG };
 
   const goToList = useCallback(event => {
     if (!isPlainPrimary(event)) return;
@@ -62,6 +78,7 @@ export function SoftwarePage({ initial = null, load = loadSoftware }) {
         site={site}
         layout={layout}
         stageRef={stageRef}
+        {...shown}
         menuButton={{ buttonRef: menuRef, expanded: menuOpen, onOpen: () => setMenuOpen(true) }}
         onAllProjects={goToList}
       />
@@ -72,7 +89,21 @@ export function SoftwarePage({ initial = null, load = loadSoftware }) {
         status={status}
         onRetry={retry}
         githubUrl={githubUrl}
+        {...shown}
       />
+      {selectedSlug && (
+        <ProjectOverlay
+          slug={selectedSlug}
+          doc={doc}
+          status={status}
+          r2PublicUrl={data?.r2PublicUrl}
+          siteName={site.name}
+          onClose={close}
+          onRetry={retry}
+          returnFocusTo={returnFocusTo.current}
+          fallbackFocusRef={menuRef}
+        />
+      )}
     </div>
   );
 }
