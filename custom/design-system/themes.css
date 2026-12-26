@@ -1,12 +1,29 @@
 :where([data-personal-theme='software'], .personal-nav) {
-  --personal-bg: #111c24;
-  --personal-surface: #1a2b35;
-  --personal-text: #f3f6f4;
-  --personal-muted: #d1dcdf;
-  --personal-accent: #8bd9cb;
-  --personal-focus: #8bd9cb;
-  --personal-border: #829da0;
-  --personal-on-accent: #111c24;
+  --personal-bg: #13283a;
+  --personal-surface: #0b1824;
+  --personal-text: #efe4c8;
+  --personal-muted: #c9bfa5;
+  --personal-accent: #d6b25e;
+  --personal-focus: #d6b25e;
+  --personal-border: #c9a85a;
+  --personal-on-accent: #13283a;
+  /* The board of the software page: lines, silkscreen, chips and the light on the traces. */
+  --personal-board-line: rgb(214 178 94 / 30%);
+  --personal-board-line-soft: rgb(214 178 94 / 20%);
+  --personal-board-fan: rgb(201 168 90 / 42%);
+  --personal-board-via: rgb(201 168 90 / 70%);
+  --personal-board-silk: rgb(239 228 200 / 75%);
+  --personal-board-silk-soft: rgb(239 228 200 / 25%);
+  --personal-board-plate: rgb(13 29 43 / 92%);
+  --personal-board-panel: #0d1d2b;
+  --personal-board-chip-hover: #102536;
+  --personal-board-chip-inner: rgb(214 178 94 / 22%);
+  --personal-board-chip-shadow: rgb(0 0 0 / 45%);
+  --personal-board-ball: rgb(201 168 90 / 60%);
+  --personal-board-light: #ffdf8a;
+  --personal-board-light-hot: #fff3c9;
+  --personal-board-glow: rgb(255 206 92 / 60%);
+  --personal-board-halo: rgb(255 223 138 / 16%);
   --personal-shadow-card: 5px 6px 0 rgb(24 46 59 / 8%);
   --personal-shadow-card-hover: 7px 9px 0 rgb(24 46 59 / 11%);
 }

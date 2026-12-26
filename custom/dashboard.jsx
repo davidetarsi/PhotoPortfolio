@@ -28,7 +28,7 @@ export default {
       ],
       sitePanel: <SoftwareSitePanel />,
       describeChange: ({ type, title }) => t.changes[type]?.(title),
-      // No previewPath: the public page reads these data from part 2 on.
+      previewPath: '/software',
     },
   ],
 };

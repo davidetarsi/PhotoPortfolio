@@ -3,7 +3,6 @@ import { createWideCases, createZoomCases, readOptionValues, selectQaCases } fro
 import { VISUAL_CASES } from './visual/cases.js';
 
 const routes = [
-  { path: '/', selector: 'h1' },
   { path: '/fotografia', selector: 'h1' },
   { path: '/software', selector: 'h1' },
   { path: '/contatti', selector: 'h1' },
@@ -18,7 +17,7 @@ describe('wide browser QA cases', () => {
         VISUAL_CASES.filter(item => item.route === '/fotografia' && item.state === state).map(viewport),
       ).toEqual(['320x568', '390x844', '768x1024', '1440x900', '3440x1440']);
     }
-    for (const route of ['/', '/software', '/contatti']) {
+    for (const route of ['/software', '/contatti']) {
       expect(VISUAL_CASES.filter(item => item.route === route).map(viewport)).toEqual([
         '390x844',
         '768x1024',
@@ -28,10 +27,10 @@ describe('wide browser QA cases', () => {
     }
   });
 
-  it('covers the five requested routes at each wide viewport and loads eight albums on photography', () => {
+  it('covers the four requested routes at each wide viewport and loads eight albums on photography', () => {
     const cases = createWideCases(routes);
 
-    expect(cases).toHaveLength(15);
+    expect(cases).toHaveLength(12);
     expect(new Set(cases.map(({ routeInfo }) => routeInfo.path))).toEqual(
       new Set(routes.map(({ path }) => path)),
     );
@@ -55,8 +54,11 @@ describe('wide browser QA cases', () => {
 
   it('stops --only values at the next option', () => {
     expect(
-      readOptionValues(['node', 'qa.js', '--only', 'wide-home-1920x1080', '--out', '/tmp/report'], '--only'),
-    ).toEqual(['wide-home-1920x1080']);
+      readOptionValues(
+        ['node', 'qa.js', '--only', 'wide-software-1920x1080', '--out', '/tmp/report'],
+        '--only',
+      ),
+    ).toEqual(['wide-software-1920x1080']);
     expect(readOptionValues(['node', 'qa.js', '--out', '/tmp/report'], '--only')).toBeNull();
   });
 });
@@ -65,7 +67,7 @@ describe('200% zoom browser QA cases', () => {
   it('maps common laptop screens at 200% zoom onto their CSS viewports for every route', () => {
     const cases = createZoomCases(routes);
 
-    expect(cases).toHaveLength(10);
+    expect(cases).toHaveLength(8);
     expect(new Set(cases.map(({ viewport }) => `${viewport.width}x${viewport.height}`))).toEqual(
       new Set(['720x450', '640x400']),
     );

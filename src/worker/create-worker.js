@@ -3,6 +3,7 @@ import { handleAdminRequest } from './admin-routes.js';
 import { handleContactRequest } from './contact-routes.js';
 import { handleHeartsRequest } from './hearts-routes.js';
 import { serveAlbumPage } from './album-page.js';
+import { serveCollectionPage } from './collection-pages.js';
 import { servePageWithLiveHead } from './page-heads.js';
 import { handleSitemapRequest } from './sitemap.js';
 import { jsonResponse } from './http.js';
@@ -21,10 +22,12 @@ async function dispatch(request, env, collections) {
   if (pathname.startsWith('/api/admin/')) return handleAdminRequest(request, env, { collections });
   if (pathname === '/api/contact') return handleContactRequest(request, env);
   if (pathname === '/api/hearts') return handleHeartsRequest(request, env);
-  if (pathname === '/sitemap.xml') return handleSitemapRequest(request, env);
+  if (pathname === '/sitemap.xml') return handleSitemapRequest(request, env, { collections });
 
   const page = TEMPLATE_ROUTES.pages[pathname];
   if (page) return env.ASSETS.fetch(new URL(page, url));
+  const collectionPage = await serveCollectionPage(env, url, pathname, collections);
+  if (collectionPage) return collectionPage;
   const customPage = await servePageWithLiveHead(env, url, pathname);
   if (customPage) return customPage;
   if (ALBUM_SLUG_RE.test(pathname)) return serveAlbumPage(env, url, pathname.slice(1));

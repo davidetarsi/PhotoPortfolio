@@ -16,10 +16,9 @@ import { importQualityEnvelope } from '../quality/import-envelope.js';
 import { calculateCls, summarizeSamples, CLS_METRIC_VERSION } from './metrics.js';
 
 const ROUTES = [
-  { path: '/', selector: '#software-home-title' },
   { path: '/fotografia', selector: 'h1' },
-  { path: '/software', selector: '#software-index-title' },
-  { path: '/software/packlog', selector: '#software-project-title' },
+  { path: '/software', selector: '#board-title' },
+  { path: '/software/valigia', selector: '#software-project-title' },
   { path: '/contatti', selector: '#contact-heading' },
 ];
 const VIEWPORTS = [
@@ -31,19 +30,18 @@ const OBSERVATION_WINDOW_MS = 10_000;
 const TOTAL_TIMEOUT_MS = 600_000;
 const CLEANUP_TIMEOUT_MS = 5_000;
 const SAFE_SOURCE_IDS = [
-  'software-home-title',
-  'landing',
   'site-nav',
   'site-footer',
   'about-heading',
   'contact-heading',
   'album-title',
-  'software-index-title',
+  'board-title',
+  'progetti',
   'software-project-title',
 ];
-const SAFE_DATA_ATTRIBUTE_NAMES = ['data-project-select', 'data-atlas-stage'];
+const SAFE_DATA_ATTRIBUTE_NAMES = ['data-board', 'data-atlas-stage'];
 const now = () => Date.now();
-const routeId = route => (route.path === '/' ? 'home' : route.path.slice(1).replaceAll('/', '-'));
+const routeId = route => route.path.slice(1).replaceAll('/', '-');
 const qualityCases = () =>
   ROUTES.flatMap(route =>
     VIEWPORTS.map(viewport => ({
@@ -507,7 +505,7 @@ export async function runPerformance({
   const fixtureDigest = digest(
     JSON.stringify({
       site: browserFixtures.site,
-      projects: browserFixtures.projects,
+      software: browserFixtures.software,
       albums: browserFixtures.albums,
       image: browserFixtures.imageSvg.toString('base64'),
     }),

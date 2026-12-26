@@ -333,16 +333,15 @@ describe('PhotoAtlas', () => {
     expect(header.style.getPropertyValue('--fold-origin')).toMatch(/px$/);
   });
 
-  it('shows Software in the menu as plain text, with no link to follow', async () => {
+  it('has the three sections of the site in the menu, all links', async () => {
     const { el } = await render();
     await act(async () => el.querySelector('[data-compass-menu]').click());
     const items = [...document.querySelectorAll('dialog#photo-atlas-menu[open] nav > *')];
     expect(items.map(item => [item.tagName, item.textContent, item.getAttribute('href')])).toEqual([
-      ['SPAN', 'Software', null],
+      ['A', 'Software', '/software'],
       ['A', 'Fotografia', '/fotografia'],
       ['A', 'Contatti', '/contatti'],
     ]);
-    expect(items[0].getAttribute('aria-disabled')).toBe('true');
   });
 
   it('folds the menu back before closing it, where the system allows motion', async () => {

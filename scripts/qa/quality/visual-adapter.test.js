@@ -8,24 +8,24 @@ const catalog = {
     {
       id: 'visual-home',
       area: 'visual',
-      route: '/',
+      route: '/software',
       flowId: 'home',
       state: 'page',
       engines: ['chromium'],
       sourceSuite: 'visual',
-      sourceCase: 'home-390x844',
+      sourceCase: 'software-index-390x844',
       required: true,
       manual: false,
     },
     {
       id: 'geometry-home',
       area: 'visual',
-      route: '/',
+      route: '/software',
       flowId: 'home',
       state: 'page',
       engines: ['chromium'],
       sourceSuite: 'visual',
-      sourceCase: 'geometry@390x844:home-390x844',
+      sourceCase: 'geometry@390x844:software-index-390x844',
       required: true,
       manual: false,
     },
@@ -40,12 +40,12 @@ const report = (overrides = {}) => ({
   baselineEnvironmentId: 'env-a',
   fonts: { digest: 'font-a' },
   browserBuilds: { chromium: '155' },
-  cases: [{ engine: 'chromium', name: 'home-390x844', status: 'PASS', reason: null }],
+  cases: [{ engine: 'chromium', name: 'software-index-390x844', status: 'PASS', reason: null }],
   geometry: [
     {
       engine: 'chromium',
-      name: 'home-390x844',
-      route: '/',
+      name: 'software-index-390x844',
+      route: '/software',
       state: 'page',
       viewport: { width: 390, height: 844 },
       document: { clientWidth: 390, scrollWidth: 390, scrollHeight: 1200 },
@@ -62,7 +62,7 @@ describe('visual coverage adapter', () => {
       report: report({
         mode: 'capture',
         result: 'CAPTURED',
-        candidateFiles: [{ path: 'candidate/chromium/home-390x844.png' }],
+        candidateFiles: [{ path: 'candidate/chromium/software-index-390x844.png' }],
       }),
       catalog,
     });
@@ -143,7 +143,7 @@ describe('visual coverage adapter', () => {
         cases: [
           {
             engine: 'chromium',
-            name: 'home-390x844',
+            name: 'software-index-390x844',
             status: 'FAIL',
             reason: 'Screenshot comparison failed',
           },

@@ -1,17 +1,19 @@
 import '@fontsource/caveat/500.css';
 import '@fontsource/caveat/700.css';
 import './photo-atlas.css';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AtlasStage } from './geo/AtlasStage.jsx';
 import { CompassMenu } from './CompassMenu.jsx';
 import { AtlasSources } from './geo/AtlasSources.jsx';
-import { PersonalDialog } from '../ui/PersonalDialog.jsx';
-import { navigationItems } from '../navigation/personal-links.js';
+import { SiteMenu } from '../navigation/SiteMenu.jsx';
+import { isPlainPrimary } from '../navigation/plain-click.js';
 import { SeriesList } from './SeriesList.jsx';
 import { AlbumComposition } from './composition/AlbumComposition.jsx';
 import { ChartMarks } from './chart/ChartMarks.jsx';
 import { islandBounds } from './chart/islands.js';
-import { useCompactScreen } from './composition/AlbumComposition.jsx';
+import { useMediaQuery } from '../ui/useMediaQuery.js';
+import { useEntrance } from '../navigation/useEntrance.js';
+import { usePassage } from '../navigation/passage/usePassage.jsx';
 import { useFirstReveal } from './useFirstReveal.js';
 import { useFontsReady } from './useFontsReady.js';
 import { chartCards } from './composition/album-layout.js';
@@ -24,7 +26,7 @@ import { sameRects } from './geo/rects.js';
 import { sheetFrame } from './geo/sheet.js';
 import { useAtlasGeometry } from './geo/useAtlasGeometry.js';
 import { useReservedRects } from './geo/useReservedRects.js';
-import { MENU_CLOSE_MS, MENU_EDGE, foldAt, menuMotion, middleCrease } from './menu/paper-fold.js';
+import { MENU_CLOSE_MS, MENU_EDGE, foldAt, middleCrease } from './menu/paper-fold.js';
 import { personalTexts } from '../texts.it.js';
 import { CARTOUCHE_SEED, tornOutline } from './paper/torn.js';
 
@@ -49,88 +51,42 @@ function AllSeriesLink({ onNavigate, reserved = false }) {
   );
 }
 
-// The compass menu: the site's sections and the way down to the catalogue, on a sheet of
-// chart paper. The title and the first two links fold over the rest; the sheet unfolds as it
-// rises, and folds back before it closes (paper-fold.js, photo-atlas.css).
 /** How long the entrance of the chart lasts (photo-atlas.css), with some margin, in ms. */
 const ENTRANCE_MS = 2400;
 
-/**
- * The entrance of the chart, "the chart being marked": true from the moment the chart first
- * shows until its sequence is over, once per page load and only where the system allows motion.
- * @param {boolean} revealed
- * @returns {boolean}
- */
-function useEntrance(revealed) {
-  const [phase, setPhase] = useState('waiting');
-  if (revealed && phase === 'waiting') setPhase(menuMotion() ? 'playing' : 'done');
-  useEffect(() => {
-    if (phase !== 'playing') return undefined;
-    const timer = setTimeout(() => setPhase('done'), ENTRANCE_MS);
-    return () => clearTimeout(timer);
-  }, [phase]);
-  return phase === 'playing';
+// The compass menu: the site's sections on a sheet of chart paper. The title and the first
+// links fold over the rest; the sheet unfolds as it rises, and folds back before it closes
+// (paper-fold.js, photo-atlas.css).
+
+/** Folds the sheet before it shows, and again when fonts or widths change its heights. */
+function foldMenu(dialog) {
+  const header = dialog.querySelector('.personal-dialog__header');
+  header.style.clipPath = MENU_EDGE;
+  const pieces = [header, ...dialog.querySelectorAll('.photo-atlas__menu-links > *')];
+  const fold = () => foldAt(pieces, middleCrease(pieces));
+  fold();
+  let active = true;
+  document.fonts?.ready?.then(() => active && fold());
+  const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(fold) : null;
+  observer?.observe(dialog);
+  return () => {
+    active = false;
+    observer?.disconnect();
+  };
 }
 
-function AtlasMenu({ onClose, compassRef }) {
-  const [closing, setClosing] = useState(false);
-  const closeTimer = useRef(null);
-
-  useLayoutEffect(() => {
-    const dialog = document.getElementById('photo-atlas-menu');
-    if (!dialog) return undefined;
-    const header = dialog.querySelector('.personal-dialog__header');
-    header.style.clipPath = MENU_EDGE;
-    const links = [...dialog.querySelectorAll('.photo-atlas__menu-links > *')];
-    const pieces = [header, ...links];
-    const fold = () => foldAt(pieces, middleCrease(pieces));
-    fold();
-    // Fonts and widths change the heights: the crease moves with them.
-    let active = true;
-    document.fonts?.ready?.then(() => active && fold());
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(fold) : null;
-    observer?.observe(dialog);
-    return () => {
-      active = false;
-      observer?.disconnect();
-    };
-  }, []);
-
-  useEffect(() => () => clearTimeout(closeTimer.current), []);
-
-  const requestClose = useCallback(() => {
-    if (!menuMotion()) {
-      onClose();
-      return;
-    }
-    setClosing(true);
-    document.getElementById('photo-atlas-menu')?.setAttribute('data-closing', '');
-    clearTimeout(closeTimer.current);
-    closeTimer.current = setTimeout(onClose, MENU_CLOSE_MS);
-  }, [onClose]);
-
+function AtlasMenu({ onClose, compassRef, onNavigate }) {
   return (
-    <PersonalDialog
+    <SiteMenu
       id="photo-atlas-menu"
       title={atlasTexts.menu}
-      onClose={closing ? undefined : requestClose}
-      returnFocusTo={compassRef.current}
-      fallbackFocusRef={compassRef}
-    >
-      <nav aria-label={personalTexts.common.mainNavigation} className="photo-atlas__menu-links">
-        {navigationItems(window.location.pathname).map(item =>
-          item.disabled ? (
-            <span key={item.href} aria-disabled="true">
-              {item.label}
-            </span>
-          ) : (
-            <a key={item.href} href={item.href} aria-current={item.current ? 'page' : undefined}>
-              {item.label}
-            </a>
-          ),
-        )}
-      </nav>
-    </PersonalDialog>
+      onClose={onClose}
+      buttonRef={compassRef}
+      closeMs={MENU_CLOSE_MS}
+      linksClassName="photo-atlas__menu-links"
+      onOpened={foldMenu}
+      onNavigate={onNavigate}
+    />
   );
 }
 
@@ -155,12 +111,14 @@ export function PhotoAtlas({
     card => !card.coverUrl || (card.coverWidth > 0 && card.coverHeight > 0),
   );
   const revealed = useFirstReveal(chartDrawn && fontsReady && printSizesKnown);
-  const entrance = useEntrance(revealed);
+  const entrance = useEntrance(revealed, ENTRANCE_MS);
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [placedRects, setPlacedRects] = useState([]);
   const stageElementRef = useRef(null);
   const reservedRects = useReservedRects(stageElementRef, geometry, geometryError);
   const compassRef = useRef(null);
+  const rootRef = useRef(null);
+  const passage = usePassage(rootRef);
   const closeMenu = useCallback(() => setOverlayOpen(false), []);
   const focusCatalogueHeading = useCallback(() => {
     const heading = document.getElementById('photo-albums-title');
@@ -188,8 +146,8 @@ export function PhotoAtlas({
 
   // The scale bar under the title block: prints and depths keep away from it too.
   const occupiedRects = useMemo(() => withScaleBar(reservedRects), [reservedRects]);
-  const compact = useCompactScreen(albumComposition.compactQuery);
-  const sheet = useCompactScreen(albumComposition.sheetQuery);
+  const compact = useMediaQuery(albumComposition.compactQuery);
+  const sheet = useMediaQuery(albumComposition.sheetQuery);
   // The depths keep out of the title block, the scale and every island, which move with the
   // stage, so this is a function of its size. Not of the prints: they are taped over the chart
   // and cover what is under them, so the chart stays the same whatever the albums.
@@ -218,25 +176,20 @@ export function PhotoAtlas({
 
   function openMenu() {
     if (selectedSlug) return;
+    passage.prepare();
     setOverlayOpen(true);
   }
 
   function navigateToCatalogue(event) {
-    if (
-      event.defaultPrevented ||
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey
-    )
-      return;
+    if (!isPlainPrimary(event)) return;
     window.setTimeout(focusCatalogueHeading, 0);
   }
 
   return (
     <div
+      ref={rootRef}
       className="photo-atlas personal-theme"
+      inert={passage.running}
       data-personal-theme="photography"
       data-revealed={revealed ? '' : undefined}
       data-entrance={entrance ? '' : undefined}
@@ -299,7 +252,9 @@ export function PhotoAtlas({
         />
       </section>
 
-      {overlayOpen && <AtlasMenu onClose={closeMenu} compassRef={compassRef} />}
+      {overlayOpen && (
+        <AtlasMenu onClose={closeMenu} compassRef={compassRef} onNavigate={passage.onNavigate} />
+      )}
 
       {selectedSlug && (
         <AlbumOverlay
@@ -324,6 +279,7 @@ export function PhotoAtlas({
         dialogId="photo-atlas-album"
       />
       <AtlasSources geometry={geometry} geometryError={geometryError} />
+      {passage.layer}
     </div>
   );
 }

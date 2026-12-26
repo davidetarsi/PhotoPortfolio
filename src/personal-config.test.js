@@ -125,20 +125,24 @@ describe('personal site seed configuration', () => {
     }
   });
 
-  it('shares /fotografia and /contatti with the chart image and the name and bio from the dashboard', () => {
+  it('shares /fotografia and /contatti with the chart, /software with the board, name and texts from the dashboard', () => {
     const example = JSON.parse(
       readFileSync(new URL('../wrangler.example.json', new URL(import.meta.url)), 'utf8'),
     );
-    for (const path of ['/fotografia', '/contatti']) {
+    for (const [path, picture] of [
+      ['/fotografia', 'carta-nautica.jpg'],
+      ['/contatti', 'carta-nautica.jpg'],
+      ['/software', 'scheda-software.jpg'],
+    ]) {
       const page = customPages.find(entry => entry.path === path);
       // Versioned by its bytes: Telegram and WhatsApp keep images by URL, so a new picture
       // needs a new address to be fetched again.
       const version = createHash('sha256')
-        .update(readFileSync(new URL('../public/og/carta-nautica.jpg', new URL(import.meta.url))))
+        .update(readFileSync(new URL(`../public/og/${picture}`, new URL(import.meta.url))))
         .digest('hex')
         .slice(0, 10);
       // A full address when the build knows the site (Cloudflare sets PUBLIC_SITE_ORIGIN).
-      expect(page.image.endsWith(`/og/carta-nautica.jpg?v=${version}`)).toBe(true);
+      expect(page.image.endsWith(`/og/${picture}?v=${version}`)).toBe(true);
       // The build writes the image: no second og:image from the HTML.
       const html = readFileSync(new URL(`../${page.html}`, new URL(import.meta.url)), 'utf8');
       expect(html).not.toContain('og:image');
@@ -146,7 +150,7 @@ describe('personal site seed configuration', () => {
     // The Worker fills their title and description with site.json (src/worker/page-heads.js),
     // and infra:sync rebuilds wrangler.json from the example: both must list them.
     for (const config of [wrangler, example]) {
-      expect(config.assets.run_worker_first).toEqual(['/fotografia', '/contatti']);
+      expect(config.assets.run_worker_first).toEqual(['/fotografia', '/contatti', '/software']);
     }
   });
 });

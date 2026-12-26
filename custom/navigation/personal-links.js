@@ -4,8 +4,6 @@ export const personalLinks = [
   {
     label: personalTexts.nav.software,
     href: '/software',
-    // Shown, but not a link until the software pages are ready (Davide, 08/12/2026).
-    disabled: true,
     matches: path => path === '/software' || path.startsWith('/software/'),
   },
   { label: personalTexts.nav.photography, href: '/fotografia', matches: path => path === '/fotografia' },

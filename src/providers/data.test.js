@@ -1,5 +1,13 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { fetchSite, fetchAlbums, fetchAlbumCollection, fetchManifest, fetchConfig } from './data.js';
+import {
+  collectionPhotoUrl,
+  fetchSite,
+  fetchAlbums,
+  fetchAlbumCollection,
+  fetchCollection,
+  fetchManifest,
+  fetchConfig,
+} from './data.js';
 
 const SITE = { name: 'Davide', bio: '', hero: null, social: {} };
 const ALBUMS = { albums: [{ slug: 'sport', title: 'Sport', description: '', coverName: null }] };
@@ -30,6 +38,25 @@ describe('fetchSite', () => {
     expect((await fetchSite()).error).toBe('MALFORMED');
     mockFetch(async () => new Response('{rotto', { status: 200 }));
     expect((await fetchSite()).error).toBe('MALFORMED');
+  });
+});
+
+describe('fetchCollection', () => {
+  const validate = doc => ({ ok: Array.isArray(doc?.items) });
+  it('reads the published document, checked with the rules of the fork', async () => {
+    mockFetch(async () => jsonRes({ items: [] }));
+    expect(await fetchCollection('recipes', validate)).toEqual({ ok: true, data: { items: [] } });
+    expect(global.fetch).toHaveBeenCalledWith('/api/data/collections/recipes');
+    mockFetch(async () => jsonRes({ items: 1 }));
+    expect((await fetchCollection('recipes', validate)).error).toBe('MALFORMED');
+    mockFetch(async () => jsonRes({}, 404));
+    expect((await fetchCollection('recipes', validate)).error).toBe('NOT_FOUND');
+  });
+  it('gives the public address of a photo', () => {
+    for (const base of ['https://photos.test', 'https://photos.test/'])
+      expect(collectionPhotoUrl(base, 'recipes', 'bread', 'a.webp')).toBe(
+        'https://photos.test/_collections/recipes/bread/a.webp',
+      );
   });
 });
 

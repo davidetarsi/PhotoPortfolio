@@ -18,7 +18,6 @@ dist-ssr
 .dev.vars
 .dev.vars.*
 mockups/*
-/public/generated/software/
 
 # Editor directories and files
 .vscode/*

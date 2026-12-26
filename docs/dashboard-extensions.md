@@ -47,6 +47,35 @@ export const recipes = {
 
 `photos` and `diff` only receive documents that `validate` accepts. When you make the rules stricter, a document saved before may be refused: publishing then stops and shows the `error`, and the site does not change.
 
+### Pages of a collection
+
+Optional. When every item has a page of its own, the Worker can give each address its title, description and photo, as it does for the albums, without a deploy. The three fields go together:
+
+| Field | Contract |
+|---|---|
+| `pageFile` | the built page to serve, `'/recipes.html'`: a single page of `custom/pages.config.js` |
+| `pagePaths` | the addresses it answers, `['/recipes', '/recipes/:slug']` |
+| `pages(doc)` | the pages of a document, `[{ path, title, description, photo }]`. `photo` is `{ slug, name }`, one of `photos(doc)`, or `null` |
+
+```js
+pageFile: '/recipes.html',
+pagePaths: ['/recipes', '/recipes/:slug'],
+pages: doc => [
+  { path: '/recipes', title: 'Recipes', description: '', photo: null },
+  ...doc.items.map(({ slug, title, photo }) => ({
+    path: `/recipes/${slug}`,
+    title,
+    description: '',
+    photo: photo && { slug, name: photo },
+  })),
+],
+```
+
+- The title gets the site's name after it. An empty description becomes the bio. Without a photo the page keeps its `image`.
+- An address that is not in `pages(doc)` answers 404, with the same page: your script says what is missing. If the document cannot be read, the page is served as built, with status 200.
+- The pages are added to `/sitemap.xml`.
+- Add the first address to `assets.run_worker_first` in `wrangler.json`, as for the [single pages](pages.md): Cloudflare finds a built file there and would not ask the Worker. The addresses with `:slug` need nothing.
+
 ## The Worker
 
 ```js
@@ -59,7 +88,7 @@ export default createWorker({ collections: [recipes] });
 
 In `wrangler.json`, make it the entry point: `"main": "custom/worker.js"`.
 
-Your pages read the published document at `GET /api/data/collections/recipes` (404 until the first publication). Its photos are at `<r2PublicUrl>/_collections/recipes/<slug>/<name>`. **Everything in a published document can be read by anyone**, also what your pages do not show.
+Your pages read the published document at `GET /api/data/collections/recipes` (404 until the first publication). Its photos are at `<r2PublicUrl>/_collections/recipes/<slug>/<name>`. From a page of `custom/`, `fetchCollection('recipes', recipes.validate)` and `collectionPhotoUrl(r2PublicUrl, 'recipes', slug, name)` of `/src/api/index.js` do it for you, and in the dashboard's preview they read the draft. **Everything in a published document can be read by anyone**, also what your pages do not show.
 
 ## The dashboard
 

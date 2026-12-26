@@ -1,0 +1,360 @@
+/* The board. Sizes are the ones of the approved drawing (docs/design/pagina-software/prova.html)
+   times --u, how much each thing is grown on this screen (layout.js). */
+.board {
+  position: relative;
+  isolation: isolate;
+  /* The small viewport, as the chart: the height with the phone address bar shown. */
+  height: 100vh;
+  height: 100svh;
+  min-height: 360px; /* MIN_STAGE_HEIGHT */
+  overflow: hidden;
+  background: var(--personal-bg);
+  color: var(--personal-text);
+  font: 300 var(--personal-font-size-body) / var(--personal-line-height-body) var(--personal-font-body);
+}
+.board__drawing,
+.board__fans {
+  position: absolute;
+  pointer-events: none;
+}
+.board__drawing svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.board__fans {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--personal-board-fan);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.board__fans circle {
+  fill: var(--personal-bg);
+  stroke: var(--personal-board-via);
+}
+
+.board__title {
+  position: absolute;
+  box-sizing: border-box;
+  padding: calc(var(--u) * 18px) calc(var(--u) * 16px);
+  border: 1.5px solid var(--personal-board-silk);
+  background: var(--personal-board-plate);
+}
+.board__title::before {
+  position: absolute;
+  inset: 4px;
+  border: 1px solid var(--personal-board-silk-soft);
+  content: '';
+  pointer-events: none;
+}
+.board__eyebrow {
+  margin: 0;
+  color: var(--personal-accent);
+  font: 400 calc(var(--u) * 12px) / 1 var(--personal-font-mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.board__name {
+  margin: calc(var(--u) * 12px) 0 calc(var(--u) * 8px);
+  overflow: hidden;
+  font: 500 calc(var(--u) * 50px) / 1.1 var(--personal-font-editorial);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.board__tagline {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--personal-muted);
+  font-size: calc(var(--u) * 16px);
+  line-height: 1.5;
+}
+.board__ruler {
+  position: absolute;
+  top: calc(100% + var(--u) * 22px);
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(5, calc(var(--u) * 18px));
+  row-gap: 5px;
+  color: var(--personal-muted);
+  font: 400 calc(var(--u) * 10px) / 1.2 var(--personal-font-mono);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.board__ruler i {
+  height: calc(var(--u) * 5px);
+  grid-column: 1 / -1;
+  background: repeating-linear-gradient(90deg, currentColor 0 20%, transparent 20% 40%);
+}
+.board__ruler span:last-child {
+  grid-column: 3 / -1;
+}
+
+.board-chip {
+  --pin: var(--personal-border);
+  --side: calc(var(--u) * 9px);
+  --edge: calc(var(--u) * 26px);
+  --run: calc(100% - var(--u) * 50px);
+  --pins-x: repeating-linear-gradient(
+    90deg,
+    var(--pin) 0 calc(var(--u) * 5px),
+    transparent calc(var(--u) * 5px) calc(var(--u) * 12px)
+  );
+  --pins-y: repeating-linear-gradient(
+    180deg,
+    var(--pin) 0 calc(var(--u) * 5px),
+    transparent calc(var(--u) * 5px) calc(var(--u) * 12px)
+  );
+  position: absolute;
+  box-sizing: border-box;
+  padding: var(--side);
+  background:
+    var(--pins-x) var(--edge) 0 / var(--run) var(--side) no-repeat,
+    var(--pins-x) var(--edge) 100% / var(--run) var(--side) no-repeat,
+    var(--pins-y) 0 var(--edge) / var(--side) var(--run) no-repeat,
+    var(--pins-y) 100% var(--edge) / var(--side) var(--run) no-repeat;
+  color: var(--personal-text);
+  text-decoration: none;
+}
+.board-chip__body {
+  position: relative;
+  display: flex;
+  height: 100%;
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: calc(var(--u) * 6px);
+  padding: calc(var(--u) * 18px) calc(var(--u) * 18px) calc(var(--u) * 16px);
+  border: 1.5px solid var(--personal-accent);
+  border-radius: 6px;
+  background: var(--personal-surface);
+  box-shadow:
+    inset 0 0 0 7px var(--personal-surface),
+    inset 0 0 0 8px var(--personal-board-chip-inner),
+    0 10px 22px var(--personal-board-chip-shadow);
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+}
+/* Pin 1. */
+.board-chip__body::before {
+  position: absolute;
+  top: calc(var(--u) * 16px);
+  left: calc(var(--u) * 16px);
+  width: calc(var(--u) * 9px);
+  height: calc(var(--u) * 9px);
+  border: 1.2px solid var(--personal-accent);
+  border-radius: 50%;
+  content: '';
+}
+a.board-chip:hover .board-chip__body {
+  border-color: var(--personal-text);
+  background: var(--personal-board-chip-hover);
+}
+.board-chip__ref {
+  align-self: flex-end;
+  color: var(--personal-border);
+  font: 400 max(8px, calc(var(--u) * 10px)) / 1 var(--personal-font-mono);
+  letter-spacing: 0.16em;
+}
+.board-chip__title {
+  margin-top: auto;
+  font: 400 calc(var(--u) * 27px) / 1.05 var(--personal-font-editorial);
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+.board-chip__title[data-size='m'] {
+  font-size: calc(var(--u) * 22px);
+}
+.board-chip__title[data-size='s'] {
+  font-size: calc(var(--u) * 17px);
+}
+.board-chip__line {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--personal-muted);
+  font-size: max(11px, calc(var(--u) * 12.5px));
+  line-height: 1.4;
+}
+.board-chip__title[data-size='s'] + .board-chip__line {
+  -webkit-line-clamp: 2;
+}
+.board-chip__kicker {
+  margin-top: calc(var(--u) * 4px);
+  padding-top: calc(var(--u) * 8px);
+  border-top: 1px solid var(--personal-board-line);
+  color: var(--personal-accent);
+  font: 400 max(8px, calc(var(--u) * 9px)) / 1.3 var(--personal-font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.board-chip--empty {
+  --pin: var(--personal-board-fan);
+}
+.board-chip--empty .board-chip__body {
+  border-style: dashed;
+  border-color: var(--personal-board-fan);
+  box-shadow: none;
+}
+
+.board-small {
+  position: absolute;
+  overflow: visible;
+  fill: none;
+  stroke: var(--personal-border);
+}
+.board-small__body {
+  fill: var(--personal-surface);
+  stroke-dasharray: 5 4;
+  stroke-width: 1.5;
+}
+.board-small__pins,
+.board-small__ball {
+  fill: var(--personal-border);
+  stroke: none;
+}
+.board-small__ball {
+  fill: var(--personal-board-ball);
+}
+.board-small__mark {
+  stroke: var(--personal-accent);
+}
+.board-small__ref {
+  fill: var(--personal-border);
+  font: 400 10px var(--personal-font-mono);
+  letter-spacing: 0.16em;
+  stroke: none;
+}
+
+.board__all {
+  position: absolute;
+  display: flex;
+  min-height: var(--personal-target, 44px);
+  align-items: center;
+  color: var(--personal-text);
+  font: 400 max(11px, calc(var(--u) * 13px)) / 1 var(--personal-font-mono);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  translate: 0 -50%;
+}
+.board__all:hover {
+  color: var(--personal-accent);
+}
+
+.board-menu {
+  position: absolute;
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: calc(var(--u) * 12px);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--personal-text);
+  cursor: pointer;
+  font: 400 calc(var(--u) * 17px) / 1 var(--personal-font-body);
+  white-space: nowrap;
+}
+.board-menu:hover {
+  color: var(--personal-accent);
+}
+.board-menu__chip {
+  height: 100%;
+  flex: none;
+  aspect-ratio: 1;
+  transition: filter 0.3s;
+}
+.board-menu__pins,
+.board-menu__ref {
+  fill: var(--personal-border);
+}
+.board-menu__ref {
+  font: 400 8px var(--personal-font-mono);
+  letter-spacing: 1px;
+}
+.board-menu__body {
+  fill: var(--personal-surface);
+  stroke: var(--personal-accent);
+  stroke-width: 2;
+}
+.board-menu__mark,
+.board-menu__lines {
+  fill: none;
+  stroke: var(--personal-accent);
+}
+.board-menu__lines {
+  stroke-linecap: round;
+  stroke-width: 2.4;
+}
+
+/* Phones and low screens draw everything from the smaller chip of the phone sheet, and leave
+   the summary to the list. */
+.board[data-board='phone'] .board__title,
+.board[data-board='low'] .board__title {
+  padding: calc(var(--u) * 12px);
+}
+.board[data-board='phone'] .board__eyebrow,
+.board[data-board='low'] .board__eyebrow {
+  font-size: calc(var(--u) * 10px);
+}
+.board[data-board='phone'] .board__name,
+.board[data-board='low'] .board__name {
+  margin: calc(var(--u) * 6px) 0 calc(var(--u) * 2px);
+  font-size: calc(var(--u) * 28px);
+}
+.board[data-board='phone'] .board__tagline,
+.board[data-board='low'] .board__tagline {
+  font-size: calc(var(--u) * 14px);
+}
+.board[data-board='phone'] .board__ruler {
+  top: calc(100% + var(--u) * 11px);
+  grid-template-columns: repeat(5, calc(var(--u) * 16px));
+}
+.board[data-board='phone'] .board__all {
+  font-size: max(11px, calc(var(--u) * 12px));
+}
+.board[data-board='phone'] .board-chip {
+  --side: calc(var(--u) * 8px);
+  --edge: calc(var(--u) * 22px);
+  --run: calc(100% - var(--u) * 44px);
+}
+.board[data-board='phone'] .board-chip__body {
+  gap: calc(var(--u) * 4px);
+  padding: calc(var(--u) * 12px) calc(var(--u) * 12px) calc(var(--u) * 10px);
+}
+.board[data-board='phone'] .board-chip__body::before {
+  top: calc(var(--u) * 11px);
+  left: calc(var(--u) * 11px);
+  width: calc(var(--u) * 7px);
+  height: calc(var(--u) * 7px);
+}
+.board[data-board='phone'] .board-chip__title {
+  font-size: calc(var(--u) * 19px);
+}
+.board[data-board='phone'] .board-chip__title[data-size='m'] {
+  font-size: calc(var(--u) * 16px);
+}
+.board[data-board='phone'] .board-chip__title[data-size='s'] {
+  font-size: max(10px, calc(var(--u) * 13px));
+}
+.board[data-board='phone'] .board-chip__kicker {
+  padding-top: calc(var(--u) * 6px);
+  font-size: max(7px, calc(var(--u) * 7.5px));
+  letter-spacing: 0.08em;
+}
+:is(.board[data-board='phone'], .board[data-board='low']) .board-chip__line {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-chip__body,
+  .board-menu__chip {
+    transition: none;
+  }
+}

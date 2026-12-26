@@ -5,7 +5,7 @@ const wideViewports = [
 ];
 
 export function createWideCases(routes) {
-  const requestedRoutes = ['/', '/fotografia', '/software', '/contatti', '/qa-photo-1'];
+  const requestedRoutes = ['/fotografia', '/software', '/contatti', '/qa-photo-1'];
   const routeByPath = new Map(routes.map(route => [route.path, route]));
   const missingRoutes = requestedRoutes.filter(route => !routeByPath.has(route));
   if (missingRoutes.length) throw new Error(`Wide QA routes are unavailable: ${missingRoutes.join(', ')}`);
@@ -14,7 +14,7 @@ export function createWideCases(routes) {
     requestedRoutes.map(route => ({
       viewport: { ...viewport },
       routeInfo: routeByPath.get(route),
-      scenarioName: `wide-${route === '/' ? 'home' : route.slice(1).replaceAll('/', '-')}-${viewport.width}x${viewport.height}`,
+      scenarioName: `wide-${route.slice(1).replaceAll('/', '-')}-${viewport.width}x${viewport.height}`,
       scenario: route === '/fotografia' ? { albumCount: 8, longAlbumTitles: true } : {},
     })),
   );
@@ -28,7 +28,7 @@ const zoomViewports = [
 ];
 
 export function createZoomCases(routes) {
-  const requestedRoutes = ['/', '/fotografia', '/software', '/contatti', '/qa-photo-1'];
+  const requestedRoutes = ['/fotografia', '/software', '/contatti', '/qa-photo-1'];
   const routeByPath = new Map(routes.map(route => [route.path, route]));
   const missingRoutes = requestedRoutes.filter(route => !routeByPath.has(route));
   if (missingRoutes.length) throw new Error(`Zoom QA routes are unavailable: ${missingRoutes.join(', ')}`);
@@ -37,7 +37,7 @@ export function createZoomCases(routes) {
     requestedRoutes.map(route => ({
       viewport: { ...viewport },
       routeInfo: routeByPath.get(route),
-      scenarioName: `zoom200-${route === '/' ? 'home' : route.slice(1).replaceAll('/', '-')}-${viewport.width}x${viewport.height}`,
+      scenarioName: `zoom200-${route.slice(1).replaceAll('/', '-')}-${viewport.width}x${viewport.height}`,
       scenario: route === '/fotografia' ? { albumCount: 8 } : {},
     })),
   );

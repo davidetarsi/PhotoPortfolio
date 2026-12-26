@@ -6,6 +6,10 @@ import { validatePublicSiteOrigin } from '../shared/public-site-origin.js';
 const VIRTUAL_ID = 'virtual:custom-pages';
 const RESOLVED_ID = `\0${VIRTUAL_ID}`;
 
+// Vite writes the module scripts anew and drops the attribute, so it cannot be in the page's HTML.
+const blockRendering = html =>
+  html.replaceAll('<script type="module"', '<script type="module" blocking="render"');
+
 /**
  * Builds the pages of custom/pages.config.js at their public path and tells the
  * dashboard which first segments they take (virtual:custom-pages).
@@ -34,7 +38,7 @@ export function customPagesPlugin(pages, options = {}) {
           const built = bundle[page.html];
           if (!built || built.type !== 'asset')
             this.error(`custom/pages.config.js: ${page.html} was not built.`);
-          const source = String(built.source);
+          const source = page.renderBlocking ? blockRendering(String(built.source)) : String(built.source);
           delete bundle[page.html];
           if (page.kind === 'single') {
             const output = hasSeoOption
