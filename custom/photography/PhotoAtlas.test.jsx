@@ -333,16 +333,15 @@ describe('PhotoAtlas', () => {
     expect(header.style.getPropertyValue('--fold-origin')).toMatch(/px$/);
   });
 
-  it('shows Software in the menu as plain text, with no link to follow', async () => {
+  it('has the three sections of the site in the menu, all links', async () => {
     const { el } = await render();
     await act(async () => el.querySelector('[data-compass-menu]').click());
     const items = [...document.querySelectorAll('dialog#photo-atlas-menu[open] nav > *')];
     expect(items.map(item => [item.tagName, item.textContent, item.getAttribute('href')])).toEqual([
-      ['SPAN', 'Software', null],
+      ['A', 'Software', '/software'],
       ['A', 'Fotografia', '/fotografia'],
       ['A', 'Contatti', '/contatti'],
     ]);
-    expect(items[0].getAttribute('aria-disabled')).toBe('true');
   });
 
   it('folds the menu back before closing it, where the system allows motion', async () => {
@@ -576,6 +575,26 @@ describe('PhotoAtlas', () => {
     expect(click.defaultPrevented).toBe(false);
     expect(link.getAttribute('href')).toBe('#photo-albums');
     expect(document.activeElement).toBe(el.querySelector('#photo-albums-title'));
+  });
+
+  it('scrolls to the top of the catalogue, not to its heading, so the line above stays in view', async () => {
+    const { el } = await render();
+    const scrolled = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function () {
+      scrolled.push(this.id);
+    };
+    try {
+      await act(async () => {
+        el.querySelector('.photo-atlas__chart [data-all-series]').click();
+        await new Promise(resolve => window.setTimeout(resolve, 0));
+      });
+    } finally {
+      if (original) Element.prototype.scrollIntoView = original;
+      else delete Element.prototype.scrollIntoView;
+    }
+    expect(scrolled).toEqual(['photo-albums']);
+    expect(document.activeElement.id).toBe('photo-albums-title');
   });
 
   it('keeps modified map clicks native without focusing or changing the current document', async () => {

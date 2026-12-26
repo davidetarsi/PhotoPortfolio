@@ -36,7 +36,7 @@ const MESSAGES_PREFIX = '_messages/';
  * JWT is verified here, not in the router, so every admin handler is closed by construction.
  * @param {Request} request - The HTTP request object.
  * @param {Object} env - Cloudflare environment variables and bindings.
- * @param {Object} [deps] - Optional dependencies for testing.
+ * @param {Object} [deps] - The fork's `collections` (collections.js); the rest is for testing.
  * @returns {Promise<Response>} HTTP response (JSON or error).
  */
 export async function handleAdminRequest(request, env, deps = {}) {
@@ -47,7 +47,7 @@ export async function handleAdminRequest(request, env, deps = {}) {
 
   const { pathname } = new URL(request.url);
 
-  const draft = await handleDraftRequest(request, env, pathname);
+  const draft = await handleDraftRequest(request, env, pathname, { collections: deps.collections });
   if (draft) return draft;
 
   if (pathname === '/api/admin/hearts' && request.method === 'GET') {

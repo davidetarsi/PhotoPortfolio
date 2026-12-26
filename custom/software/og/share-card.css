@@ -1,0 +1,20 @@
+/* The share image of the board (ShareCard.jsx): a fixed 1200 × 630 frame. */
+@import '../../theme.css';
+
+html,
+body {
+  margin: 0;
+  background: var(--personal-bg);
+}
+.board-share__title {
+  --u: 1.45;
+  top: 34%;
+  left: 6%;
+  padding-right: calc(var(--u) * 26px);
+}
+.board-share .board__name {
+  margin-bottom: 0;
+}
+.board-share .board-chip__title {
+  font-size: calc(var(--u) * 34px);
+}

@@ -49,6 +49,19 @@ describe('data in preview mode', () => {
     expect((await data.fetchManifest('notte')).data).toHaveLength(1);
   });
 
+  it('reads a collection from the draft, and its photos through the Worker', async () => {
+    fetch.mockImplementation(async url =>
+      url === '/api/admin/draft/collections/recipes' ? jsonRes({ items: [] }) : jsonRes({}, 404),
+    );
+    expect(await data.fetchCollection('recipes', () => ({ ok: true }))).toEqual({
+      ok: true,
+      data: { items: [] },
+    });
+    expect(data.collectionPhotoUrl('https://pub.r2.dev', 'recipes', 'bread', 'a.webp')).toBe(
+      `${window.location.origin}/api/admin/preview/photo/collections/recipes/bread/a.webp`,
+    );
+  });
+
   it('serves photos through the Worker, so unpublished ones show', async () => {
     const res = await data.fetchConfig();
     expect(res.data.r2PublicUrl).toBe(`${window.location.origin}/api/admin/preview/photo`);

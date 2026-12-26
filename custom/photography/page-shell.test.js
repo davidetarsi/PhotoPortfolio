@@ -8,7 +8,9 @@ describe('photography page shell', () => {
     expect(page).not.toMatch(/<header\b/);
     expect(page).toMatch(/<main\b[^>]*id="photography-root"/);
     expect(page).not.toMatch(/<main\b[^>]*class="page-main"[^>]*id="photography-root"/);
-    expect(page).toMatch(/<div\b[^>]*id="site-footer"/);
+    expect(page).toContain(
+      '<div id="site-footer" class="personal-theme" data-personal-theme="photography"></div>',
+    );
     expect(page.indexOf('id="photography-root"')).toBeLessThan(page.indexOf('id="site-footer"'));
   });
 });

@@ -21,6 +21,7 @@ export function savePath(key) {
   if (key === 'albums') return '/api/admin/draft/albums';
   if (key === 'site') return '/api/admin/draft/site';
   if (key.startsWith('manifest:')) return `/api/admin/draft/albums/${key.slice('manifest:'.length)}/manifest`;
+  if (key.startsWith('collection:')) return `/api/admin/draft/collections/${key.slice('collection:'.length)}`;
   throw new Error(`Unknown draft resource "${key}"`);
 }
 
@@ -53,6 +54,10 @@ export function overlayUnsaved(queryKey, data, queue) {
   }
   if (queryKey[0] === 'draft-manifest') {
     const key = `manifest:${queryKey[1]}`;
+    return queue.holds(key) ? queue.valueOf(key) : data;
+  }
+  if (queryKey[0] === 'draft-collection') {
+    const key = `collection:${queryKey[1]}`;
     return queue.holds(key) ? queue.valueOf(key) : data;
   }
   return data;
@@ -89,6 +94,8 @@ export function SaveQueueProvider({ children, delay }) {
           // that the queue no longer holds it: read the resource again, which drops that fetch.
           if (key.startsWith('manifest:'))
             client.invalidateQueries({ queryKey: keys.manifest(key.slice('manifest:'.length)) });
+          if (key.startsWith('collection:'))
+            client.invalidateQueries({ queryKey: keys.collection(key.slice('collection:'.length)) });
           client.invalidateQueries({ queryKey: keys.draft });
         },
       }),

@@ -68,9 +68,9 @@ async function fixture({
         resources: [{ transferSize: 0, name: '/assets/app.js' }],
         attribution: [
           {
-            id: 'software-home-title',
+            id: 'board-title',
             dataAttributes: {
-              'data-project-select': 'present',
+              'data-board': 'present',
               'data-token': 'abc123',
               'data-client-name': 'alice',
             },
@@ -82,7 +82,7 @@ async function fixture({
           },
           {
             id: 'user-alice',
-            dataAttributes: { 'data-project-select': 'present' },
+            dataAttributes: { 'data-board': 'present' },
             previousRect: { x: 0, y: 0, width: 1, height: 1 },
             currentRect: { x: 0, y: 0, width: 2, height: 2 },
           },
@@ -155,12 +155,12 @@ describe('runPerformance', () => {
     const outDir = path.join(root, 'artifacts', 'run-1');
     const report = await runPerformance({ root, outDir, sha, engine: 'chromium', ...deps });
 
-    expect(report.observations).toHaveLength(10);
+    expect(report.observations).toHaveLength(8);
     expect(report.observations[0].status).toBe('UNVERIFIED');
     expect(report.observations[0].metrics.cls.median).toBe(0.2);
     expect(report.observations[0].metrics.inp).toBeNull();
     expect(report.observations[0].metrics.resourceTransferSubtotal.status).toBe('UNVERIFIED');
-    expect(report.rawSamples).toHaveLength(30);
+    expect(report.rawSamples).toHaveLength(24);
     expect(report.run.errors).toEqual([]);
     expect(report.rawSamples.every(sample => !sample.error && sample.resourceFailureCount === 0)).toBe(true);
     expect(
@@ -175,8 +175,8 @@ describe('runPerformance', () => {
       /Contenuto sintetico|Titolo esteso|Nessun progetto|DOM text must not be retained|abc123|alice|user-alice/,
     );
     expect(report.rawSamples[0].attribution[0]).toMatchObject({
-      id: 'software-home-title',
-      dataAttributes: ['data-project-select'],
+      id: 'board-title',
+      dataAttributes: ['data-board'],
       startTime: 12.5,
       value: 0.1,
       previousRect: { x: 0, y: 0, width: 390, height: 100 },
@@ -186,7 +186,7 @@ describe('runPerformance', () => {
     expect(await stat(path.join(outDir, 'envelope.json')).then(item => item.mode & 0o777)).toBe(0o600);
     expect(JSON.parse(await readFile(path.join(outDir, 'envelope.json'), 'utf8'))).toEqual(report);
     expect((await readdir(outDir)).sort()).toEqual(['envelope.json', 'production-dist', 'raw-samples.json']);
-    expect(closed).toEqual({ server: true, browser: true, contextsCreated: 30, contextsClosed: 30 });
+    expect(closed).toEqual({ server: true, browser: true, contextsCreated: 24, contextsClosed: 24 });
     const imported = importQualityEnvelope({
       envelope: report,
       expectedSha: sha,
@@ -201,7 +201,7 @@ describe('runPerformance', () => {
       observations: imported,
       environment: report.environment,
     });
-    expect(quality.cells.filter(cell => cell.checkId.startsWith('performance-'))).toHaveLength(10);
+    expect(quality.cells.filter(cell => cell.checkId.startsWith('performance-'))).toHaveLength(8);
   });
 
   it('represents unsupported observer APIs as null and closes browser and preview', async () => {
@@ -216,7 +216,7 @@ describe('runPerformance', () => {
     expect(report.observations[0].status).toBe('UNVERIFIED');
     expect(report.observations[0].metrics.cls).toBeNull();
     expect(report.observations[0].metrics.lcp).toBeNull();
-    expect(report.rawSamples).toHaveLength(30);
+    expect(report.rawSamples).toHaveLength(24);
     expect(report.rawSamples.every(sample => !sample.error)).toBe(true);
     expect(report.observations.every(item => item.metrics.sampleCounts.valid === 3)).toBe(true);
     expect(closed.server).toBe(true);
@@ -236,8 +236,8 @@ describe('runPerformance', () => {
     expect(photo.reason).toMatch(/incomplete/i);
     expect(photo.metrics.sampleCounts).toEqual({ attempted: 3, valid: 0 });
     expect(photo.metrics.cls).toBeNull();
-    expect(closed.contextsCreated).toBe(30);
-    expect(closed.contextsClosed).toBe(30);
+    expect(closed.contextsCreated).toBe(24);
+    expect(closed.contextsClosed).toBe(24);
   });
 
   it('persists an incomplete report when the fresh production build omitted index.html', async () => {
@@ -286,7 +286,7 @@ describe('runPerformance', () => {
       runChildImpl: options => runChild({ ...options, spawnImpl: fakeSpawn }),
     });
     const packageJson = JSON.parse(await readFile(path.join(process.cwd(), 'package.json'), 'utf8'));
-    expect(packageJson.scripts.prebuild).toContain('content:build');
+    expect(packageJson.scripts.prebuild).toContain('og:check');
     expect(packageJson.scripts.prebuild).toContain('islands:check');
     expect(childArgv.slice(0, 3)).toEqual(['npm', 'run', 'build']);
     expect(childArgv).toContain('--outDir');
@@ -321,7 +321,7 @@ describe('runPerformance', () => {
       await vi.advanceTimersByTimeAsync(31);
       const report = await pending;
       expect(report.run.status).toBe('UNVERIFIED');
-      expect(report.observations).toHaveLength(10);
+      expect(report.observations).toHaveLength(8);
       expect(report.observations.every(item => item.status === 'UNVERIFIED' && item.metrics === null)).toBe(
         true,
       );

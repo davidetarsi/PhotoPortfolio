@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { handleSitemapRequest } from '../../../src/worker/sitemap.js';
 import { albumMeta, rewriteHead } from '../../../src/worker/page-meta.js';
 import { validatePublicSiteOrigin } from '../../../src/shared/public-site-origin.js';
+import { software } from '../../../custom/software/data/collection.js';
+import { makeSoftwareFixture } from '../software-fixtures.js';
 import { inspectSeoDocument, inspectSitemap } from './checks.js';
 import { importQualityEnvelope } from '../quality/import-envelope.js';
 import { buildQualityReport } from '../quality/model.js';
@@ -21,18 +23,7 @@ const ROUTES = [
   { route: '/fotografia', file: 'fotografia.html' },
 ];
 const FIXTURE_ORIGIN = 'https://portfolio.example';
-const FIXTURE_PROJECTS = [
-  {
-    title: 'Fixture project',
-    slug: 'fixture-project',
-    summary: 'Local synthetic route contract',
-    status: 'completed',
-    featured: false,
-    order: 1,
-    cover: '/projects/fixture-project/cover.webp',
-    technologies: ['Test'],
-  },
-];
+const FIXTURE_SOFTWARE = makeSoftwareFixture({ count: 1 }).doc;
 const FIXTURE_ALBUMS = {
   albums: [{ slug: 'sport', title: 'Sport', description: 'Galleria di prova', coverName: null }],
 };
@@ -133,14 +124,9 @@ async function workerSitemapContract(origin) {
   const assets = {
     async fetch(url) {
       if (new URL(url).pathname !== '/sitemap-paths.json') return new Response('', { status: 404 });
-      // What the build writes for this site (src/build/sitemapPaths.js), with the fixture projects.
-      const paths = [
-        '/',
-        '/about',
-        '/fotografia',
-        '/software',
-        ...FIXTURE_PROJECTS.map(({ slug }) => `/software/${slug}`),
-      ];
+      // What the build writes for this site (src/build/sitemapPaths.js); the projects come from
+      // the published document.
+      const paths = ['/', '/about', '/fotografia', '/software'];
       return new Response(JSON.stringify({ paths, reserved: ['fotografia', 'software'] }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
@@ -149,14 +135,18 @@ async function workerSitemapContract(origin) {
   };
   const bucket = {
     async get(key) {
-      return key === '_data/albums.json' ? { json: async () => FIXTURE_ALBUMS } : null;
+      const files = {
+        '_data/albums.json': FIXTURE_ALBUMS,
+        '_collections/software.json': FIXTURE_SOFTWARE,
+      };
+      return files[key] ? { json: async () => files[key] } : null;
     },
   };
-  const response = await handleSitemapRequest(request, {
-    PUBLIC_SITE_ORIGIN: origin,
-    ASSETS: assets,
-    BUCKET: bucket,
-  });
+  const response = await handleSitemapRequest(
+    request,
+    { PUBLIC_SITE_ORIGIN: origin, ASSETS: assets, BUCKET: bucket },
+    { collections: [software] },
+  );
   return {
     status: response.status,
     cacheControl: response.headers.get('Cache-Control'),
@@ -211,7 +201,7 @@ function albumHeadContract(html) {
 
 async function writeReview(
   outDir,
-  { envelope, quality, originConfigured, buildOutcome, routes, projectsEmpty, duplicateTitleRoutes },
+  { envelope, quality, originConfigured, buildOutcome, routes, duplicateTitleRoutes },
 ) {
   const blocked = envelope.observations.filter(item => item.status === 'BLOCKED').length;
   const unverified = envelope.observations.filter(item => item.status === 'UNVERIFIED').length;
@@ -230,7 +220,7 @@ async function writeReview(
     '',
     'Le verifiche HTML usano l’HTML iniziale della build Vite. JSDOM mantiene l’esecuzione JavaScript disattivata: questo report non certifica metadata aggiunti dopo l’hydration React né il DOM renderizzato.',
     'La sitemap e la riscrittura head degli album sono state esercitate sul Worker reale con dati e origine sintetici; il PASS del contratto non attesta le risorse o gli album effettivi in R2. L’assenza di sitemap.xml in dist non è considerata prova di endpoint assente.',
-    `Rotte HTML richieste: ${routes.map(item => `\`${item.route}\``).join(', ')}. ${projectsEmpty ? 'content/projects è vuota: /software/packlog non viene emessa né verificata; la copertura è limitata.' : ''}`,
+    `Rotte HTML richieste: ${routes.map(item => `\`${item.route}\``).join(', ')}. Le pagine dei progetti hanno i loro titoli dal Worker: le prova custom/worker.test.js.`,
     duplicateTitleRoutes.length
       ? `Titoli uguali tra pagine (${duplicateTitleRoutes.join(', ')}): raccomandazione editoriale per revisione umana; non è un errore automatico.`
       : 'Non sono stati rilevati titoli identici tra le pagine statiche presenti; questa comparazione non certifica qualità editoriale.',
@@ -300,7 +290,7 @@ export async function runSeo({
   const sourceStable = after?.sha === sha && after?.clean === true;
   const buildOk = buildResult?.exitCode === 0 && !buildResult?.timedOut && sourceStable;
   const fixtureDigest = hash(
-    JSON.stringify({ albums: FIXTURE_ALBUMS, projects: FIXTURE_PROJECTS, origin: FIXTURE_ORIGIN }),
+    JSON.stringify({ albums: FIXTURE_ALBUMS, projects: FIXTURE_SOFTWARE, origin: FIXTURE_ORIGIN }),
   );
   const environment = await expectedEnvironment(root, seoCatalog, fixtureDigest);
   const observations = [];
@@ -346,7 +336,7 @@ export async function runSeo({
       ? inspectSitemap({
           xml: sitemapOrigin.xml,
           origin: FIXTURE_ORIGIN,
-          expectedRoutes: ['/', '/about', '/software', '/fotografia', '/software/fixture-project', '/sport'],
+          expectedRoutes: ['/', '/about', '/software', '/fotografia', '/software/valigia', '/sport'],
         })[0]
       : obs('sitemap-public-routes', 'FAIL', 'Synthetic Worker sitemap endpoint did not return HTTP 200');
   await writePrivateFile(outDir, 'worker-contracts/sitemap.xml', sitemapOrigin.xml);
@@ -463,14 +453,6 @@ export async function runSeo({
   const quality = buildQualityReport({ manifest, catalog: seoCatalog, observations: imported, environment });
   await writePrivateFile(outDir, 'envelope.json', `${JSON.stringify(validatedEnvelope, null, 2)}\n`);
   await writeQualityReport({ quality, outDir });
-  const projectDirectory = path.join(root, 'content/projects');
-  let projectsEmpty = false;
-  try {
-    const { readdir } = await import('node:fs/promises');
-    projectsEmpty = (await readdir(projectDirectory)).every(file => file === '.gitkeep');
-  } catch {
-    /* report only */
-  }
   const duplicateTitleRoutes = [...observedTitles.values()].filter(routes => routes.length > 1).flat();
   let originConfigured = false;
   try {
@@ -488,7 +470,6 @@ export async function runSeo({
         ? 'timeout; no PASS inferred'
         : `UNVERIFIED (exit ${buildResult?.exitCode ?? 'unknown'} or source changed)`,
     routes: ROUTES,
-    projectsEmpty,
     duplicateTitleRoutes,
   });
   return envelope;

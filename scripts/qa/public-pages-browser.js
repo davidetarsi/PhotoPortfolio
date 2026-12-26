@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium, webkit } from 'playwright';
-import { createProjectsPreviewServer } from '../projects-preview-server.js';
+import { createSitePreviewServer } from './site-preview-server.js';
 import { browserFixtures } from './browser-fixtures.js';
 import { classifyConsoleErrors } from './browser-assertions.js';
 import { imageLoadFailures } from './image-status.js';
@@ -18,18 +18,19 @@ import { keyboardTraversalKey, launchOptions } from './browser-launch.js';
 import { runJourneys } from './journeys.js';
 import { journeyReportForLiveAggregation, requiredJourneyFailures } from './quality/browser-adapter.js';
 
+// The first photo of the first project of the fixtures.
+const PROJECT_PHOTO = '/__demo-images/_collections/software/valigia/insieme.webp';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const defaultOutputDir = path.join(repoRoot, '.superpowers/qa/photography-f2');
 const routes = [
-  { path: '/', selector: '#software-home-title', readySelector: '[data-project-select]' },
   {
     path: '/fotografia',
     selector: 'h1',
     readySelector: '.photo-atlas__chart + #photo-albums, [data-atlas-stage]',
   },
-  { path: '/software', selector: '#software-index-title', readySelector: '[data-project-card]' },
-  { path: '/software/packlog', selector: '#software-project-title' },
-  { path: '/software/photo-portfolio-template', selector: '#software-project-title' },
+  { path: '/software', selector: '#board-title', readySelector: '#progetti [data-project]' },
+  { path: '/software/valigia', selector: '#software-project-title' },
+  { path: '/software/modello', selector: '#software-project-title' },
   { path: '/contatti', selector: '#contact-heading' },
   {
     path: '/qa-photo-1',
@@ -91,23 +92,10 @@ export async function installFixtures(
   interceptedStylesheets,
   scenario = {},
 ) {
-  const projects = browserFixtures.makeProjectFixtures(
-    scenario.projectCount ?? browserFixtures.projects.length,
-    scenario,
-  );
-  const projectDetails = Object.fromEntries(
-    projects.map(project => [
-      project.slug,
-      {
-        ...project,
-        title:
-          scenario.longDetailTitle && project.slug === 'packlog'
-            ? `PackLog — ${'Titolo esteso per verificare il layout responsivo '.repeat(4)}`
-            : project.title,
-        bodyHtml: '<p>Contenuto sintetico locale per la verifica browser.</p>',
-      },
-    ]),
-  );
+  const software = browserFixtures.makeSoftwareFixture({
+    count: scenario.projectCount,
+    longTitles: scenario.longTitles ?? false,
+  });
   const gallery = browserFixtures.makePhotographyFixtures(scenario.albumCount ?? 1, {
     longTitles: scenario.longAlbumTitles ?? false,
     coverMode:
@@ -116,8 +104,7 @@ export async function installFixtures(
   });
   const fixtureHits = { composition: 0, manifests: {}, images: {} };
   const expectedScenarioResourceUrls = new Set();
-  if (scenario.projectCover)
-    expectedScenarioResourceUrls.add(new URL('/projects/packlog/qa-cover.svg', baseUrl).href);
+  if (scenario.projectPhoto) expectedScenarioResourceUrls.add(new URL(PROJECT_PHOTO, baseUrl).href);
   if (scenario.albumCover) {
     for (const album of gallery.albums.albums.slice(0, 3)) {
       if (album.coverName)
@@ -128,7 +115,7 @@ export async function installFixtures(
   }
   if (scenario.apiMode === 'error') {
     const apiPath =
-      scenario.projectCount !== undefined ? '/generated/software/projects-index.json' : '/api/data/albums';
+      scenario.projectCount !== undefined ? '/api/data/collections/software' : '/api/data/albums';
     expectedScenarioResourceUrls.add(new URL(apiPath, baseUrl).href);
   }
   let releaseSlow;
@@ -181,6 +168,17 @@ export async function installFixtures(
           ...gallery.config,
           r2PublicUrl: scenario.noImageUrl ? null : `${baseUrl}/__demo-images`,
         });
+      if (pathName === '/api/data/collections/software') {
+        if (scenario.apiMode === 'error' && scenario.projectCount !== undefined)
+          return fixtureResponse(
+            route,
+            { error: 'QA fixture error' },
+            'application/json; charset=utf-8',
+            503,
+          );
+        if (scenario.apiMode === 'slow') await slowGate;
+        return fixtureResponse(route, software.doc);
+      }
       const manifestMatch = pathName.match(/^\/api\/data\/albums\/([a-z0-9-]+)\/manifest$/);
       if (manifestMatch) {
         fixtureHits.manifests[manifestMatch[1]] = (fixtureHits.manifests[manifestMatch[1]] ?? 0) + 1;
@@ -197,14 +195,6 @@ export async function installFixtures(
       }
       return fixtureResponse(route, { error: 'Fixture API not found' });
     }
-    if (pathName === '/generated/software/projects-index.json') {
-      if (scenario.apiMode === 'error')
-        return fixtureResponse(route, { error: 'QA fixture error' }, 'application/json; charset=utf-8', 503);
-      if (scenario.apiMode === 'slow') await slowGate;
-      return fixtureResponse(route, projects);
-    }
-    const detail = pathName.match(/^\/generated\/software\/projects\/([a-z0-9-]+)\.json$/);
-    if (detail) return fixtureResponse(route, projectDetails[detail[1]] ?? { error: 'Not found' });
     if (pathName.startsWith('/__qa-images/')) {
       if (scenario.albumCover === 'broken' && expectedScenarioResourceUrls.has(requestUrl.href)) {
         await route.abort();
@@ -214,7 +204,13 @@ export async function installFixtures(
       return;
     }
     if (pathName.startsWith('/__demo-images/')) {
-      const image = gallery.images.get(pathName);
+      if (pathName === PROJECT_PHOTO && scenario.projectPhoto === 'missing')
+        return fixtureResponse(route, '', 'image/svg+xml', 404);
+      if (pathName === PROJECT_PHOTO && scenario.projectPhoto === 'broken') {
+        await route.abort();
+        return;
+      }
+      const image = gallery.images.get(pathName) ?? software.images.get(pathName);
       fixtureHits.images[pathName] = (fixtureHits.images[pathName] ?? 0) + 1;
       if (!image || (scenario.albumCover === 'broken' && /\/cover-[^/]+\.webp$/.test(pathName))) {
         await route.abort();
@@ -238,16 +234,6 @@ export async function installFixtures(
         body: 'export function mountAlbumGallery(){ return Promise.reject(new Error("local QA gallery mount failure")); }',
       });
     }
-    if (pathName.startsWith('/projects/')) {
-      if (scenario.projectCover === 'missing' && pathName === '/projects/packlog/qa-cover.svg')
-        return fixtureResponse(route, '', 'image/svg+xml', 404);
-      if (scenario.projectCover === 'broken' && pathName === '/projects/packlog/qa-cover.svg') {
-        await route.abort();
-        return;
-      }
-      await route.fulfill({ status: 200, contentType: 'image/svg+xml', body: browserFixtures.imageSvg });
-      return;
-    }
     await route.continue();
   });
   return {
@@ -256,6 +242,42 @@ export async function installFixtures(
     expectedScenarioResourceUrls,
     fixtureHits,
     gallery,
+  };
+}
+
+/** The board: its texts stay inside their chip, and its menu opens, closes and has no violations. */
+async function inspectBoard(page, scenario) {
+  const problems = await page.evaluate(
+    expected => {
+      const found = [];
+      const chips = [...document.querySelectorAll('a[data-board-chip]')];
+      if (chips.length !== expected) found.push(`${chips.length} featured projects, not ${expected}`);
+      for (const chip of chips) {
+        const body = chip.querySelector('.board-chip__body');
+        if (body.scrollHeight > body.clientHeight || body.scrollWidth > body.clientWidth)
+          found.push(`${chip.dataset.boardChip} does not hold its text`);
+      }
+      return found;
+    },
+    scenario.apiMode === 'error' ? 0 : Math.min(3, scenario.projectCount ?? 3),
+  );
+  const button = page.locator('[data-board-menu]');
+  await button.click();
+  await page.locator('dialog#board-menu[open] .board-sheet__traces').waitFor({ state: 'visible' });
+  const axe = await new AxeBuilder({ page }).analyze();
+  await page.keyboard.press('Escape');
+  await page.locator('dialog#board-menu').waitFor({ state: 'detached' });
+  if (!(await button.evaluate(element => element === document.activeElement)))
+    problems.push('the menu did not give the focus back');
+  return {
+    problems,
+    axeViolations: axe.violations.map(({ id, impact, description, help, nodes }) => ({
+      id: `board-menu:${id}`,
+      impact,
+      description,
+      help,
+      nodes: nodes.length,
+    })),
   };
 }
 
@@ -302,7 +324,7 @@ async function inspectPage(
   diagnostics.phase = 'route readiness';
   if (scenario.apiMode === 'slow') {
     await page
-      .getByText(/Caricamento/i)
+      .getByText(/Caricamento|Sto caricando/i)
       .first()
       .waitFor({ state: 'visible', timeout: 5000 });
     loadingStateObserved = true;
@@ -566,7 +588,7 @@ async function inspectPage(
     });
     const motionNodes = [
       ...document.querySelectorAll(
-        '.software-home__art-layer, .software-home__project-chip, .photo-atlas__chart-heading, .photo-atlas__panel-image, .personal-action, .personal-selection',
+        '.board-chip, .board-chip__body, .board-menu__chip, .software-list__filter, .photo-atlas__chart-heading, .photo-atlas__panel-image, .personal-action',
       ),
     ];
     const motion = motionNodes.map(el => {
@@ -588,7 +610,7 @@ async function inspectPage(
       value => parseFloat(value) > 0.001,
     ),
   );
-  const screenshot = `${routeInfo.path === '/' ? 'home' : routeInfo.path.slice(1).replaceAll('/', '-')}-${viewport.width}x${viewport.height}${scenarioName === 'baseline' ? '' : `-${scenarioName}`}.png`;
+  const screenshot = `${routeInfo.path.slice(1).replaceAll('/', '-')}-${viewport.width}x${viewport.height}${scenarioName === 'baseline' ? '' : `-${scenarioName}`}.png`;
   diagnostics.phase = 'full-page overview screenshot';
   await page.screenshot({ path: path.join(outputDir, screenshot), fullPage: true });
   const item = {
@@ -846,35 +868,34 @@ export async function runPublicPagesQa({
       });
     if (matrix) {
       const scenarios = [
-        ...[0, 1, 4, 8].map(projectCount => ({
+        ...[0, 1, 3, 8].map(projectCount => ({
           name: `projects-${projectCount}`,
           route: '/software',
           scenario: { projectCount },
         })),
-        { name: 'projects-zero-home', route: '/', scenario: { projectCount: 0 } },
+        ...[320, 390, 1280].map(width => ({
+          name: `projects-long-titles-${width}`,
+          route: '/software',
+          viewport: { width, height: width === 320 ? 568 : 800 },
+          scenario: { projectCount: 8, longTitles: true },
+        })),
         {
-          name: 'projects-four-home-320',
-          route: '/',
+          name: 'project-long-title-320',
+          route: '/software/valigia',
           viewport: { width: 320, height: 740 },
-          scenario: { projectCount: 4 },
+          scenario: { projectCount: 3, longTitles: true },
         },
         {
-          name: 'detail-long-title-320',
-          route: '/software/packlog',
-          viewport: { width: 320, height: 740 },
-          scenario: { projectCount: 2, longDetailTitle: true },
-        },
-        {
-          name: 'detail-cover-missing-390',
-          route: '/software/packlog',
+          name: 'project-photo-missing-390',
+          route: '/software/valigia',
           viewport: { width: 390, height: 844 },
-          scenario: { projectCount: 2, projectCover: 'missing' },
+          scenario: { projectCount: 3, projectPhoto: 'missing' },
         },
         {
-          name: 'detail-cover-broken-390',
-          route: '/software/packlog',
+          name: 'project-photo-broken-390',
+          route: '/software/valigia',
           viewport: { width: 390, height: 844 },
-          scenario: { projectCount: 2, projectCover: 'broken' },
+          scenario: { projectCount: 3, projectPhoto: 'broken' },
         },
         {
           name: 'projects-slow-390',
@@ -981,7 +1002,7 @@ export async function runPublicPagesQa({
       },
     );
     const selectedCases = selectQaCases(cases, only);
-    server = await createProjectsPreviewServer({ root: repoRoot, port: 0 });
+    server = await createSitePreviewServer({ root: repoRoot, port: 0 });
     await server.listen();
     const resolvedLocal = server.resolvedUrls.local;
     report.origin = new URL(Array.isArray(resolvedLocal) ? resolvedLocal[0] : resolvedLocal).origin;
@@ -1060,11 +1081,11 @@ export async function runPublicPagesQa({
             );
         }
         const intentionallyBroken =
-          ['broken', 'missing'].includes(scenario.projectCover) ||
+          ['broken', 'missing'].includes(scenario.projectPhoto) ||
           ['broken', 'missing'].includes(scenario.albumCover);
         if (intentionallyBroken) {
-          const fallbackSelectors = scenario.projectCover
-            ? ['.software-project__cover [data-cover-fallback]']
+          const fallbackSelectors = scenario.projectPhoto
+            ? ['.software-project__photo figcaption']
             : ['.photo-atlas__routes .photo-atlas__marker .photo-atlas__cover-fallback'];
           item.coverFallback = [];
           for (const selector of fallbackSelectors) {
@@ -1133,7 +1154,7 @@ export async function runPublicPagesQa({
           const staleContent =
             routeInfo.path === '/fotografia'
               ? await page.locator('.photo-atlas__routes .photo-atlas__marker').count()
-              : await page.locator('[data-project-card]').count();
+              : await page.locator('[data-project], a[data-board-chip]').count();
           item.errorState = { text: text.trim(), staleContent };
           if (!text.trim() || staleContent > 0)
             report.errors.push(
@@ -1184,17 +1205,14 @@ export async function runPublicPagesQa({
           report.errors.push(
             `Primary target below 44px: ${routeInfo.path} at ${viewport.width}x${viewport.height} (${scenarioName})`,
           );
-        if (routeInfo.path === '/' && scenario.projectCount >= 2) {
-          const chips = page.locator('[data-project-select]');
-          await chips.last().focus();
-          await page.keyboard.press('Enter');
-          const afterEnter = await chips.last().getAttribute('aria-pressed');
-          await chips.first().focus();
-          await page.keyboard.press('Space');
-          const afterSpace = await chips.first().getAttribute('aria-pressed');
-          item.keyboardSelection = { afterEnter, afterSpace };
-          if (afterEnter !== 'true' || afterSpace !== 'true')
-            report.errors.push(`Keyboard selection failed: ${scenarioName}`);
+        if (routeInfo.path === '/software' && scenarioName !== 'journey-negative-target') {
+          page.__qaDiagnostics.phase = 'board inspection';
+          item.board = await inspectBoard(page, scenario);
+          if (item.board.problems.length)
+            report.errors.push(
+              `Board: ${item.board.problems.join('; ')} at ${viewport.width}x${viewport.height} (${scenarioName})`,
+            );
+          item.axeViolations.push(...item.board.axeViolations);
         }
         if (routeInfo.path === '/fotografia') {
           page.__qaDiagnostics.phase = 'photography geography inspection';
@@ -1283,36 +1301,18 @@ export async function runPublicPagesQa({
             ...Object.values(photoQa.overlays ?? {}).flatMap(overlay => overlay.axeViolations ?? []),
           );
         }
-        if (routeInfo.path === '/' && viewport.width === 390 && scenarioName === 'baseline') {
-          await page.locator('[data-project-select]').nth(1).click();
-          await page
-            .locator('#home-project-title')
-            .getByText('Photo Portfolio Template', { exact: true })
-            .waitFor({ state: 'visible' });
-          await page
-            .locator('a.software-home__detail-action[href="/software/photo-portfolio-template"]')
-            .waitFor({ state: 'visible' });
-          report.homeSelectionAndInternalCta = 'selezione progetto e link interno OK';
-        }
-        if (
-          routeInfo.path.startsWith('/software/') &&
-          viewport.width === 390 &&
-          scenarioName === 'baseline'
-        ) {
-          const externalActions = await page.locator('.software-project__actions a[href^="http"]').count();
-          if (externalActions !== 0)
-            report.errors.push(`Unexpected external demo/store CTA on ${routeInfo.path}`);
-        }
         if (routeInfo.path === '/software' && viewport.width === 390 && scenarioName === 'baseline') {
-          await page.locator('[data-project-card] a[href="/software/packlog"]').focus();
+          await page.locator('#progetti [data-project="valigia"]').focus();
           await page.keyboard.press('Enter');
-          await page.locator('#software-project-title').getByText('PackLog').waitFor({ state: 'visible' });
+          const title = page.locator('#software-project-title').getByText('Valigia');
+          await title.waitFor({ state: 'visible' });
           await page.reload({ waitUntil: 'domcontentloaded' });
-          await page.locator('#software-project-title').getByText('PackLog').waitFor({ state: 'visible' });
-          await page.locator('a[href="/software"]').first().focus();
-          await page.keyboard.press('Enter');
-          await page.locator('#software-index-title').waitFor({ state: 'visible' });
-          report.navigation = 'tastiera Enter: indice → dettaglio → reload → ritorno OK';
+          await title.waitFor({ state: 'visible' });
+          await page.keyboard.press('Escape');
+          await title.waitFor({ state: 'detached' });
+          if (new URL(page.url()).pathname !== '/software')
+            throw new Error('Closing a project did not restore the address of the board');
+          report.navigation = 'tastiera Enter: elenco → progetto → reload → Esc OK';
         }
         if (
           routeInfo.path === '/software' &&

@@ -1,0 +1,287 @@
+/* The menu of the board, a sheet from the bottom as on the chart: here the traces leave the chip,
+   the ground is laid behind them and the entries plug in. Below, the sheet as it is once built;
+   everything that moves is at the end. */
+.personal-dialog#board-menu {
+  width: min(100%, 40rem);
+  max-width: none;
+  max-height: min(85vh, 48rem);
+  max-height: min(85svh, 48rem);
+  margin: auto auto 0;
+  padding: 0;
+  overflow: hidden auto;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#board-menu .personal-dialog__surface {
+  --side: 35px;
+  position: relative;
+  isolation: isolate;
+  padding: 22px 0 max(34px, env(safe-area-inset-bottom, 0px));
+}
+#board-menu .personal-dialog__header {
+  padding: 0 28px;
+}
+#board-menu .personal-dialog__header h2 {
+  font: 500 27px/1.2 var(--personal-font-editorial);
+}
+#board-menu .personal-dialog__close {
+  border: 1.5px solid var(--personal-border);
+  background: transparent;
+  color: var(--personal-text);
+  font-weight: 400;
+}
+#board-menu .personal-dialog__close:hover {
+  background: var(--personal-board-chip-hover);
+}
+#board-menu .personal-dialog__content {
+  margin: 24px 0 0;
+}
+
+.board-sheet__build {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+}
+.board-sheet__ground {
+  position: absolute;
+  inset: 0;
+  display: grid;
+}
+.board-sheet__ground i {
+  margin: 0 -0.5px -0.5px 0;
+  background: var(--personal-board-panel);
+}
+.board-sheet__traces {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--personal-accent);
+  stroke-linejoin: round;
+  stroke-opacity: 0.45;
+  stroke-width: 1.6;
+}
+.board-sheet__traces [data-main] {
+  stroke-opacity: 1;
+}
+.board-sheet__traces circle {
+  fill: var(--personal-board-panel);
+  stroke-width: 1.5;
+}
+.board-sheet__spark {
+  visibility: hidden;
+  stroke: var(--personal-board-light-hot);
+  stroke-opacity: 1;
+  stroke-width: 2.6;
+}
+
+.board-sheet__links {
+  display: grid;
+  gap: 16px;
+  padding: 0 var(--side);
+}
+.board-sheet__links > * {
+  --k: 0;
+  position: relative;
+  display: flex;
+  min-height: 48px;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--personal-board-via);
+  border-radius: 3px;
+  background: var(--personal-surface);
+  color: var(--personal-text);
+  font: 500 18.4px/1.2 var(--personal-font-editorial);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.board-sheet__links > :nth-child(2) {
+  --k: 1;
+}
+.board-sheet__links > :nth-child(3) {
+  --k: 2;
+}
+.board-sheet__links > :nth-child(n + 4) {
+  --k: 3;
+}
+.board-sheet__links a:hover {
+  background: var(--personal-board-chip-hover);
+  color: var(--personal-board-light-hot);
+}
+.board-sheet__links > [aria-disabled] {
+  color: var(--personal-muted);
+}
+.board-sheet__links > [aria-current='page'] {
+  border-color: var(--personal-accent);
+  color: var(--personal-accent);
+}
+/* The light of the page we are on. */
+.board-sheet__links > *::before {
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  flex: none;
+  border: 1.5px solid var(--personal-border);
+  border-radius: 50%;
+  content: '';
+}
+.board-sheet__links > [aria-current='page']::before {
+  border-color: var(--personal-board-light);
+  background: var(--personal-board-light);
+  box-shadow:
+    0 0 0 3px var(--personal-board-halo),
+    0 0 12px 3px var(--personal-board-glow);
+}
+/* The pins, on both sides of every entry. */
+.board-sheet__links > *::after {
+  --pins: repeating-linear-gradient(180deg, var(--personal-border) 0 4px, transparent 4px 9px);
+  position: absolute;
+  inset: 7px -8.5px;
+  background:
+    var(--pins) 0 0 / 6px 100% no-repeat,
+    var(--pins) 100% 0 / 6px 100% no-repeat;
+  content: '';
+  pointer-events: none;
+}
+
+/* The chip that opened it stays where it is, lit, under the sheet. */
+.board-menu[aria-expanded='true'] .board-menu__chip {
+  filter: drop-shadow(0 0 9px var(--personal-board-glow));
+}
+
+@media (max-width: 600px) {
+  #board-menu .personal-dialog__surface {
+    --side: 23px;
+  }
+  #board-menu .personal-dialog__header {
+    padding: 0 16px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes board-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes board-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes board-tile {
+    from {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+  }
+  @keyframes board-tile-out {
+    to {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+  }
+  @keyframes board-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes board-draw-out {
+    to {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes board-spark {
+    from {
+      stroke-dashoffset: 0.07;
+      visibility: visible;
+    }
+    to {
+      stroke-dashoffset: -1.02;
+      visibility: visible;
+    }
+  }
+  @keyframes board-plug {
+    from {
+      transform: translateX(56px);
+    }
+  }
+  @keyframes board-unplug {
+    to {
+      opacity: 0;
+      transform: translateX(56px);
+    }
+  }
+  @keyframes board-name {
+    from {
+      color: transparent;
+    }
+  }
+  @keyframes board-led {
+    from {
+      border-color: var(--personal-border);
+      background: transparent;
+      box-shadow: none;
+    }
+  }
+
+  #board-menu::backdrop {
+    animation: board-fade 0.35s ease-out backwards;
+  }
+  #board-menu .personal-dialog__header {
+    animation: board-fade 0.25s 0.5s backwards;
+  }
+  .board-sheet__ground i {
+    animation: board-tile 0.2s cubic-bezier(0.2, 0.8, 0.3, 1) calc(0.06s + var(--d) * 0.42s) backwards;
+  }
+  .board-sheet__traces path {
+    stroke-dasharray: 1 2;
+    animation: board-draw calc(var(--b) * 0.8s) cubic-bezier(0.3, 0, 0.6, 1) calc(0.08s + var(--a) * 0.8s)
+      backwards;
+  }
+  .board-sheet__traces .board-sheet__spark {
+    stroke-dasharray: 0.06 2;
+    animation: board-spark calc(var(--b) * 0.8s) cubic-bezier(0.3, 0, 0.6, 1) calc(0.08s + var(--a) * 0.8s);
+  }
+  .board-sheet__traces circle {
+    animation: board-fade 0.12s calc(0.08s + (var(--a) + var(--b)) * 0.8s) backwards;
+  }
+  .board-sheet__links > * {
+    animation:
+      board-fade 0.14s calc(0.32s + var(--k) * 0.09s) backwards,
+      board-plug 0.3s cubic-bezier(0.15, 0.85, 0.3, 1.08) calc(0.32s + var(--k) * 0.09s) backwards,
+      board-name 0.3s calc(0.58s + var(--k) * 0.09s) backwards;
+  }
+  .board-sheet__links > [aria-current='page']::before {
+    animation: board-led 0.25s 0.72s backwards;
+  }
+  .board-menu__chip {
+    transition: filter 0.25s;
+  }
+
+  /* The same steps backwards, in half a second (BOARD_MENU_CLOSE_MS). */
+  #board-menu[data-closing]::backdrop {
+    animation: board-fade-out 0.28s 0.2s both;
+  }
+  #board-menu[data-closing] .personal-dialog__header {
+    animation: board-fade-out 0.1s both;
+  }
+  #board-menu[data-closing] .board-sheet__links > * {
+    animation: board-unplug 0.2s ease-in calc(max(0, 2 - var(--k)) * 0.03s) both;
+  }
+  #board-menu[data-closing] .board-sheet__traces path {
+    animation: board-draw-out calc(var(--b) * 0.25s) linear
+      calc(0.1s + max(0, 1 - var(--a) - var(--b)) * 0.2s) both;
+  }
+  #board-menu[data-closing] .board-sheet__traces :is(circle, .board-sheet__spark) {
+    animation: board-fade-out 0.1s both;
+  }
+  #board-menu[data-closing] .board-sheet__ground i {
+    animation: board-tile-out 0.14s calc(0.12s + (1 - var(--d)) * 0.22s) both;
+  }
+}

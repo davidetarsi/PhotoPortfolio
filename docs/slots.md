@@ -128,6 +128,9 @@ import { albumsToCards } from '/src/api/index.js';
 | `linkLabel` | `linkLabel(link, texts)` | the text to show for a link: its own `label`, else the name of its kind |
 | `mountAlbumGallery` | `mountAlbumGallery(container, options)` | async shared photo-grid/lightbox slot mount; resolves to `{ destroy(), closeViewer() }` |
 | `on` | `on(type, listener)` | idempotent unsubscribe function |
+| `fetchCollection` | `fetchCollection(name, validate)` | as `fetchSite`, for a [collection](dashboard-extensions.md) of your own |
+| `collectionPhotoUrl` | `collectionPhotoUrl(r2PublicUrl, collection, slug, name)` | the address of a collection's photo, or `null` |
+| `isPreview` | `isPreview()` | `true` in the dashboard's preview |
 | `photosFromManifest` | `photosFromManifest(entries, slug, r2PublicUrl)` | photo objects with `gridUrl`, `fullUrl`, dimensions and name |
 | `PREVIEW_FIELDS` | — | the `data-field` values the dashboard's preview can update and focus (see below) |
 | `resolveAlbums` | `resolveAlbums(response, fallback)` | normalized album list or `null` |
@@ -180,7 +183,7 @@ An optional `custom/setup.js` default function runs once for each page entry and
 
 The public events are `page:ready` (`{ page, site, album?, restored? }`), `page:leave` (`{ page, persisted }`), `photo:open` (`{ index, photo }`) and `photo:close` (`{ index, photo }`). `on(type, listener)` returns an idempotent unsubscribe function. Always unregister subscriptions so listeners do not outlive a component.
 
-To add whole pages rather than replace parts of existing ones, see [pages](pages.md).
+To add whole pages rather than replace parts of existing ones, see [pages](pages.md). To manage your own content from the dashboard, see [dashboard extensions](dashboard-extensions.md).
 
 ## Optional custom theme
 

@@ -27,6 +27,10 @@ describe('photography preview server', () => {
     const image = await fetch(`${base}/__demo-images/qa-photo-2/cover-2.webp`);
     expect(image.headers.get('content-type')).toContain('image/svg+xml');
     expect(await image.text()).toContain('<svg');
+    const projects = await fetch(`${base}/api/data/collections/software`).then(response => response.json());
+    expect(projects.projects).toHaveLength(8);
+    const photo = await fetch(`${base}/__demo-images/_collections/software/valigia/insieme.webp`);
+    expect(photo.headers.get('content-type')).toContain('image/svg+xml');
     expect((await fetch(`${base}/api/data/unrecognized`)).status).toBe(404);
     expect((await fetch(`${base}/__demo-images/unknown/file.webp`)).status).toBe(404);
     expect((await fetch(`${base}/api/admin/albums`, { method: 'POST' })).status).toBe(404);

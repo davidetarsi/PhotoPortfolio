@@ -1,16 +1,10 @@
 import '/src/api/base.css';
-import {
-  fetchAlbumCollection,
-  resolveAlbums,
-  albumsToCards,
-  siteConfig,
-  slot,
-  texts,
-} from '/src/api/index.js';
+import { fetchAlbumCollection, resolveAlbums, albumsToCards, siteConfig } from '/src/api/index.js';
 import { albums as seedAlbums } from '../../config/albums.config.js';
 import { PhotoAtlas } from './PhotoAtlas.jsx';
 import { parseAlbumSlug } from './album/album-history.js';
 import { legacyAlbumRedirects, legacyRedirectTarget } from '../data/legacy-album-redirects.js';
+import { mountSiteFooter } from '../navigation/footer/site-footer.js';
 import { startReactPage } from '../page-shell.js';
 import { loadSiteContext } from '../site-context.js';
 
@@ -30,11 +24,6 @@ render(
   />,
 );
 
-async function mountFooter(site) {
-  const implementation = await slot('footer');
-  return implementation.mount(document.getElementById('site-footer'), { site, texts });
-}
-
 async function boot() {
   try {
     const [{ site, r2PublicUrl }, collection] = await Promise.all([
@@ -51,7 +40,7 @@ async function boot() {
       window.history.replaceState(null, '', redirect);
       initialAlbumSlug = null;
     }
-    await owner.track(mountFooter(site));
+    await owner.track(mountSiteFooter(site));
     render(
       <PhotoAtlas
         key={legacyAddress ? (redirect ? 'catalogue' : 'album') : undefined}
@@ -67,7 +56,7 @@ async function boot() {
     );
   } catch {
     // The compass navigation stays available even without the optional chrome.
-    await owner.track(mountFooter(siteConfig));
+    await owner.track(mountSiteFooter(siteConfig));
     render(
       <PhotoAtlas
         key={legacyAddress ? 'album' : undefined}

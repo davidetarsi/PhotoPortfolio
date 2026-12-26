@@ -3,18 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
     <title>Software — {{SITE_NAME}}</title>
     <meta name="description" content="{{SITE_BIO}}" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Software — {{SITE_NAME}}" />
     <meta property="og:description" content="{{SITE_BIO}}" />
-    <meta property="og:image" content="{{SITE_IMAGE}}" />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
-    <header id="site-nav"></header>
-    <main class="page-main" id="software-root"></main>
-    <div id="site-footer"></div>
-    <script type="module" src="/custom/software/index-entry.jsx"></script>
+    <main id="software-root"></main>
+    <div id="site-footer" class="personal-theme" data-personal-theme="software"></div>
+    <script type="module" src="/custom/software/entry.jsx"></script>
   </body>
 </html>

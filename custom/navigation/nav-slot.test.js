@@ -45,11 +45,11 @@ describe('personal navigation slot', () => {
     expect([...nav.querySelectorAll('a')].map(link => [link.textContent, link.getAttribute('href')])).toEqual(
       [
         ['<img src=x onerror=alert(1)>', '/'],
+        ['Software', '/software'],
         ['Fotografia', '/fotografia'],
         ['Contatti', '/contatti'],
       ],
     );
-    expect(nav.querySelector('span[aria-disabled="true"]')?.textContent).toBe('Software');
     expect(nav.querySelector('img')).toBeNull();
   });
 

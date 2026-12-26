@@ -1,12 +1,13 @@
 {
   "name": "photo-portfolio",
   "compatibility_date": "2026-07-07",
-  "main": "src/worker.js",
+  "main": "custom/worker.js",
   "workers_dev": false,
+  "preview_urls": true,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/fotografia", "/contatti"]
+    "run_worker_first": ["/fotografia", "/contatti", "/software"]
   },
   "r2_buckets": [
     {

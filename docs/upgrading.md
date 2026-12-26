@@ -74,6 +74,10 @@ The lightbox keeps the photo hidden (`data-loading` on `.lightbox__img`) until i
 
 The build now writes `dist/page-heads.json`, and the Worker can fill the title and descriptions of a single page with the name and bio saved from the dashboard (see `docs/pages.md`). Nothing changes until you list the page in `assets.run_worker_first` of your `wrangler.json`: without it Cloudflare serves the page as built, as before. Album requests read `page-heads.json` once before the album page: one more asset read, no more Worker requests.
 
+### Pages for a collection of your own
+
+A collection of `custom/worker.js` can declare its public pages with `pageFile`, `pagePaths` and `pages(doc)` (see `docs/dashboard-extensions.md`): the Worker gives each its title, description and photo and adds it to the sitemap. `src/api/index.js` also exports `fetchCollection`, `collectionPhotoUrl` and `isPreview`. A page of `custom/pages.config.js` can set `renderBlocking: true` (see `docs/pages.md`). Nothing changes for a fork that uses none of them.
+
 ### Share images for your own single pages
 
 A single page in `custom/pages.config.js` can now declare `image` (see `docs/pages.md`). Nothing changes for pages without it. A page that declares it gets that `og:image` in the build instead of the one in its HTML.
@@ -132,6 +136,12 @@ Two kinds of change deserve a second look, because tests pass either way:
 An update that renames a slot, changes a contract method, changes a field of a slot's `ctx`, or removes, renames or changes what an export of `src/api/index.js` takes or returns is listed here. After merging, run `npm test` and `npm run build`. `npm test` catches a renamed slot or contract method in your `custom/slots.js`, but not a changed `ctx` field — check your components against `docs/slots.md`. A removed or renamed export of `src/api/index.js` fails `npm run build`; `npm test` catches it only where a test of yours calls it.
 
 The current slot contracts, handle ownership, page events, custom CSS ordering and explicit override errors are documented in [the extension guide](slots.md). `custom.example/` is the runnable reference; copy it to `custom/` in a disposable checkout before trying it.
+
+### Your own content in the dashboard (2026-12-25)
+
+- Opt-in: `custom/worker.js` and `custom/dashboard.jsx` add your own content, with its photos, to the dashboard, the draft and **Publish** (see [dashboard extensions](dashboard-extensions.md)). Without them nothing changes.
+- The Worker's code moved from `src/worker.js` to `src/worker/create-worker.js`; `src/worker.js` is still the default entry point. If your fork edited `src/worker.js`, carry your changes over to the new file.
+- If your `config/texts.config.js` is your own copy, add `admin.common.areasLabel`, `admin.publish.problemDocument` and `admin.publish.changeCollection` from the template's file.
 
 ### Canonical URLs and sitemap (2026-11-28)
 

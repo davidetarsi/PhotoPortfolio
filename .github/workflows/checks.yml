@@ -1,0 +1,28 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    # Forks used as personal portfolios inherit this file: run it only on the
+    # template, so their pushes don't spend Actions minutes.
+    if: github.repository == 'davidetarsi/PhotoPortfolioTemplate'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.12
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+        env:
+          ALLOW_PLACEHOLDER_CSP: 1

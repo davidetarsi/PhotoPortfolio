@@ -15,9 +15,10 @@ const PATHS = {
 };
 
 /**
- * @param {{name: keyof PATHS, size?: number}} props
+ * @param {{name?: keyof PATHS, path?: string, size?: number}} props - `path`: a drawing of one's
+ *   own (the `d` of an SVG path in a 24×24 box), for the sections a fork adds.
  */
-export function Icon({ name, size = 20 }) {
+export function Icon({ name, path = PATHS[name], size = 20 }) {
   return (
     <svg
       width={size}
@@ -31,7 +32,7 @@ export function Icon({ name, size = 20 }) {
       aria-hidden="true"
       focusable="false"
     >
-      <path d={PATHS[name]} />
+      <path d={path} />
     </svg>
   );
 }

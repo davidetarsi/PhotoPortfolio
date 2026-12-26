@@ -5,7 +5,7 @@ import { mkdir, readFile, readdir, realpath, rename, lstat, writeFile } from 'no
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createProjectsPreviewServer } from '../../projects-preview-server.js';
+import { createSitePreviewServer } from '../site-preview-server.js';
 import { validateBaselineApproval, verifyBaselineApprovalFiles } from './baseline-policy.js';
 import { VISUAL_CASES } from './cases.js';
 
@@ -401,7 +401,7 @@ export async function runVisual({
         validated: baselineBefore,
       });
     }
-    server = await createProjectsPreviewServer({ root: repoRoot, port: 0 });
+    server = await createSitePreviewServer({ root: repoRoot, port: 0 });
     await server.listen();
     const urls = server.resolvedUrls.local;
     const origin = new URL(Array.isArray(urls) ? urls[0] : urls).origin;

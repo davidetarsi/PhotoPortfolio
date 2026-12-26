@@ -4,13 +4,13 @@ Questo repository alimenta il sito personale di Davide Tarsi.
 
 Il progetto ha due aree distinte:
 
-- **Software** — indice e pagine statiche dei progetti dichiarati in `content/projects/`.
+- **Software** — la scheda, l'elenco e la pagina di ogni progetto in `/software`. I progetti si
+  scrivono dalla dashboard, senza toccare il codice.
 - **Photography** — un portfolio autonomo per fotografia sportiva, di viaggio e altri
   lavori fotografici.
 
-`/fotografia` è una pagina autonoma e condivisibile. Finché la parte Software non è
-pronta, la home `/` rimanda lì (`public/_redirects`, redirect temporaneo 302); la home
-Software resta nel codice (`custom/landing/`) per quando tornerà in `/`.
+`/fotografia` è una pagina autonoma e condivisibile. La home `/` rimanda lì
+(`public/_redirects`, redirect temporaneo 302).
 Il profilo e i contatti sono raccolti in `/about`.
 
 ## Fotografia e repository upstream
@@ -110,13 +110,11 @@ C3; non inserire hostname di preview o valori d'esempio in `wrangler.json`.
 - [Piano di implementazione R0](docs/superpowers/plans/2026-10-01-personal-r0-security-baseline.md)
 - [Specifiche visive R1](docs/design/r1/visual-spec.md) · [review board locale](docs/design/r1/preview.html) · [piano R1](docs/superpowers/plans/2026-10-01-personal-r1-visual-spec.md)
 - Avvio preview: `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`, poi `http://127.0.0.1:5173/docs/design/r1/preview.html`. Se la porta è occupata, usare `--port 5174` e la URL corrispondente.
-- [Design system personale R2](docs/design/r2/design-system.md) · [preview locale con componenti reali](docs/design/r2/preview.html) · [piano R2](docs/superpowers/plans/2026-10-01-personal-r2-design-system.md)
-- Avvio preview R2: `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`, poi `http://127.0.0.1:5173/docs/design/r2/preview.html`.
+- [Design system personale R2](docs/design/r2/design-system.md) · [piano R2](docs/superpowers/plans/2026-10-01-personal-r2-design-system.md)
 - [Specifica R3A Photography](docs/design/r3/photography-spec.md) · [QA storica R3A e note F1.5](docs/design/r3/photography-qa.md) · [report QA integrata F1.5](docs/qa/2026-10-05-photography-immersive-phase-1.md) · [preview locale F1](docs/design/r3/preview.html) · [piano R3A](docs/superpowers/plans/2026-10-01-personal-r3-photography.md)
 - Avvio preview fotografica locale: `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`, poi `http://127.0.0.1:5173/docs/design/r3/preview.html`.
-- [Specifica R3B Software](docs/design/r3/software-spec.md) · [QA locale R3B](docs/design/r3b/software-qa.md) · [preview locale R3B](docs/design/r3b/preview.html) · [piano R3B](docs/superpowers/plans/2026-10-02-personal-r3-software.md)
-- Avvio preview R3B: `npm run dev -- --host 127.0.0.1 --port 5174 --strictPort`, poi `http://127.0.0.1:5174/docs/design/r3b/preview.html`.
-- [Pagine e contenuti Software](docs/software-content.md)
+- [Specifica R3B Software](docs/design/r3/software-spec.md) · [QA locale R3B](docs/design/r3b/software-qa.md) · [piano R3B](docs/superpowers/plans/2026-10-02-personal-r3-software.md)
+- [Pagina Software](docs/design/pagina-software.md) · [progetti dalla dashboard](docs/design/progetti-dashboard.md)
 - [Procedura e registro di sincronizzazione upstream](docs/upstream-sync.md)
 - [Indice della coda autonoma A0–A4](docs/roadmaps/2026-10-05-indice-piani-autonomi.md) · [specifica](docs/superpowers/specs/2026-10-05-autonomous-local-preparation-design.md)
 - Piani [A0 recupero](docs/superpowers/plans/2026-10-05-a0-workspace-recovery.md), [A1 preview browser](docs/superpowers/plans/2026-10-05-a1-browser-preview.md), [A2 responsive/accessibilità](docs/superpowers/plans/2026-10-05-a2-responsive-accessibility.md), [A3 SEO configurabile](docs/superpowers/plans/2026-10-05-a3-configurable-seo.md), [A4 QA locale](docs/superpowers/plans/2026-10-05-a4-integrated-local-qa.md)
