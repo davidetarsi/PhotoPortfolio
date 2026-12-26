@@ -1,0 +1,177 @@
+.software {
+  color: var(--personal-text);
+  background: var(--personal-bg);
+  font: 300 var(--personal-font-size-body) / var(--personal-line-height-body) var(--personal-font-body);
+  overflow-wrap: anywhere;
+  transition: opacity 0.4s ease-out;
+}
+/* The board shows in one go on the page's ground (useFirstReveal.js). */
+.software:not([data-revealed]) {
+  opacity: 0;
+}
+
+/* Then the chips mount, U1 to U3, once per load (ENTRANCE_MS in SoftwarePage.jsx). */
+@keyframes board-mount {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(1.14);
+  }
+}
+@keyframes board-light {
+  from {
+    opacity: 0;
+  }
+}
+.software[data-entrance] .board-chip {
+  animation: board-mount 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.25) var(--at, 0.2s) backwards;
+}
+.software[data-entrance] .board-chip__body > * {
+  animation: board-light 0.25s calc(var(--at, 0.2s) + 0.3s) backwards;
+}
+.software[data-entrance] .board-chip[data-board-chip='U2'] {
+  --at: 0.34s;
+}
+.software[data-entrance] .board-chip[data-board-chip='U3'] {
+  --at: 0.48s;
+}
+
+.software-list {
+  max-width: 760px;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: var(--personal-space-12) var(--personal-space-4) 56px;
+}
+.software-list h2 {
+  margin: 0;
+  font: 300 clamp(30px, 5vw, 40px) / 1.1 var(--personal-font-editorial);
+}
+.software-list h2:focus {
+  outline: none;
+}
+.software-list__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--personal-space-2);
+  margin: 18px 0 var(--personal-space-2);
+}
+.software-list__filter {
+  display: inline-flex;
+  min-width: var(--personal-target);
+  min-height: var(--personal-target);
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--personal-space-4);
+  border: 1px solid var(--personal-board-via);
+  border-radius: calc(var(--personal-target) / 2);
+  color: var(--personal-text);
+  font: 400 13px/1.2 var(--personal-font-body);
+  text-decoration: none;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.software-list__filter:hover {
+  border-color: var(--personal-accent);
+}
+.software-list__filter[aria-current='true'] {
+  border-color: var(--personal-accent);
+  background: var(--personal-accent);
+  color: var(--personal-on-accent);
+}
+.software-list__filter-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.software-list__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.software-list__rows li {
+  border-bottom: 1px solid var(--personal-board-line-soft);
+}
+.software-list__row {
+  display: block;
+  padding: var(--personal-space-4) 0;
+  color: var(--personal-text);
+  text-decoration: none;
+}
+.software-list__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.software-list__name {
+  font: 400 21px/1.2 var(--personal-font-editorial);
+}
+.software-list__row:hover .software-list__name {
+  color: var(--personal-accent);
+}
+.software-list__status,
+.software-list__language {
+  color: var(--personal-muted);
+  font: 400 var(--personal-font-size-caption) / 1.2 var(--personal-font-mono);
+  letter-spacing: 0.04em;
+}
+.software-list__line {
+  display: block;
+  margin-top: 4px;
+  color: var(--personal-muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.software-list__language {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--personal-space-2);
+}
+.software-list__dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background-color: var(--personal-muted);
+}
+.software-list__message {
+  margin: var(--personal-space-6) 0 0;
+  color: var(--personal-muted);
+}
+.software-list__message p {
+  margin: 0 0 var(--personal-space-4);
+}
+.software-list__foot {
+  margin: 36px 0 0;
+}
+.software-list__button {
+  display: inline-flex;
+  min-height: var(--personal-target);
+  box-sizing: border-box;
+  align-items: center;
+  padding: 0 20px;
+  border: 1.5px solid var(--personal-border);
+  background: none;
+  color: var(--personal-text);
+  cursor: pointer;
+  font: 400 13px/1.2 var(--personal-font-mono);
+  letter-spacing: 0.08em;
+  text-decoration: none;
+}
+.software-list__button:hover {
+  border-color: var(--personal-accent);
+  color: var(--personal-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .software,
+  .software-list__filter {
+    transition: none;
+  }
+}

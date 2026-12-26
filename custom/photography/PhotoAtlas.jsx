@@ -11,7 +11,8 @@ import { SeriesList } from './SeriesList.jsx';
 import { AlbumComposition } from './composition/AlbumComposition.jsx';
 import { ChartMarks } from './chart/ChartMarks.jsx';
 import { islandBounds } from './chart/islands.js';
-import { useCompactScreen } from './composition/AlbumComposition.jsx';
+import { useMediaQuery } from '../ui/useMediaQuery.js';
+import { useEntrance } from '../navigation/useEntrance.js';
 import { useFirstReveal } from './useFirstReveal.js';
 import { useFontsReady } from './useFontsReady.js';
 import { chartCards } from './composition/album-layout.js';
@@ -24,7 +25,7 @@ import { sameRects } from './geo/rects.js';
 import { sheetFrame } from './geo/sheet.js';
 import { useAtlasGeometry } from './geo/useAtlasGeometry.js';
 import { useReservedRects } from './geo/useReservedRects.js';
-import { MENU_CLOSE_MS, MENU_EDGE, foldAt, menuMotion, middleCrease } from './menu/paper-fold.js';
+import { MENU_CLOSE_MS, MENU_EDGE, foldAt, middleCrease } from './menu/paper-fold.js';
 import { personalTexts } from '../texts.it.js';
 import { CARTOUCHE_SEED, tornOutline } from './paper/torn.js';
 
@@ -51,23 +52,6 @@ function AllSeriesLink({ onNavigate, reserved = false }) {
 
 /** How long the entrance of the chart lasts (photo-atlas.css), with some margin, in ms. */
 const ENTRANCE_MS = 2400;
-
-/**
- * The entrance of the chart, "the chart being marked": true from the moment the chart first
- * shows until its sequence is over, once per page load and only where the system allows motion.
- * @param {boolean} revealed
- * @returns {boolean}
- */
-function useEntrance(revealed) {
-  const [phase, setPhase] = useState('waiting');
-  if (revealed && phase === 'waiting') setPhase(menuMotion() ? 'playing' : 'done');
-  useEffect(() => {
-    if (phase !== 'playing') return undefined;
-    const timer = setTimeout(() => setPhase('done'), ENTRANCE_MS);
-    return () => clearTimeout(timer);
-  }, [phase]);
-  return phase === 'playing';
-}
 
 // The compass menu: the site's sections on a sheet of chart paper. The title and the first
 // links fold over the rest; the sheet unfolds as it rises, and folds back before it closes
@@ -125,7 +109,7 @@ export function PhotoAtlas({
     card => !card.coverUrl || (card.coverWidth > 0 && card.coverHeight > 0),
   );
   const revealed = useFirstReveal(chartDrawn && fontsReady && printSizesKnown);
-  const entrance = useEntrance(revealed);
+  const entrance = useEntrance(revealed, ENTRANCE_MS);
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [placedRects, setPlacedRects] = useState([]);
   const stageElementRef = useRef(null);
@@ -158,8 +142,8 @@ export function PhotoAtlas({
 
   // The scale bar under the title block: prints and depths keep away from it too.
   const occupiedRects = useMemo(() => withScaleBar(reservedRects), [reservedRects]);
-  const compact = useCompactScreen(albumComposition.compactQuery);
-  const sheet = useCompactScreen(albumComposition.sheetQuery);
+  const compact = useMediaQuery(albumComposition.compactQuery);
+  const sheet = useMediaQuery(albumComposition.sheetQuery);
   // The depths keep out of the title block, the scale and every island, which move with the
   // stage, so this is a function of its size. Not of the prints: they are taped over the chart
   // and cover what is under them, so the chart stays the same whatever the albums.

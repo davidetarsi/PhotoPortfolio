@@ -1,5 +1,6 @@
-import { createProjectsPreviewServer } from './projects-preview-server.js';
 import { makePhotographyFixtures } from './qa/photography-fixtures.js';
+import { createSitePreviewServer } from './qa/site-preview-server.js';
+import { makeSoftwareFixture } from './qa/software-fixtures.js';
 
 const NO_CACHE_PATHS = ['/api/', '/__demo-images/'];
 function json(response, status, body) {
@@ -28,6 +29,7 @@ export function createPhotographyFixturePlugin(fixtures) {
           pathname === '/api/data/site' ||
           pathname === '/api/data/albums' ||
           pathname === '/api/data/config' ||
+          pathname === '/api/data/collections/software' ||
           /^\/api\/data\/albums\/[a-z0-9][a-z0-9-]*\/manifest$/.test(pathname)
         ) {
           if (method !== 'GET' && method !== 'HEAD') {
@@ -38,7 +40,13 @@ export function createPhotographyFixturePlugin(fixtures) {
           let value;
           if (pathname === '/api/data/site') value = fixtures.site;
           else if (pathname === '/api/data/albums') value = fixtures.albums;
-          else if (pathname === '/api/data/config')
+          else if (pathname === '/api/data/collections/software') {
+            if (!fixtures.software) {
+              json(response, 404, { error: 'NOT_FOUND' });
+              return;
+            }
+            value = fixtures.software.doc;
+          } else if (pathname === '/api/data/config')
             value = {
               ...fixtures.config,
               r2PublicUrl: `http://127.0.0.1:${server.config.server.port}/__demo-images`,
@@ -59,7 +67,7 @@ export function createPhotographyFixturePlugin(fixtures) {
           return;
         }
         if (pathname.startsWith('/api/') || pathname.startsWith('/__demo-images/')) {
-          const image = fixtures.images.get(pathname);
+          const image = fixtures.images.get(pathname) ?? fixtures.software?.images.get(pathname);
           if (image && method === 'GET') {
             response.statusCode = 200;
             response.setHeader('Content-Type', image.contentType);
@@ -74,9 +82,16 @@ export function createPhotographyFixturePlugin(fixtures) {
   };
 }
 
-export async function createPhotographyPreviewServer({ root, port = 0, count = 8, createServerImpl } = {}) {
-  const fixtures = makePhotographyFixtures(count);
-  return createProjectsPreviewServer({
+/** The site on this computer with synthetic albums and projects. */
+export async function createPhotographyPreviewServer({
+  root,
+  port = 0,
+  count = 8,
+  software = {},
+  createServerImpl,
+} = {}) {
+  const fixtures = { ...makePhotographyFixtures(count), software: makeSoftwareFixture(software) };
+  return createSitePreviewServer({
     root,
     port,
     createServerImpl,

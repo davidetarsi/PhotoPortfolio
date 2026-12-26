@@ -85,6 +85,26 @@ export const personalTexts = {
   },
 
   software: {
+    board: {
+      eyebrow: 'Scheda · Carta n. 03',
+      scale: '10 mm',
+      allProjects: 'Tutti i progetti ↓',
+      allProjectsLabel: "Tutti i progetti, vai all'elenco",
+      menu: 'Menu',
+      projectsLabel: 'Progetti in evidenza',
+    },
+    list: {
+      title: 'Tutti i progetti',
+      loading: 'Sto caricando i progetti.',
+      empty: 'Nessun progetto per ora.',
+      error: 'I progetti non sono disponibili ora.',
+      filtersLabel: 'Filtra i progetti per categoria',
+      allCategories: 'Tutti',
+      filterStatus: (category, count) => `${category}: ${count} ${count === 1 ? 'progetto' : 'progetti'}`,
+      github: 'GitHub ↗',
+      githubLabel: 'GitHub, si apre in una nuova scheda',
+    },
+    status: { upcoming: 'in arrivo', personal: 'uso personale' },
     projectEyebrow: 'Progetto software',
     allProjects: 'Tutti i progetti',
     actions: {
