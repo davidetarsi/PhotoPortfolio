@@ -34,6 +34,11 @@
 }
 /* The traces cool down to the ones of the board underneath, which is the real one from here:
    the last frame is the first of the page that follows. */
+/* By now the board covers the chart: below it, where a phone has hidden its address bar, the
+   ground goes on. */
+.passage[data-cooling] {
+  background: var(--personal-bg);
+}
 .passage[data-cooling] :is(.board__drawing, .board__fans) {
   opacity: 1;
   transition: opacity 0.5s linear;

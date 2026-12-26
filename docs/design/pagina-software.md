@@ -168,6 +168,19 @@ CSS. Piste, moduli e spie sono decorazioni, invisibili ai lettori di schermo.
     browser non mostra la pagina prima: `blocking="render"` sullo script. Vite toglie quell'attributo,
     quindi il template riceve l'opzione di pagina `renderBlocking`.
 
+- **Pagina vera, 26/12/2026.** L'ultimo fotogramma del passaggio e il primo di `/software` sono
+  identici (0 pixel diversi in Chromium e WebKit): mentre le piste si raffreddano compare sopra di loro
+  la scheda vera. Nessun fotogramma vuoto con 40 e 250 ms di rete.
+
+  | Motore | Telefono | Computer |
+  | --- | --- | --- |
+  | Chromium | 59 fotogrammi al secondo | 57 |
+  | Chromium, processore rallentato 4 volte | 40, peggiore 100 ms | 40, peggiore 117 ms |
+  | WebKit, senza scheda grafica | 18 | 20 |
+
+  Rispetto alla prova isolata pesa il menu di carta che si richiude nello stesso momento, nei primi
+  0,6 s. Va provato su un telefono vero.
+
 ### Titoli, link condivisi, mappa del sito
 
 Il worker deve conoscere i progetti pubblicati, che cambiano senza deploy. Serve un piccolo aggancio
@@ -205,7 +218,9 @@ di ricerca.
 - **Titolo lungo (40 caratteri):** il carattere si riduce e va a capo, senza uscire dal chip.
 - **Foto senza didascalia:** testo alternativo "Immagine di <titolo>".
 - **Link a un progetto eliminato:** "Progetto non trovato", con il rimando all'elenco.
-- **Zoom al 200% e schermi bassi:** stesse regole e stesse prove della carta.
+- **Zoom al 200% e schermi bassi:** stesse prove della carta; i tre chip stanno in fila e crescono con
+  lo spazio, senza i due decorativi.
+- **Foto che non si carica:** "Immagine non disponibile.", con la sua didascalia.
 
 ## Cosa si toglie
 

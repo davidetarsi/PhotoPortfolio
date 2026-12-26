@@ -121,9 +121,11 @@ export function ProjectOverlay({
   const title =
     project?.title ?? { loading: t.loadingTitle, error: t.errorTitle, ready: t.notFoundTitle }[status];
 
+  const loading = !project && status === 'loading';
   useEffect(() => {
-    document.title = `${title} — ${siteName}`;
-  }, [title, siteName]);
+    // Until the projects are in, the Worker's title is the right one.
+    if (!loading) document.title = `${title} — ${siteName}`;
+  }, [title, siteName, loading]);
   // A direct link starts with the project's own title: back on the board it takes the board's.
   useEffect(
     () => () => {

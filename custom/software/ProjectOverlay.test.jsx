@@ -153,10 +153,13 @@ describe('a project over the board', () => {
 
   it('waits for the projects before saying that one does not exist', async () => {
     window.history.replaceState({}, '', '/software/none');
+    document.title = 'Titolo del Worker';
     let done;
     render(<SoftwarePage load={() => new Promise(resolve => (done = resolve))} initialSlug="none" />);
     await act(async () => {});
     expect(dialog().textContent).toContain('Sto caricando il progetto.');
+    // The Worker has already written the project's title: nothing better to say yet.
+    expect(document.title).toBe('Titolo del Worker');
     expect(dialog().textContent).not.toContain('non trovato');
     await act(async () => done(answer(makeSoftwareFixture().doc)));
     expect(within(dialog()).getByRole('heading', { name: 'Progetto non trovato' })).not.toBeNull();

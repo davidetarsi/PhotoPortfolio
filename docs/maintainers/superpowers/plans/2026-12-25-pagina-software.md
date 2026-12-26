@@ -1,6 +1,6 @@
 # Pagina Software Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** the public `/software` page, fed by the projects of the dashboard, with its own menu and the
 animated passage from the photography page.
@@ -141,10 +141,10 @@ it('serves a trailing slash like the address without it');
 
 ### Task 4: photographs of the photography page before touching it
 
-- [ ] **Step 1:** with `scripts/photography-preview-server.js` and 5 albums, capture chart, open menu, open album
+- [x] **Step 1:** with `scripts/photography-preview-server.js` and 5 albums, capture chart, open menu, open album
       and catalogue at 390×844, 768×1024, 1440×900, in Chromium, animations finished. Keep them in the scratchpad
       with the script `compare.js`, which compares pixels and prints the share that differs.
-- [ ] **Step 2:** run it twice on the same code → 0 differences. Otherwise make the capture stable first.
+- [x] **Step 2:** run it twice on the same code → 0 differences. Otherwise make the capture stable first.
 
 ### Task 5: the menu logic, shared
 
@@ -156,14 +156,14 @@ it('serves a trailing slash like the address without it');
 `onNavigate(item, event)` runs on a plain click and may `preventDefault()`. `menuMotion()` moves to `motion.js`
 and is re-exported by `paper-fold.js`.
 
-- [ ] **Step 1: failing tests** `SiteMenu.test.jsx`: entries and current page from `navigationItems`; a disabled entry
+- [x] **Step 1: failing tests** `SiteMenu.test.jsx`: entries and current page from `navigationItems`; a disabled entry
       is text; Esc, × and backdrop set `data-closing` and call `onClose` after `closeMs`; without motion at once;
       focus returns to the button; `onNavigate` is not called with Ctrl, Cmd or the middle button; the cleanup of
       `onOpened` runs on unmount.
-- [ ] **Step 2:** fail. **Step 3:** move the logic of `AtlasMenu` as it is; `PhotoAtlas` passes the fold as `onOpened`.
-- [ ] **Step 4:** `npx vitest run custom` with `PhotoAtlas.test.jsx` and `paper-fold.test.js` **unchanged** → green;
+- [x] **Step 2:** fail. **Step 3:** move the logic of `AtlasMenu` as it is; `PhotoAtlas` passes the fold as `onOpened`.
+- [x] **Step 4:** `npx vitest run custom` with `PhotoAtlas.test.jsx` and `paper-fold.test.js` **unchanged** → green;
       `compare.js` → 0 differences.
-- [ ] **Step 5:** commit `refactor: la logica del menu serve a due pagine`.
+- [x] **Step 5:** commit `refactor: la logica del menu serve a due pagine`.
 
 ### Task 6: overlay history and filter, shared
 
@@ -177,14 +177,14 @@ and is re-exported by `paper-fold.js`.
 - `useOverlayNavigation({ slugs, initialSlug, loading, onOpen, focusFallback, stateKey, home, pathFor, parseSlug })` → `{ selectedSlug, openFromEvent, close, returnFocusTo }`;
 - `useAddressFilter({ page, param, stateKey, categories, items, categoryOf })` → `{ active, visibleCategories, filteredItems, hrefFor, select }`.
 
-- [ ] **Step 1: failing tests** for the shared parts with the software values (`stateKey: 'softwareProject'`,
+- [x] **Step 1: failing tests** for the shared parts with the software values (`stateKey: 'softwareProject'`,
       `home: '/software'`): open → `/software/packlog`; back closes; direct link then close → `/software`, no page
       load; filter `/software?categoria=app` is still there after opening and closing; in preview the address keeps
       `?preview=1` in all these steps.
-- [ ] **Step 2:** fail. **Step 3:** implement by moving code. `pathFor` and `hrefFor` add `preview=1` when the page has it,
+- [x] **Step 2:** fail. **Step 3:** implement by moving code. `pathFor` and `hrefFor` add `preview=1` when the page has it,
       for software only: the albums' addresses stay as they are.
-- [ ] **Step 4:** album tests **unchanged** → green; `compare.js` → 0.
-- [ ] **Step 5:** commit `refactor: cronologia e filtro servono anche ai progetti`.
+- [x] **Step 4:** album tests **unchanged** → green; `compare.js` → 0.
+- [x] **Step 5:** commit `refactor: cronologia e filtro servono anche ai progetti`.
 
 ### Task 7: the drawing of the board
 
@@ -196,14 +196,14 @@ attributes. `traces.json`:
 `{ desktop: { width, height, traces: [{ points: [[x, y]…], pad }], fans: { U1: [{ points }], … } }, phone: … }`;
 the points of a fan are relative to the top left corner of its chip, so the fan follows the chip on any screen.
 
-- [ ] **Step 1: failing test:** no `style`, `class`, `<style>`, `<script>`, `href` in the SVG files; 79 traces on
+- [x] **Step 1: failing test:** no `style`, `class`, `<style>`, `<script>`, `href` in the SVG files; 79 traces on
       computers and 21 on phones; fans for U1–U5 on computers (92 traces) and U1–U4 on phones (19); each fan starts
       within 10 px of its chip's edge.
-- [ ] **Step 2:** extract them once from `prova.html` with a throwaway script; the files are then the source.
-- [ ] **Step 3:** colours of the software theme: ground `#13283a`, surface `#0b1824`, text `#efe4c8`, muted `#c9bfa5`,
+- [x] **Step 2:** extract them once from `prova.html` with a throwaway script; the files are then the source.
+- [x] **Step 3:** colours of the software theme: ground `#13283a`, surface `#0b1824`, text `#efe4c8`, muted `#c9bfa5`,
       accent and focus `#d6b25e`, border `#c9a85a`, text on accent `#13283a`; `page-ground.css` with the same ground.
       `design-system.test.js` stays green (4.5:1 contrast).
-- [ ] **Step 4:** commit `feat(software): il disegno della scheda e i suoi colori`.
+- [x] **Step 4:** commit `feat(software): il disegno della scheda e i suoi colori`.
 
 ### Task 8: where the chips stand
 
@@ -219,10 +219,10 @@ Phones upright: a 390×750 sheet, chips of 150 at `(206, 150)`, `(30, 270)`, `(2
 Low screens and 200% zoom (`compactQuery` without the sheet): three chips of 132 px in one row under the title, no U4 or U5.
 The stage is at least 360 px high.
 
-- [ ] **Step 1: failing tests:** at 1280×800 and 390×750 the positions above; no chip touches another, the title or
+- [x] **Step 1: failing tests:** at 1280×800 and 390×750 the positions above; no chip touches another, the title or
       the menu, and all are inside the screen, at 320×568, 360×640, 390×844, 412×915, 430×932, 600×960, 768×1024,
       1024×768, 1280×800, 1440×900, 1920×1080, 3440×1440, 720×450, 640×400, 844×390; on phones everything scales together.
-- [ ] **Step 2:** fail. **Step 3:** implement. **Step 4:** pass, `sheet.test.js` unchanged. **Step 5:** commit
+- [x] **Step 2:** fail. **Step 3:** implement. **Step 4:** pass, `sheet.test.js` unchanged. **Step 5:** commit
       `feat(software): posizioni dei chip su ogni schermo`.
 
 ### Task 9: published projects, for the page
@@ -238,7 +238,7 @@ The stage is at least 360 px high.
 - `projectPhotoUrl(r2PublicUrl, slug, name)`; `softwarePages(doc) → [{ path, title, description, photo }]`: `/software`
   with the tagline first, then one per project with its summary and first photo.
 
-- [ ] Failing tests on 0, 1 and 4 projects, a project without category, photo or GitHub link, network error, preview →
+- [x] Failing tests on 0, 1 and 4 projects, a project without category, photo or GitHub link, network error, preview →
       implement → green → commit `feat(software): i progetti pubblicati per la pagina`.
 
 ### Task 10: board and list
@@ -254,15 +254,15 @@ passage uses it); `<ProjectList projects categories status selectedSlug onSelect
 Copy: eyebrow `Scheda · Carta n. 03`, scale `10 mm`, `Tutti i progetti ↓`, title `Tutti i progetti`, filter `Tutti`,
 states `in arrivo` and `uso personale`, `Nessun progetto per ora`, `I progetti non sono disponibili ora.` with `Riprova`.
 
-- [ ] **Step 1: failing tests:** 3 featured → 3 links to `/software/<slug>` named by title; 1 featured → 2 dashed chips,
+- [x] **Step 1: failing tests:** 3 featured → 3 links to `/software/<slug>` named by title; 1 featured → 2 dashed chips,
       `aria-hidden`; no projects → dashed chips and the empty text; error → board and menu work, "Riprova" reads again
       without a page load; summary hidden on phones; filters only with two or more used categories; the whole row is one
       link; GitHub button only when the site has that link; `<b>` in a title is shown as text.
-- [ ] **Step 2:** fail. **Step 3:** implement. The board shows in one go (`useFirstReveal`, `useFontsReady`), then the
+- [x] **Step 2:** fail. **Step 3:** implement. The board shows in one go (`useFirstReveal`, `useFontsReady`), then the
       chips mount one after the other, once per load, order U1 to U3.
-- [ ] **Step 4:** tests green; in the browser at the 15 sizes of Task 8, with 40-character titles and one 40-letter word:
+- [x] **Step 4:** tests green; in the browser at the 15 sizes of Task 8, with 40-character titles and one 40-letter word:
       no text outside its chip (`scrollWidth <= clientWidth`, same for heights), no sideways scroll.
-- [ ] **Step 5:** commit `feat(software): la scheda e l'elenco dei progetti`.
+- [x] **Step 5:** commit `feat(software): la scheda e l'elenco dei progetti`.
 
 ### Task 11: the menu built from the chip
 
@@ -271,13 +271,13 @@ states `in arrivo` and `uso personale`, `Nessun progetto per ora`, `I progetti n
 **Consumes:** `SiteMenu` with `theme="software"`. **Produces:** `BOARD_MENU_CLOSE_MS = 500`; `menuTraces({ width, height, tiles, origin })`,
 traces for the sheet as measured, so longer names or more entries do not break the drawing.
 
-- [ ] **Step 1: failing tests:** traces stay below the header (title and "Chiudi") and inside the sheet, at 320, 390 and
+- [x] **Step 1: failing tests:** traces stay below the header (title and "Chiudi") and inside the sheet, at 320, 390 and
       640 px wide; they start on the side of the chip; entries, Esc, focus and `data-closing` as in Task 5; the entries
       are as wide as the sheet less its margins; reduced motion → no animation.
-- [ ] **Step 2:** fail. **Step 3:** implement with the look and times of `prova.html` (`.hwm`, `.mod`, `.mt`): ground tiles, traces,
+- [x] **Step 2:** fail. **Step 3:** implement with the look and times of `prova.html` (`.hwm`, `.mod`, `.mt`): ground tiles, traces,
       entries from 0.32 s every 0.09 s, names from 0.58 s, light of the current page last; opens in about 1 s, closes in 0.5 s.
-- [ ] **Step 4:** green; screenshots of the open menu at 390×844 and 1280×800 next to the mock.
-- [ ] **Step 5:** commit `feat(software): il menu che si costruisce dal chip`.
+- [x] **Step 4:** green; screenshots of the open menu at 390×844 and 1280×800 next to the mock.
+- [x] **Step 5:** commit `feat(software): il menu che si costruisce dal chip`.
 
 ### Task 12: the page of a project
 
@@ -285,13 +285,13 @@ traces for the sheet as measured, so longer names or more entries do not break t
 
 **Consumes:** `useOverlayNavigation`, `PersonalDialog` (`theme="software"`), `projectPhotoUrl`.
 
-- [ ] **Step 1: failing tests:** category, title, summary, language, technologies and links only when there; blocks in the
+- [x] **Step 1: failing tests:** category, title, summary, language, technologies and links only when there; blocks in the
       order of the dashboard; line breaks of a text are kept; photo with `width`, `height`, `loading="lazy"`, and
       `alt` = caption or `Immagine di <titolo>`; no blocks → only the top; `/software/none` → "Progetto non trovato" with
       the link to the list; Esc, ×, backdrop and "back" close it and give the focus back; tab title `PackLog — Davide Tarsi`;
       external links with `rel="noopener noreferrer"`.
-- [ ] **Step 2:** fail. **Step 3:** implement; opened from a direct link it waits for the data before "non trovato".
-- [ ] **Step 4:** green. **Step 5:** commit `feat(software): la pagina del progetto sopra la scheda`.
+- [x] **Step 2:** fail. **Step 3:** implement; opened from a direct link it waits for the data before "non trovato".
+- [x] **Step 4:** green. **Step 5:** commit `feat(software): la pagina del progetto sopra la scheda`.
 
 ### Task 13: addresses, shared links, preview
 
@@ -301,12 +301,12 @@ traces for the sheet as measured, so longer names or more entries do not break t
 (`previewPath: '/software'`), `scripts/og/share-image.js` (a list of two images); create `custom/software/og/`
 and `public/og/scheda-software.jpg`; tests of each.
 
-- [ ] **Step 1: failing tests:** the Worker of the site answers `/software/packlog` with its title and image, `/software/none`
+- [x] **Step 1: failing tests:** the Worker of the site answers `/software/packlog` with its title and image, `/software/none`
       404; the sitemap has both project addresses; `og:check` fails when either picture is stale; the dashboard shows
       "Anteprima" in the Software part.
-- [ ] **Step 2:** fail. **Step 3:** implement; `npm run og:build`; the chart's image must keep the same bytes.
-- [ ] **Step 4:** `npm run qa:worker` → pass, with cases added for title, 404 and unreadable document.
-- [ ] **Step 5:** commit `feat(software): titoli, immagini dei link, mappa del sito e anteprima`.
+- [x] **Step 2:** fail. **Step 3:** implement; `npm run og:build`; the chart's image must keep the same bytes.
+- [x] **Step 4:** `npm run qa:worker` → pass, with cases added for title, 404 and unreadable document.
+- [x] **Step 5:** commit `feat(software): titoli, immagini dei link, mappa del sito e anteprima`.
 
 ### Task 14: from photography to software
 
@@ -321,17 +321,17 @@ modify `PhotoAtlas.jsx`, `custom/software/entry.jsx`.
 - `leaveArrival(data)` and `takeArrival()`: `sessionStorage` key `software-arrival`, read once, ignored after 10 s,
   broken or refused by `validate`.
 
-- [ ] **Step 1: failing tests:** at 0 nothing is drawn, at `PASSAGE_MS` every tile is full and every trace has the colour of
+- [x] **Step 1: failing tests:** at 0 nothing is drawn, at `PASSAGE_MS` every tile is full and every trace has the colour of
       the page; the front only moves forward; the nearest traces go first; `takeArrival` as above. In `PhotoAtlas`:
       nothing is loaded before the menu opens; not ready, reduced motion, preview, Ctrl/Cmd click or an open album → plain link;
       ready → layer `aria-hidden`, page `inert`, `location.assign('/software')` once; `pageshow` with `persisted` removes the
       layer; removed after 3 s in any case.
-- [ ] **Step 2:** fail. **Step 3:** implement with the way chosen in Task 1. The layer shows `<Board still>` with the real
+- [x] **Step 2:** fail. **Step 3:** implement with the way chosen in Task 1. The layer shows `<Board still>` with the real
       projects; `/software` with an arrival renders at once from it, without entrance, then reads the data again.
-- [ ] **Step 4:** in Chromium and WebKit, phone and computer: passage, "back", passage again, slow network, no `/api`;
+- [x] **Step 4:** in Chromium and WebKit, phone and computer: passage, "back", passage again, slow network, no `/api`;
       the numbers of Task 1 measured again on the real page; the last frame of the layer against the first of `/software`
       → less than 0.5% of pixels differ. `compare.js` on the photography page → 0.
-- [ ] **Step 5:** commit `feat: il passaggio dalla carta alla scheda`.
+- [x] **Step 5:** commit `feat: il passaggio dalla carta alla scheda`.
 
 ### Task 15: remove what is no longer used, move the QA
 
@@ -346,24 +346,24 @@ unused texts. `docs/drafts/software-projects/` stays.
 keeps the checks), dependencies used only there (`gray-matter`, `js-yaml`, `marked`, `sanitize-html`, checked with `git grep`),
 `config/qa/approved-skips.json`, `README.md`, `eslint.config.js` if it names them.
 
-- [ ] **Step 1:** rename the loopback Vite server used by QA to `scripts/qa/site-preview-server.js`
+- [x] **Step 1:** rename the loopback Vite server used by QA to `scripts/qa/site-preview-server.js`
       (`createSitePreviewServer({ root, port, extraPlugins })`), without the drafts; its tests about loopback, port and
       headers move with it.
-- [ ] **Step 2:** move the checks to the new page: routes `/software` and `/software/packlog` in `public-pages-browser.js`;
+- [x] **Step 2:** move the checks to the new page: routes `/software` and `/software/packlog` in `public-pages-browser.js`;
       cases with 0, 1, 3 and 8 projects, long titles, missing photo, slow and failing API; journeys chart → menu → software →
       project → reload → back; visual, performance and SEO routes; `home-footer-smoke.js` keeps its name and checks the
       footer of `/fotografia`. `/` leaves the lists: the site sends it to `/fotografia`.
-- [ ] **Step 3:** delete, then `git grep` for every removed name → no result outside `docs/`.
-- [ ] **Step 4:** `npm run qa:all` → pass in both engines, axe without violations on board, menu and project.
-- [ ] **Step 5:** commit in two: `test: le prove QA sulla pagina software nuova`, `chore: via il percorso Markdown e la vecchia home`.
+- [x] **Step 3:** delete, then `git grep` for every removed name → no result outside `docs/`.
+- [x] **Step 4:** `npm run qa:all` → pass in both engines, axe without violations on board, menu and project.
+- [x] **Step 5:** commit in two: `test: le prove QA sulla pagina software nuova`, `chore: via il percorso Markdown e la vecchia home`.
       Tell Davide the list of deleted files.
 
 ### Task 16: light the entry, deliver
 
-- [ ] **Step 1:** remove `disabled: true` in `personal-links.js`; tests of the menu updated. Commit
+- [x] **Step 1:** remove `disabled: true` in `personal-links.js`; tests of the menu updated. Commit
       `feat: la voce Software del menu diventa un link`.
-- [ ] **Step 2:** `PUBLIC_SITE_ORIGIN=https://davidetarsi.com npm run ci:build` and `npm run ci:build` → green.
-- [ ] **Step 3:** final review of the whole branch, one pass of fixes, each with its test.
+- [x] **Step 2:** `PUBLIC_SITE_ORIGIN=https://davidetarsi.com npm run ci:build` and `npm run ci:build` → green.
+- [x] **Step 3:** final review of the whole branch, one pass of fixes, each with its test.
 - [ ] **Step 4:** send Davide the screenshots of board, menu, list, project on phone and computer, and the comparison
       of the photography page before and after.
 - [ ] **Step 5:** check that part 1 is on `main`; then the PR link to `staging`. Davide tries it on a real phone,
