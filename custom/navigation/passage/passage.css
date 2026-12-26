@@ -1,0 +1,71 @@
+/* The board while it covers the chart (Passage.jsx, draw.js). Bottom to top: the ground laid tile
+   by tile, the board's own drawing, the lit traces, their lights, the chips. */
+.passage {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  overflow: hidden;
+}
+.passage canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.passage .board {
+  position: static;
+  isolation: auto;
+  background: none;
+}
+.passage :is(.board__drawing, .board__fans) {
+  z-index: 1;
+  opacity: 0;
+}
+.passage [data-layer='traces'] {
+  z-index: 2;
+}
+.passage [data-layer='lights'] {
+  z-index: 3;
+}
+.passage .board > :not(.board__drawing, .board__fans) {
+  z-index: 4;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+/* The traces cool down to the ones of the board underneath, which is the real one from here:
+   the last frame is the first of the page that follows. */
+.passage[data-cooling] :is(.board__drawing, .board__fans) {
+  opacity: 1;
+  transition: opacity 0.5s linear;
+}
+.passage[data-cooling] [data-layer='traces'] {
+  opacity: 0;
+  transition: opacity 0.5s ease-out;
+}
+
+.passage .board > [data-in] {
+  opacity: 1;
+  transition:
+    opacity 0.16s,
+    transform 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+}
+.passage .board-chip:not([data-in]) {
+  transform: translateY(-16px) scale(1.14);
+}
+.passage .board-chip__body > * {
+  opacity: 0;
+}
+.passage [data-in] .board-chip__body > * {
+  opacity: 1;
+  transition: opacity 0.25s 0.3s;
+}
+.passage .board > .board__title[data-in] {
+  transition: opacity 0.35s;
+}
+
+/* The menu folds away over the passage: its shade goes with it, or the light would jump when the
+   menu is gone. Only here, the chart's menu closes as before. */
+body:has(.passage) .personal-dialog[data-closing]::backdrop {
+  opacity: 0;
+  transition: opacity 0.45s;
+}

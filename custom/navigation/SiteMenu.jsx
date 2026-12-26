@@ -19,8 +19,8 @@ import { isPlainPrimary } from './plain-click.js';
  * @param {(dialog: HTMLDialogElement) => (void | (() => void))} [props.onOpened] - Runs before
  *   the first paint; what it returns runs when the menu goes away.
  * @param {import('react').ReactNode} [props.decoration] - Drawn behind the entries.
- * @param {(item: object, event: object) => void} [props.onNavigate] - A plain click on an entry;
- *   it may prevent the change of page.
+ * @param {(item: object, event: object, close: () => void) => void} [props.onNavigate] - A plain
+ *   click on an entry; it may prevent the change of page and close the menu.
  */
 export function SiteMenu({
   id,
@@ -78,7 +78,7 @@ export function SiteMenu({
               href={item.href}
               aria-current={item.current ? 'page' : undefined}
               onClick={event => {
-                if (isPlainPrimary(event)) onNavigate?.(item, event);
+                if (isPlainPrimary(event)) onNavigate?.(item, event, requestClose);
               }}
             >
               {item.label}

@@ -159,6 +159,7 @@ describe('SiteMenu', () => {
     expect(onNavigate).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ href: '/fotografia' }),
       expect.anything(),
+      expect.any(Function),
     );
   });
 });

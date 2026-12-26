@@ -13,6 +13,7 @@ import { ChartMarks } from './chart/ChartMarks.jsx';
 import { islandBounds } from './chart/islands.js';
 import { useMediaQuery } from '../ui/useMediaQuery.js';
 import { useEntrance } from '../navigation/useEntrance.js';
+import { usePassage } from '../navigation/passage/usePassage.jsx';
 import { useFirstReveal } from './useFirstReveal.js';
 import { useFontsReady } from './useFontsReady.js';
 import { chartCards } from './composition/album-layout.js';
@@ -74,7 +75,7 @@ function foldMenu(dialog) {
   };
 }
 
-function AtlasMenu({ onClose, compassRef }) {
+function AtlasMenu({ onClose, compassRef, onNavigate }) {
   return (
     <SiteMenu
       id="photo-atlas-menu"
@@ -84,6 +85,7 @@ function AtlasMenu({ onClose, compassRef }) {
       closeMs={MENU_CLOSE_MS}
       linksClassName="photo-atlas__menu-links"
       onOpened={foldMenu}
+      onNavigate={onNavigate}
     />
   );
 }
@@ -115,6 +117,8 @@ export function PhotoAtlas({
   const stageElementRef = useRef(null);
   const reservedRects = useReservedRects(stageElementRef, geometry, geometryError);
   const compassRef = useRef(null);
+  const rootRef = useRef(null);
+  const passage = usePassage(rootRef);
   const closeMenu = useCallback(() => setOverlayOpen(false), []);
   const focusCatalogueHeading = useCallback(() => {
     const heading = document.getElementById('photo-albums-title');
@@ -172,6 +176,7 @@ export function PhotoAtlas({
 
   function openMenu() {
     if (selectedSlug) return;
+    passage.prepare();
     setOverlayOpen(true);
   }
 
@@ -182,7 +187,9 @@ export function PhotoAtlas({
 
   return (
     <div
+      ref={rootRef}
       className="photo-atlas personal-theme"
+      inert={passage.running}
       data-personal-theme="photography"
       data-revealed={revealed ? '' : undefined}
       data-entrance={entrance ? '' : undefined}
@@ -245,7 +252,9 @@ export function PhotoAtlas({
         />
       </section>
 
-      {overlayOpen && <AtlasMenu onClose={closeMenu} compassRef={compassRef} />}
+      {overlayOpen && (
+        <AtlasMenu onClose={closeMenu} compassRef={compassRef} onNavigate={passage.onNavigate} />
+      )}
 
       {selectedSlug && (
         <AlbumOverlay
@@ -270,6 +279,7 @@ export function PhotoAtlas({
         dialogId="photo-atlas-album"
       />
       <AtlasSources geometry={geometry} geometryError={geometryError} />
+      {passage.layer}
     </div>
   );
 }
