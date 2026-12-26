@@ -35,6 +35,24 @@ afterEach(() => {
   window.history.replaceState({}, '', originalUrl);
 });
 
+describe('the footer of the site', () => {
+  it('comes with the data, with the links of the site', async () => {
+    const place = document.createElement('div');
+    place.id = 'site-footer';
+    document.body.append(place);
+    try {
+      await start(answer(fixture()));
+      await vi.waitFor(() => expect(place.querySelector('.site-footer')).not.toBeNull());
+      expect([...place.querySelectorAll('a')].map(link => link.href)).toEqual(
+        site.links.map(({ url }) => url),
+      );
+    } finally {
+      cleanup();
+      place.remove();
+    }
+  });
+});
+
 describe('the board', () => {
   it('shows the site, its line and the three featured projects, each a link named by its title', async () => {
     const { board } = await start(answer(fixture()));

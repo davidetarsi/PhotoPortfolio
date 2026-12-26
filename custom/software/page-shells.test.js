@@ -6,9 +6,13 @@ import { describe, expect, it } from 'vitest';
 const html = readFileSync(path.join(import.meta.dirname, '../pages/software.html'), 'utf8');
 
 describe('the shell of the software page', () => {
-  it('has the board as its only content: menu and footer are part of the page', () => {
+  it('has the board, whose menu is part of the page, then the footer of the site in the software colours', () => {
     expect(html).toContain('<main id="software-root"></main>');
-    expect(html).not.toMatch(/site-nav|site-footer/);
+    expect(html).not.toMatch(/site-nav/);
+    expect(html).toContain(
+      '<div id="site-footer" class="personal-theme" data-personal-theme="software"></div>',
+    );
+    expect(html.indexOf('id="software-root"')).toBeLessThan(html.indexOf('id="site-footer"'));
     expect(html).toContain('<script type="module" src="/custom/software/entry.jsx"></script>');
   });
 

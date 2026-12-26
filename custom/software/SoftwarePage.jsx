@@ -1,6 +1,7 @@
 import './software-page.css';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { linkKind, siteConfig } from '/src/api/index.js';
+import { useSiteFooter } from '../navigation/footer/site-footer.js';
 import { isPlainPrimary } from '../navigation/plain-click.js';
 import { useEntrance } from '../navigation/useEntrance.js';
 import { useFirstReveal } from '../photography/useFirstReveal.js';
@@ -40,6 +41,7 @@ export function SoftwarePage({ initial = null, initialSlug = null, load = loadSo
   const entrance = useEntrance(revealed && !arrived, ENTRANCE_MS);
 
   const site = data?.site ?? siteConfig;
+  useSiteFooter(data?.site ?? null);
   const doc = data?.projects.ok ? data.projects.doc : software.empty;
   // An address in the background keeps its rows; only the first reading and a retry say "loading".
   const status = data?.projects.ok ? 'ready' : loading ? 'loading' : 'error';
