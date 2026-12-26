@@ -74,6 +74,10 @@ The lightbox keeps the photo hidden (`data-loading` on `.lightbox__img`) until i
 
 The build now writes `dist/page-heads.json`, and the Worker can fill the title and descriptions of a single page with the name and bio saved from the dashboard (see `docs/pages.md`). Nothing changes until you list the page in `assets.run_worker_first` of your `wrangler.json`: without it Cloudflare serves the page as built, as before. Album requests read `page-heads.json` once before the album page: one more asset read, no more Worker requests.
 
+### Pages for a collection of your own
+
+A collection of `custom/worker.js` can declare its public pages with `pageFile`, `pagePaths` and `pages(doc)` (see `docs/dashboard-extensions.md`): the Worker gives each its title, description and photo and adds it to the sitemap. `src/api/index.js` also exports `fetchCollection`, `collectionPhotoUrl` and `isPreview`. A page of `custom/pages.config.js` can set `renderBlocking: true` (see `docs/pages.md`). Nothing changes for a fork that uses none of them.
+
 ### Share images for your own single pages
 
 A single page in `custom/pages.config.js` can now declare `image` (see `docs/pages.md`). Nothing changes for pages without it. A page that declares it gets that `og:image` in the build instead of the one in its HTML.

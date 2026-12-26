@@ -85,7 +85,7 @@ on the photography page, loaded when the menu opens: it covers the chart, then t
   owns the path;
 - `collectionPagePaths(bucket, collections) → Promise<string[]>`, never rejects.
 
-- [ ] **Step 1: failing tests** in `collection-pages.test.js`, on a made-up `recipes` collection:
+- [x] **Step 1: failing tests** in `collection-pages.test.js`, on a made-up `recipes` collection:
 
 ```js
 it('fills title, description, image and address of a page from the published document');
@@ -106,13 +106,13 @@ it('serves a trailing slash like the address without it');
   In `collections.test.js`: start-up error when only some of the three fields are there, when `pageFile` is not
   `/name.html`, when a `pagePaths` entry is not `/name` or `/name/:slug`. In `sitemap.test.js`: the pages of a
   collection are listed once, sorted with the others; with an unreadable document the sitemap still answers 200.
-- [ ] **Step 2:** `npx vitest run src/worker` → the new tests fail.
-- [ ] **Step 3: implement.** In `dispatch`, after `TEMPLATE_ROUTES.pages` and before `servePageWithLiveHead`.
+- [x] **Step 2:** `npx vitest run src/worker` → the new tests fail.
+- [x] **Step 3: implement.** In `dispatch`, after `TEMPLATE_ROUTES.pages` and before `servePageWithLiveHead`.
       `rewriteHead` leaves the tag as built when `meta.image` is `undefined` (an empty string still removes it).
       Canonical follows the rule of the albums (`PUBLIC_SITE_ORIGIN`). `handleSitemapRequest(request, env, { collections = [] } = {})`.
       Only paths matching `pagePaths` are accepted from `pages(doc)`.
-- [ ] **Step 4:** `npm run lint && npm test` → all green, existing tests untouched.
-- [ ] **Step 5: docs and commit.** Three rows in the "A collection" table, the note that the path goes in
+- [x] **Step 4:** `npm run lint && npm test` → all green, existing tests untouched.
+- [x] **Step 5: docs and commit.** Three rows in the "A collection" table, the note that the path goes in
       `run_worker_first`, one entry in `docs/upgrading.md`. Commit `feat(worker): a collection can have its own pages`.
 
 ### Task 3: public pages read a collection
@@ -126,13 +126,13 @@ it('serves a trailing slash like the address without it');
 - `collectionPhotoUrl(r2PublicUrl, collection, slug, name) → string`;
 - `isPreview() → boolean`.
 
-- [ ] **Step 1: failing tests.** Published: reads `/api/data/collections/recipes`; 404 → `NOT_FOUND`; refused by
+- [x] **Step 1: failing tests.** Published: reads `/api/data/collections/recipes`; 404 → `NOT_FOUND`; refused by
       `validate` → `MALFORMED`; photo `https://photos.test/_collections/recipes/bread/a.webp`. Preview: reads
       `/api/admin/draft/collections/recipes`; photo
       `<origin>/api/admin/preview/photo/collections/recipes/bread/a.webp`.
-- [ ] **Step 2:** `npx vitest run src/providers src/api` → fail. **Step 3:** implement. **Step 4:** full suite, lint,
+- [x] **Step 2:** `npx vitest run src/providers src/api` → fail. **Step 3:** implement. **Step 4:** full suite, lint,
       `ALLOW_PLACEHOLDER_CSP=1 npm run build` → green.
-- [ ] **Step 5:** commit `feat(api): public pages can read a collection`, push, send Davide the PR link. After the
+- [x] **Step 5:** commit `feat(api): public pages can read a collection`, push, send Davide the PR link. After the
       merge: `git merge upstream/main` on `feat/pagina-software`, full suite, entry in `docs/upstream-sync-log.md`.
 
 ---
