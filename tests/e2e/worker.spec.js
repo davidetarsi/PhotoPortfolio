@@ -167,7 +167,7 @@ test.afterAll(async () => {
   if (testErrors.length) throw new Error(testErrors.join('\n'));
 });
 
-test('Worker serves public data and its custom About and album asset routes', async ({ page }) => {
+test('Worker serves public data and its contact and album pages', async ({ page }) => {
   await preparePage(page);
   const registeredOrigin = harness.origin;
   evidence.registeredWorkerOrigin = registeredOrigin;
@@ -177,7 +177,7 @@ test('Worker serves public data and its custom About and album asset routes', as
   expect(about?.status()).toBe(200);
   expect(isRegisteredWorkerOrigin(page.url(), registeredOrigin)).toBe(true);
   evidence.finalPageUrls.push(page.url());
-  await expect(page.locator('#about-heading')).toBeVisible();
+  await expect(page.locator('.cartiglio h1')).toBeVisible();
 
   const api = await page.evaluate(async () => {
     const paths = [
@@ -204,7 +204,53 @@ test('Worker serves public data and its custom About and album asset routes', as
   expect(album?.status()).toBe(200);
   expect(isRegisteredWorkerOrigin(page.url(), registeredOrigin)).toBe(true);
   evidence.finalPageUrls.push(page.url());
-  await expect(page.locator('#album-title')).toHaveText('Galleria di prova');
+  await expect(page.locator('#photo-atlas-album h2')).toHaveText('Galleria di prova');
+});
+
+test('Worker gives the board and every project their own head, and 404 to the others', async ({ page }) => {
+  await preparePage(page);
+  // The harness certificate is known to the page only, so the raw answers are read from there.
+  await page.goto(`${harness.origin}/about`);
+  const read = url =>
+    page.evaluate(async path => {
+      const response = await fetch(path);
+      const head = new DOMParser().parseFromString(await response.text(), 'text/html');
+      return {
+        status: response.status,
+        csp: response.headers.get('content-security-policy') ?? '',
+        title: head.title,
+        image: head.querySelector('meta[property="og:image"]')?.content ?? null,
+        blocking: head.querySelector('script[type="module"]')?.getAttribute('blocking'),
+      };
+    }, url);
+  const board = await read('/software');
+  expect(board).toMatchObject({ status: 200, title: 'Software — Davide Tarsi', blocking: 'render' });
+  expect(board.image).toContain('/og/scheda-software.jpg');
+  expect(board.csp).toContain("style-src 'self'");
+  const project = await read('/software/valigia');
+  expect(project).toMatchObject({
+    status: 200,
+    title: 'Valigia — Davide Tarsi',
+    image: 'https://qa-images.invalid/_collections/software/valigia/insieme.webp',
+  });
+  expect((await read('/software/none')).status).toBe(404);
+
+  const violations = [];
+  page.on('console', message => {
+    if (/Content Security Policy/i.test(message.text())) violations.push(message.text());
+  });
+  await page.goto(`${harness.origin}/software/valigia`);
+  await expect(page.locator('#software-project h2')).toHaveText('Valigia');
+  await page.getByRole('button', { name: 'Chiudi il progetto' }).click();
+  await page.locator('[data-board-menu]').click();
+  await expect(page.locator('#board-menu[open]')).toBeVisible();
+  expect(violations).toEqual([]);
+
+  // A document the page cannot read never becomes a 404.
+  await harness.env.BUCKET.put('_collections/software.json', '{"tagline":3}');
+  expect((await read('/software/valigia')).status).toBe(200);
+  await page.goto(`${harness.origin}/software`);
+  await expect(page.locator('#progetti')).toContainText('I progetti non sono disponibili ora.');
 });
 
 test('browser contact form posts to the Worker and stores the message privately', async ({ page }) => {
@@ -234,13 +280,13 @@ test('browser contact form posts to the Worker and stores the message privately'
       resolveRegisteredWorkerUrl(response.url(), harness.origin) === `${harness.origin}/api/contact` &&
       response.request().method() === 'POST',
   );
-  await form.getByRole('button', { name: 'Invia' }).click();
+  await form.locator('.contact-form__submit').click();
   const response = await responsePromise;
   expect(response.status()).toBe(200);
   expect(response.request().postDataJSON()['cf-turnstile-response']).toBe('qa-token');
   evidence.contactPostHasQaToken = true;
   expect(evidence.turnstileScriptMocked).toBe(true);
-  await expect(form.locator('.contact-form__feedback')).toContainText('Messaggio inviato');
+  await expect(form.locator('.contact-form__feedback')).toContainText('Messaggio arrivato');
 
   const messages = (await harness.env.PRIVATE_BUCKET.list()).objects;
   expect(messages).toHaveLength(1);

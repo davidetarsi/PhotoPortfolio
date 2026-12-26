@@ -2,8 +2,6 @@ import { createServer as createHttpServer } from 'node:http';
 import { lstat, mkdir, mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createTestHarness } from 'wrangler';
-import { loadProjects, writeProjectArtifacts } from '../../custom/software/project-content.js';
-import { assertProjectAssets } from '../../custom/software/project-assets.js';
 import { buildViteAssetsIsolated } from './build-assets.js';
 import { installOutboundMocks } from './network.js';
 import { seedPublicData } from './seed.js';
@@ -137,7 +135,11 @@ async function makeHarnessConfig({ root, outDir, notifyUrl, protections }) {
     compatibility_date: '2026-07-07',
     dev: { local_protocol: 'https' },
     main,
-    assets: { directory: assetsDirectory, binding: 'ASSETS' },
+    assets: {
+      directory: assetsDirectory,
+      binding: 'ASSETS',
+      run_worker_first: deployed.assets.run_worker_first,
+    },
     r2_buckets: [
       { binding: 'BUCKET', bucket_name: 'qa-public-assets', remote: false },
       { binding: 'PRIVATE_BUCKET', bucket_name: 'qa-private-messages', remote: false },
@@ -164,9 +166,6 @@ async function makeHarnessConfig({ root, outDir, notifyUrl, protections }) {
 
 async function buildLocalAssets(root, outDir, { protections }) {
   const buildRoot = await mkdtemp(path.join(outDir, '.vite-build-'));
-  const projects = await loadProjects(path.join(root, 'content/projects'));
-  await assertProjectAssets(projects, path.join(root, 'public'));
-  await writeProjectArtifacts(projects, path.join(buildRoot, 'public/generated/software'));
   await writeFile(
     path.join(buildRoot, 'wrangler.json'),
     `${JSON.stringify(

@@ -33,16 +33,18 @@ const filled = () => {
 let stored;
 let calls;
 let stagingAnswer;
+let hasDraft;
 beforeEach(() => {
   stored = filled();
   calls = [];
+  hasDraft = false;
   stagingAnswer = () => Response.json({ ok: true });
   vi.stubGlobal('fetch', async (path, { method = 'GET', body } = {}) => {
     calls.push(`${method} ${path}`);
     if (path === '/api/admin/draft')
       return Response.json({ site: { name: 'D', bio: '', hero: null }, albums: [], hasDraft: false });
     if (path === '/api/admin/draft/status')
-      return Response.json({ hasDraft: false, publishing: false, changes: [] });
+      return Response.json({ hasDraft, publishing: false, changes: [] });
     if (path === PATH && method === 'PUT') {
       const doc = JSON.parse(body);
       const check = software.validate(doc);
@@ -71,6 +73,13 @@ const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { 
 const png = name => new File(['x'], name, { type: 'image/png' });
 
 describe('Progetti', () => {
+  it('previews the draft on the page of the projects', async () => {
+    hasDraft = true;
+    open('/software');
+    const [preview] = await screen.findAllByRole('link', { name: 'Anteprima' });
+    expect(preview.getAttribute('href')).toBe('/software?preview=1');
+  });
+
   it('lists the projects with star, category and state, and puts them in order', async () => {
     open('/software');
     const list = await screen.findByRole('list', { name: t.projects });

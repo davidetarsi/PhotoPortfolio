@@ -14,7 +14,8 @@ const MARKUP = { desktop: { __html: desktopDrawing }, phone: { __html: phoneDraw
 
 const pathOf = points => `M${points.map(point => point.join(' ')).join(' L')}`;
 
-function Background({ background: { drawing, left, top, scale } }) {
+/** The still drawing of the board, behind everything. */
+export function Background({ background: { drawing, left, top, scale } }) {
   const { width, height } = DRAWINGS[drawing];
   return (
     <div
@@ -27,7 +28,7 @@ function Background({ background: { drawing, left, top, scale } }) {
 }
 
 /** The traces that leave the chips: they follow their chip on any screen. */
-function Fans({ chips, drawing }) {
+export function Fans({ chips, drawing }) {
   const { fans } = traces[drawing];
   return (
     <svg className="board__fans" aria-hidden="true">

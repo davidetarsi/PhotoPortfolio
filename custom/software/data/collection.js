@@ -1,6 +1,7 @@
 // The software projects as one document: the rules the dashboard and the Worker share
 // (docs/design/progetti-dashboard.md, docs/dashboard-extensions.md). Bundled in both, so it
-// imports nothing.
+// imports only pages.js, which imports nothing.
+import { softwarePages } from './pages.js';
 
 export const LIMITS = Object.freeze({
   title: 40, // must fit on a chip of the board
@@ -152,6 +153,9 @@ export const software = {
   name: 'software',
   empty: { tagline: '', categories: [], projects: [] },
   validate,
+  pageFile: '/software.html',
+  pagePaths: ['/software', '/software/:slug'],
+  pages: softwarePages,
   photos: doc =>
     doc.projects.flatMap(({ slug, blocks }) =>
       blocks.filter(({ type }) => type === 'photo').map(({ name }) => ({ slug, name })),
