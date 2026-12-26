@@ -6,6 +6,7 @@ import { useEntrance } from '../navigation/useEntrance.js';
 import { useFirstReveal } from '../photography/useFirstReveal.js';
 import { useFontsReady } from '../photography/useFontsReady.js';
 import { Board } from './board/Board.jsx';
+import { BoardMenu } from './board/BoardMenu.jsx';
 import { useBoardLayout } from './board/useBoardLayout.js';
 import { software } from './data/collection.js';
 import { loadSoftware } from './data/public.js';
@@ -28,6 +29,7 @@ export function SoftwarePage({ initial = null, load = loadSoftware }) {
   const menuRef = useRef(null);
   const layout = useBoardLayout(stageRef);
   const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
   const arrived = initial !== null;
   const fontsReady = useFontsReady(data !== null && layout !== null);
   const revealed = useFirstReveal(arrived || (data !== null && fontsReady));
@@ -63,6 +65,7 @@ export function SoftwarePage({ initial = null, load = loadSoftware }) {
         menuButton={{ buttonRef: menuRef, expanded: menuOpen, onOpen: () => setMenuOpen(true) }}
         onAllProjects={goToList}
       />
+      {menuOpen && <BoardMenu onClose={closeMenu} buttonRef={menuRef} />}
       <ProjectList
         projects={doc.projects}
         categories={doc.categories}
