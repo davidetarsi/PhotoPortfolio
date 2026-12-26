@@ -99,6 +99,16 @@ describe('personal design system source contract', () => {
     expect(contrast(theme['--personal-focus'], theme['--personal-surface'])).toBeGreaterThanOrEqual(3);
   });
 
+  it('keeps the footer of the photography page readable on the sea it lies on', () => {
+    const theme = declarations(":where([data-personal-theme='photography'])");
+    const footer = read('../navigation/footer/site-footer.css');
+    expect(footer).toContain('--color-muted: var(--personal-muted)');
+    // The ground of the page shows through: the paper colour of the theme would cut the sea.
+    expect(footer).not.toMatch(/background[\w-]*\s*:/);
+    for (const colour of ['--personal-muted', '--personal-text'])
+      expect(contrast(theme[colour], theme['--personal-chart-sea-3'])).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('keeps the eight category marks readable (3:1) on the sea, the land and the catalogue', () => {
     const theme = declarations(":where([data-personal-theme='photography'])");
     const grounds = [

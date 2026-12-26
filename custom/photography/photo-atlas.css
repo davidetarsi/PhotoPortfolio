@@ -1143,7 +1143,7 @@
 }
 
 /* "Fonti" in the site footer: a link like the others, the credits open below it.
-   The footer sits outside the personal theme, so it uses the footer's own spacing. */
+   It is part of the footer, so it uses the footer's own spacing. */
 .site-footer .photo-atlas__attribution {
   max-width: min(100%, 40rem);
   margin: var(--space-sm) auto 0;

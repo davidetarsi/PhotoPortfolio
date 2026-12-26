@@ -1,7 +1,7 @@
-/* The same footer on every page (site-footer.js): only its colours change, for a page that asks
-   for a theme with data-personal-theme on #site-footer. Without one it keeps the site's own. */
+/* The same footer on every page (site-footer.js): only its colours change, with the theme each
+   page asks for with data-personal-theme on #site-footer. The ground of the page (page-ground.css)
+   shows through. */
 #site-footer[data-personal-theme] {
   --color-text: var(--personal-text);
   --color-muted: var(--personal-muted);
-  background: var(--personal-bg);
 }

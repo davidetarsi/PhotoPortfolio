@@ -57,7 +57,7 @@ describe('PhotoAtlas responsive CSS guards', () => {
     );
   });
 
-  it('keeps "Fonti" in the site footer a 44px target, without the personal tokens it cannot see there', () => {
+  it('keeps "Fonti" in the site footer a 44px target, with the spacing of the footer it is part of', () => {
     const rules = [...css.matchAll(/\.site-footer [^{]*\{([^}]*)\}/g)].map(([, body]) => body);
     expect(rules.length).toBeGreaterThan(0);
     for (const body of rules) expect(body).not.toContain('--personal-');
