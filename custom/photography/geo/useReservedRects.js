@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { sameRects } from './rects.js';
 
 /**
@@ -30,7 +31,10 @@ export function useReservedRects(stageRef, geometry, geometryError) {
       });
       setReservedRects(previous => (sameRects(previous, next) ? previous : next));
     };
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    // At once, before the paint: on phones the sheet takes its size after the first measure, and
+    // the chart would show for a frame around the old one.
+    const measureNow = () => flushSync(measure);
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measureNow) : null;
     observer?.observe(stage);
     stage.querySelectorAll('[data-atlas-reserved]').forEach(element => observer?.observe(element));
     if (!observer) window.addEventListener('resize', measure);

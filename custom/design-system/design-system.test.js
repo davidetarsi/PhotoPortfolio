@@ -150,7 +150,9 @@ describe('page ground before the page script runs', () => {
 
   it('paints the contact page with the photography ground', () => {
     const photography = declarations(":where([data-personal-theme='photography'])");
-    expect(ground('html:has(#contact-root),\nhtml:has(#contact-root) body')).toBe(photography['--personal-bg']);
+    expect(ground('html:has(#contact-root),\nhtml:has(#contact-root) body')).toBe(
+      photography['--personal-bg'],
+    );
   });
 
   it('paints the chart page with the sea of the chart, so the chart rises from its own sea (Davide, 14/12/2026)', () => {

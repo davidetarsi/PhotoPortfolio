@@ -79,6 +79,12 @@
   --personal-menu-shade: rgb(60 45 20 / 38%);
   --personal-menu-lift-near: rgb(60 45 20 / 22%);
   --personal-menu-lift-far: rgb(37 50 56 / 20%);
+  /* The rolled chart that comes down over the board (navigation/passage/unroll/). */
+  --personal-roll-edge: #b7a377;
+  --personal-roll-paper: #f4ead0;
+  --personal-roll-light: #fffaf0;
+  --personal-roll-dark: #98824f;
+  --personal-roll-shadow: rgb(20 14 4 / 45%);
   /* The mask the pencil route is drawn through (chart/ChartMarks.jsx): white shows the route. */
   --personal-chart-mask: #fff;
   /* Category marks (custom/photography/CategoryMark.jsx): the colours of chart signs,

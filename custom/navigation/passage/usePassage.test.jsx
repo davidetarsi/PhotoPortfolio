@@ -4,24 +4,30 @@ import { useRef, useState } from 'react';
 import { SiteMenu } from '../SiteMenu.jsx';
 import { usePassage } from './usePassage.jsx';
 
-const mocks = vi.hoisted(() => ({ preparePassage: vi.fn(), leaveTo: vi.fn(), leaveArrival: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  preparePassage: vi.fn(),
+  prepareUnroll: vi.fn(),
+  leaveTo: vi.fn(),
+  leaveArrival: vi.fn(),
+}));
 vi.mock('./prepare.js', () => ({ preparePassage: mocks.preparePassage }));
+vi.mock('./unroll/prepare.js', () => ({ preparePassage: mocks.prepareUnroll }));
 vi.mock('./leave.js', () => ({ leaveTo: mocks.leaveTo }));
 
 const originalUrl = window.location.href;
 const data = { site: { name: 'Davide' } };
 let arrive;
-function Scene({ onArrive, width }) {
+function Scene({ onArrive, width, going }) {
   arrive = onArrive;
-  return <div data-scene data-width={width} />;
+  return <div data-scene data-width={width} data-going={String(going)} />;
 }
 const ready = () => ({ Passage: Scene, data, leaveArrival: mocks.leaveArrival });
 
-function Page() {
+function Page({ to = '/software' }) {
   const rootRef = useRef(null);
   const buttonRef = useRef(null);
   const [open, setOpen] = useState(false);
-  const passage = usePassage(rootRef);
+  const passage = usePassage(rootRef, to);
   return (
     <div ref={rootRef} data-page inert={passage.running}>
       <button
@@ -53,8 +59,8 @@ const motion = allowed =>
   vi.stubGlobal('matchMedia', query => ({ matches: query.includes('reduce') && !allowed }));
 const scene = () => document.querySelector('[data-scene]');
 const settle = () => act(async () => void (await new Promise(resolve => setTimeout(resolve, 5))));
-async function openMenu() {
-  render(<Page />);
+async function openMenu(props) {
+  render(<Page {...props} />);
   fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
   await settle();
   // Whatever nobody prevents would leave the page: stop it here, after everybody has seen it.
@@ -75,6 +81,7 @@ beforeEach(() => {
   window.history.replaceState({}, '', '/fotografia');
   motion(true);
   mocks.preparePassage.mockReset().mockImplementation(async () => ready());
+  mocks.prepareUnroll.mockReset().mockImplementation(async () => ready());
   mocks.leaveTo.mockReset();
   mocks.leaveArrival.mockReset();
   HTMLDialogElement.prototype.showModal = function () {
@@ -167,5 +174,36 @@ describe('from photography to software', () => {
     expect(scene()).not.toBeNull();
     act(() => vi.advanceTimersByTime(1));
     expect(scene()).toBeNull();
+  });
+});
+
+describe('from software to photography', () => {
+  it('unrolls the chart over the page, then changes page', async () => {
+    window.history.replaceState({}, '', '/software');
+    await openMenu({ to: '/fotografia' });
+    expect(mocks.prepareUnroll).toHaveBeenCalledOnce();
+    expect(mocks.preparePassage).not.toHaveBeenCalled();
+    await follow('/fotografia');
+    expect(prevented).toBe(true);
+    act(() => arrive());
+    expect(mocks.leaveArrival).toHaveBeenCalledExactlyOnceWith(data);
+    expect(mocks.leaveTo).toHaveBeenCalledExactlyOnceWith('/fotografia');
+  });
+
+  it('mounts an early scene behind the open menu, and the page still works', async () => {
+    window.history.replaceState({}, '', '/software');
+    mocks.prepareUnroll.mockImplementation(async () => ({ ...ready(), early: true }));
+    render(<Page to="/fotografia" />);
+    vi.useFakeTimers();
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(1000)));
+    expect(scene()).toBeNull();
+    await act(async () => void (await vi.advanceTimersByTimeAsync(200)));
+    expect(scene().dataset.going).toBe('false');
+    expect(document.querySelector('[data-page]').hasAttribute('inert')).toBe(false);
+    window.addEventListener('click', stop, { once: true });
+    fireEvent.click(document.querySelector('#menu a[href="/fotografia"]'));
+    expect(scene().dataset.going).toBe('true');
+    expect(document.querySelector('[data-page]').hasAttribute('inert')).toBe(true);
   });
 });

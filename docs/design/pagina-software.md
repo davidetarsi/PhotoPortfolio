@@ -101,9 +101,13 @@ Il menu della fotografia resta il foglio di carta di oggi. Quello del software:
   poi si raffreddano fino al colore dello sfondo e restano lì. Sono le piste rade dello sfondo già
   approvato, che non cambia: ognuna si accende quando il fronte la raggiunge, dal capo più vicino al
   chip del menu. Quelle attaccate ai chip brillano di più, quelle di fondo restano tenui.
-- **Da software a fotografia** (in sospeso, decide Davide): la carta nautica si srotola dall'alto sopra
-  la scheda ancora montata, in circa 1,6 s; poi parte l'ingresso che la carta ha già oggi, con titolo,
-  post-it attaccati uno a uno e rotta. Finché non è deciso, si cambia pagina senza animazione.
+- **Da software a fotografia** (approvato il 26/12/2026): la carta nautica si srotola dall'alto sopra
+  la scheda ancora montata, in circa 1,6 s; poi si attaccano titolo e post-it, uno a uno, e la matita
+  disegna la rotta. Quella che scende è la carta vera (`PhotoChart.jsx`), senza titolo e senza post-it.
+  - Si prepara mentre il menu è aperto (`navigation/passage/unroll/`). Se non è pronta, o se gli album
+    non si leggono, si cambia pagina senza animazione.
+  - La fotografia riceve carta e album dalla pagina software (`photography/arrival.js`) e compare solo
+    quando li ha disegnati (`public/passage-hold.js`). Le altre visite non aspettano.
 - Solo scegliendo l'altra pagina dal menu. Con "indietro", verso Contatti, un album o un progetto si
   cambia pagina come oggi. Con "riduzione movimento" non c'è animazione.
 

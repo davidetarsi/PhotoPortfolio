@@ -3,6 +3,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { linkKind, siteConfig } from '/src/api/index.js';
 import { useSiteFooter } from '../navigation/footer/site-footer.js';
 import { isPlainPrimary } from '../navigation/plain-click.js';
+import { usePassage } from '../navigation/passage/usePassage.jsx';
 import { useEntrance } from '../navigation/useEntrance.js';
 import { useFirstReveal } from '../photography/useFirstReveal.js';
 import { useFontsReady } from '../photography/useFontsReady.js';
@@ -34,6 +35,8 @@ export function SoftwarePage({ initial = null, initialSlug = null, load = loadSo
   const menuRef = useRef(null);
   const layout = useBoardLayout(stageRef);
   const [menuOpen, setMenuOpen] = useState(false);
+  const rootRef = useRef(null);
+  const passage = usePassage(rootRef, '/fotografia');
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const arrived = initial !== null;
   const fontsReady = useFontsReady(data !== null && layout !== null);
@@ -59,6 +62,11 @@ export function SoftwarePage({ initial = null, initialSlug = null, load = loadSo
   });
   const shown = { selectedSlug, onSelect: openFromEvent, dialogId: PROJECT_DIALOG };
 
+  const openMenu = () => {
+    passage.prepare();
+    setMenuOpen(true);
+  };
+
   const goToList = useCallback(event => {
     if (!isPlainPrimary(event)) return;
     window.setTimeout(() => {
@@ -70,7 +78,9 @@ export function SoftwarePage({ initial = null, initialSlug = null, load = loadSo
 
   return (
     <div
+      ref={rootRef}
       className="software personal-theme"
+      inert={passage.running}
       data-personal-theme="software"
       data-revealed={revealed ? '' : undefined}
       data-entrance={entrance ? '' : undefined}
@@ -81,10 +91,10 @@ export function SoftwarePage({ initial = null, initialSlug = null, load = loadSo
         layout={layout}
         stageRef={stageRef}
         {...shown}
-        menuButton={{ buttonRef: menuRef, expanded: menuOpen, onOpen: () => setMenuOpen(true) }}
+        menuButton={{ buttonRef: menuRef, expanded: menuOpen, onOpen: openMenu }}
         onAllProjects={goToList}
       />
-      {menuOpen && <BoardMenu onClose={closeMenu} buttonRef={menuRef} />}
+      {menuOpen && <BoardMenu onClose={closeMenu} buttonRef={menuRef} onNavigate={passage.onNavigate} />}
       <ProjectList
         projects={doc.projects}
         categories={doc.categories}
@@ -106,6 +116,7 @@ export function SoftwarePage({ initial = null, initialSlug = null, load = loadSo
           fallbackFocusRef={menuRef}
         />
       )}
+      {passage.layer}
     </div>
   );
 }

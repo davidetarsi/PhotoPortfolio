@@ -4,6 +4,9 @@ import { makeSoftwareFixture } from '../../scripts/qa/software-fixtures.js';
 import { SoftwarePage } from './SoftwarePage.jsx';
 import { software } from './data/collection.js';
 
+const passage = vi.hoisted(() => ({ prepare: vi.fn(async () => null) }));
+vi.mock('../navigation/passage/unroll/prepare.js', () => ({ preparePassage: passage.prepare }));
+
 const site = {
   name: 'Davide Tarsi',
   bio: 'Fotografo sportivo.',
@@ -50,6 +53,31 @@ describe('the footer of the site', () => {
       cleanup();
       place.remove();
     }
+  });
+});
+
+describe('the passage to photography', () => {
+  beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.setAttribute('open', '');
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.removeAttribute('open');
+    };
+  });
+  afterEach(() => {
+    cleanup();
+    delete HTMLDialogElement.prototype.showModal;
+    delete HTMLDialogElement.prototype.close;
+  });
+
+  it('is prepared when the menu opens, not before', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+    passage.prepare.mockClear();
+    const { board } = await start(answer(fixture()));
+    expect(passage.prepare).not.toHaveBeenCalled();
+    fireEvent.click(within(board).getByRole('button', { name: 'Menu' }));
+    await vi.waitFor(() => expect(passage.prepare).toHaveBeenCalledOnce());
   });
 });
 
