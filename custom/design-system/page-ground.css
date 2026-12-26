@@ -19,5 +19,5 @@ html:has(#contact-root) body {
 }
 html:has(#software-root),
 html:has(#software-root) body {
-  background-color: #111c24;
+  background-color: #13283a;
 }

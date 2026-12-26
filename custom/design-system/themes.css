@@ -1,12 +1,12 @@
 :where([data-personal-theme='software'], .personal-nav) {
-  --personal-bg: #111c24;
-  --personal-surface: #1a2b35;
-  --personal-text: #f3f6f4;
-  --personal-muted: #d1dcdf;
-  --personal-accent: #8bd9cb;
-  --personal-focus: #8bd9cb;
-  --personal-border: #829da0;
-  --personal-on-accent: #111c24;
+  --personal-bg: #13283a;
+  --personal-surface: #0b1824;
+  --personal-text: #efe4c8;
+  --personal-muted: #c9bfa5;
+  --personal-accent: #d6b25e;
+  --personal-focus: #d6b25e;
+  --personal-border: #c9a85a;
+  --personal-on-accent: #13283a;
   --personal-shadow-card: 5px 6px 0 rgb(24 46 59 / 8%);
   --personal-shadow-card-hover: 7px 9px 0 rgb(24 46 59 / 11%);
 }
