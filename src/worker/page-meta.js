@@ -60,12 +60,13 @@ function setOrRemoveMeta(html, attr, key, value) {
 }
 
 /**
- * Rewrites the <head> of the built album.html with one album's meta.
+ * Rewrites the <head> of a built page (album.html, a collection's page) with its meta.
  * String functions rather than HTMLRewriter: the head is template-owned and
  * stable, and the tests run in Node, where HTMLRewriter does not exist.
  *
  * @param {string} html - The built album.html.
- * @param {{title: string, description: string, image: string, canonical: string}} meta
+ * @param {{title: string, description: string, image?: string, canonical: string}} meta - An empty
+ *   text removes its tag; an undefined image leaves the one of the built page.
  * @returns {string} The rewritten HTML, or `html` unchanged when it has no </head>.
  */
 export function rewriteHead(html, meta) {
@@ -76,7 +77,7 @@ export function rewriteHead(html, meta) {
   out = setOrRemoveMeta(out, 'name', 'description', meta.description);
   out = setOrRemoveMeta(out, 'property', 'og:description', meta.description);
   out = setOrRemoveMeta(out, 'property', 'og:url', meta.canonical);
-  out = setOrRemoveMeta(out, 'property', 'og:image', meta.image);
+  if (meta.image !== undefined) out = setOrRemoveMeta(out, 'property', 'og:image', meta.image);
 
   out = out.replace(/[ \t]*<link\b[^>]*\brel="canonical"[^>]*>\n?/gi, '');
   if (!meta.canonical) return out;

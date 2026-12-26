@@ -53,7 +53,7 @@ export function validateCustomPages(pages, { fileExists }) {
   const htmls = new Set();
   const normalized = pages.map(page => {
     if (typeof page !== 'object' || page === null) fail('every page must be an object with path and html.');
-    const { path, html, entries, image } = page;
+    const { path, html, entries, image, renderBlocking = false } = page;
     const segments = checkPath(path);
     if (typeof html !== 'string' || !HTML_RE.test(html)) {
       fail(`"${path}": html ${JSON.stringify(html)} must be an .html file under custom/pages/.`);
@@ -68,6 +68,8 @@ export function validateCustomPages(pages, { fileExists }) {
       fail(`"${path}": image must be a site path or an https URL, e.g. '/og/archive.jpg'.`);
     }
 
+    if (typeof renderBlocking !== 'boolean') fail(`"${path}": renderBlocking must be true or false.`);
+
     if (segments[1] === ':slug') {
       if (image !== undefined) fail(`"${path}": only single pages take image; entries carry their own.`);
       if (entries === undefined)
@@ -78,6 +80,7 @@ export function validateCustomPages(pages, { fileExists }) {
         html,
         name: `${segments[0]}-collection`,
         prefix: segments[0],
+        ...(renderBlocking ? { renderBlocking } : {}),
         entries,
       };
     }
@@ -89,6 +92,7 @@ export function validateCustomPages(pages, { fileExists }) {
       name: segments.join('-'),
       outFile: `${segments.join('/')}.html`,
       image,
+      ...(renderBlocking ? { renderBlocking } : {}),
     };
   });
 

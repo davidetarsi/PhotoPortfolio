@@ -9,6 +9,8 @@
 
 A single page can also set `image`, the picture shown when its link is shared: `{ path: '/archive', html: 'custom/pages/archive.html', image: '/og/archive.jpg' }`. Use a path on your site (a file under `public/`) or an `https://` URL. With `PUBLIC_SITE_ORIGIN` set, the build writes it as an absolute `og:image` in place of the one in the HTML; without it, a site path stays relative. Collections take no `image`: each entry has its own.
 
+A page can set `renderBlocking: true`: the browser then shows it only once its script has run, instead of an empty page first (`blocking="render"` on the script; browsers that do not know it ignore it). Use it only for a page whose script draws at once, without waiting for the network. Write the option here: Vite drops the attribute from the HTML.
+
 `entries` is an array, or a function (also async) returning one, of `{ slug, title, description?, image? }`. It runs at build time in Node: read your content from the repo, for example a JSON file under `custom/content/`.
 
 ## Paths

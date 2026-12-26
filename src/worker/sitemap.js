@@ -1,4 +1,5 @@
 import { RESERVED_SLUGS, validateAlbumsShape } from '../shared/content-rules.js';
+import { collectionPagePaths } from './collection-pages.js';
 import { absolutePublicUrl, validatePublicSiteOrigin } from '../shared/public-site-origin.js';
 
 const PATHS_FILE = '/sitemap-paths.json';
@@ -50,8 +51,8 @@ async function readAlbums(bucket) {
   return data.albums;
 }
 
-function serializeSitemap(origin, buildPaths, albums) {
-  const paths = new Set(buildPaths.paths);
+function serializeSitemap(origin, buildPaths, collectionPaths, albums) {
+  const paths = new Set([...buildPaths.paths, ...collectionPaths].sort());
   const taken = new Set([...RESERVED_SLUGS, ...buildPaths.reserved]);
   for (const { slug } of [...albums].sort((left, right) => left.slug.localeCompare(right.slug, 'en'))) {
     if (!taken.has(slug)) paths.add(`/${slug}`);
@@ -63,14 +64,16 @@ function serializeSitemap(origin, buildPaths, albums) {
 }
 
 /**
- * Serves /sitemap.xml: the pages listed at build time plus the albums in R2.
+ * Serves /sitemap.xml: the pages listed at build time, those of the fork's
+ * collections and the albums in R2.
  * Opt-in: without a valid PUBLIC_SITE_ORIGIN it answers 503, since a sitemap needs
  * absolute URLs on the public domain.
  * @param {Request} request
  * @param {{PUBLIC_SITE_ORIGIN?: unknown, ASSETS: Fetcher, BUCKET: R2Bucket}} env
+ * @param {{collections?: Array}} [options] - The fork's collections (collections.js).
  * @returns {Promise<Response>}
  */
-export async function handleSitemapRequest(request, env) {
+export async function handleSitemapRequest(request, env, { collections = [] } = {}) {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return response(request, 'Method Not Allowed', 405, {
       Allow: 'GET, HEAD',
@@ -88,11 +91,12 @@ export async function handleSitemapRequest(request, env) {
   if (!origin) return unavailable(request);
 
   try {
-    const [buildPaths, albums] = await Promise.all([
+    const [buildPaths, albums, collectionPaths] = await Promise.all([
       readBuildPaths(request, env.ASSETS),
       readAlbums(env.BUCKET),
+      collectionPagePaths(env.BUCKET, collections),
     ]);
-    return response(request, serializeSitemap(origin, buildPaths, albums), 200, {
+    return response(request, serializeSitemap(origin, buildPaths, collectionPaths, albums), 200, {
       'Cache-Control': 'public, max-age=0, must-revalidate',
       'Content-Type': 'application/xml; charset=utf-8',
     });
