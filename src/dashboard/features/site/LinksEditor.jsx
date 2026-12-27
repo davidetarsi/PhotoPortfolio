@@ -23,7 +23,7 @@ export function LinksEditor({ links, onChange, onOpen, onClose, side = false }) 
   const listRef = useSortable(move);
   const open = index => {
     setEditing({ index });
-    onOpen();
+    onOpen(links[index]?.area);
   };
   const close = () => {
     setEditing(null);
@@ -31,6 +31,7 @@ export function LinksEditor({ links, onChange, onOpen, onClose, side = false }) 
   };
   const done = link => {
     const { index } = editing;
+    onOpen(link.area);
     onChange(prev => (index === -1 ? [...prev, link] : prev.map((item, i) => (i === index ? link : item))));
     close();
   };
