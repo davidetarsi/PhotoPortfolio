@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
+import geometry from './geo/generated/open-sea.json';
 
 const lifecycle = vi.hoisted(() => ({ start: null }));
 
@@ -21,6 +22,7 @@ vi.mock('/src/api/index.js', () => ({
   fetchConfig: api.fetchConfig,
   fetchManifest: api.fetchManifest,
   slot: api.slot,
+  isPreview: () => false,
   resolveSiteContent: () => ({ name: 'Davide Tarsi', bio: 'Fotografo', heroUrl: '/hero.webp' }),
   resolveAlbums: (result, fallback) =>
     result.ok ? result.data : result.error === 'NOT_FOUND' ? fallback : null,
@@ -103,6 +105,51 @@ afterEach(async () => {
   window.scrollTo = originalScrollTo;
   document.body.replaceChildren();
   delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+});
+
+describe('arriving from the software page', () => {
+  const left = {
+    site: { name: 'Davide Tarsi', bio: 'Fotografo' },
+    r2PublicUrl: 'https://photos.example.test',
+    collection: { albums: [{ slug: 'sport', title: 'Sport', description: '' }], categories: [] },
+    geometry,
+  };
+  const page = () => document.querySelector('.photo-atlas');
+  const arriveWith = () =>
+    sessionStorage.setItem('photography-arrival', JSON.stringify({ at: Date.now(), data: left }));
+  afterEach(() => sessionStorage.clear());
+
+  it('has the chart and the albums at once, then the ones just read', async () => {
+    arriveWith();
+    let resolveSite;
+    api.fetchSite.mockReturnValue(new Promise(resolve => (resolveSite = resolve)));
+    const boot = import('./entry.jsx');
+    await vi.waitFor(() => expect(page()).not.toBeNull(), { timeout: 10_000 });
+    expect(page().dataset.arrived).toMatch(/^(bare|settled)$/);
+    expect(page().hasAttribute('data-revealed')).toBe(true);
+    expect(api.atlasProps.loading).toBe(false);
+    expect(api.atlasProps.cards.map(card => card.slug)).toEqual(['sport']);
+    await act(async () => {
+      resolveSite({ ok: false, error: 'NOT_FOUND' });
+      await boot;
+    });
+    expect(api.atlasProps.cards.map(card => card.slug)).toEqual(['sport', 'around-the-world']);
+    expect(api.atlasProps.arrived).toBe(true);
+  }, 20_000);
+
+  it.each([
+    ['refused', () => api.fetchAlbumCollection.mockResolvedValue({ ok: false, error: 'NETWORK' })],
+    ['lost', () => api.fetchAlbumCollection.mockRejectedValue(new Error('offline'))],
+  ])('keeps what it arrived with when the new reading is %s', async (_name, arrange) => {
+    arriveWith();
+    arrange();
+    await act(async () => {
+      await import('./entry.jsx');
+    });
+    expect(api.atlasProps.cards.map(card => card.slug)).toEqual(['sport']);
+    expect(api.atlasProps.albumsError).toBeNull();
+    expect(api.slot).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('photography entry', () => {

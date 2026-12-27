@@ -26,7 +26,13 @@ const chart = shareImage('carta-nautica.jpg');
 // assets.run_worker_first), and serves /software/<project> with the page of the board
 // (pagePaths in software/data/collection.js).
 export default [
-  { path: '/fotografia', html: 'custom/pages/fotografia.html', image: chart },
+  {
+    path: '/fotografia',
+    html: 'custom/pages/fotografia.html',
+    image: chart,
+    // Only for who arrives from the passage: public/passage-hold.js lifts it for everyone else.
+    renderBlocking: true,
+  },
   {
     path: '/software',
     html: 'custom/pages/software.html',
