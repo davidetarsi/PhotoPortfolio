@@ -154,6 +154,8 @@ Opt-in, nothing changes until you set it: `PUBLIC_SITE_ORIGIN`, the public HTTPS
 - **At build time** (an environment variable of the build, in Workers Builds or your shell), the pages get `<link rel="canonical">` and `og:url`, and the build writes `sitemap-paths.json` with home, about, your custom pages and every entry of your collections.
 - **In the Worker** (`vars.PUBLIC_SITE_ORIGIN` in `wrangler.json`), album pages get their canonical URL on that origin and `/sitemap.xml` lists the build pages plus the albums. Without it `/sitemap.xml` answers 503: a sitemap needs absolute URLs on the public domain.
 
+Since 2026-12-27 the Worker also adds the `Sitemap:` line to `/robots.txt`, on the same origin. Add `"/robots.txt"` to `assets.run_worker_first` in your `wrangler.json`; without it Cloudflare serves the built file, without that line.
+
 An album whose slug is taken by a template route or by the first segment of a custom page is left out of the sitemap.
 
 A page that `public/_redirects` sends elsewhere is left out too (2026-12-06): for example `/ /photos 302` removes `/` from the sitemap. Rewrites (status 200) and rules with `*` or `:placeholder` stay as they are.
