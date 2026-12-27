@@ -21,6 +21,7 @@ describe('public API for custom/', () => {
       'isPreview',
       'linkKind',
       'linkLabel',
+      'linksFor',
       'mergeTexts',
       'mountAlbumGallery',
       'on',

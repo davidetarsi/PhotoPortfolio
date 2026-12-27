@@ -124,6 +124,18 @@ export default {
 
 Site, Messages and Hearts are shared by every area.
 
+### Links of an area
+
+With at least one area, the dashboard asks where each of the site's links shows: in the albums' part, in one area, or everywhere. The choice is saved as `area` on the link (`'main'` for the albums' part, otherwise the area's `id`); a link without it shows everywhere. Your pages choose what to show with `linksFor` of `/src/api/index.js`:
+
+```js
+import { linksFor } from '/src/api/index.js';
+
+const links = linksFor(site.links, 'recipes'); // the links of this area and the ones shown everywhere
+```
+
+The template's own footer shows them all.
+
 ## Your screens
 
 Import from the dashboard only through `/src/dashboard/extension.js`:
