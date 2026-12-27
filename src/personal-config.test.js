@@ -149,8 +149,14 @@ describe('personal site seed configuration', () => {
     }
     // The Worker fills their title and description with site.json (src/worker/page-heads.js),
     // and infra:sync rebuilds wrangler.json from the example: both must list them.
+    // robots.txt gets its Sitemap line there too (src/worker/robots.js).
     for (const config of [wrangler, example]) {
-      expect(config.assets.run_worker_first).toEqual(['/fotografia', '/contatti', '/software']);
+      expect(config.assets.run_worker_first).toEqual([
+        '/robots.txt',
+        '/fotografia',
+        '/contatti',
+        '/software',
+      ]);
     }
   });
 });

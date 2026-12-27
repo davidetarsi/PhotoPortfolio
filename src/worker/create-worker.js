@@ -6,6 +6,7 @@ import { serveAlbumPage } from './album-page.js';
 import { serveCollectionPage } from './collection-pages.js';
 import { servePageWithLiveHead } from './page-heads.js';
 import { handleSitemapRequest } from './sitemap.js';
+import { handleRobotsRequest } from './robots.js';
 import { jsonResponse } from './http.js';
 import { checkCollections } from './collections.js';
 import { TEMPLATE_ROUTES } from '../shared/content-rules.js';
@@ -23,6 +24,7 @@ async function dispatch(request, env, collections) {
   if (pathname === '/api/contact') return handleContactRequest(request, env);
   if (pathname === '/api/hearts') return handleHeartsRequest(request, env);
   if (pathname === '/sitemap.xml') return handleSitemapRequest(request, env, { collections });
+  if (pathname === '/robots.txt') return handleRobotsRequest(request, env);
 
   const page = TEMPLATE_ROUTES.pages[pathname];
   if (page) return env.ASSETS.fetch(new URL(page, url));
