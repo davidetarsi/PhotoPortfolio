@@ -69,9 +69,9 @@ export function SoftwarePage({ initial = null, initialSlug = null, load = loadSo
   const goToList = useCallback(event => {
     if (!isPlainPrimary(event)) return;
     window.setTimeout(() => {
-      const heading = document.getElementById('progetti-title');
-      heading?.focus({ preventScroll: true });
-      heading?.scrollIntoView?.({ block: 'start', behavior: 'auto' });
+      document.getElementById('progetti-title')?.focus({ preventScroll: true });
+      // The section, as the link itself does: the heading keeps the room above it.
+      document.getElementById('progetti')?.scrollIntoView?.({ block: 'start', behavior: 'auto' });
     }, 0);
   }, []);
 

@@ -119,6 +119,18 @@ describe('the board', () => {
     expect(document.getElementById('progetti')).not.toBeNull();
   });
 
+  it('goes down to the start of the list, room above the heading included', async () => {
+    const { board } = await start(answer(fixture()));
+    const list = document.getElementById('progetti');
+    const heading = document.getElementById('progetti-title');
+    list.scrollIntoView = vi.fn();
+    heading.scrollIntoView = vi.fn();
+    fireEvent.click(board.querySelector('a[href="#progetti"]'));
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    expect(list.scrollIntoView).toHaveBeenCalledOnce();
+    expect(heading.scrollIntoView).not.toHaveBeenCalled();
+  });
+
   it('shows in one go once the projects are in', async () => {
     // Early in the page's life: past the cap of useFirstReveal it would show anyway.
     vi.spyOn(performance, 'now').mockReturnValue(100);
