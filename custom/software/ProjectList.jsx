@@ -80,7 +80,6 @@ export function Language({ name }) {
  * @param {(slug: string, event: object) => void} [props.onSelect]
  * @param {string} [props.dialogId]
  * @param {() => void} props.onRetry
- * @param {string | null} props.githubUrl
  */
 export function ProjectList({
   projects,
@@ -90,7 +89,6 @@ export function ProjectList({
   onSelect,
   dialogId,
   onRetry,
-  githubUrl,
 }) {
   const filter = useAddressFilter({
     page: projectAddress.home,
@@ -131,19 +129,6 @@ export function ProjectList({
             ))}
           </ul>
         </>
-      )}
-      {githubUrl && (
-        <p className="software-list__foot">
-          <a
-            className="software-list__button"
-            href={githubUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={t.githubLabel}
-          >
-            {t.github}
-          </a>
-        </p>
       )}
     </section>
   );

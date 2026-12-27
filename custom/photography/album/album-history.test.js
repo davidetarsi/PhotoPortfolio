@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createAlbumHistory, parseAlbumSlug } from './album-history.js';
+import { createOverlayHistory } from '../../navigation/overlay/overlay-history.js';
+import { albumAddress, parseAlbumSlug } from './album-history.js';
+
+// The albums wire overlay history with albumAddress (see useAlbumNavigation.js):
+// these tests drive the same pairing.
+const createAlbumHistory = options => createOverlayHistory({ ...options, ...albumAddress });
 
 function createFakeWindow(
   initialUrl = 'https://portfolio.test/fotografia#photo-albums',

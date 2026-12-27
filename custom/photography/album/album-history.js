@@ -1,5 +1,4 @@
 import { RESERVED_SLUGS, SLUG_RE } from '/src/shared/content-rules.js';
-import { createOverlayHistory } from '../../navigation/overlay/overlay-history.js';
 
 export function parseAlbumSlug(pathname) {
   const match = typeof pathname === 'string' ? /^\/([a-z0-9][a-z0-9-]*)\/?$/.exec(pathname) : null;
@@ -19,7 +18,3 @@ export const albumAddress = Object.freeze({
   pathFor: slug => (slug ? `/${slug}` : '/fotografia'),
   parseSlug: parseAlbumSlug,
 });
-
-export function createAlbumHistory(options) {
-  return createOverlayHistory({ ...options, ...albumAddress });
-}

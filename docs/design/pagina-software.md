@@ -56,7 +56,9 @@ Aspetto e costruzione animata approvati sulla prova "D · La scheda madre", copi
   descrizione breve, linguaggio con il suo pallino. L'intera riga apre il progetto.
 - Filtri: Tutti e le categorie che hanno almeno un progetto. Stanno nell'indirizzo
   (`/software?categoria=app`), come per le serie. Con meno di due categorie usate non compaiono.
-- In fondo solo il pulsante GitHub, preso dai link del sito in dashboard. Senza quel link non c'è.
+- In fondo non c'è nessun pulsante: GitHub sta nel footer. Ogni link del sito ha in dashboard la
+  scelta "Mostra in: Fotografia / Software / Entrambe" (approvata il 27/12/2026), e ogni footer
+  mostra solo i suoi.
 
 ### La pagina del progetto
 
@@ -101,9 +103,13 @@ Il menu della fotografia resta il foglio di carta di oggi. Quello del software:
   poi si raffreddano fino al colore dello sfondo e restano lì. Sono le piste rade dello sfondo già
   approvato, che non cambia: ognuna si accende quando il fronte la raggiunge, dal capo più vicino al
   chip del menu. Quelle attaccate ai chip brillano di più, quelle di fondo restano tenui.
-- **Da software a fotografia** (in sospeso, decide Davide): la carta nautica si srotola dall'alto sopra
-  la scheda ancora montata, in circa 1,6 s; poi parte l'ingresso che la carta ha già oggi, con titolo,
-  post-it attaccati uno a uno e rotta. Finché non è deciso, si cambia pagina senza animazione.
+- **Da software a fotografia** (approvato il 26/12/2026): la carta nautica si srotola dall'alto sopra
+  la scheda ancora montata, in circa 1,6 s; poi si attaccano titolo e post-it, uno a uno, e la matita
+  disegna la rotta. Quella che scende è la carta vera (`PhotoChart.jsx`), senza titolo e senza post-it.
+  - Si prepara mentre il menu è aperto (`navigation/passage/unroll/`). Se non è pronta, o se gli album
+    non si leggono, si cambia pagina senza animazione.
+  - La fotografia riceve carta e album dalla pagina software (`photography/arrival.js`) e compare solo
+    quando li ha disegnati (`public/passage-hold.js`). Le altre visite non aspettano.
 - Solo scegliendo l'altra pagina dal menu. Con "indietro", verso Contatti, un album o un progetto si
   cambia pagina come oggi. Con "riduzione movimento" non c'è animazione.
 

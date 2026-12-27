@@ -1,8 +1,9 @@
 import './software-page.css';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { linkKind, siteConfig } from '/src/api/index.js';
+import { siteConfig } from '/src/api/index.js';
 import { useSiteFooter } from '../navigation/footer/site-footer.js';
 import { isPlainPrimary } from '../navigation/plain-click.js';
+import { usePassage } from '../navigation/passage/usePassage.jsx';
 import { useEntrance } from '../navigation/useEntrance.js';
 import { useFirstReveal } from '../photography/useFirstReveal.js';
 import { useFontsReady } from '../photography/useFontsReady.js';
@@ -34,6 +35,8 @@ export function SoftwarePage({ initial = null, initialSlug = null, load = loadSo
   const menuRef = useRef(null);
   const layout = useBoardLayout(stageRef);
   const [menuOpen, setMenuOpen] = useState(false);
+  const rootRef = useRef(null);
+  const passage = usePassage(rootRef, '/fotografia');
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const arrived = initial !== null;
   const fontsReady = useFontsReady(data !== null && layout !== null);
@@ -41,11 +44,10 @@ export function SoftwarePage({ initial = null, initialSlug = null, load = loadSo
   const entrance = useEntrance(revealed && !arrived, ENTRANCE_MS);
 
   const site = data?.site ?? siteConfig;
-  useSiteFooter(data?.site ?? null);
+  useSiteFooter(data?.site ?? null, 'software');
   const doc = data?.projects.ok ? data.projects.doc : software.empty;
   // An address in the background keeps its rows; only the first reading and a retry say "loading".
   const status = data?.projects.ok ? 'ready' : loading ? 'loading' : 'error';
-  const githubUrl = site.links?.find(({ url }) => linkKind(url) === 'github')?.url ?? null;
 
   const slugs = useMemo(() => doc.projects.map(({ slug }) => slug), [doc]);
   const focusMenu = useCallback(() => menuRef.current?.focus({ preventScroll: true }), []);
@@ -59,18 +61,25 @@ export function SoftwarePage({ initial = null, initialSlug = null, load = loadSo
   });
   const shown = { selectedSlug, onSelect: openFromEvent, dialogId: PROJECT_DIALOG };
 
+  const openMenu = () => {
+    passage.prepare();
+    setMenuOpen(true);
+  };
+
   const goToList = useCallback(event => {
     if (!isPlainPrimary(event)) return;
     window.setTimeout(() => {
-      const heading = document.getElementById('progetti-title');
-      heading?.focus({ preventScroll: true });
-      heading?.scrollIntoView?.({ block: 'start', behavior: 'auto' });
+      document.getElementById('progetti-title')?.focus({ preventScroll: true });
+      // The section, as the link itself does: the heading keeps the room above it.
+      document.getElementById('progetti')?.scrollIntoView?.({ block: 'start', behavior: 'auto' });
     }, 0);
   }, []);
 
   return (
     <div
+      ref={rootRef}
       className="software personal-theme"
+      inert={passage.running}
       data-personal-theme="software"
       data-revealed={revealed ? '' : undefined}
       data-entrance={entrance ? '' : undefined}
@@ -81,16 +90,15 @@ export function SoftwarePage({ initial = null, initialSlug = null, load = loadSo
         layout={layout}
         stageRef={stageRef}
         {...shown}
-        menuButton={{ buttonRef: menuRef, expanded: menuOpen, onOpen: () => setMenuOpen(true) }}
+        menuButton={{ buttonRef: menuRef, expanded: menuOpen, onOpen: openMenu }}
         onAllProjects={goToList}
       />
-      {menuOpen && <BoardMenu onClose={closeMenu} buttonRef={menuRef} />}
+      {menuOpen && <BoardMenu onClose={closeMenu} buttonRef={menuRef} onNavigate={passage.onNavigate} />}
       <ProjectList
         projects={doc.projects}
         categories={doc.categories}
         status={status}
         onRetry={retry}
-        githubUrl={githubUrl}
         {...shown}
       />
       {selectedSlug && (
@@ -106,6 +114,7 @@ export function SoftwarePage({ initial = null, initialSlug = null, load = loadSo
           fallbackFocusRef={menuRef}
         />
       )}
+      {passage.layer}
     </div>
   );
 }

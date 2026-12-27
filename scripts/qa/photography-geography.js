@@ -196,10 +196,7 @@ export async function inspectPhotographyGeography(page, { bounds, expectedSlugs 
     })),
   );
   const atlasJson = JSON.parse(
-    await readFile(
-      new URL('../../custom/photography/geo/generated/open-sea.json', import.meta.url),
-      'utf8',
-    ),
+    await readFile(new URL('../../custom/photography/geo/generated/open-sea.json', import.meta.url), 'utf8'),
   );
   const samples = [
     [15.995779, 43.503363],

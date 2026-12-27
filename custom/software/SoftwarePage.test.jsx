@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { makeSoftwareFixture } from '../../scripts/qa/software-fixtures.js';
 import { SoftwarePage } from './SoftwarePage.jsx';
 import { software } from './data/collection.js';
+
+const passage = vi.hoisted(() => ({ prepare: vi.fn(async () => null) }));
+vi.mock('../navigation/passage/unroll/prepare.js', () => ({ preparePassage: passage.prepare }));
 
 const site = {
   name: 'Davide Tarsi',
@@ -53,6 +56,31 @@ describe('the footer of the site', () => {
   });
 });
 
+describe('the passage to photography', () => {
+  beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.setAttribute('open', '');
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.removeAttribute('open');
+    };
+  });
+  afterEach(() => {
+    cleanup();
+    delete HTMLDialogElement.prototype.showModal;
+    delete HTMLDialogElement.prototype.close;
+  });
+
+  it('is prepared when the menu opens, not before', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+    passage.prepare.mockClear();
+    const { board } = await start(answer(fixture()));
+    expect(passage.prepare).not.toHaveBeenCalled();
+    fireEvent.click(within(board).getByRole('button', { name: 'Menu' }));
+    await vi.waitFor(() => expect(passage.prepare).toHaveBeenCalledOnce());
+  });
+});
+
 describe('the board', () => {
   it('shows the site, its line and the three featured projects, each a link named by its title', async () => {
     const { board } = await start(answer(fixture()));
@@ -89,6 +117,18 @@ describe('the board', () => {
     expect(menu.getAttribute('aria-expanded')).toBe('false');
     expect(board.querySelector('a[href="#progetti"]')).not.toBeNull();
     expect(document.getElementById('progetti')).not.toBeNull();
+  });
+
+  it('goes down to the start of the list, room above the heading included', async () => {
+    const { board } = await start(answer(fixture()));
+    const list = document.getElementById('progetti');
+    const heading = document.getElementById('progetti-title');
+    list.scrollIntoView = vi.fn();
+    heading.scrollIntoView = vi.fn();
+    fireEvent.click(board.querySelector('a[href="#progetti"]'));
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    expect(list.scrollIntoView).toHaveBeenCalledOnce();
+    expect(heading.scrollIntoView).not.toHaveBeenCalled();
   });
 
   it('shows in one go once the projects are in', async () => {
@@ -196,14 +236,18 @@ describe('the list', () => {
     expect(projectLinks()).toHaveLength(8);
   });
 
-  it('ends with GitHub when the site has that link, and without it otherwise', async () => {
-    await start(answer(fixture()));
-    const link = screen.getByRole('link', { name: /^GitHub/ });
-    expect(link.getAttribute('href')).toBe('https://github.com/davidetarsi');
-    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+  it('leaves GitHub to the footer, with the links of this section', async () => {
+    const place = document.body.appendChild(document.createElement('div'));
+    place.id = 'site-footer';
+    const links = [
+      { url: 'https://instagram.com/x', area: 'main' },
+      { url: 'https://github.com/davidetarsi', area: 'software' },
+    ];
+    await start({ ...answer(fixture()), site: { ...site, links } });
+    await waitFor(() => expect(place.querySelectorAll('a')).toHaveLength(1));
+    expect(screen.getAllByRole('link', { name: /^GitHub/ })).toEqual([place.querySelector('a')]);
     cleanup();
-    await start({ ...answer(fixture()), site: { ...site, links: [] } });
-    expect(screen.queryByRole('link', { name: /^GitHub/ })).toBeNull();
+    place.remove();
   });
 
   it('shows texts as they are written, never as HTML', async () => {

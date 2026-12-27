@@ -99,8 +99,6 @@ export const personalTexts = {
       filtersLabel: 'Filtra i progetti per categoria',
       allCategories: 'Tutti',
       filterStatus: (category, count) => `${category}: ${count} ${count === 1 ? 'progetto' : 'progetti'}`,
-      github: 'GitHub ↗',
-      githubLabel: 'GitHub, si apre in una nuova scheda',
     },
     status: { upcoming: 'in arrivo', personal: 'uso personale' },
     page: {

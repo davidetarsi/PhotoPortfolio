@@ -1,0 +1,84 @@
+/* The nautical chart that unrolls over the board (Unroll.jsx). The sheet comes down with the tube
+   at its foot; inside its window the chart moves up by the same amount, so it stays still while
+   the window uncovers it. Only transforms, on layers of their own: the chart is painted once. */
+.unroll {
+  --unroll-tube: 54px;
+  --unroll-shadow: 40px;
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  overflow: hidden;
+}
+.unroll__sheet,
+.unroll__still {
+  width: 100%;
+  will-change: transform;
+}
+.unroll__sheet {
+  position: absolute;
+  inset: 0;
+  transform: translateY(calc(-100% - var(--unroll-tube) - var(--unroll-shadow)));
+}
+.unroll__window {
+  height: 100%;
+  overflow: hidden;
+  /* Below the chart, where a phone has hidden its address bar, the sea goes on. */
+  background: var(--personal-chart-sea-3);
+}
+.unroll__still {
+  height: 100%;
+  transform: translateY(calc(100% + var(--unroll-tube) + var(--unroll-shadow)));
+}
+.unroll__tube {
+  position: absolute;
+  top: 100%;
+  right: -6px;
+  left: -6px;
+  height: var(--unroll-tube);
+  border-radius: 3px;
+  background: linear-gradient(
+    180deg,
+    var(--personal-roll-edge) 0%,
+    var(--personal-roll-paper) 26%,
+    var(--personal-roll-light) 42%,
+    var(--personal-roll-paper) 62%,
+    var(--personal-roll-dark) 100%
+  );
+  box-shadow: 0 12px 24px var(--personal-roll-shadow);
+  transform-origin: top;
+  will-change: transform;
+}
+/* The title block is laid on the chart by the page that follows, which starts without it. */
+.unroll .photo-atlas__intro {
+  opacity: 0;
+}
+
+.unroll[data-rolling] :is(.unroll__sheet, .unroll__still) {
+  animation: unroll-down 1.6s cubic-bezier(0.45, 0.05, 0.35, 1) 0.15s forwards;
+}
+/* The paper left on the tube gets less and less. */
+.unroll[data-rolling] .unroll__tube {
+  animation: unroll-thin 1.6s cubic-bezier(0.45, 0.05, 0.35, 1) 0.15s forwards;
+}
+@keyframes unroll-down {
+  to {
+    transform: none;
+  }
+}
+@keyframes unroll-thin {
+  to {
+    transform: scaleY(0.55);
+  }
+}
+
+@media (max-width: 600px) {
+  .unroll {
+    --unroll-tube: 44px;
+  }
+}
+
+/* The menu closes over the passage: its shade goes with it (as in passage.css). */
+body:has(.unroll[data-going]) .personal-dialog[data-closing]::backdrop {
+  opacity: 0;
+  transition: opacity 0.45s;
+}

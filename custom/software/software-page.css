@@ -147,9 +147,6 @@
 .software-list__message p {
   margin: 0 0 var(--personal-space-4);
 }
-.software-list__foot {
-  margin: 36px 0 0;
-}
 .software-list__button {
   display: inline-flex;
   min-height: var(--personal-target);

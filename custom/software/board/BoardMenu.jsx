@@ -87,7 +87,7 @@ function Build({ buttonRef }) {
 }
 
 /** The menu of the software page: it builds itself out of the chip that opens it. */
-export function BoardMenu({ onClose, buttonRef }) {
+export function BoardMenu({ onClose, buttonRef, onNavigate }) {
   return (
     <SiteMenu
       id="board-menu"
@@ -96,6 +96,7 @@ export function BoardMenu({ onClose, buttonRef }) {
       onClose={onClose}
       buttonRef={buttonRef}
       closeMs={BOARD_MENU_CLOSE_MS}
+      onNavigate={onNavigate}
       linksClassName="board-sheet__links"
       decoration={<Build buttonRef={buttonRef} />}
     />
