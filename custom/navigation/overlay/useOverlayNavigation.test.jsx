@@ -48,12 +48,14 @@ const click = () => ({
   preventDefault: vi.fn(),
   currentTarget: document.body,
 });
-const back = async () => {
-  await act(async () => {
-    window.history.back();
-    await new Promise(resolve => window.setTimeout(resolve, 20));
+/** Does what goes back in the history, and waits until the page has gone back. */
+const goingBack = go =>
+  act(async () => {
+    const gone = new Promise(resolve => window.addEventListener('popstate', resolve, { once: true }));
+    go();
+    await gone;
   });
-};
+const back = () => goingBack(() => window.history.back());
 
 beforeEach(() => vi.spyOn(window, 'scrollTo').mockImplementation(() => {}));
 afterEach(() => {
@@ -92,10 +94,7 @@ describe('overlays with their own address, on the software page', () => {
     act(() => void result.current.openFromEvent('packlog', click()));
     expect(address()).toBe('/software/packlog');
     expect(result.current.filter.active).toBe('app');
-    await act(async () => {
-      result.current.close();
-      await new Promise(resolve => window.setTimeout(resolve, 20));
-    });
+    await goingBack(() => result.current.close());
     expect(address()).toBe('/software?categoria=app');
     expect(result.current.filter.active).toBe('app');
   });

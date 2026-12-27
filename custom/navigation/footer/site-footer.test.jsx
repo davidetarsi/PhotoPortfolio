@@ -7,7 +7,7 @@ const container = () => document.getElementById('site-footer');
 const hrefs = () => [...container().querySelectorAll('a')].map(link => link.getAttribute('href'));
 
 function Page({ site: value }) {
-  useSiteFooter(value);
+  useSiteFooter(value, 'main');
   return null;
 }
 const settle = () => act(async () => new Promise(resolve => setTimeout(resolve, 20)));
@@ -22,11 +22,26 @@ afterEach(() => {
 
 describe('the site footer', () => {
   it("shows the copyright and the site's links, and goes away when destroyed", async () => {
-    const handle = await mountSiteFooter(site(['https://instagram.com/x']));
+    const handle = await mountSiteFooter(site(['https://instagram.com/x']), 'main');
     expect(container().querySelector('footer.site-footer').textContent).toContain('©');
     expect(hrefs()).toEqual(['https://instagram.com/x']);
     handle.destroy();
     expect(container().childElementCount).toBe(0);
+  });
+
+  it('shows the links of its section and the ones shown in both', async () => {
+    const all = {
+      links: [
+        { url: 'https://instagram.com/x', area: 'main' },
+        { url: 'https://github.com/x', area: 'software' },
+        { url: 'mailto:a@b.c' },
+      ],
+    };
+    const photography = await mountSiteFooter(all, 'main');
+    expect(hrefs()).toEqual(['https://instagram.com/x', 'mailto:a@b.c']);
+    photography.destroy();
+    await mountSiteFooter(all, 'software');
+    expect(hrefs()).toEqual(['https://github.com/x', 'mailto:a@b.c']);
   });
 
   it('waits for the site, follows it when it changes and leaves with the page', async () => {

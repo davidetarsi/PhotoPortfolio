@@ -1,6 +1,6 @@
 import './software-page.css';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { linkKind, siteConfig } from '/src/api/index.js';
+import { siteConfig } from '/src/api/index.js';
 import { useSiteFooter } from '../navigation/footer/site-footer.js';
 import { isPlainPrimary } from '../navigation/plain-click.js';
 import { usePassage } from '../navigation/passage/usePassage.jsx';
@@ -44,11 +44,10 @@ export function SoftwarePage({ initial = null, initialSlug = null, load = loadSo
   const entrance = useEntrance(revealed && !arrived, ENTRANCE_MS);
 
   const site = data?.site ?? siteConfig;
-  useSiteFooter(data?.site ?? null);
+  useSiteFooter(data?.site ?? null, 'software');
   const doc = data?.projects.ok ? data.projects.doc : software.empty;
   // An address in the background keeps its rows; only the first reading and a retry say "loading".
   const status = data?.projects.ok ? 'ready' : loading ? 'loading' : 'error';
-  const githubUrl = site.links?.find(({ url }) => linkKind(url) === 'github')?.url ?? null;
 
   const slugs = useMemo(() => doc.projects.map(({ slug }) => slug), [doc]);
   const focusMenu = useCallback(() => menuRef.current?.focus({ preventScroll: true }), []);
@@ -100,7 +99,6 @@ export function SoftwarePage({ initial = null, initialSlug = null, load = loadSo
         categories={doc.categories}
         status={status}
         onRetry={retry}
-        githubUrl={githubUrl}
         {...shown}
       />
       {selectedSlug && (

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { makeSoftwareFixture } from '../../scripts/qa/software-fixtures.js';
 import { SoftwarePage } from './SoftwarePage.jsx';
 import { software } from './data/collection.js';
@@ -224,14 +224,18 @@ describe('the list', () => {
     expect(projectLinks()).toHaveLength(8);
   });
 
-  it('ends with GitHub when the site has that link, and without it otherwise', async () => {
-    await start(answer(fixture()));
-    const link = screen.getByRole('link', { name: /^GitHub/ });
-    expect(link.getAttribute('href')).toBe('https://github.com/davidetarsi');
-    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+  it('leaves GitHub to the footer, with the links of this section', async () => {
+    const place = document.body.appendChild(document.createElement('div'));
+    place.id = 'site-footer';
+    const links = [
+      { url: 'https://instagram.com/x', area: 'main' },
+      { url: 'https://github.com/davidetarsi', area: 'software' },
+    ];
+    await start({ ...answer(fixture()), site: { ...site, links } });
+    await waitFor(() => expect(place.querySelectorAll('a')).toHaveLength(1));
+    expect(screen.getAllByRole('link', { name: /^GitHub/ })).toEqual([place.querySelector('a')]);
     cleanup();
-    await start({ ...answer(fixture()), site: { ...site, links: [] } });
-    expect(screen.queryByRole('link', { name: /^GitHub/ })).toBeNull();
+    place.remove();
   });
 
   it('shows texts as they are written, never as HTML', async () => {

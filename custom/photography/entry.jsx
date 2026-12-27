@@ -67,7 +67,7 @@ async function boot() {
       window.history.replaceState(null, '', redirect);
       initialAlbumSlug = null;
     }
-    await owner.track(mountSiteFooter(site));
+    await owner.track(mountSiteFooter(site, 'main'));
     if (arrival && albums === null) {
       render(arrivedAtlas());
       return;
@@ -84,7 +84,7 @@ async function boot() {
     );
   } catch {
     // The compass navigation stays available even without the optional chrome.
-    await owner.track(mountSiteFooter(arrival?.site ?? siteConfig));
+    await owner.track(mountSiteFooter(arrival?.site ?? siteConfig, 'main'));
     render(
       arrival
         ? arrivedAtlas()
