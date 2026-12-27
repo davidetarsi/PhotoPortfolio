@@ -56,7 +56,9 @@ Aspetto e costruzione animata approvati sulla prova "D · La scheda madre", copi
   descrizione breve, linguaggio con il suo pallino. L'intera riga apre il progetto.
 - Filtri: Tutti e le categorie che hanno almeno un progetto. Stanno nell'indirizzo
   (`/software?categoria=app`), come per le serie. Con meno di due categorie usate non compaiono.
-- In fondo solo il pulsante GitHub, preso dai link del sito in dashboard. Senza quel link non c'è.
+- In fondo non c'è nessun pulsante: GitHub sta nel footer. Ogni link del sito ha in dashboard la
+  scelta "Mostra in: Fotografia / Software / Entrambe" (approvata il 27/12/2026), e ogni footer
+  mostra solo i suoi.
 
 ### La pagina del progetto
 
