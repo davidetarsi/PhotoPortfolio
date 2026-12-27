@@ -21,6 +21,7 @@ vi.mock('/src/api/index.js', () => ({
   fetchAlbumCollection: api.fetchAlbumCollection,
   fetchConfig: api.fetchConfig,
   fetchManifest: api.fetchManifest,
+  linksFor: links => links ?? [],
   slot: api.slot,
   isPreview: () => false,
   resolveSiteContent: () => ({ name: 'Davide Tarsi', bio: 'Fotografo', heroUrl: '/hero.webp' }),
