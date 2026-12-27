@@ -11,6 +11,7 @@ vi.mock('../../lib/custom-dashboard.js', () => {
     label,
     sections: [{ path: `/${id}`, label, icon: 'M4 6h16' }],
     routes: [{ path: id, element: null }],
+    previewPath: `/${id}`,
   });
   return { customDashboard: { default: { mainLabel: 'Photos', areas: [area('recipes', 'Recipes')] } } };
 });
@@ -78,6 +79,17 @@ describe('where a link shows, on a site with more areas', () => {
     await waitFor(() =>
       expect(saved()).toEqual([{ url: 'https://github.com/d', label: 'Code', area: 'recipes' }]),
     );
+  });
+
+  it('shows in the preview the page the link is on', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+    renderLinks([{ url: 'https://github.com/d', area: 'recipes' }]);
+    const page = () => screen.getByTitle(t.previewTitle).getAttribute('src');
+    const sheet = await openLink(/^GitHub/);
+    expect(page()).toBe('/recipes?preview=1');
+    fireEvent.click(choice(sheet, 'Photos'));
+    done(sheet);
+    await waitFor(() => expect(page()).toBe('/?preview=1'));
   });
 
   it('goes back to everywhere, leaving no area behind', async () => {

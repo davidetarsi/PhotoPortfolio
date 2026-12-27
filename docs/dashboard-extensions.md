@@ -120,7 +120,7 @@ export default {
 | `collection` | optional: the collection whose changes and problems this area names |
 | `describeChange(change)`, `describeProblem(problem)` | optional: one line of text, or nothing to use the generic one |
 | `sitePanel` | optional: an element shown at the end of the Site screen |
-| `previewPath` | optional: the page "Preview" opens, with `?preview=1`. Without it the button is hidden in this area |
+| `previewPath` | optional: the page "Preview" opens, with `?preview=1`; the Site screen shows it while a link of this area is edited. Without it the button is hidden in this area |
 
 Site, Messages and Hearts are shared by every area.
 
